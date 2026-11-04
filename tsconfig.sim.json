@@ -1,0 +1,9 @@
+{
+  "//": "Type-checks the simulation core without DOM types, so any DOM access in src/sim fails to compile.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "include": ["src/sim"]
+}

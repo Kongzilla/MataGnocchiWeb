@@ -1,0 +1,72 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { PERIOD_MIN, TIMER_UNITS } from '../../src/sim';
+import { randomFloat, randomInt } from '../../src/sim/rng';
+import { clampStat, changeStat } from '../../src/sim/stats';
+import { unitsPerMinute } from '../../src/sim/timers';
+import { newborn } from '../helpers';
+
+describe('timer units', () => {
+  it('every rule period divides TIMER_UNITS, so progress stays an exact integer', () => {
+    for (const [name, period] of Object.entries(PERIOD_MIN)) {
+      expect(Number.isInteger(TIMER_UNITS / period), name).toBe(true);
+    }
+  });
+
+  it('rejects a period that does not divide TIMER_UNITS', () => {
+    expect(() => unitsPerMinute(7)).toThrow();
+  });
+});
+
+describe('stats', () => {
+  it('are clamped to 0–5 in steps of 0.5', () => {
+    expect(clampStat(5.5)).toBe(5);
+    expect(clampStat(-1)).toBe(0);
+    expect(clampStat(2.5)).toBe(2.5);
+    expect(clampStat(2.26)).toBe(2.5);
+  });
+
+  it('intelligence can never decrease (4.7)', () => {
+    const s = newborn();
+    s.stats.intelligence = 3;
+    changeStat(s, 'intelligence', -0.5);
+    expect(s.stats.intelligence).toBe(3);
+    changeStat(s, 'intelligence', 0.5);
+    expect(s.stats.intelligence).toBe(3.5);
+  });
+});
+
+describe('seeded RNG', () => {
+  it('is deterministic for a given seed and advances its stored state', () => {
+    const a = { rng: 42 };
+    const b = { rng: 42 };
+    const seqA = Array.from({ length: 20 }, () => randomFloat(a));
+    const seqB = Array.from({ length: 20 }, () => randomFloat(b));
+    expect(seqA).toEqual(seqB);
+    expect(a.rng).toBe(b.rng);
+    expect(new Set(seqA).size).toBe(20);
+  });
+
+  it('randomInt covers [min, max] inclusive and nothing else', () => {
+    const h = { rng: 7 };
+    const seen = new Set<number>();
+    for (let i = 0; i < 5000; i++) seen.add(randomInt(h, 30, 120));
+    expect(Math.min(...seen)).toBe(30);
+    expect(Math.max(...seen)).toBe(120);
+    expect(seen.size).toBe(91);
+  });
+});
+
+describe('simulation core purity', () => {
+  it('src/sim never touches the DOM, the real clock, or Math.random', () => {
+    const dir = join(__dirname, '../../src/sim');
+    const forbidden = /\b(Math\.random|Date\.now|new Date|window|document|localStorage|sessionStorage|performance|setTimeout|setInterval)\b/;
+    for (const file of readdirSync(dir)) {
+      const code = readFileSync(join(dir, file), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\/\/.*$/gm, '');
+      expect(code, file).not.toMatch(forbidden);
+    }
+  });
+});

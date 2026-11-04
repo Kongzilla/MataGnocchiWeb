@@ -1,0 +1,59 @@
+import { isAsleep, isBusy } from './conditions';
+import {
+  AUTO_WAKE_DELAY_MIN,
+  H5_EXHAUSTED_LOSS,
+  RANDOM_SLEEP_CHANCE,
+  STAT_MAX,
+} from './constants';
+import { randomFloat, randomInt } from './rng';
+import { changeStat } from './stats';
+import { stepTimer } from './timers';
+import type { GameState, SimEvent, SleepCause, WakeCause } from './types';
+
+export function enterBed(s: GameState, cause: SleepCause, at: number, events: SimEvent[]): void {
+  s.inBed = true;
+  s.autoWakeAtMinute = null;
+  events.push({ type: 'fellAsleep', at, cause });
+}
+
+export function leaveBed(s: GameState, cause: WakeCause, at: number, events: SimEvent[]): void {
+  s.inBed = false;
+  s.autoWakeAtMinute = null;
+  events.push({ type: 'wokeUp', at, cause });
+}
+
+/**
+ * Collapse (4.5): when Energy has reached 0, lose 0.5 Health (H5, once) and fall asleep in bed.
+ * If busy with an action, the collapse waits until it completes.
+ */
+export function checkCollapse(s: GameState, at: number, events: SimEvent[]): void {
+  if (!s.pendingCollapse || isBusy(s)) return;
+  s.pendingCollapse = false;
+  changeStat(s, 'health', -H5_EXHAUSTED_LOSS);
+  events.push({ type: 'collapsed', at });
+  if (!s.inBed) enterBed(s, 'collapse', at, events);
+}
+
+/**
+ * Auto-wake (4.5): in bed with Energy 5, wake after a random 30–120 min delay counted from
+ * the moment Energy reached 5. Not limited by the player's waking rule.
+ */
+export function checkAutoWake(s: GameState, at: number, events: SimEvent[]): void {
+  if (!s.inBed) return;
+  if (s.stats.energy < STAT_MAX) {
+    s.autoWakeAtMinute = null;
+    return;
+  }
+  if (s.autoWakeAtMinute === null) {
+    s.autoWakeAtMinute =
+      s.minutesAlive + randomInt(s, AUTO_WAKE_DELAY_MIN.min, AUTO_WAKE_DELAY_MIN.max);
+  }
+  if (s.minutesAlive >= s.autoWakeAtMinute) leaveBed(s, 'auto', at, events);
+}
+
+/** Random sleep (4.3): Happiness < 1, awake and not busy → 25% chance every 60 min to go to bed. */
+export function checkRandomSleep(s: GameState, at: number, events: SimEvent[]): void {
+  if (!stepTimer(s, 'randomSleep')) return;
+  if (isAsleep(s) || isBusy(s)) return;
+  if (randomFloat(s) < RANDOM_SLEEP_CHANCE) enterBed(s, 'random', at, events);
+}

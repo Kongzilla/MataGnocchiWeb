@@ -1,0 +1,18 @@
+// Public API of the simulation core. Pure TypeScript: no DOM, no Date.now(), no Math.random().
+
+export * from './types';
+export * from './constants';
+export { advanceTo } from './simulate';
+export { goToBed, wakeUp, sendGhostToHeaven, finishDeparture, ackHatchAnimation } from './commands';
+export {
+  createGame,
+  ageYears,
+  lifespanYears,
+  lifespanBonuses,
+  hatchAt,
+  type LifespanBonuses,
+} from './lifecycle';
+export { isAsleep, isBusy, healthRegenAmount, currentPeriod } from './conditions';
+export { timerInfo, ALL_TIMERS, type TimerInfo } from './timers';
+export { serialize, deserialize, SAVE_VERSION } from './save';
+export { debugSetField, debugSetPetType, debugNewEgg, type DebugField } from './debug';

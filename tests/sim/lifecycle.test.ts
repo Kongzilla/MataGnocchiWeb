@@ -1,0 +1,368 @@
+import { describe, expect, it } from 'vitest';
+import {
+  EGG_DURATION_MS,
+  MINUTE_MS,
+  PET_TYPES,
+  ackHatchAnimation,
+  advanceTo,
+  ageYears,
+  createGame,
+  finishDeparture,
+  goToBed,
+  lifespanBonuses,
+  lifespanYears,
+  sendGhostToHeaven,
+  startingStats,
+} from '../../src/sim';
+import type { GameState, PetType, SimEvent } from '../../src/sim';
+import { startNextGeneration } from '../../src/sim/lifecycle';
+import { freshTimers } from '../../src/sim/timers';
+import { T0, at, newborn, runTo, setStats, surviveTo, wallMinute } from '../helpers';
+
+describe('newborn left alone', () => {
+  it('dies at hour 6: hunger and hygiene hit 0 at 4 h, energy collapse at 5 h', () => {
+    const s = newborn();
+    runTo(s, 239);
+    expect(s.stats).toMatchObject({ hunger: 0.5, hygiene: 0.5, health: 2 });
+
+    runTo(s, 240);
+    expect(s.stats).toMatchObject({ hunger: 0, hygiene: 0, health: 2 });
+
+    runTo(s, 299);
+    expect(s.stats).toMatchObject({ energy: 0.5, health: 2 });
+    expect(s.inBed).toBe(false);
+
+    const at5h = runTo(s, 300);
+    // H3 −0.5, H4 −0.5, then collapse with H5 −0.5.
+    expect(s.stats).toMatchObject({ energy: 0, health: 0.5 });
+    expect(s.inBed).toBe(true);
+    expect(at5h.map((e) => e.type)).toEqual(['collapsed', 'fellAsleep']);
+
+    runTo(s, 359);
+    expect(s.phase).toBe('alive');
+
+    const at6h = runTo(s, 360);
+    expect(s.phase).toBe('dead');
+    expect(s.stats.health).toBe(0);
+    expect(s.endedAt).toBe(at(s, 360));
+    expect(at6h).toContainEqual({ type: 'diedOfHealth', at: at(s, 360) });
+  });
+});
+
+describe('8.1 Egg phase', () => {
+  it('hatches 30 s after the egg appears; nothing is simulated before birth', () => {
+    const s = createGame(1, T0);
+    expect(s.phase).toBe('egg');
+    advanceTo(s, T0 + EGG_DURATION_MS - 1);
+    expect(s.phase).toBe('egg');
+    expect(s.stats).toEqual(startingStats('regular'));
+    const events = advanceTo(s, T0 + EGG_DURATION_MS);
+    expect(s.phase).toBe('alive');
+    expect(s.bornAt).toBe(T0 + EGG_DURATION_MS);
+    expect(events).toEqual([{ type: 'hatched', at: T0 + EGG_DURATION_MS }]);
+  });
+
+  it('when away at hatching time, aging and stats still count from the real birth time', () => {
+    const s = createGame(1, T0);
+    advanceTo(s, T0 + 2 * 60 * MINUTE_MS); // back 2 h later
+    expect(s.bornAt).toBe(T0 + EGG_DURATION_MS);
+    expect(s.minutesAlive).toBe(119);
+    expect(s.stats.hunger).toBe(1.5);
+  });
+
+  it('hatching animation: pending when back within 10 min of birth', () => {
+    const s = createGame(1, T0);
+    advanceTo(s, T0 + EGG_DURATION_MS + 9 * MINUTE_MS);
+    expect(s.hatchAnimationPending).toBe(true);
+    expect(ackHatchAnimation(s, T0 + EGG_DURATION_MS + 9 * MINUTE_MS).ok).toBe(true);
+    expect(s.hatchAnimationPending).toBe(false);
+    expect(ackHatchAnimation(s, T0 + EGG_DURATION_MS + 9 * MINUTE_MS)).toMatchObject({
+      ok: false,
+      reason: 'no-hatch-animation',
+    });
+  });
+
+  it('hatching animation: still pending at exactly 10 min, skipped after', () => {
+    const born = T0 + EGG_DURATION_MS;
+    const a = createGame(1, T0);
+    advanceTo(a, born + 10 * MINUTE_MS);
+    expect(a.hatchAnimationPending).toBe(true);
+    advanceTo(a, born + 10 * MINUTE_MS + 1);
+    expect(a.hatchAnimationPending).toBe(false);
+
+    const b = createGame(1, T0);
+    advanceTo(b, born + 11 * MINUTE_MS);
+    expect(b.hatchAnimationPending).toBe(false);
+  });
+});
+
+describe('6. Pet types', () => {
+  it('starting values; the anorexic type starts with Happiness 3', () => {
+    for (const type of PET_TYPES) {
+      const s = createGame(1, T0, type);
+      expect(s.stats).toEqual({
+        health: 2,
+        hunger: 2,
+        happiness: type === 'anorexic' ? 3 : 2,
+        hygiene: 2,
+        energy: 2,
+        fitness: 0,
+        intelligence: 0,
+        money: 5,
+      });
+    }
+  });
+
+  it('the first pet is always Regular', () => {
+    for (let seed = 1; seed <= 50; seed++) expect(createGame(seed, T0).petType).toBe('regular');
+  });
+
+  it('every later pet is drawn from all 7 types with equal chance', () => {
+    const counts = new Map<PetType, number>();
+    const N = 1400;
+    for (let seed = 1; seed <= N; seed++) {
+      const s = createGame(seed, T0);
+      startNextGeneration(s, T0, []);
+      counts.set(s.petType, (counts.get(s.petType) ?? 0) + 1);
+    }
+    expect(counts.size).toBe(7);
+    for (const n of counts.values()) {
+      expect(n).toBeGreaterThan(140); // expected 200 each
+      expect(n).toBeLessThan(260);
+    }
+  });
+});
+
+describe('4.8 Age', () => {
+  it('+1 year every 120 min after birth', () => {
+    const s = newborn();
+    runTo(s, 119);
+    expect(ageYears(s)).toBe(0);
+    runTo(s, 120);
+    expect(ageYears(s)).toBe(1);
+  });
+
+  it('ages while asleep too', () => {
+    const s = newborn();
+    goToBed(s, at(s, 0));
+    runTo(s, 240);
+    expect(s.inBed).toBe(true);
+    expect(ageYears(s)).toBe(2);
+  });
+});
+
+describe('4.8 Lifespan bonuses', () => {
+  it('base lifespan is 60 years', () => {
+    expect(lifespanYears(newborn())).toBe(60);
+  });
+
+  it('+12 when Intelligence reaches 5 (permanent)', () => {
+    const s = newborn();
+    setStats(s, { intelligence: 5 });
+    expect(lifespanBonuses(s).intelligence).toBe(true);
+    expect(lifespanYears(s)).toBe(72);
+  });
+
+  it('+12 while Happiness ≥ 4', () => {
+    const s = newborn();
+    setStats(s, { happiness: 4 });
+    expect(lifespanYears(s)).toBe(72);
+    setStats(s, { happiness: 3.5 });
+    expect(lifespanYears(s)).toBe(60);
+  });
+
+  it('+12 once Fitness reaches 5, kept while Fitness ≥ 4, and must reach 5 again once lost', () => {
+    const s = newborn();
+    setStats(s, { fitness: 4.5 });
+    expect(lifespanYears(s)).toBe(60); // never reached 5 yet
+    setStats(s, { fitness: 5 });
+    expect(lifespanYears(s)).toBe(72);
+    setStats(s, { fitness: 4 });
+    expect(lifespanYears(s)).toBe(72);
+    setStats(s, { fitness: 3.5 });
+    expect(lifespanYears(s)).toBe(60);
+    setStats(s, { fitness: 4.5 });
+    expect(lifespanYears(s)).toBe(60);
+    setStats(s, { fitness: 5 });
+    expect(lifespanYears(s)).toBe(72);
+  });
+
+  it('the fitness bonus is lost through passive fitness decay', () => {
+    const s = newborn();
+    setStats(s, { fitness: 5 });
+    surviveTo(s, 1440); // 5 → 4.5
+    expect(lifespanBonuses(s).fitness).toBe(true);
+    surviveTo(s, 2880); // → 4
+    expect(lifespanBonuses(s).fitness).toBe(true);
+    surviveTo(s, 4320); // → 3.5
+    expect(lifespanBonuses(s).fitness).toBe(false);
+  });
+
+  it('maximum lifespan is 96 years', () => {
+    const s = newborn();
+    setStats(s, { intelligence: 5, fitness: 5, happiness: 5 });
+    expect(lifespanYears(s)).toBe(96);
+  });
+});
+
+/** A pet aged 59 at wall minute 0, so it turns 60 at wall minute 120. */
+function nearlyOld(seed = 1): GameState {
+  const s = newborn({ seed });
+  setStats(s, { age: 59, health: 5 });
+  return s;
+}
+
+describe('4.8 / 8.2 Natural death', () => {
+  it('is scheduled when Age reaches the lifespan, at a random minute within the next 24 h', () => {
+    const delays: number[] = [];
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = nearlyOld(seed);
+      surviveTo(s, 119);
+      expect(s.naturalDeathAtMinute).toBeNull();
+      const events = surviveTo(s, 120);
+      expect(ageYears(s)).toBe(60);
+      const scheduled = events.find((e) => e.type === 'naturalDeathScheduled');
+      expect(scheduled).toBeDefined();
+      const delay = s.naturalDeathAtMinute! - s.minutesAlive;
+      expect(delay).toBeGreaterThanOrEqual(1);
+      expect(delay).toBeLessThanOrEqual(24 * 60);
+      delays.push(delay);
+
+      const deathWall = 120 + delay;
+      surviveTo(s, deathWall - 1);
+      expect(s.phase).toBe('alive');
+      const final = surviveTo(s, deathWall);
+      expect(s.phase).toBe('departed');
+      expect(final).toContainEqual({ type: 'departed', at: at(s, deathWall) });
+    }
+    expect(new Set(delays).size).toBeGreaterThan(20);
+  });
+
+  it('a bonus that brings the lifespan back above the Age cancels the scheduled death', () => {
+    const s = nearlyOld();
+    surviveTo(s, 120);
+    expect(s.naturalDeathAtMinute).not.toBeNull();
+    setStats(s, { happiness: 4 });
+    const events = runTo(s, 121);
+    expect(events).toContainEqual({ type: 'naturalDeathCancelled', at: at(s, 121) });
+    expect(s.naturalDeathAtMinute).toBeNull();
+    surviveTo(s, 700);
+    expect(s.phase).toBe('alive');
+    expect(s.naturalDeathAtMinute).toBeNull();
+  });
+
+  it('losing the bonus while Age ≥ base lifespan schedules a death again', () => {
+    const s = nearlyOld();
+    setStats(s, { happiness: 4 }); // lifespan 72
+    const firstEvents = surviveTo(s, 600); // age 64
+    expect(firstEvents.some((e) => e.type === 'naturalDeathScheduled')).toBe(false);
+    // Happiness decay at wall minute 720 drops it to 3.5: bonus lost, lifespan 60 < age 65.
+    const events = surviveTo(s, 720);
+    expect(s.stats.happiness).toBe(3.5);
+    expect(events).toContainEqual({
+      type: 'naturalDeathScheduled',
+      at: at(s, 720),
+      atMinute: s.naturalDeathAtMinute!,
+    });
+  });
+
+  it('the permanent intelligence bonus cancels it as well', () => {
+    const s = nearlyOld();
+    surviveTo(s, 120);
+    setStats(s, { intelligence: 5 });
+    runTo(s, 121);
+    expect(s.naturalDeathAtMinute).toBeNull();
+  });
+
+  it('the fitness bonus cancels it as well', () => {
+    const s = nearlyOld();
+    surviveTo(s, 120);
+    setStats(s, { fitness: 5 });
+    runTo(s, 121);
+    expect(s.naturalDeathAtMinute).toBeNull();
+  });
+
+  it('after departing, everything waits for the farewell, then the game resets', () => {
+    const s = nearlyOld();
+    const events: SimEvent[] = surviveTo(s, 120 + 24 * 60);
+    expect(events.some((e) => e.type === 'departed')).toBe(true);
+    const frozen = structuredClone(s);
+    const later = s.endedAt! + 3 * 24 * 60 * MINUTE_MS;
+    advanceTo(s, later);
+    expect({ ...s, lastSeenAt: 0 }).toEqual({ ...frozen, lastSeenAt: 0 });
+
+    const result = finishDeparture(s, later);
+    expect(result.ok).toBe(true);
+    expect(s.phase).toBe('egg');
+    expect(s.generation).toBe(2);
+    expect(s.eggStartedAt).toBe(later);
+  });
+});
+
+describe('8.3 Death from health / 8.4 Reset', () => {
+  function deadPet(): GameState {
+    const s = newborn();
+    setStats(s, { money: 42, intelligence: 5, fitness: 5 });
+    runTo(s, 360);
+    expect(s.phase).toBe('dead');
+    return s;
+  }
+
+  it('stats and timers freeze', () => {
+    const s = deadPet();
+    const frozen = structuredClone(s);
+    advanceTo(s, at(s, 360) + 10 * 60 * MINUTE_MS);
+    expect({ ...s, lastSeenAt: 0 }).toEqual({ ...frozen, lastSeenAt: 0 });
+  });
+
+  it('the ghost can only be sent to heaven when the pet is dead', () => {
+    const s = newborn();
+    expect(sendGhostToHeaven(s, at(s, 0))).toMatchObject({ ok: false, reason: 'not-dead' });
+  });
+
+  it('sending the ghost to heaven resets everything and starts a new egg', () => {
+    const s = deadPet();
+    const now = at(s, 360) + 5 * MINUTE_MS;
+    const result = sendGhostToHeaven(s, now);
+    expect(result.ok).toBe(true);
+    expect(result.events).toContainEqual({
+      type: 'eggAppeared',
+      at: now,
+      generation: 2,
+      petType: s.petType,
+    });
+    expect(s).toMatchObject({
+      generation: 2,
+      phase: 'egg',
+      eggStartedAt: now,
+      bornAt: null,
+      endedAt: null,
+      minutesAlive: 0,
+      inBed: false,
+      pendingCollapse: false,
+      autoWakeAtMinute: null,
+      fitnessBonusActive: false,
+      naturalDeathAtMinute: null,
+      hatchAnimationPending: false,
+    });
+    expect(s.stats).toEqual(startingStats(s.petType)); // money back to 5
+    expect(s.timers).toEqual(freshTimers());
+
+    advanceTo(s, now + EGG_DURATION_MS);
+    expect(s.phase).toBe('alive');
+    expect(s.bornAt).toBe(now + EGG_DURATION_MS);
+  });
+
+  it('the generation counter increases at every reset', () => {
+    const s = newborn();
+    for (let g = 2; g <= 5; g++) {
+      setStats(s, { health: 0 });
+      advanceTo(s, s.lastSeenAt + MINUTE_MS);
+      expect(s.phase).toBe('dead');
+      sendGhostToHeaven(s, s.lastSeenAt);
+      expect(s.generation).toBe(g);
+      advanceTo(s, s.lastSeenAt + EGG_DURATION_MS);
+      expect(wallMinute(s)).toBe(0);
+    }
+  });
+});

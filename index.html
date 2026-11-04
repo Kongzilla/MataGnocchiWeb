@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MataGnocchi Debug</title>
+    <style>
+      :root {
+        --bg: #fdfcf8;
+        --fg: #1f1f1f;
+        --muted: #6b6b6b;
+        --panel: #f2efe6;
+        --border: #d8d3c4;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1a1a1a;
+          --fg: #e8e6e1;
+          --muted: #9a978f;
+          --panel: #242320;
+          --border: #3a3832;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 16px;
+        background: var(--bg);
+        color: var(--fg);
+        font: 14px/1.4 ui-monospace, Consolas, monospace;
+      }
+      h1 { font-size: 18px; margin: 0 0 12px; }
+      h2 { font-size: 14px; margin: 0 0 6px; color: var(--muted); }
+      .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+      .label { width: 80px; color: var(--muted); }
+      button, select, input { font: inherit; }
+      .status { min-height: 1.4em; margin: 8px 0; font-weight: bold; }
+      .columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; }
+      @media (max-width: 900px) { .columns { grid-template-columns: minmax(0, 1fr); } }
+      pre {
+        margin: 0;
+        padding: 10px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .log { max-height: 80vh; overflow-y: auto; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

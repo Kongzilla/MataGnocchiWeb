@@ -1,0 +1,152 @@
+import {
+  BASE_LIFESPAN_YEARS,
+  EGG_DURATION_MS,
+  FIRST_PET_TYPE,
+  LIFESPAN_BONUS_YEARS,
+  MINUTES_PER_YEAR,
+  NATURAL_DEATH_WINDOW_MIN,
+  startingStats,
+} from './constants';
+import { randomInt } from './rng';
+import { freshTimers, syncConditionalTimers } from './timers';
+import { PET_TYPES } from './types';
+import type { GameState, PetType, SimEvent } from './types';
+
+// ---------- Age and lifespan (4.8) ----------
+
+export function ageYears(s: GameState): number {
+  return Math.floor(s.minutesAlive / MINUTES_PER_YEAR);
+}
+
+export interface LifespanBonuses {
+  /** Intelligence reached 5. Permanent (Intelligence never decreases). */
+  intelligence: boolean;
+  /** Fitness reached 5; stays while Fitness ≥ 4. */
+  fitness: boolean;
+  /** Active while Happiness ≥ 4. */
+  happiness: boolean;
+}
+
+export function lifespanBonuses(s: GameState): LifespanBonuses {
+  return {
+    intelligence: s.stats.intelligence >= 5,
+    fitness: s.fitnessBonusActive,
+    happiness: s.stats.happiness >= 4,
+  };
+}
+
+export function lifespanYears(s: GameState): number {
+  const active = Object.values(lifespanBonuses(s)).filter(Boolean).length;
+  return BASE_LIFESPAN_YEARS + LIFESPAN_BONUS_YEARS * active;
+}
+
+/** The fitness bonus activates at Fitness 5 and is lost below 4; it then needs 5 again. */
+export function updateFitnessBonus(s: GameState): void {
+  if (s.stats.fitness >= 5) s.fitnessBonusActive = true;
+  else if (s.stats.fitness < 4) s.fitnessBonusActive = false;
+}
+
+// ---------- Generations, egg and reset (6, 8.1, 8.4) ----------
+
+type LifeFields = Omit<GameState, 'rng' | 'generation' | 'lastSeenAt'>;
+
+/** Everything a new life starts with: starting stats, no timers, no bonuses, egg phase. */
+function freshLife(petType: PetType, now: number): LifeFields {
+  return {
+    petType,
+    phase: 'egg',
+    eggStartedAt: now,
+    bornAt: null,
+    endedAt: null,
+    lastTickAt: now,
+    minutesAlive: 0,
+    stats: startingStats(petType),
+    inBed: false,
+    timers: freshTimers(),
+    pendingCollapse: false,
+    autoWakeAtMinute: null,
+    fitnessBonusActive: false,
+    naturalDeathAtMinute: null,
+    hatchAnimationPending: false,
+  };
+}
+
+/**
+ * A brand-new game: generation 1, always Regular, egg appearing at `now`.
+ * `seed` comes from outside the simulation (the only non-seeded randomness).
+ * `petType` exists for tests and debug tools only.
+ */
+export function createGame(seed: number, now: number, petType: PetType = FIRST_PET_TYPE): GameState {
+  return { rng: seed >>> 0, generation: 1, lastSeenAt: now, ...freshLife(petType, now) };
+}
+
+/** Every pet after the first is drawn from all 7 types with equal chance. */
+export function rollPetType(s: GameState): PetType {
+  return PET_TYPES[randomInt(s, 0, PET_TYPES.length - 1)]!;
+}
+
+/** Reset (8.4): starting values, cleared timers and bonuses, generation + 1, new type, new egg. */
+export function startNextGeneration(
+  s: GameState,
+  now: number,
+  events: SimEvent[],
+  forcedType?: PetType,
+): void {
+  const petType = forcedType ?? rollPetType(s);
+  Object.assign(s, freshLife(petType, now));
+  s.generation += 1;
+  events.push({ type: 'eggAppeared', at: now, generation: s.generation, petType });
+}
+
+export function hatchAt(s: GameState): number {
+  return s.eggStartedAt + EGG_DURATION_MS;
+}
+
+/** Birth: all timers and aging start now. The hatching animation becomes pending. */
+export function hatch(s: GameState, events: SimEvent[]): void {
+  const bornAt = hatchAt(s);
+  s.phase = 'alive';
+  s.bornAt = bornAt;
+  s.lastTickAt = bornAt;
+  s.hatchAnimationPending = true;
+  syncConditionalTimers(s);
+  events.push({ type: 'hatched', at: bornAt });
+}
+
+// ---------- Deaths (8.2, 8.3) ----------
+
+/** Health 0: grave and ghost, everything freezes. Returns true if the pet died. */
+export function checkHealthDeath(s: GameState, at: number, events: SimEvent[]): boolean {
+  if (s.stats.health > 0) return false;
+  s.phase = 'dead';
+  s.endedAt = at;
+  events.push({ type: 'diedOfHealth', at });
+  return true;
+}
+
+/**
+ * When Age ≥ lifespan, schedule a natural death at a random minute within the next 24 h.
+ * If the lifespan goes back above the Age before then, the scheduled death is cancelled.
+ */
+export function checkNaturalDeath(s: GameState, at: number, events: SimEvent[]): void {
+  updateFitnessBonus(s);
+  const age = ageYears(s);
+  const lifespan = lifespanYears(s);
+
+  if (s.naturalDeathAtMinute !== null) {
+    if (lifespan > age) {
+      s.naturalDeathAtMinute = null;
+      events.push({ type: 'naturalDeathCancelled', at });
+    } else if (s.minutesAlive >= s.naturalDeathAtMinute) {
+      s.phase = 'departed';
+      s.endedAt = at;
+      events.push({ type: 'departed', at });
+      return;
+    }
+  }
+
+  if (s.naturalDeathAtMinute === null && age >= lifespan) {
+    s.naturalDeathAtMinute = s.minutesAlive + randomInt(s, 1, NATURAL_DEATH_WINDOW_MIN);
+    events.push({ type: 'naturalDeathScheduled', at, atMinute: s.naturalDeathAtMinute });
+  }
+}

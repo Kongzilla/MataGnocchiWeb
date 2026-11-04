@@ -1,0 +1,59 @@
+import { PERIOD_MIN } from './constants';
+import type { GameState, TimerKey } from './types';
+
+/** "Awake" means not sleeping in bed and not in a power nap (power nap: milestone 2). */
+export function isAsleep(s: GameState): boolean {
+  return s.inBed;
+}
+
+/** Busy with a timed action. Actions arrive in milestone 2. */
+export function isBusy(_s: GameState): boolean {
+  return false;
+}
+
+/**
+ * Health regen amount if a regen tick fired right now: +1 for H2, +0.5 for H1, 0 if neither applies.
+ * H1: Hunger ≥ 1 AND Happiness ≥ 1 AND (Hunger ≥ 3 OR Happiness = 5) AND Hunger < 5
+ * H2: Hunger = 5 AND Happiness ≥ 1 (replaces H1)
+ */
+export function healthRegenAmount(s: GameState): number {
+  const { hunger, happiness } = s.stats;
+  if (hunger === 5 && happiness >= 1) return 1;
+  if (hunger >= 1 && happiness >= 1 && (hunger >= 3 || happiness === 5) && hunger < 5) return 0.5;
+  return 0;
+}
+
+/**
+ * The current period (minutes) of a timer, or null when a conditional rule's condition is false.
+ * Rate changes (same timer, different period) keep the fractional progress.
+ */
+export function currentPeriod(s: GameState, key: TimerKey): number | null {
+  const { stats } = s;
+  const asleep = isAsleep(s);
+  switch (key) {
+    case 'hungerDecay':
+      if (asleep) return PERIOD_MIN.hungerAsleep;
+      if (s.petType === 'hyperphagic' && stats.happiness < 3) return PERIOD_MIN.hungerHyperphagic;
+      return PERIOD_MIN.hungerAwake;
+    case 'hygieneDecay':
+      return PERIOD_MIN.hygiene;
+    case 'fitnessDecay':
+      return PERIOD_MIN.fitnessDecay;
+    case 'energyDecay':
+      if (asleep) return null;
+      return stats.fitness >= 5 ? PERIOD_MIN.energyDecayVeryFit : PERIOD_MIN.energyDecay;
+    case 'happinessDecay':
+      return stats.fitness < 4 ? PERIOD_MIN.happinessDecay : null;
+    case 'starving':
+      return stats.hunger === 0 ? PERIOD_MIN.starving : null;
+    case 'filthy':
+      return stats.hygiene === 0 ? PERIOD_MIN.filthy : null;
+    case 'energyRegen':
+      if (!asleep) return null;
+      return stats.happiness >= 2 ? PERIOD_MIN.energyRegen : PERIOD_MIN.energyRegenSad;
+    case 'healthRegen':
+      return healthRegenAmount(s) > 0 ? PERIOD_MIN.healthRegen : null;
+    case 'randomSleep':
+      return stats.happiness < 1 && !asleep && !isBusy(s) ? PERIOD_MIN.randomSleep : null;
+  }
+}

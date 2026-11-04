@@ -1,0 +1,334 @@
+# MataGnocchi — Game Specification
+
+A small browser-based virtual pet game inspired by Tamagotchi. The name combines "Tamagotchi", "gnocchi" (the Italian pasta) and "Mata ne!" (Japanese for "see you later").
+
+The player raises one pet at a time, a **MataGnocchi**: a cute gnocchi with small eyes, hands and feet. It moves around on its own with idle animations, has stats that change over time, and reacts to the player's actions. Time keeps passing while the game is closed.
+
+---
+
+## 1. Platform and technology
+
+| Item | Decision |
+|---|---|
+| Platform | Desktop browser first, mobile browser later (installable PWA in the last milestone) |
+| Language | TypeScript |
+| Build tool | Vite |
+| Rendering | Plain HTML canvas, no game engine |
+| Tests | Vitest |
+| Persistence | `localStorage`, versioned JSON |
+| Runtime dependencies | None unless clearly justified |
+
+### Architecture rules
+- The **simulation core** (`src/sim/`) is pure TypeScript with no DOM or canvas access. It owns all stats, timers, rules, actions and lifecycle logic.
+- The same simulation code runs both the live game and the offline catch-up.
+- All randomness goes through a **seeded RNG** stored in the save, so a reload replays the same random events.
+- Rendering and UI (`src/ui/`, `src/render/`) only read state and send player commands to the simulation.
+- A **debug mode** (development builds only) provides a time multiplier (for example 1 real minute = 1 game hour), a "skip time" button, and a way to set stats and force a pet type.
+
+---
+
+## 2. Stats
+
+All stats except Age and Money range from **0 to 5 in steps of 0.5** and are clamped to that range. They are displayed as a bar of 5 segments, where a value of x.5 shows a half-filled segment.
+
+| Stat | Start value | Icon | Notes |
+|---|---|---|---|
+| Health | 2 | Green cross | Reaching 0 kills the pet |
+| Hunger | 2 | Burger | Higher is better (5 = full stomach) |
+| Happiness | 2 (anorexic: 3) | Blue heart | |
+| Hygiene | 2 | Soap bubble *(proposed)* | |
+| Energy | 2 | Lightning bolt *(proposed)* | |
+| Fitness | 0 | Dumbbell *(proposed)* | |
+| Intelligence | 0 | Book *(proposed)* | Can never decrease |
+| Age | 0 years | Shown as a number | Not a bar |
+| Money | 5 coins | Coin | Whole coins, no maximum |
+
+---
+
+## 3. Time and simulation
+
+### 3.1 Clock
+- Game time is real time. The simulation advances in **1-minute steps**.
+- Live play computes elapsed time from `Date.now()` differences, never by counting timer callbacks. That keeps it correct when the browser throttles a background tab.
+- On load, the game simulates every minute from the last saved simulation time up to now, so the result is identical to having kept the game open.
+- If the device clock moved backward (now is earlier than the last saved time), nothing is simulated and the saved time is updated to now.
+- The game saves after every state change, on `visibilitychange` and `pagehide`, and every 30 seconds.
+
+### 3.2 Timer rules
+- **Unconditional periodic rules** (for example hunger loss) start their timer at birth (the moment the egg hatches).
+- **Conditional rules** (for example health loss while hunger is 0) start their timer at the moment the condition becomes true. The timer resets when the condition becomes false.
+- A rule's **first effect** happens one full period after its timer starts.
+- When a rule's **rate changes** (for example hunger loss is slower while asleep), progress is kept as a fraction of the period. Each minute adds `1 / period` of progress, and the effect fires each time the progress reaches 1.
+
+### 3.3 Order within each simulated minute
+1. Complete any action whose timer has ended.
+2. Apply passive **losses**.
+3. Apply passive **gains**.
+4. Check states, in this order: energy collapse, auto-wake, random sleep, health death, natural death.
+
+---
+
+## 4. Passive rules
+
+"Awake" means not sleeping in bed and not in a power nap.
+
+### 4.1 Health
+| Rule | Condition | Effect | Period |
+|---|---|---|---|
+| H1 Regen | Hunger ≥ 1 AND Happiness ≥ 1 AND (Hunger ≥ 3 OR Happiness = 5), and Hunger < 5 | +0.5 | 60 min |
+| H2 Full regen | Hunger = 5 AND Happiness ≥ 1 (replaces H1) | +1 | 60 min |
+| H3 Starving | Hunger = 0 | −0.5 | 60 min |
+| H4 Filthy | Hygiene = 0 | −0.5 | 60 min |
+| H5 Exhausted | Energy reaches 0 | −0.5 | Once, at the moment it reaches 0 |
+
+Health rules apply both awake and asleep. When Health reaches 0, the pet dies (see 8.4).
+
+### 4.2 Hunger
+| Rule | Condition | Effect | Period |
+|---|---|---|---|
+| Decay (awake) | Awake | −0.5 | 60 min |
+| Decay (asleep) | Asleep | −0.5 | 180 min |
+| Decay (hyperphagic) | Hyperphagic type, awake, Happiness < 3 | −0.5 | 45 min (replaces the awake rate) |
+
+- At Hunger 5, the pet refuses all food.
+- **Overeating:** if a meal would push Hunger at least 1 point above the maximum, Fitness drops by 0.5 (hyperphagic: by 1). Hunger is then clamped to the maximum. The maximum is 5, or the current Happiness for the anorexic type.
+
+### 4.3 Happiness
+| Rule | Condition | Effect | Period |
+|---|---|---|---|
+| Decay | Fitness < 4 | −0.5 | 12 h |
+| Random sleep | Happiness < 1, awake and not busy | 25% chance to fall asleep in bed | Every 60 min |
+
+- Happiness < 2: the pet refuses food, and sleep energy regen is slower (see 4.5).
+
+### 4.4 Hygiene
+| Rule | Condition | Effect | Period |
+|---|---|---|---|
+| Decay | Always (awake and asleep) | −0.5 | 60 min |
+
+- Eating a meal costs −0.5 Hygiene. Coffee doesn't count as a meal.
+- Working out costs −2 Hygiene.
+
+### 4.5 Energy
+| Rule | Condition | Effect | Period |
+|---|---|---|---|
+| Decay | Awake, Fitness < 5 | −0.5 | 75 min |
+| Decay (very fit) | Awake, Fitness = 5 | −0.5 | 90 min |
+| Sleep regen | Asleep, Happiness ≥ 2 | +0.5 | 60 min |
+| Sleep regen (sad) | Asleep, Happiness < 2 | +0.5 | 90 min |
+
+- Energy does not decay while asleep.
+- **Collapse:** when Energy reaches 0, the pet loses 0.5 Health (H5) and falls asleep in bed. If it's busy with an action, the action completes first, then it collapses.
+- **Going to bed** is only allowed when Energy < 3.
+- **Waking up** (by the player) is only allowed when Energy ≥ 0.5 (not at Energy 0).
+- **Auto-wake:** while sleeping in bed with Energy at 5, the pet wakes up after a random delay of 30–120 minutes, counted from the moment Energy reached 5. Auto-wake is not limited by the waking rule.
+
+### 4.6 Fitness
+| Rule | Condition | Effect | Period |
+|---|---|---|---|
+| Decay | No workout completed in the period | −0.5 | 24 h, counted from the last completed workout (or from birth) |
+
+- Fitness only increases through workouts (+0.5, at most once per 3 h by the workout cooldown).
+- A workout gives no Fitness if Hunger < 2 **at the start** of the workout. It still counts as exercise for the decay timer.
+- Fitness ≥ 4: Happiness no longer decays, the "fit" visual shows, the pet has no cane, and manual labor costs less energy.
+- Fitness = 5: energy decays every 90 minutes instead of 75.
+
+### 4.7 Intelligence
+- Never decreases. Increased by reading, arts, and (nerd type) video games.
+
+### 4.8 Age and lifespan
+- Age increases by 1 year every 120 minutes after birth, awake or asleep. Base lifespan is 60 years (5 real days).
+- Lifespan bonuses:
+
+| Bonus | Activation | Duration |
+|---|---|---|
+| +12 years | Intelligence reaches 5 | Permanent |
+| +12 years | Fitness reaches 5 | Active while Fitness ≥ 4. Once lost, Fitness must reach 5 again to reactivate it |
+| +12 years | Happiness ≥ 4 | Active while Happiness ≥ 4 |
+
+- Maximum possible lifespan: 96 years (8 days).
+- When Age ≥ current lifespan, a natural death is scheduled at a random moment within the next 24 hours. If a bonus brings the lifespan back above the Age before that moment, the scheduled death is cancelled.
+
+### 4.9 Money
+- Whole coins. Earned through work (and arts for the artistic type), spent on food and healing.
+
+---
+
+## 5. Actions
+
+### 5.1 General rules
+- The pet does one action at a time. While busy, the actions menu is unavailable and a **Cancel** button is shown.
+- Every action plays its own animation.
+- **Costs and effects apply when the action completes,** unless stated otherwise. Cancelling gives no effect and charges nothing.
+- A cooldown starts when an action **completes**. A cancelled action doesn't start its cooldown.
+- Closing the game doesn't interrupt an action. It completes during the offline simulation.
+- While asleep (bed or power nap), no actions are available except **Wake up** (bed only).
+- An action that drains Energy to 0 still completes, then the pet collapses (see 4.5).
+- Negative effects can push a stat to 0, which then triggers that stat's 0 rules.
+
+### 5.2 Unavailable actions
+| Reason | Behavior |
+|---|---|
+| Cooldown | Button greyed out, with a countdown to when it becomes available |
+| Any other reason (full, not enough money, refused, not allowed by type) | Button still selectable. Selecting it plays a short "no" head shake with no other effect |
+
+**Food is refused when:** Hunger = 5, OR Happiness < 2, OR (anorexic) Hunger ≥ Happiness, OR there isn't enough money.
+
+### 5.3 Feeding
+All-or-nothing: cancelling has no effect. All items except coffee cost −0.5 Hygiene.
+
+| Item | Duration | Cost | Effects |
+|---|---|---|---|
+| Burger | 30 s | 3 | +3.5 Hunger |
+| Cake | 10 s | 2 | +1.5 Hunger. +0.5 Happiness, at most once per 24 h (the cake itself stays available) |
+| Salad bowl | 20 s | 1 | +2.5 Hunger. +0.5 Health, at most once per 24 h (the salad itself stays available) |
+| Coffee | 5 s | 5 | +0.5 Hunger, +1 Energy |
+
+### 5.4 Sleeping
+| Action | Duration | Cooldown | Rules |
+|---|---|---|---|
+| Sleep in bed | None (until woken or auto-wake) | None | Only if Energy < 3. The pet lies in a small bed with "Zzz" above it, and a small moon shows in the top corner of the screen. The button becomes **Wake up**, which follows the wake rules in 4.5 |
+| Power nap | 15 min | 3 h | Refused if Energy ≥ 4. +1 Energy at the end. Counts as asleep for passive rules. Cancelling follows the wake rules and gives no effect |
+
+### 5.5 Bathing
+- The pet bathes in a boiling metal pot, with a small towel on its forehead.
+- +0.5 Hygiene for every full 5 seconds, applied as it goes. Stops automatically after 50 seconds.
+- Cancelling keeps the Hygiene already earned.
+- Allowed at full Hygiene, but has no effect. No cost, no cooldown.
+
+### 5.6 Activities
+All-or-nothing: cancelling has no effect.
+
+| Activity | Duration | Cooldown | Effects | Animation |
+|---|---|---|---|---|
+| Reading | 8 min | 3 h | +0.5 Intelligence, +0.5 Happiness | Wears glasses, turns a page every 2 s |
+| Video games | 4 min | 3 h | +0.5 Happiness | Sits in a gaming chair with a controller, in front of a slowly flashing screen |
+| Working out | 6 min | 3 h | +0.5 Fitness (see 4.6), −0.5 Energy, −1 Hunger, −2 Hygiene. Resets the fitness decay timer | Loops between pull-ups, bench press and treadmill |
+| Arts | 20 min | 6 h | +0.5 Happiness, +0.5 Intelligence, −0.5 Energy | Loops between playing the guitar and painting |
+
+### 5.7 Healing
+All-or-nothing: cancelling has no effect.
+
+| Action | Duration | Cost | Cooldown | Effects |
+|---|---|---|---|---|
+| Doctor | 10 min | 4 | 6 h | +1 Health |
+| Therapy | 5 min | 6 | 6 h | +1.5 Happiness (the only effect that can exceed the depressive type's cap) |
+
+### 5.8 Work
+All-or-nothing: cancelling has no effect. Each job has its own cooldown.
+
+| Job | Duration | Cooldown | Pay | Effects | Animation |
+|---|---|---|---|---|---|
+| Desk job | 15 min | 4 h | 2 + floor(Intelligence) coins | −0.5 Energy | Wears glasses, loops between typing on a laptop at a desk, writing on paper, and drinking coffee at a coffee machine (no effect) |
+| Manual labor | 15 min | 4 h | 1 + floor(Fitness) coins | −1 Energy (−0.5 if Fitness ≥ 4), −1 Hunger | Loops between mining and using a jackhammer |
+
+---
+
+## 6. Pet types
+
+- The first pet is always **Regular**. Every later pet is drawn at random from all 7 types with equal chance (Regular included).
+- The type is decided when the egg appears, and is shown only by a small physical trait (no text label).
+- Rules below override the base rules.
+
+| Type | Trait | Rule changes |
+|---|---|---|
+| Regular | None | None |
+| Depressive | Slightly paler | Happiness can't go above 3.5 through any effect except Therapy. Therapy can raise it up to 5. While above 3.5, other happiness gains have no effect |
+| Anorexic | Slightly hollowed cheeks | Starts with Happiness 3. Hunger can't exceed Happiness: food is refused when Hunger ≥ Happiness, and Hunger is clamped to Happiness after eating |
+| Hyperphagic | Slightly round cheeks | When awake with Happiness < 3, Hunger decays every 45 min. Overeating costs 1 Fitness instead of 0.5 |
+| Nerd | Glasses | Video games: +1 Happiness and +0.5 Intelligence. Arts cost no Energy. Manual labor costs −0.5 Happiness |
+| Active | Sports headband | Working out takes 3 min, costs no Energy, and gives +0.5 Happiness. Manual labor costs −0.5 Energy, or none if Fitness ≥ 4 |
+| Artistic | Curly hair | Arts: takes 15 min, 4 h cooldown, +1 Happiness in total, +1 coin. Desk job and manual labor cost −1 Happiness. Can't play video games (head shake) |
+
+---
+
+## 7. Visuals
+
+### 7.1 Art direction
+- A mix of Microsoft Paint and Tamagotchi pixel art: in color, with a simple palette and minimal shading.
+- All animations run at **1 frame per 500 ms**.
+- The MataGnocchi has a round body shaped like a gnocchi, with short arms and legs drawn as a single black line, and plain white hands and feet with black outlines.
+- **All artwork is drawn by Claude in code.** Sprites are small palette-indexed pixel grids stored as TypeScript data and rendered to the canvas at an integer scale with `image-rendering: pixelated`.
+- Sprites are **layered** (body, eyes, mouth, cheeks, age traits, type trait, status overlays, action props), so combinations are composed automatically.
+- A **sprite gallery** page (development only) shows every sprite, layer combination and animation for review.
+
+### 7.2 Visual statuses
+These can combine.
+
+| Status | Condition | Look |
+|---|---|---|
+| Depressed | Happiness < 2 | Vertical bluish lines on its head, like the manga sulking expression |
+| Happy | Happiness ≥ 4 | Visible smile |
+| Fit | Fitness ≥ 4 | Slightly thicker arms with tiny bulges |
+| Dirty | Hygiene < 2 | A few discreet grey dust spots on its face |
+| Tired | Energy < 2 | Discreet dark circles under its eyes |
+
+### 7.3 Age traits
+| Age | Look |
+|---|---|
+| Under 30 | Regular |
+| 30 to 50 | Mustache |
+| Over 50 | Mustache and cane (no cane if Fitness ≥ 4) |
+
+---
+
+## 8. Lifecycle
+
+### 8.1 Egg phase
+- A new game, or a new generation, starts with a wobbling plastic bag of gnocchi pasta. No information or stats are shown.
+- After 30 seconds the bag pops and the pet is born. Birth time = egg start + 30 seconds. All timers and aging start at birth.
+- If the player is away at hatching time and returns **within 10 minutes after birth**, the hatching animation plays as if it just happened. Aging and stats still count from the real birth time.
+- If the player returns more than 10 minutes after birth, the animation is skipped.
+
+### 8.2 Natural death
+- Happens at the scheduled moment (see 4.8).
+- Animation: the pet (with its current appearance) walks to the supermarket, buys a bag of gnocchi pasta, puts it on the floor, and leaves.
+- Then the game resets (8.4) and a new egg phase begins.
+
+### 8.3 Death from health
+- When Health reaches 0, the pet becomes a small grave, with a cute ghost MataGnocchi (ghost-shaped, no arms or legs) with a halo above it.
+- All stats and timers freeze.
+- Clicking or tapping the ghost sends it to heaven. Then the game resets (8.4) and a new egg phase begins.
+
+### 8.4 Reset
+- All stats return to their starting values, including Money (5 coins).
+- All cooldowns, timers and bonuses are cleared.
+- The generation counter increases by 1, and a new type is rolled (see 6).
+
+---
+
+## 9. Interface
+
+### 9.1 Main screen
+- The pet, with idle animations when not busy.
+- Health and Energy bars.
+- A **chart** button that opens the stats screen.
+- An **Actions** button that opens the actions menu.
+
+### 9.2 Stats screen
+- Bars for all 0–5 stats, plus Age as a number and Money as a coin count.
+
+### 9.3 Actions menu
+| Category | Icon | Contents |
+|---|---|---|
+| Food | Knife and fork | Burger, cake, salad bowl, coffee |
+| Sleeping | zZz | Sleep in bed / Wake up, power nap |
+| Bathing | Sponge and foamy soap | Bath |
+| Activities | Gamepad and tennis racket with ball | Reading, video games, working out, arts |
+| Healing | Green medkit | Doctor, therapy |
+| Work | Coin | Desk job, manual labor |
+
+### 9.4 Busy indicator
+- While the pet is busy with a timed action, a **clock symbol** is shown. The clock starts full and disappears in a circular sweep, proportionally to the remaining time, like a pie countdown.
+- It's shown for every timed action, including the power nap and bathing (50 s maximum). It is **not** shown while sleeping in bed.
+
+---
+
+## 10. Milestones
+
+1. **Simulation core:** project setup, state model, passive rules, sleep and wake, aging, lifespan, deaths, reset, offline catch-up, persistence, debug time speed, tests, and a plain-text debug page.
+2. **Action logic:** all actions, costs, cooldowns, refusals and type modifiers in the simulation, with tests.
+3. **Sprite system:** pixel-grid format, layered rendering, the base gnocchi, and the sprite gallery page.
+4. **Main UI:** main screen, stats screen, actions menu, cooldown and head-shake behavior, busy clock.
+5. **Art and animations:** action animations, visual statuses, age and type traits, egg, deaths.
+6. **Mobile and PWA:** touch-friendly layout, scaling, installable app.

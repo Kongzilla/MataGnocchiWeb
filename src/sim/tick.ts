@@ -1,0 +1,41 @@
+import { healthRegenAmount } from './conditions';
+import { DECAY_STEP, MINUTE_MS } from './constants';
+import { checkHealthDeath, checkNaturalDeath } from './lifecycle';
+import { checkAutoWake, checkCollapse, checkRandomSleep } from './sleep';
+import { changeStat } from './stats';
+import { stepTimer, syncConditionalTimers } from './timers';
+import type { GameState, SimEvent } from './types';
+
+/**
+ * Simulate one minute of a living pet, in the order of spec 3.3.
+ * Each rule reads the live state at the moment it is processed.
+ */
+export function tick(s: GameState, events: SimEvent[]): void {
+  s.lastTickAt += MINUTE_MS;
+  s.minutesAlive += 1;
+  const at = s.lastTickAt;
+
+  // 1. Complete any action whose timer has ended (actions: milestone 2).
+
+  // 2. Passive losses.
+  if (stepTimer(s, 'hungerDecay')) changeStat(s, 'hunger', -DECAY_STEP);
+  if (stepTimer(s, 'hygieneDecay')) changeStat(s, 'hygiene', -DECAY_STEP);
+  if (stepTimer(s, 'energyDecay')) changeStat(s, 'energy', -DECAY_STEP);
+  if (stepTimer(s, 'happinessDecay')) changeStat(s, 'happiness', -DECAY_STEP);
+  if (stepTimer(s, 'fitnessDecay')) changeStat(s, 'fitness', -DECAY_STEP);
+  if (stepTimer(s, 'starving')) changeStat(s, 'health', -DECAY_STEP); // H3
+  if (stepTimer(s, 'filthy')) changeStat(s, 'health', -DECAY_STEP); // H4
+
+  // 3. Passive gains.
+  if (stepTimer(s, 'energyRegen')) changeStat(s, 'energy', DECAY_STEP);
+  if (stepTimer(s, 'healthRegen')) changeStat(s, 'health', healthRegenAmount(s)); // H1 / H2
+
+  // 4. State checks: energy collapse, auto-wake, random sleep, health death, natural death.
+  checkCollapse(s, at, events);
+  checkAutoWake(s, at, events);
+  checkRandomSleep(s, at, events);
+  if (checkHealthDeath(s, at, events)) return; // everything freezes
+  checkNaturalDeath(s, at, events);
+
+  syncConditionalTimers(s);
+}
