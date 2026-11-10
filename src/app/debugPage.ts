@@ -3,6 +3,7 @@ import {
   ALL_TIMERS,
   BAR_STATS,
   FOOD_BONUS_WINDOW_MS,
+  H5_EXHAUSTED_LOSS,
   MINUTE_MS,
   PET_TYPES,
   HATCH_ANIMATION_WINDOW_MS,
@@ -75,8 +76,11 @@ const ACTION_LABELS: Record<ActionId, string> = {
   cake: 'Cake',
   salad: 'Salad',
   coffee: 'Coffee',
+  water: 'Water',
+  ketchup: 'Ketchup',
   powerNap: 'Power nap',
   bath: 'Bath',
+  washHands: 'Wash hands',
   reading: 'Reading',
   videoGames: 'Video games',
   workout: 'Workout',
@@ -85,16 +89,17 @@ const ACTION_LABELS: Record<ActionId, string> = {
   therapy: 'Therapy',
   deskJob: 'Desk job',
   manualLabor: 'Manual labor',
+  busking: 'Busking',
 };
 
 /** Actions menu categories (spec 9.3). Sleep in bed / Wake up are in the "Pet" row. */
 const ACTION_MENU: [string, ActionId[]][] = [
-  ['Food', ['burger', 'cake', 'salad', 'coffee']],
+  ['Food', ['burger', 'cake', 'salad', 'coffee', 'water', 'ketchup']],
   ['Sleeping', ['powerNap']],
-  ['Bathing', ['bath']],
+  ['Bathing', ['bath', 'washHands']],
   ['Activities', ['reading', 'videoGames', 'workout', 'arts']],
   ['Healing', ['doctor', 'therapy']],
-  ['Work', ['deskJob', 'manualLabor']],
+  ['Work', ['deskJob', 'manualLabor', 'busking']],
 ];
 
 const LOG_SIZE = 200;
@@ -165,7 +170,7 @@ function describeEvent(e: SimEvent): string {
     case 'hatched':
       return 'Hatched: the pet is born';
     case 'collapsed':
-      return 'Collapsed from exhaustion (H5: −0.5 Health)';
+      return `Collapsed from exhaustion (H5: −${H5_EXHAUSTED_LOSS} Health)`;
     case 'fellAsleep':
       return `Fell asleep in bed (${e.cause})`;
     case 'wokeUp':

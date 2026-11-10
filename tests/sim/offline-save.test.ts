@@ -46,6 +46,14 @@ const COMMANDS: Command[] = (
     [born + 8 * H + 5 * MINUTE_MS + 1, cancelAction],
     [born + 9 * H + 123, act('manualLabor')],
     [born + 13 * H + 77, act('doctor')],
+    [born + 10 * H + 3_500, wakeUp],
+    [born + 10 * H + 2_000, (s, now) => debugSetField(s, now, 'happiness', 3)],
+    [born + 10 * H + 3_000, (s, now) => debugSetField(s, now, 'energy', 4)],
+    [born + 10 * H + 4_444, act('busking')],
+    [born + 11 * H + 1_001, act('washHands')],
+    [born + 11 * H + 30_002, act('water')],
+    [born + 13 * H + 30 * MINUTE_MS, act('ketchup')],
+    [born + 14 * H + 7, act('arts')],
     [born + 100 * MINUTE_MS + 17_000, goToBed],
     [born + 400 * MINUTE_MS + 42_500, wakeUp],
     // Life support every 6 h until the natural death; the next generation is left alone.
@@ -170,6 +178,7 @@ describe('Save / load', () => {
   it('rejects other versions, garbage and malformed saves', () => {
     const s = newborn();
     expect(deserialize(JSON.stringify({ version: SAVE_VERSION + 1, state: s }))).toBeNull();
+    expect(deserialize(JSON.stringify({ version: 1, state: s }))).toBeNull(); // no migration from v1
     expect(deserialize('not json')).toBeNull();
     expect(deserialize('null')).toBeNull();
     const broken = JSON.parse(serialize(s));
@@ -178,6 +187,34 @@ describe('Save / load', () => {
     const badPhase = JSON.parse(serialize(s));
     badPhase.state.phase = 'zombie';
     expect(deserialize(JSON.stringify(badPhase))).toBeNull();
+  });
+
+  it('migrates a version 2 save (before balance update 1): Art 0, no new cooldowns', () => {
+    const loaded = deserialize(V2_SAVE);
+    expect(loaded).not.toBeNull();
+    const s = loaded!;
+    const old = JSON.parse(V2_SAVE).state;
+    expect(s.stats).toEqual({ ...old.stats, art: 0 });
+    expect(s.action).toEqual({ ...old.action, laborPayMalus: 0 });
+    expect(s.cooldownUntil).toEqual(old.cooldownUntil);
+    expect(s.timers).toEqual(old.timers);
+    expect({ ...s, stats: null, action: null }).toEqual({ ...old, stats: null, action: null });
+
+    // It plays on: the manual labor in progress completes with the new rules.
+    const events = advanceTo(s, old.action.endsAt);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'actionCompleted', action: 'manualLabor' }));
+    expect(s.stats.money).toBe(old.stats.money + 1 + 2); // 1 + floor(Fitness 2.5), no malus
+    expect(s.timers.fitnessDecay).toBe(0); // counts as exercise now
+    // New actions are available, and the next save is version 3.
+    expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+    expect(SAVE_VERSION).toBe(3);
+  });
+
+  it('migrates a version 2 save through the localStorage adapter too', () => {
+    const store = memoryStore();
+    store.setItem(SAVE_KEY, V2_SAVE);
+    expect(loadGame(store)?.stats.art).toBe(0);
   });
 
   it('localStorage adapter saves and loads under a fixed key', () => {
@@ -207,4 +244,50 @@ describe('Debug clock', () => {
     expect(reloaded.multiplier).toBe(60);
     expect(reloaded.now()).toBe(1_060_000 + H);
   });
+});
+
+/** A save written by milestone 2 (save version 2): a pet doing manual labor, with two cooldowns. */
+const V2_SAVE = JSON.stringify({
+  version: 2,
+  state: {
+    rng: 2654435769,
+    generation: 3,
+    petType: 'nerd',
+    phase: 'alive',
+    eggStartedAt: T0,
+    bornAt: born,
+    endedAt: null,
+    lastTickAt: born + 600 * MINUTE_MS,
+    lastSeenAt: born + 600 * MINUTE_MS + 12_000,
+    minutesAlive: 600,
+    stats: { health: 3.5, hunger: 3, happiness: 2.5, hygiene: 1.5, energy: 3, fitness: 2.5, intelligence: 1, money: 11 },
+    inBed: false,
+    timers: {
+      hungerDecay: 3600,
+      hygieneDecay: 0,
+      fitnessDecay: 2500,
+      energyDecay: 960,
+      happinessDecay: 6000,
+      starving: null,
+      filthy: null,
+      energyRegen: null,
+      healthRegen: 1200,
+      randomSleep: null,
+    },
+    pendingCollapse: false,
+    autoWakeAtMinute: null,
+    fitnessBonusActive: false,
+    naturalDeathAtMinute: null,
+    hatchAnimationPending: false,
+    action: {
+      id: 'manualLabor',
+      startedAt: born + 600 * MINUTE_MS + 10_000,
+      endsAt: born + 615 * MINUTE_MS + 10_000,
+      bathSteps: 0,
+      workoutGivesFitness: false,
+    },
+    cooldownUntil: { arts: born + 700 * MINUTE_MS, deskJob: born + 800 * MINUTE_MS },
+    cakeBonusAt: born + 100 * MINUTE_MS,
+    saladBonusAt: null,
+  },
 });

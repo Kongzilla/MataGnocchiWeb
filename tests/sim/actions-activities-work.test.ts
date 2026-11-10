@@ -1,16 +1,48 @@
 import { describe, expect, it } from 'vitest';
 import { HOUR_MS, MINUTE_MS, advanceTo, startAction } from '../../src/sim';
-import type { ActionId, GameState } from '../../src/sim';
-import { at, begin, completedChanges, perform, pet, runTo, setStats, surviveTo } from '../helpers';
+import type { ActionId, DebugField, GameState, PetType } from '../../src/sim';
+import { buskingChance, manualLaborMalus } from '../../src/sim/actions';
+import {
+  at,
+  begin,
+  completedChanges,
+  perform,
+  performWithRoll,
+  pet,
+  rigNextRoll,
+  runTo,
+  setStats,
+  surviveTo,
+} from '../helpers';
 
-/** Perform `id` at minute 1 and check its duration, cooldown and stat changes. */
-function check(s: GameState, id: ActionId, durationMin: number, cooldownH: number, changes: Record<string, number>) {
+/**
+ * Perform `id` at minute 1 and check its duration, cooldown and stat changes.
+ * `roll` rigs the random roll made at completion (arts, busking).
+ */
+function check(
+  s: GameState,
+  id: ActionId,
+  durationMin: number,
+  cooldownH: number,
+  changes: Record<string, number>,
+  roll?: number,
+) {
   const start = at(s, 1);
   const endsAt = begin(s, start, id);
   expect(endsAt - start).toBe(durationMin * MINUTE_MS);
+  if (roll !== undefined) {
+    advanceTo(s, endsAt - 1);
+    rigNextRoll(s, roll);
+  }
   const events = advanceTo(s, endsAt);
   expect(completedChanges(events)).toEqual(changes);
   expect(s.cooldownUntil[id]).toBe(endsAt + cooldownH * HOUR_MS);
+}
+
+/** Money earned by one job started at birth (so a debug-set Energy 0 has no minute to collapse in). */
+function payFor(id: ActionId, values: Partial<Record<DebugField, number>>): number {
+  const s = pet('regular', { energy: 3, ...values });
+  return completedChanges(perform(s, at(s, 0), id)).money ?? 0;
 }
 
 describe('5.6 Activities', () => {
@@ -31,14 +63,41 @@ describe('5.6 Activities', () => {
     });
   });
 
-  it('arts: 20 min, 6 h cooldown, +0.5 Happiness, +0.5 Intelligence, −0.5 Energy', () => {
-    check(pet(), 'arts', 20, 6, { happiness: 0.5, intelligence: 0.5, energy: -0.5 });
+  it('arts: 10 min, 2 h cooldown, −0.5 Energy, and a roll under 40% gives +0.5 Art', () => {
+    check(pet(), 'arts', 10, 2, { art: 0.5, energy: -0.5 }, 0.399);
+  });
+
+  it('arts: a failed roll gives nothing but the Energy cost', () => {
+    check(pet(), 'arts', 10, 2, { energy: -0.5 }, 0.4);
+  });
+
+  it('arts gives Art about 40% of the time, and never Happiness, Intelligence or coins', () => {
+    let gotArt = 0;
+    const N = 1000;
+    for (let seed = 1; seed <= N; seed++) {
+      const s = pet('regular', { happiness: 3 });
+      s.rng = seed;
+      const c = completedChanges(perform(s, at(s, 1), 'arts'));
+      if (c.art) gotArt++;
+      expect(Object.keys(c).sort()).toEqual(c.art ? ['art', 'energy'] : ['energy']);
+    }
+    expect(gotArt / N).toBeGreaterThan(0.36);
+    expect(gotArt / N).toBeLessThan(0.44);
+  });
+
+  it('Art is capped at 5 and never decreases', () => {
+    const s = pet('regular', { art: 5 });
+    performWithRoll(s, at(s, 1), 'arts', 0);
+    expect(s.stats.art).toBe(5);
+    setStats(s, { hunger: 0, energy: 5 }); // overflow and decay don't touch Art
+    runTo(s, 600);
+    expect(s.stats.art).toBe(5);
   });
 
   it('activities are all-or-nothing', () => {
     const s = pet();
-    begin(s, at(s, 1), 'arts');
-    runTo(s, 20);
+    begin(s, at(s, 1), 'reading');
+    runTo(s, 8);
     expect(s.stats.intelligence).toBe(0);
   });
 });
@@ -82,8 +141,8 @@ describe('4.6 Workout and Fitness', () => {
 });
 
 describe('5.7 Healing', () => {
-  it('doctor: 10 min, 4 coins, 6 h cooldown, +1 Health', () => {
-    check(pet(), 'doctor', 10, 6, { health: 1, money: -4 });
+  it('doctor: 10 min, 4 coins, 6 h cooldown, +1.5 Health', () => {
+    check(pet(), 'doctor', 10, 6, { health: 1.5, money: -4 });
   });
 
   it('therapy: 5 min, 6 coins, 6 h cooldown, +1.5 Happiness', () => {
@@ -113,12 +172,73 @@ describe('5.8 Work', () => {
     check(pet('regular', { intelligence: 2.5 }), 'deskJob', 15, 4, { money: 4, energy: -0.5 });
   });
 
+  it('desk job pay depends on Intelligence only', () => {
+    expect(payFor('deskJob', {})).toBe(2);
+    expect(payFor('deskJob', { fitness: 5, art: 5, happiness: 5 })).toBe(2);
+    expect(payFor('deskJob', { energy: 0.5 })).toBe(2); // no Energy malus for the desk job
+    expect(payFor('deskJob', { intelligence: 3.5 })).toBe(5);
+    expect(payFor('deskJob', { intelligence: 5, fitness: 0 })).toBe(7);
+  });
+
   it('manual labor: 15 min, 4 h cooldown, pays 1 + floor(Fitness), −1 Energy, −1 Hunger', () => {
     check(pet('regular', { fitness: 3.5, energy: 3 }), 'manualLabor', 15, 4, { money: 4, energy: -1, hunger: -1 });
   });
 
+  it('manual labor pay depends on Fitness only', () => {
+    expect(payFor('manualLabor', {})).toBe(1);
+    expect(payFor('manualLabor', { intelligence: 5, art: 5, happiness: 5 })).toBe(1);
+    expect(payFor('manualLabor', { fitness: 2.5 })).toBe(3);
+    expect(payFor('manualLabor', { fitness: 5, intelligence: 0 })).toBe(6);
+  });
+
   it('manual labor costs only 0.5 Energy at Fitness ≥ 4', () => {
     check(pet('regular', { fitness: 4 }), 'manualLabor', 15, 4, { money: 5, energy: -0.5, hunger: -1 });
+  });
+
+  describe('manual labor pay malus: −1 coin per full point of Energy below 2, at the start', () => {
+    for (const [energy, malus] of [
+      [3, 0],
+      [2, 0],
+      [1.5, 0],
+      [1, 1],
+      [0.5, 1],
+      [0, 2],
+    ] as const) {
+      it(`Energy ${energy}: −${malus} coin(s)`, () => {
+        expect(manualLaborMalus(energy)).toBe(malus);
+        expect(payFor('manualLabor', { fitness: 3, health: 5, hunger: 4, energy })).toBe(4 - malus);
+      });
+    }
+
+    it('uses the Energy at the start, not at completion', () => {
+      const s = pet('regular', { fitness: 3, energy: 1 });
+      begin(s, at(s, 1), 'manualLabor');
+      setStats(s, { energy: 4 });
+      expect(completedChanges(advanceTo(s, at(s, 16))).money).toBe(3);
+
+      const t = pet('regular', { fitness: 3, energy: 4 });
+      begin(t, at(t, 1), 'manualLabor');
+      setStats(t, { energy: 1 });
+      expect(completedChanges(advanceTo(t, at(t, 16))).money).toBe(4);
+    });
+
+    it('pay never goes below 0', () => {
+      const s = pet('regular', { fitness: 0, health: 5, hunger: 4, energy: 0, money: 7 });
+      perform(s, at(s, 0), 'manualLabor');
+      expect(s.stats.money).toBe(7);
+    });
+  });
+
+  it('manual labor counts as exercise: resets the fitness decay timer, no Fitness gain', () => {
+    const s = pet('regular', { fitness: 2 });
+    surviveTo(s, 600);
+    perform(s, at(s, 600), 'manualLabor'); // ends at minute 615
+    expect(s.timers.fitnessDecay).toBe(0);
+    expect(s.stats.fitness).toBe(2);
+    surviveTo(s, 2054);
+    expect(s.stats.fitness).toBe(2); // the decay from birth would have fired at 1440
+    surviveTo(s, 2055); // one full 24 h after the job
+    expect(s.stats.fitness).toBe(1.5);
   });
 
   it('a negative effect pushing a stat to 0 triggers its 0 rules (Hunger 0 → starving)', () => {
@@ -132,5 +252,52 @@ describe('5.8 Work', () => {
     const s = pet();
     perform(s, at(s, 1), 'deskJob');
     expect(startAction(s, s.lastSeenAt, 'manualLabor').ok).toBe(true);
+    advanceTo(s, s.action!.endsAt);
+    expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
   });
+});
+
+describe('5.8 Busking', () => {
+  it('10 min, 2 h cooldown, no Energy cost; at Art 0 a roll under 40% pays 1 coin', () => {
+    check(pet(), 'busking', 10, 2, { money: 1 }, 0.399);
+  });
+
+  it('at Art 0 a roll of 40% or more pays nothing', () => {
+    check(pet(), 'busking', 10, 2, {}, 0.4);
+  });
+
+  it('at Art 5 the chance is 90%', () => {
+    check(pet('regular', { art: 5 }), 'busking', 10, 2, { money: 1 }, 0.899);
+    check(pet('regular', { art: 5 }), 'busking', 10, 2, {}, 0.9);
+  });
+
+  it('chance = 40% + 5% per 0.5 Art', () => {
+    expect(buskingChance(0)).toBeCloseTo(0.4);
+    expect(buskingChance(0.5)).toBeCloseTo(0.45);
+    expect(buskingChance(2.5)).toBeCloseTo(0.65);
+    expect(buskingChance(5)).toBeCloseTo(0.9);
+  });
+
+  for (const [art, low, high] of [
+    [0, 0.36, 0.44],
+    [5, 0.87, 0.93],
+  ] as const) {
+    it(`pays about ${Math.round(buskingChance(art) * 100)}% of the time at Art ${art}`, () => {
+      let paid = 0;
+      const N = 1000;
+      for (let seed = 1; seed <= N; seed++) {
+        const s = pet('regular', { art });
+        s.rng = seed;
+        if (completedChanges(perform(s, at(s, 1), 'busking')).money === 1) paid++;
+      }
+      expect(paid / N).toBeGreaterThan(low);
+      expect(paid / N).toBeLessThan(high);
+    });
+  }
+
+  for (const type of ['artistic', 'nerd', 'active'] as PetType[]) {
+    it(`${type}: no type changes (no Happiness cost)`, () => {
+      check(pet(type, { art: 5 }), 'busking', 10, 2, { money: 1 }, 0);
+    });
+  }
 });

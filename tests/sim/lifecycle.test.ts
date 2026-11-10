@@ -20,32 +20,36 @@ import { freshTimers } from '../../src/sim/timers';
 import { T0, at, newborn, runTo, setStats, surviveTo, wallMinute } from '../helpers';
 
 describe('newborn left alone', () => {
-  it('dies at hour 6: hunger and hygiene hit 0 at 4 h, energy collapse at 5 h', () => {
+  it('dies at hour 7: Hunger 0 at 4 h, overflow and collapse at 5 h, first H3 at 7 h', () => {
     const s = newborn();
     runTo(s, 239);
-    expect(s.stats).toMatchObject({ hunger: 0.5, hygiene: 0.5, health: 2 });
+    expect(s.stats).toMatchObject({ hunger: 0.5, hygiene: 1, energy: 0.5, health: 2 });
 
     runTo(s, 240);
-    expect(s.stats).toMatchObject({ hunger: 0, hygiene: 0, health: 2 });
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 0.5, health: 2 }); // H3 timer starts
 
     runTo(s, 299);
-    expect(s.stats).toMatchObject({ energy: 0.5, health: 2 });
+    expect(s.stats).toMatchObject({ hunger: 0, hygiene: 0.5, energy: 0.5, health: 2 });
     expect(s.inBed).toBe(false);
 
     const at5h = runTo(s, 300);
-    // H3 −0.5, H4 −0.5, then collapse with H5 −0.5.
-    expect(s.stats).toMatchObject({ energy: 0, health: 0.5 });
+    // Hunger decay overflows into Energy (0.5 → 0), Energy decay then overflows 0.5 into Health,
+    // and the collapse (H5) costs 1 more.
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 0, health: 0.5 });
     expect(s.inBed).toBe(true);
     expect(at5h.map((e) => e.type)).toEqual(['collapsed', 'fellAsleep']);
 
-    runTo(s, 359);
+    runTo(s, 360);
+    expect(s.stats).toMatchObject({ hygiene: 0, energy: 0.5, health: 0.5 }); // H4 timer starts
+
+    runTo(s, 419);
     expect(s.phase).toBe('alive');
 
-    const at6h = runTo(s, 360);
+    const at7h = runTo(s, 420); // H3 fires 3 h after Hunger reached 0
     expect(s.phase).toBe('dead');
     expect(s.stats.health).toBe(0);
-    expect(s.endedAt).toBe(at(s, 360));
-    expect(at6h).toContainEqual({ type: 'diedOfHealth', at: at(s, 360) });
+    expect(s.endedAt).toBe(at(s, 420));
+    expect(at7h).toContainEqual({ type: 'diedOfHealth', at: at(s, 420) });
   });
 });
 
@@ -108,6 +112,7 @@ describe('6. Pet types', () => {
         energy: 2,
         fitness: 0,
         intelligence: 0,
+        art: 0,
         money: 5,
       });
     }
@@ -302,8 +307,10 @@ describe('4.8 / 8.2 Natural death', () => {
 describe('8.3 Death from health / 8.4 Reset', () => {
   function deadPet(): GameState {
     const s = newborn();
-    setStats(s, { money: 42, intelligence: 5, fitness: 5 });
-    runTo(s, 360);
+    setStats(s, { money: 42, intelligence: 5, fitness: 5, art: 3 });
+    runTo(s, 30);
+    setStats(s, { health: 0 }); // dies at the next minute
+    runTo(s, 31);
     expect(s.phase).toBe('dead');
     return s;
   }

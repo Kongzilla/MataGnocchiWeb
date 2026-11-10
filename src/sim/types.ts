@@ -17,7 +17,8 @@ export type BarStat =
   | 'hygiene'
   | 'energy'
   | 'fitness'
-  | 'intelligence';
+  | 'intelligence'
+  | 'art';
 
 export const BAR_STATS: readonly BarStat[] = [
   'health',
@@ -27,6 +28,7 @@ export const BAR_STATS: readonly BarStat[] = [
   'energy',
   'fitness',
   'intelligence',
+  'art',
 ];
 
 export interface Stats {
@@ -37,6 +39,8 @@ export interface Stats {
   energy: number;
   fitness: number;
   intelligence: number;
+  /** Never decreases. Raised by arts. */
+  art: number;
   /** Whole coins, no maximum. */
   money: number;
 }
@@ -82,8 +86,11 @@ export const ACTION_IDS = [
   'cake',
   'salad',
   'coffee',
+  'water',
+  'ketchup',
   'powerNap',
   'bath',
+  'washHands',
   'reading',
   'videoGames',
   'workout',
@@ -92,6 +99,7 @@ export const ACTION_IDS = [
   'therapy',
   'deskJob',
   'manualLabor',
+  'busking',
 ] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
@@ -104,6 +112,8 @@ export interface ActiveAction {
   bathSteps: number;
   /** Workout only: Hunger was ≥ 2 at the start, so it gives Fitness (4.6). */
   workoutGivesFitness: boolean;
+  /** Manual labor only: coins taken off the pay, from the Energy at the start (5.8). */
+  laborPayMalus: number;
 }
 
 export interface GameState {

@@ -149,7 +149,7 @@ describe('5.1 Collapse after an action', () => {
     const events = advanceTo(s, endsAt);
     expect(s.stats.energy).toBe(0);
     expect(s.stats.fitness).toBe(0.5); // the workout's effects applied
-    expect(s.stats.health).toBe(1.5); // H5
+    expect(s.stats.health).toBe(1); // H5
     expect(s.inBed).toBe(true);
     const types = events.map((e) => e.type);
     expect(types.indexOf('actionCompleted')).toBeLessThan(types.indexOf('collapsed'));
@@ -182,12 +182,12 @@ describe('5.1 Collapse after an action', () => {
 
 describe('5.1 Death during an action', () => {
   it('a health death interrupts the action: no effect, no cooldown', () => {
-    const s = pet('regular', { health: 0.5, hunger: 0 });
-    // Starving (H3) fires 60 min after Hunger reached 0.
-    begin(s, at(s, 55), 'reading');
-    const events = runTo(s, 70);
+    const s = pet('regular', { health: 0.5, hunger: 0, energy: 5 });
+    // Starving (H3) fires 3 h after Hunger reached 0.
+    begin(s, at(s, 175), 'reading');
+    const events = runTo(s, 190);
     expect(s.phase).toBe('dead');
-    expect(events).toContainEqual({ type: 'actionInterrupted', at: at(s, 60), action: 'reading', cause: 'diedOfHealth' });
+    expect(events).toContainEqual({ type: 'actionInterrupted', at: at(s, 180), action: 'reading', cause: 'diedOfHealth' });
     expect(s.action).toBeNull();
     expect(s.stats.intelligence).toBe(0);
     expect(s.cooldownUntil).toEqual({});
@@ -285,7 +285,7 @@ describe('4.3 Random sleep and being busy', () => {
 
   it('no roll (no random number drawn) when the timer fires during an action', () => {
     const s = pet('regular', { happiness: 0.5, energy: 4, money: 50 });
-    begin(s, at(s, 50), 'arts'); // until minute 70, across the roll at minute 60
+    begin(s, at(s, 55), 'reading'); // until minute 63, across the roll at minute 60
     runTo(s, 59);
     const rng = s.rng;
     const events = runTo(s, 61);

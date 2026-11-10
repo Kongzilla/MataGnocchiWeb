@@ -40,6 +40,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 | Energy | 2 | Lightning bolt *(proposed)* | |
 | Fitness | 0 | Dumbbell *(proposed)* | |
 | Intelligence | 0 | Book *(proposed)* | Can never decrease |
+| Art | 0 | Paint palette *(proposed)* | Can never decrease |
 | Age | 0 years | Shown as a number | Not a bar |
 | Money | 5 coins | Coin | Whole coins, no maximum |
 
@@ -74,16 +75,23 @@ Actions are timed to the exact millisecond, not rounded to minutes (a 5-second c
 
 "Awake" means not sleeping in bed and not in a power nap.
 
+### 4.0 Overflow
+- Any decrease that would take **Hunger** below 0 sets Hunger to 0, and the remainder is subtracted from **Energy**.
+- Any decrease that would take **Energy** below 0 sets Energy to 0, and the remainder is subtracted from **Health**.
+- This applies to every decrease: action costs and passive decay. For example, at Hunger 0 each hunger decay (every 60 min awake, 45 min hyperphagic, 180 min asleep) takes 0.5 Energy instead.
+- Energy reaching 0 this way still triggers the collapse (H5). Any overflow into Health is applied in addition to it.
+- Other stats just stop at 0. Setting a stat with the debug tools doesn't overflow.
+
 ### 4.1 Health
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
 | H1 Regen | Hunger ≥ 1 AND Happiness ≥ 1 AND (Hunger ≥ 3 OR Happiness = 5), and Hunger < 5 | +0.5 | 60 min |
 | H2 Full regen | Hunger = 5 AND Happiness ≥ 1 (replaces H1) | +1 | 60 min |
-| H3 Starving | Hunger = 0 | −0.5 | 60 min |
-| H4 Filthy | Hygiene = 0 | −0.5 | 60 min |
-| H5 Exhausted | Energy reaches 0 | −0.5 | Once, at the moment it reaches 0 |
+| H3 Starving | Hunger = 0 | −0.5 | 3 h |
+| H4 Filthy | Hygiene = 0 | −0.5 | 4 h |
+| H5 Exhausted | Energy goes from above 0 to 0 | −1 | Once, at the moment it reaches 0 |
 
-Health rules apply both awake and asleep. When Health reaches 0, the pet dies (see 8.4).
+Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of H3 and H5. When Health reaches 0, the pet dies (see 8.4).
 
 ### 4.2 Hunger
 | Rule | Condition | Effect | Period |
@@ -92,8 +100,9 @@ Health rules apply both awake and asleep. When Health reaches 0, the pet dies (s
 | Decay (asleep) | Asleep | −0.5 | 180 min |
 | Decay (hyperphagic) | Hyperphagic type, awake, Happiness < 3 | −0.5 | 45 min (replaces the awake rate) |
 
-- At Hunger 5, the pet refuses all food.
-- **Overeating:** if a meal would push Hunger at least 1 point above the maximum, Fitness drops by 0.5 (hyperphagic: by 1). Hunger is then clamped to the maximum. The maximum is 5, or the current Happiness for the anorexic type. For the anorexic type, the maximum is the Happiness **before** the meal's own effects (a cake's +0.5 Happiness doesn't raise it).
+- At Hunger 5, the pet refuses all meals. Drinks (coffee, water) are still allowed, and Hunger stays at 5.
+- At Hunger 0, each decay takes 0.5 Energy instead (4.0).
+- **Overeating:** if a meal would push Hunger at least 1 point above the maximum, Fitness drops by 0.5 (hyperphagic: by 1). Hunger is then clamped to the maximum. The maximum is 5, or the current Happiness for the anorexic type. For the anorexic type, the maximum is the Happiness **before** the meal's own effects (a cake's +0.5 Happiness doesn't raise it, and ketchup's −1 Happiness doesn't lower it).
 
 ### 4.3 Happiness
 | Rule | Condition | Effect | Period |
@@ -106,9 +115,9 @@ Health rules apply both awake and asleep. When Health reaches 0, the pet dies (s
 ### 4.4 Hygiene
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
-| Decay | Always (awake and asleep) | −0.5 | 60 min |
+| Decay | Always (awake and asleep) | −0.5 | 90 min |
 
-- Eating a meal costs −0.5 Hygiene. Coffee doesn't count as a meal.
+- Eating a meal costs −0.5 Hygiene. Drinks (coffee, water) don't count as meals.
 - Working out costs −2 Hygiene.
 
 ### 4.5 Energy
@@ -120,23 +129,26 @@ Health rules apply both awake and asleep. When Health reaches 0, the pet dies (s
 | Sleep regen (sad) | Asleep, Happiness < 2 | +0.5 | 90 min |
 
 - Energy does not decay while asleep.
-- **Collapse:** when Energy reaches 0, the pet loses 0.5 Health (H5) and falls asleep in bed. If it's busy with an action, the action completes first, then it collapses at that same moment (or right after the action is cancelled).
+- **Collapse:** when Energy goes from above 0 to 0, the pet loses 1 Health (H5) and falls asleep in bed. If it's busy with an action, the action completes first, then it collapses at that same moment (or right after the action is cancelled). Energy that is already 0 doesn't collapse again: further decreases overflow into Health (4.0).
 - **Going to bed** is only allowed when Energy < 3.
 - **Waking up** (by the player) is only allowed when Energy ≥ 0.5 (not at Energy 0).
+- **Waking a tired pet:** when the player wakes the pet from bed, or cancels a power nap, with Energy ≤ 2, it loses 0.5 Happiness. Auto-wake and a power nap that completes don't count.
 - **Auto-wake:** while sleeping in bed with Energy at 5, the pet wakes up after a random delay of 30–120 minutes, counted from the moment Energy reached 5. Auto-wake is not limited by the waking rule.
 
 ### 4.6 Fitness
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
-| Decay | No workout completed in the period | −0.5 | 24 h, counted from the last completed workout (or from birth) |
+| Decay | No exercise completed in the period | −0.5 | 24 h, counted from the last completed exercise (or from birth) |
 
 - Fitness only increases through workouts (+0.5, at most once per 3 h by the workout cooldown).
+- Exercise = a completed workout or manual labor. Manual labor gives no Fitness, but resets the decay timer.
 - A workout gives no Fitness if Hunger < 2 **at the start** of the workout. It still counts as exercise for the decay timer.
 - Fitness ≥ 4: Happiness no longer decays, the "fit" visual shows, the pet has no cane, and manual labor costs less energy.
 - Fitness = 5: energy decays every 90 minutes instead of 75.
 
-### 4.7 Intelligence
-- Never decreases. Increased by reading, arts, and (nerd type) video games.
+### 4.7 Intelligence and Art
+- Intelligence never decreases. Increased by reading and (nerd type) video games.
+- Art never decreases. Increased only by arts (a random roll, see 5.6). It raises the busking pay chance (5.8).
 
 ### 4.8 Age and lifespan
 - Age increases by 1 year every 120 minutes after birth, awake or asleep. Base lifespan is 60 years (5 real days).
@@ -152,7 +164,7 @@ Health rules apply both awake and asleep. When Health reaches 0, the pet dies (s
 - When Age ≥ current lifespan, a natural death is scheduled at a random moment within the next 24 hours. If a bonus brings the lifespan back above the Age before that moment, the scheduled death is cancelled.
 
 ### 4.9 Money
-- Whole coins. Earned through work (and arts for the artistic type), spent on food and healing.
+- Whole coins. Earned through work (desk job, manual labor, busking), spent on food and healing.
 
 ---
 
@@ -176,33 +188,40 @@ Health rules apply both awake and asleep. When Health reaches 0, the pet dies (s
 | Cooldown | Button greyed out, with a countdown to when it becomes available |
 | Any other reason (full, not enough money, refused, not allowed by type) | Button still selectable. Selecting it plays a short "no" head shake with no other effect |
 
-**Food is refused when:** Hunger = 5, OR Happiness < 2, OR (anorexic) Hunger ≥ Happiness, OR there isn't enough money.
+**Food is refused when:** Hunger = 5 (meals only: drinks are allowed), OR Happiness < 2, OR (anorexic) Hunger ≥ Happiness, OR there isn't enough money.
 
 **Other refusals (head shake):** power nap at Energy ≥ 4, doctor at Health 5, therapy at Happiness 5, healing without enough money, video games for the artistic type, going to bed at Energy ≥ 3, waking up (or cancelling a power nap) at Energy 0.
 
 A cooldown is checked before these refusals: a button on cooldown is greyed out even if the action would also be refused.
 
 ### 5.3 Feeding
-All-or-nothing: cancelling has no effect. All items except coffee cost −0.5 Hygiene.
+All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** (coffee, water) cost no Hygiene and are allowed at Hunger 5 (Hunger stays clamped at its maximum). They are still refused for the other food reasons.
 
-| Item | Duration | Cost | Effects |
-|---|---|---|---|
-| Burger | 30 s | 3 | +3.5 Hunger |
-| Cake | 10 s | 2 | +1.5 Hunger. +0.5 Happiness, at most once per 24 h (the cake itself stays available). The 24 h count starts at the cake that got the bonus, even if Happiness was already at its cap |
-| Salad bowl | 20 s | 1 | +2.5 Hunger. +0.5 Health, at most once per 24 h (the salad itself stays available). The 24 h count starts at the salad that got the bonus, even if Health was already 5 |
-| Coffee | 5 s | 5 | +0.5 Hunger, +1 Energy |
+| Item | Kind | Duration | Cost | Cooldown | Effects |
+|---|---|---|---|---|---|
+| Burger | Meal | 30 s | 3 | None | +3.5 Hunger |
+| Cake | Meal | 10 s | 2 | None | +1.5 Hunger. +0.5 Happiness, at most once per 24 h (the cake itself stays available). The 24 h count starts at the cake that got the bonus, even if Happiness was already at its cap |
+| Salad bowl | Meal | 20 s | 1 | None | +2.5 Hunger. +0.5 Health, at most once per 24 h (the salad itself stays available). The 24 h count starts at the salad that got the bonus, even if Health was already 5 |
+| Ketchup | Meal | 5 s | Free | None | +1 Hunger, −1 Happiness |
+| Coffee | Drink | 5 s | 5 | None | +0.5 Hunger, +1 Energy |
+| Water | Drink | 5 s | Free | 4 h | +0.5 Hunger |
 
 ### 5.4 Sleeping
 | Action | Duration | Cooldown | Rules |
 |---|---|---|---|
-| Sleep in bed | None (until woken or auto-wake) | None | Only if Energy < 3. The pet lies in a small bed with "Zzz" above it, and a small moon shows in the top corner of the screen. The button becomes **Wake up**, which follows the wake rules in 4.5 |
-| Power nap | 15 min | 3 h | Refused if Energy ≥ 4. +1 Energy at the end. Counts as asleep for passive rules. Cancelling follows the wake rules and gives no effect |
+| Sleep in bed | None (until woken or auto-wake) | None | Only if Energy < 3. The pet lies in a small bed with "Zzz" above it, and a small moon shows in the top corner of the screen. The button becomes **Wake up**, which follows the wake rules in 4.5 (including the Happiness cost at Energy ≤ 2) |
+| Power nap | 15 min | 3 h | Refused if Energy ≥ 4. +1 Energy at the end. Counts as asleep for passive rules. Cancelling follows the wake rules in 4.5 (including the Happiness cost at Energy ≤ 2) and gives no effect |
 
 ### 5.5 Bathing
+**Bath**
 - The pet bathes in a boiling metal pot, with a small towel on its forehead.
 - +0.5 Hygiene for every full 5 seconds, applied as it goes. Stops automatically after 50 seconds.
 - Cancelling keeps the Hygiene already earned.
 - Allowed at full Hygiene, but has no effect. No cost, no cooldown.
+
+**Wash hands**
+- 3 seconds, +1 Hygiene at the end, 3 h cooldown. All-or-nothing: cancelling has no effect.
+- Allowed at full Hygiene, but has no effect (the cooldown still starts). No cost.
 
 ### 5.6 Activities
 All-or-nothing: cancelling has no effect.
@@ -212,14 +231,16 @@ All-or-nothing: cancelling has no effect.
 | Reading | 8 min | 3 h | +0.5 Intelligence, +0.5 Happiness | Wears glasses, turns a page every 2 s |
 | Video games | 4 min | 3 h | +0.5 Happiness | Sits in a gaming chair with a controller, in front of a slowly flashing screen |
 | Working out | 6 min | 3 h | +0.5 Fitness (see 4.6), −0.5 Energy, −1 Hunger, −2 Hygiene. Resets the fitness decay timer | Loops between pull-ups, bench press and treadmill |
-| Arts | 20 min | 6 h | +0.5 Happiness, +0.5 Intelligence, −0.5 Energy | Loops between playing the guitar and painting |
+| Arts | 10 min | 2 h | −0.5 Energy, and a 40% chance of +0.5 Art (one roll at completion). No Happiness, no Intelligence, no coins | Loops between playing the guitar and painting |
+
+Random rolls use the seeded RNG. A roll is always made, even when Art is already 5.
 
 ### 5.7 Healing
 All-or-nothing: cancelling has no effect.
 
 | Action | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|
-| Doctor | 10 min | 4 | 6 h | +1 Health. Refused at Health 5 |
+| Doctor | 10 min | 4 | 6 h | +1.5 Health. Refused at Health 5 |
 | Therapy | 5 min | 6 | 6 h | +1.5 Happiness (the only effect that can exceed the depressive type's cap). Refused at Happiness 5 |
 
 ### 5.8 Work
@@ -228,7 +249,11 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 | Job | Duration | Cooldown | Pay | Effects | Animation |
 |---|---|---|---|---|---|
 | Desk job | 15 min | 4 h | 2 + floor(Intelligence) coins | −0.5 Energy | Wears glasses, loops between typing on a laptop at a desk, writing on paper, and drinking coffee at a coffee machine (no effect) |
-| Manual labor | 15 min | 4 h | 1 + floor(Fitness) coins | −1 Energy (−0.5 if Fitness ≥ 4), −1 Hunger | Loops between mining and using a jackhammer |
+| Manual labor | 15 min | 4 h | 1 + floor(Fitness) − malus coins, never below 0 | −1 Energy (−0.5 if Fitness ≥ 4), −1 Hunger. Counts as exercise (4.6) | Loops between mining and using a jackhammer |
+| Busking | 10 min | 2 h | 1 coin with a chance of 40% + 5% per 0.5 Art (90% at Art 5), one roll at completion | None | *(to be designed)* |
+
+- Desk job pay uses only Intelligence. Manual labor pay uses only Fitness.
+- **Manual labor malus:** −1 coin per full point of Energy below 2, measured when the job starts: Energy 1.5 → no malus, 1 or 0.5 → −1, 0 → −2.
 
 ---
 
@@ -244,9 +269,9 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 | Depressive | Slightly paler | Happiness can't go above 3.5 through any effect except Therapy. Therapy can raise it up to 5. While above 3.5, other happiness gains have no effect |
 | Anorexic | Slightly hollowed cheeks | Starts with Happiness 3. Hunger can't exceed Happiness: food is refused when Hunger ≥ Happiness, and Hunger is clamped to Happiness after eating |
 | Hyperphagic | Slightly round cheeks | When awake with Happiness < 3, Hunger decays every 45 min. Overeating costs 1 Fitness instead of 0.5 |
-| Nerd | Glasses | Video games: +1 Happiness and +0.5 Intelligence. Arts cost no Energy. Manual labor costs −0.5 Happiness |
+| Nerd | Glasses | Video games: +1 Happiness and +0.5 Intelligence. Arts cost no Energy (the Art roll is unchanged). Manual labor costs −0.5 Happiness |
 | Active | Sports headband | Working out takes 3 min, costs no Energy, and gives +0.5 Happiness. Manual labor costs −0.5 Energy, or none if Fitness ≥ 4 |
-| Artistic | Curly hair | Arts: takes 15 min, 4 h cooldown, +1 Happiness in total, +1 coin (still +0.5 Intelligence and −0.5 Energy). Desk job and manual labor cost −1 Happiness. Can't play video games (head shake) |
+| Artistic | Curly hair | Arts: 10 min, 1.5 h cooldown, −0.5 Energy, and a single 60% roll that gives both +0.5 Art and +0.5 Happiness (neither if it fails; the Happiness even at Art 5). No coins, no Intelligence. Desk job and manual labor cost −1 Happiness (busking doesn't). Can't play video games (head shake) |
 
 ---
 
@@ -319,12 +344,12 @@ These can combine.
 ### 9.3 Actions menu
 | Category | Icon | Contents |
 |---|---|---|
-| Food | Knife and fork | Burger, cake, salad bowl, coffee |
+| Food | Knife and fork | Burger, cake, salad bowl, ketchup, coffee, water |
 | Sleeping | zZz | Sleep in bed / Wake up, power nap |
-| Bathing | Sponge and foamy soap | Bath |
+| Bathing | Sponge and foamy soap | Bath, wash hands |
 | Activities | Gamepad and tennis racket with ball | Reading, video games, working out, arts |
 | Healing | Green medkit | Doctor, therapy |
-| Work | Coin | Desk job, manual labor |
+| Work | Coin | Desk job, manual labor, busking |
 
 ### 9.4 Busy indicator
 - While the pet is busy with a timed action, a **clock symbol** is shown. The clock starts full and disappears in a circular sweep, proportionally to the remaining time, like a pie countdown.

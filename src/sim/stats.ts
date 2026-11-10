@@ -7,18 +7,28 @@ export function clampStat(value: number): number {
   return Math.min(STAT_MAX, Math.max(STAT_MIN, snapped));
 }
 
+/** Overflow (4.0): a decrease below 0 passes the remainder on to the next stat. */
+const OVERFLOW_INTO: Partial<Record<BarStat, BarStat>> = { hunger: 'energy', energy: 'health' };
+
+/** Stats that never decrease. */
+const NEVER_DECREASES: ReadonlySet<BarStat> = new Set<BarStat>(['intelligence', 'art']);
+
 /**
- * Change a bar stat by `delta`, clamped. Intelligence never decreases.
- * Energy reaching 0 flags a pending collapse (handled at the next state check).
+ * Change a bar stat by `delta`, clamped. Intelligence and Art never decrease.
+ * A decrease below 0 of Hunger overflows into Energy, and of Energy into Health.
+ * Energy going from above 0 to 0 flags a pending collapse (handled at the next state check).
  */
 export function changeStat(s: GameState, stat: BarStat, delta: number): void {
   const before = s.stats[stat];
   let after = clampStat(before + delta);
-  if (stat === 'intelligence' && after < before) after = before;
+  if (NEVER_DECREASES.has(stat) && after < before) after = before;
   setStatRaw(s, stat, before, after);
+  const next = OVERFLOW_INTO[stat];
+  const remainder = before + delta;
+  if (next && remainder < 0) changeStat(s, next, remainder);
 }
 
-/** Set a bar stat directly (debug tools). Same side effects as changeStat, but may lower intelligence. */
+/** Set a bar stat directly (debug tools). Same side effects as changeStat, without overflow; may lower any stat. */
 export function setStat(s: GameState, stat: BarStat, value: number): void {
   setStatRaw(s, stat, s.stats[stat], clampStat(value));
 }

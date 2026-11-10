@@ -67,14 +67,34 @@ describe('5.4 Power nap', () => {
   });
 
   it('cancelling wakes the pet with no effect and no cooldown', () => {
-    const s = pet();
+    const s = pet('regular', { energy: 3 });
     begin(s, at(s, 1), 'powerNap');
     const r = cancelAction(s, at(s, 10));
     expect(r.ok).toBe(true);
     expect(isAsleep(s)).toBe(false);
     advanceTo(s, at(s, 20));
-    expect(s.stats.energy).toBe(2);
+    expect(s.stats).toMatchObject({ energy: 3, happiness: 2 });
     expect(s.cooldownUntil).toEqual({});
+  });
+
+  it('cancelling at Energy ≤ 2 costs 0.5 Happiness, like waking from bed', () => {
+    for (const [energy, happiness] of [
+      [0.5, 2.5],
+      [2, 2.5],
+      [2.5, 3],
+      [3.5, 3],
+    ] as const) {
+      const s = pet('regular', { energy, happiness: 3 });
+      begin(s, at(s, 1), 'powerNap');
+      expect(cancelAction(s, at(s, 5)).ok).toBe(true);
+      expect(s.stats.happiness).toBe(happiness);
+    }
+  });
+
+  it('a power nap that completes costs no Happiness', () => {
+    const s = pet('regular', { energy: 0.5, happiness: 3 });
+    perform(s, at(s, 1), 'powerNap');
+    expect(s.stats).toMatchObject({ energy: 1.5, happiness: 3 });
   });
 
   it('cancelling follows the wake rule: refused at Energy 0', () => {
@@ -83,6 +103,7 @@ describe('5.4 Power nap', () => {
     setStats(s, { energy: 0 });
     expect(cancelAction(s, s.lastSeenAt)).toMatchObject({ ok: false, reason: 'energy-too-low', headShake: true });
     expect(isAsleep(s)).toBe(true);
+    expect(s.stats.happiness).toBe(2); // a refused cancel costs nothing
   });
 });
 
@@ -135,9 +156,60 @@ describe('5.5 Bathing', () => {
 
   it('passive hygiene decay still runs during a bath', () => {
     const s = pet('regular', { hygiene: 0 });
-    // The hygiene decay fires at minute 60, in the middle of the bath (10 steps of +0.5).
-    begin(s, at(s, 60) - 20_000, 'bath');
-    advanceTo(s, at(s, 60) + 30_000);
+    // The hygiene decay fires at minute 90, in the middle of the bath (10 steps of +0.5).
+    begin(s, at(s, 90) - 20_000, 'bath');
+    advanceTo(s, at(s, 90) + 30_000);
     expect(s.stats.hygiene).toBe(4.5);
+  });
+
+  it('passive hygiene decay is every 90 min, H4 every 4 h (see hunger-hygiene and health tests)', () => {
+    const s = pet('regular', { hygiene: 0.5 });
+    runTo(s, 90);
+    expect(s.stats.hygiene).toBe(0);
+    expect(timerInfo(s, 'filthy').periodMin).toBe(240);
+  });
+});
+
+describe('5.5 Wash hands', () => {
+  it('3 s, +1 Hygiene at the end, 3 h cooldown', () => {
+    const s = pet('regular', { hygiene: 1 });
+    const endsAt = begin(s, at(s, 1), 'washHands');
+    expect(endsAt).toBe(at(s, 1) + 3_000);
+    advanceTo(s, endsAt - 1);
+    expect(s.stats.hygiene).toBe(1);
+    const events = advanceTo(s, endsAt);
+    expect(completedChanges(events)).toEqual({ hygiene: 1 });
+    expect(s.cooldownUntil.washHands).toBe(endsAt + 3 * HOUR_MS);
+    expect(actionStatus(s, s.lastSeenAt, 'washHands')).toEqual({ kind: 'cooldown', readyAt: endsAt + 3 * HOUR_MS });
+  });
+
+  it('all-or-nothing: cancelling gives nothing and starts no cooldown', () => {
+    const s = pet('regular', { hygiene: 1 });
+    begin(s, at(s, 1), 'washHands');
+    cancelAction(s, at(s, 1) + 2_000);
+    advanceTo(s, at(s, 2));
+    expect(s.stats.hygiene).toBe(1);
+    expect(s.cooldownUntil).toEqual({});
+  });
+
+  it('allowed at full Hygiene, with no effect (the cooldown still starts)', () => {
+    const s = pet('regular', { hygiene: 5 });
+    expect(actionStatus(s, s.lastSeenAt, 'washHands').kind).toBe('available');
+    const events = perform(s, at(s, 1), 'washHands');
+    expect(completedChanges(events)).toEqual({});
+    expect(s.cooldownUntil.washHands).toBeDefined();
+  });
+
+  it('Hygiene 4.5: capped at 5', () => {
+    const s = pet('regular', { hygiene: 4.5 });
+    perform(s, at(s, 1), 'washHands');
+    expect(s.stats.hygiene).toBe(5);
+  });
+
+  it('resets the filthy timer (H4)', () => {
+    const s = pet('regular', { hygiene: 0 });
+    expect(s.timers.filthy).toBe(0);
+    perform(s, at(s, 1), 'washHands');
+    expect(s.timers.filthy).toBeNull();
   });
 });

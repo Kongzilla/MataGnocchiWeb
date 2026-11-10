@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { HOUR_MS, MINUTE_MS, advanceTo, startAction } from '../../src/sim';
-import { at, begin, completedChanges, perform, pet } from '../helpers';
+import { at, begin, completedChanges, perform, performWithRoll, pet, rigNextRoll } from '../helpers';
 
 // Section 6: the type rules that change actions. Overeating for the hyperphagic type is in actions-food.
 
 describe('6 Depressive: Happiness capped at 3.5 except through therapy', () => {
   it('gains stop at 3.5', () => {
     const s = pet('depressive', { happiness: 3 });
-    perform(s, at(s, 1), 'arts'); // +0.5 → 3.5
+    perform(s, at(s, 1), 'reading'); // +0.5 → 3.5
     expect(s.stats.happiness).toBe(3.5);
-    perform(s, at(s, 30), 'reading'); // no effect at the cap
+    perform(s, at(s, 30), 'videoGames'); // no effect at the cap
     expect(s.stats.happiness).toBe(3.5);
-    expect(s.stats.intelligence).toBe(1); // the other effects still apply
+    perform(s, at(s, 200), 'reading'); // the other effects still apply
+    expect(s.stats.happiness).toBe(3.5);
+    expect(s.stats.intelligence).toBe(1);
   });
 
   it('a larger gain is cut at 3.5', () => {
@@ -76,9 +78,11 @@ describe('6 Nerd', () => {
     expect(completedChanges(perform(s, at(s, 1), 'videoGames'))).toEqual({ happiness: 1, intelligence: 0.5 });
   });
 
-  it('arts cost no Energy', () => {
+  it('arts cost no Energy (and otherwise follow the base rule: 40% roll for Art)', () => {
     const s = pet('nerd');
-    expect(completedChanges(perform(s, at(s, 1), 'arts'))).toEqual({ happiness: 0.5, intelligence: 0.5 });
+    expect(completedChanges(performWithRoll(s, at(s, 1), 'arts', 0.399))).toEqual({ art: 0.5 });
+    const t = pet('nerd');
+    expect(completedChanges(performWithRoll(t, at(t, 1), 'arts', 0.4))).toEqual({});
   });
 
   it('manual labor costs −0.5 Happiness', () => {
@@ -110,17 +114,38 @@ describe('6 Active', () => {
 });
 
 describe('6 Artistic', () => {
-  it('arts: 15 min, 4 h cooldown, +1 Happiness, +1 coin, +0.5 Intelligence, −0.5 Energy', () => {
+  it('arts: 10 min, 1.5 h cooldown, −0.5 Energy; a roll under 60% gives +0.5 Art and +0.5 Happiness', () => {
     const s = pet('artistic');
     const endsAt = begin(s, at(s, 1), 'arts');
-    expect(endsAt - at(s, 1)).toBe(15 * MINUTE_MS);
-    expect(completedChanges(advanceTo(s, endsAt))).toEqual({
-      happiness: 1,
-      money: 1,
-      intelligence: 0.5,
-      energy: -0.5,
-    });
-    expect(s.cooldownUntil.arts).toBe(endsAt + 4 * HOUR_MS);
+    expect(endsAt - at(s, 1)).toBe(10 * MINUTE_MS);
+    advanceTo(s, endsAt - 1);
+    rigNextRoll(s, 0.599);
+    expect(completedChanges(advanceTo(s, endsAt))).toEqual({ art: 0.5, happiness: 0.5, energy: -0.5 });
+    expect(s.cooldownUntil.arts).toBe(endsAt + 90 * MINUTE_MS);
+  });
+
+  it('arts: a failed roll gives neither Art nor Happiness (no coins, no Intelligence)', () => {
+    const s = pet('artistic');
+    expect(completedChanges(performWithRoll(s, at(s, 1), 'arts', 0.6))).toEqual({ energy: -0.5 });
+  });
+
+  it('arts: about 60% of the time, always Art and Happiness together', () => {
+    let both = 0;
+    const N = 1000;
+    for (let seed = 1; seed <= N; seed++) {
+      const s = pet('artistic', { happiness: 3 });
+      s.rng = seed;
+      const c = completedChanges(perform(s, at(s, 1), 'arts'));
+      if (c.art) both++;
+      expect(c).toEqual(c.art ? { art: 0.5, happiness: 0.5, energy: -0.5 } : { energy: -0.5 });
+    }
+    expect(both / N).toBeGreaterThan(0.56);
+    expect(both / N).toBeLessThan(0.64);
+  });
+
+  it('arts at Art 5: a successful roll still gives the Happiness', () => {
+    const s = pet('artistic', { art: 5 });
+    expect(completedChanges(performWithRoll(s, at(s, 1), 'arts', 0))).toEqual({ happiness: 0.5, energy: -0.5 });
   });
 
   it('desk job and manual labor cost −1 Happiness', () => {
@@ -150,7 +175,14 @@ describe('6 Regular and hyperphagic: no action changes besides overeating', () =
     for (const type of ['regular', 'hyperphagic'] as const) {
       const s = pet(type, { happiness: 4 });
       expect(completedChanges(perform(s, at(s, 1), 'videoGames'))).toEqual({ happiness: 0.5 });
-      expect(completedChanges(perform(s, at(s, 10), 'arts'))).toEqual({ happiness: 0.5, intelligence: 0.5, energy: -0.5 });
+      expect(completedChanges(performWithRoll(s, at(s, 10), 'arts', 0))).toEqual({ art: 0.5, energy: -0.5 });
+    }
+  });
+
+  it('depressive, anorexic, active: arts follow the base rule (no Happiness)', () => {
+    for (const type of ['depressive', 'anorexic', 'active'] as const) {
+      const s = pet(type, { happiness: 2 });
+      expect(completedChanges(performWithRoll(s, at(s, 1), 'arts', 0))).toEqual({ art: 0.5, energy: -0.5 });
     }
   });
 });

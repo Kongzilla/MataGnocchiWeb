@@ -2,8 +2,23 @@ import { ALL_TIMERS, UNCONDITIONAL_TIMERS } from './timers';
 import { ACTION_IDS, BAR_STATS, PET_TYPES } from './types';
 import type { GameState } from './types';
 
-/** Bump when the save format changes. Unknown versions are rejected (no migrations yet). */
-export const SAVE_VERSION = 2;
+/**
+ * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
+ * Versions without a migration path are rejected.
+ */
+export const SAVE_VERSION = 3;
+
+type Migration = (state: Record<string, unknown>) => void;
+
+/** MIGRATIONS[v] turns a version-v state into a version-(v + 1) state, in place. */
+const MIGRATIONS: Record<number, Migration> = {
+  // v2 → v3 (balance update 1): the Art stat and the manual labor pay malus.
+  // New actions need nothing: missing cooldowns mean "no cooldown".
+  2: (state) => {
+    if (isRecord(state.stats)) state.stats.art = 0;
+    if (isRecord(state.action)) state.action.laborPayMalus = 0;
+  },
+};
 
 interface SaveFile {
   version: number;
@@ -23,8 +38,17 @@ export function deserialize(text: string): GameState | null {
   } catch {
     return null;
   }
-  if (!isRecord(parsed) || parsed.version !== SAVE_VERSION) return null;
-  return isGameState(parsed.state) ? parsed.state : null;
+  if (!isRecord(parsed) || !isNum(parsed.version) || !isRecord(parsed.state)) return null;
+  let version = parsed.version;
+  const state = parsed.state;
+  while (version < SAVE_VERSION) {
+    const migrate = MIGRATIONS[version];
+    if (!migrate) return null;
+    migrate(state);
+    version += 1;
+  }
+  if (version !== SAVE_VERSION) return null;
+  return isGameState(state) ? state : null;
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -43,7 +67,8 @@ function isActiveAction(v: unknown): boolean {
     isNum(v.startedAt) &&
     isNum(v.endsAt) &&
     isNum(v.bathSteps) &&
-    typeof v.workoutGivesFitness === 'boolean'
+    typeof v.workoutGivesFitness === 'boolean' &&
+    isNum(v.laborPayMalus)
   );
 }
 

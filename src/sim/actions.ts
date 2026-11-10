@@ -4,6 +4,7 @@ import {
   ARTS_ARTISTIC,
   ARTS_NERD_ENERGY,
   BATH,
+  BUSKING,
   CAKE_HAPPINESS_BONUS,
   COFFEE_ENERGY,
   DEPRESSIVE_HAPPINESS_CAP,
@@ -13,6 +14,7 @@ import {
   FOOD,
   FOOD_BONUS_WINDOW_MS,
   FOOD_MIN_HAPPINESS,
+  KETCHUP_HAPPINESS,
   MANUAL_LABOR,
   MANUAL_LABOR_ACTIVE,
   MANUAL_LABOR_NERD_HAPPINESS,
@@ -24,14 +26,17 @@ import {
   READING,
   SALAD_HEALTH_BONUS,
   STAT_MAX,
+  STAT_STEP,
   THERAPY,
   VIDEO_GAMES,
   VIDEO_GAMES_NERD,
+  WASH_HANDS,
   WORK_ARTISTIC_HAPPINESS,
   WORKOUT,
   WORKOUT_ACTIVE,
 } from './constants';
 import { checkHealthDeath, updateFitnessBonus } from './lifecycle';
+import { randomFloat } from './rng';
 import { checkCollapse } from './sleep';
 import { changeStat } from './stats';
 import { syncConditionalTimers } from './timers';
@@ -55,6 +60,8 @@ export function actionDurationMs(s: GameState, id: ActionId): number {
       return POWER_NAP.durationMs;
     case 'bath':
       return BATH.durationMs;
+    case 'washHands':
+      return WASH_HANDS.durationMs;
     case 'reading':
       return READING.durationMs;
     case 'videoGames':
@@ -62,7 +69,7 @@ export function actionDurationMs(s: GameState, id: ActionId): number {
     case 'workout':
       return s.petType === 'active' ? WORKOUT_ACTIVE.durationMs : WORKOUT.durationMs;
     case 'arts':
-      return s.petType === 'artistic' ? ARTS_ARTISTIC.durationMs : ARTS.durationMs;
+      return ARTS.durationMs;
     case 'doctor':
       return DOCTOR.durationMs;
     case 'therapy':
@@ -71,17 +78,21 @@ export function actionDurationMs(s: GameState, id: ActionId): number {
       return DESK_JOB.durationMs;
     case 'manualLabor':
       return MANUAL_LABOR.durationMs;
+    case 'busking':
+      return BUSKING.durationMs;
   }
 }
 
 /** Cooldown started when the action completes (0 = none), for the current pet type. */
 export function actionCooldownMs(s: GameState, id: ActionId): number {
-  if (isFood(id)) return 0;
+  if (isFood(id)) return FOOD[id].cooldownMs;
   switch (id) {
     case 'powerNap':
       return POWER_NAP.cooldownMs;
     case 'bath':
       return 0;
+    case 'washHands':
+      return WASH_HANDS.cooldownMs;
     case 'reading':
       return READING.cooldownMs;
     case 'videoGames':
@@ -98,6 +109,8 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
       return DESK_JOB.cooldownMs;
     case 'manualLabor':
       return MANUAL_LABOR.cooldownMs;
+    case 'busking':
+      return BUSKING.cooldownMs;
   }
 }
 
@@ -120,7 +133,8 @@ export function hungerMax(s: GameState): number {
 export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null {
   const { stats } = s;
   if (isFood(id)) {
-    if (stats.hunger >= STAT_MAX) return 'hunger-full';
+    // Drinks (coffee, water) are allowed at full Hunger.
+    if (!FOOD[id].drink && stats.hunger >= STAT_MAX) return 'hunger-full';
     if (stats.happiness < FOOD_MIN_HAPPINESS) return 'too-sad-to-eat';
     if (s.petType === 'anorexic' && stats.hunger >= stats.happiness) return 'anorexic-hunger';
   }
@@ -181,6 +195,11 @@ export function busyInfo(s: GameState, now: number): BusyInfo | null {
 
 // ---------- Start, progress, completion ----------
 
+/** Manual labor pay malus (5.8): 1 coin per full point of Energy below 2, measured at the start. */
+export function manualLaborMalus(energy: number): number {
+  return Math.max(0, Math.floor(MANUAL_LABOR.malusEnergy - energy));
+}
+
 /** Start an action at `at`. The caller has checked `actionStatus` is available. */
 export function beginAction(s: GameState, id: ActionId, at: number, events: SimEvent[]): void {
   const action: ActiveAction = {
@@ -189,6 +208,7 @@ export function beginAction(s: GameState, id: ActionId, at: number, events: SimE
     endsAt: at + actionDurationMs(s, id),
     bathSteps: 0,
     workoutGivesFitness: id === 'workout' && s.stats.hunger >= WORKOUT.minHungerForFitness,
+    laborPayMalus: id === 'manualLabor' ? manualLaborMalus(s.stats.energy) : 0,
   };
   s.action = action;
   events.push({ type: 'actionStarted', at, action: id, endsAt: action.endsAt });
@@ -267,6 +287,11 @@ function gainHappiness(s: GameState, amount: number, ignoreDepressiveCap = false
   changeStat(s, 'happiness', amount);
 }
 
+/** Busking (5.8): 40% + 5% per 0.5 Art. */
+export function buskingChance(art: number): number {
+  return BUSKING.baseChance + BUSKING.chancePerArtStep * (art / STAT_STEP);
+}
+
 function pay(s: GameState, coins: number): void {
   s.stats.money = Math.max(0, s.stats.money + coins);
 }
@@ -284,7 +309,7 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[]): void {
   // The anorexic maximum is the Happiness before the meal's own effects.
   const max = hungerMax(s);
   pay(s, -food.cost);
-  if (id !== 'coffee') changeStat(s, 'hygiene', -MEAL_HYGIENE_COST);
+  if (!food.drink) changeStat(s, 'hygiene', -MEAL_HYGIENE_COST);
 
   const hunger = s.stats.hunger;
   const target = hunger + food.hunger;
@@ -311,7 +336,11 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[]): void {
         s.saladBonusAt = at;
       }
       break;
+    case 'ketchup':
+      changeStat(s, 'happiness', KETCHUP_HAPPINESS);
+      break;
     case 'burger':
+    case 'water':
       break;
   }
 }
@@ -326,6 +355,9 @@ function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEven
       return;
     case 'bath':
       return; // applied step by step
+    case 'washHands':
+      changeStat(s, 'hygiene', WASH_HANDS.hygiene);
+      return;
     case 'reading':
       changeStat(s, 'intelligence', READING.intelligence);
       gainHappiness(s, READING.happiness);
@@ -346,16 +378,16 @@ function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEven
       if (type === 'active') gainHappiness(s, WORKOUT_ACTIVE.happiness);
       s.timers.fitnessDecay = 0; // counted from the last completed workout (4.6)
       return;
-    case 'arts':
-      if (type === 'artistic') {
-        gainHappiness(s, ARTS_ARTISTIC.happiness);
-        pay(s, ARTS_ARTISTIC.money);
-      } else {
-        gainHappiness(s, ARTS.happiness);
+    case 'arts': {
+      // One roll, always drawn (even at Art 5). The artistic type gets Happiness on the same roll.
+      const chance = type === 'artistic' ? ARTS_ARTISTIC.chance : ARTS.chance;
+      if (randomFloat(s) < chance) {
+        changeStat(s, 'art', ARTS.art);
+        if (type === 'artistic') gainHappiness(s, ARTS_ARTISTIC.happiness);
       }
-      changeStat(s, 'intelligence', ARTS.intelligence);
       changeStat(s, 'energy', type === 'nerd' ? ARTS_NERD_ENERGY : ARTS.energy);
       return;
+    }
     case 'doctor':
       pay(s, -DOCTOR.cost);
       changeStat(s, 'health', DOCTOR.health);
@@ -370,13 +402,17 @@ function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEven
       if (type === 'artistic') changeStat(s, 'happiness', WORK_ARTISTIC_HAPPINESS);
       return;
     case 'manualLabor': {
-      pay(s, MANUAL_LABOR.basePay + Math.floor(s.stats.fitness));
+      pay(s, Math.max(0, MANUAL_LABOR.basePay + Math.floor(s.stats.fitness) - a.laborPayMalus));
       const costs = type === 'active' ? MANUAL_LABOR_ACTIVE : MANUAL_LABOR;
       changeStat(s, 'energy', isFit(s) ? costs.energyFit : costs.energy);
       changeStat(s, 'hunger', MANUAL_LABOR.hunger);
       if (type === 'nerd') changeStat(s, 'happiness', MANUAL_LABOR_NERD_HAPPINESS);
       if (type === 'artistic') changeStat(s, 'happiness', WORK_ARTISTIC_HAPPINESS);
+      s.timers.fitnessDecay = 0; // counts as exercise, no Fitness gain (4.6)
       return;
     }
+    case 'busking':
+      if (randomFloat(s) < buskingChance(s.stats.art)) pay(s, BUSKING.coins);
+      return;
   }
 }

@@ -3,7 +3,9 @@ import { FOOD, HOUR_MS, actionStatus, advanceTo, cancelAction, startAction } fro
 import type { ActionId, GameState } from '../../src/sim';
 import { at, begin, completedChanges, perform, pet, setStats, surviveTo } from '../helpers';
 
-const FOODS = ['burger', 'cake', 'salad', 'coffee'] as const;
+const FOODS = ['burger', 'cake', 'salad', 'coffee', 'water', 'ketchup'] as const;
+const MEALS = ['burger', 'cake', 'salad', 'ketchup'] as const;
+const DRINKS = ['coffee', 'water'] as const;
 
 describe('5.3 Feeding: each item', () => {
   it('burger: 30 s, 3 coins, +3.5 Hunger, −0.5 Hygiene', () => {
@@ -35,11 +37,30 @@ describe('5.3 Feeding: each item', () => {
     expect(events[0]).toMatchObject({ at: at(s, 1) + 5_000 });
   });
 
-  it('food has no cooldown', () => {
-    const s = pet('regular', { money: 20, hunger: 0 });
-    perform(s, at(s, 1), 'salad');
+  it('water: 5 s, free, +0.5 Hunger, no Hygiene cost, 4 h cooldown', () => {
+    const s = pet();
+    const events = perform(s, at(s, 1), 'water');
+    expect(completedChanges(events)).toEqual({ hunger: 0.5 });
+    expect(events[0]).toMatchObject({ at: at(s, 1) + 5_000 });
+    expect(s.cooldownUntil.water).toBe(at(s, 1) + 5_000 + 4 * HOUR_MS);
+    expect(actionStatus(s, s.lastSeenAt, 'water')).toEqual({ kind: 'cooldown', readyAt: s.cooldownUntil.water });
+  });
+
+  it('ketchup: 5 s, free, +1 Hunger, −1 Happiness, −0.5 Hygiene (a meal), no cooldown', () => {
+    const s = pet('regular', { happiness: 3 });
+    const events = perform(s, at(s, 1), 'ketchup');
+    expect(completedChanges(events)).toEqual({ hunger: 1, happiness: -1, hygiene: -0.5 });
+    expect(events[0]).toMatchObject({ at: at(s, 1) + 5_000 });
     expect(s.cooldownUntil).toEqual({});
-    expect(actionStatus(s, s.lastSeenAt, 'salad').kind).toBe('available');
+  });
+
+  it('meals and coffee have no cooldown', () => {
+    for (const id of ['burger', 'cake', 'salad', 'coffee', 'ketchup'] as const) {
+      const s = pet('regular', { money: 20, hunger: 0, happiness: 4 });
+      perform(s, at(s, 1), id);
+      expect(s.cooldownUntil).toEqual({});
+      expect(actionStatus(s, s.lastSeenAt, id).kind).toBe('available');
+    }
   });
 
   it('cancelling a meal has no effect and costs nothing', () => {
@@ -64,14 +85,39 @@ describe('5.2 Food refusals (head shake)', () => {
     return startAction(s, s.lastSeenAt, id);
   }
 
-  it('Hunger 5: all food is refused', () => {
-    for (const id of FOODS) {
+  it('Hunger 5: meals (ketchup included) are refused', () => {
+    for (const id of MEALS) {
       expect(refusal(pet('regular', { hunger: 5, money: 99 }), id)).toMatchObject({
         ok: false,
         reason: 'hunger-full',
         headShake: true,
       });
     }
+  });
+
+  it('Hunger 5: drinks (coffee, water) are allowed, and Hunger stays at 5', () => {
+    for (const id of DRINKS) {
+      const s = pet('regular', { hunger: 5, money: 99, fitness: 2 });
+      const events = perform(s, at(s, 1), id);
+      expect(s.stats.hunger).toBe(5);
+      expect(s.stats.fitness).toBe(2); // +0.5 over the maximum is not overeating
+      expect(events.some((e) => e.type === 'overate')).toBe(false);
+    }
+    const c = pet('regular', { hunger: 5, energy: 2 });
+    perform(c, at(c, 1), 'coffee');
+    expect(c.stats.energy).toBe(3);
+  });
+
+  it('drinks are still refused for the other food reasons', () => {
+    for (const id of DRINKS) {
+      expect(refusal(pet('regular', { hunger: 5, happiness: 1.5, money: 99 }), id)).toMatchObject({
+        reason: 'too-sad-to-eat',
+      });
+      expect(refusal(pet('anorexic', { hunger: 3, happiness: 3, money: 99 }), id)).toMatchObject({
+        reason: 'anorexic-hunger',
+      });
+    }
+    expect(refusal(pet('regular', { hunger: 5, money: 4 }), 'coffee')).toMatchObject({ reason: 'not-enough-money' });
   });
 
   it('Happiness < 2: all food is refused; Happiness 2 is enough', () => {
@@ -82,13 +128,17 @@ describe('5.2 Food refusals (head shake)', () => {
   });
 
   it('not enough money', () => {
-    for (const id of FOODS) {
+    for (const id of ['burger', 'cake', 'salad', 'coffee'] as const) {
       const cost = FOOD[id].cost;
       expect(refusal(pet('regular', { money: cost - 1 }), id)).toMatchObject({
         reason: 'not-enough-money',
         headShake: true,
       });
       expect(refusal(pet('regular', { money: cost }), id).ok).toBe(true);
+    }
+    for (const id of ['water', 'ketchup'] as const) {
+      expect(FOOD[id].cost).toBe(0);
+      expect(refusal(pet('regular', { money: 0 }), id).ok).toBe(true);
     }
   });
 
@@ -126,6 +176,16 @@ describe('4.2 Overeating', () => {
     perform(s, s.lastSeenAt, 'salad'); // 6.5
     expect(s.stats.fitness).toBe(1);
     expect(s.stats.hunger).toBe(5);
+  });
+});
+
+describe('Anorexic and ketchup', () => {
+  it('the Hunger maximum is the Happiness before the ketchup lowers it', () => {
+    const s = pet('anorexic', { hunger: 2, happiness: 3 });
+    perform(s, at(s, 1), 'ketchup');
+    expect(s.stats).toMatchObject({ hunger: 3, happiness: 2 });
+    // Now Hunger ≥ Happiness: food is refused.
+    expect(startAction(s, s.lastSeenAt, 'ketchup')).toMatchObject({ reason: 'anorexic-hunger' });
   });
 });
 

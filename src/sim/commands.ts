@@ -1,9 +1,10 @@
 import { abortAction, actionStatus, beginAction } from './actions';
 import { isBusy } from './conditions';
-import { BED_ENERGY_LIMIT, WAKE_MIN_ENERGY } from './constants';
+import { BED_ENERGY_LIMIT, TIRED_WAKE_HAPPINESS, TIRED_WAKE_MAX_ENERGY, WAKE_MIN_ENERGY } from './constants';
 import { startNextGeneration } from './lifecycle';
 import { advanceTo } from './simulate';
 import { enterBed, leaveBed } from './sleep';
+import { changeStat } from './stats';
 import { syncConditionalTimers } from './timers';
 import type { ActionId, CommandResult, GameState, PetType, RefusalReason, SimEvent } from './types';
 
@@ -46,12 +47,18 @@ export function goToBed(s: GameState, now: number): CommandResult {
   return { ok: true, events };
 }
 
-/** Wake up (4.5): the player can only wake the pet when Energy ≥ 0.5. */
+/** Waking the pet while still tired (Energy <= 2) costs Happiness (4.5). Not for auto-wake. */
+function tiredWakePenalty(s: GameState): void {
+  if (s.stats.energy <= TIRED_WAKE_MAX_ENERGY) changeStat(s, 'happiness', TIRED_WAKE_HAPPINESS);
+}
+
+/** Wake up (4.5): the player can only wake the pet when Energy ≥ 0.5. Costs Happiness at Energy <= 2. */
 export function wakeUp(s: GameState, now: number): CommandResult {
   const events = advanceTo(s, now);
   if (s.phase !== 'alive') return refuse('not-alive', events);
   if (!s.inBed) return refuse('not-in-bed', events);
   if (s.stats.energy < WAKE_MIN_ENERGY) return refuse('energy-too-low', events);
+  tiredWakePenalty(s);
   leaveBed(s, 'player', now, events);
   syncConditionalTimers(s);
   return { ok: true, events };
@@ -75,13 +82,16 @@ export function startAction(s: GameState, now: number, id: ActionId): CommandRes
 
 /**
  * Cancel the action in progress: no effect, no cost, no cooldown. A bath keeps the Hygiene
- * already earned. A power nap follows the wake rule (Energy ≥ 0.5).
+ * already earned. A power nap follows the wake rules (Energy ≥ 0.5, Happiness cost at Energy <= 2).
  */
 export function cancelAction(s: GameState, now: number): CommandResult {
   const events = advanceTo(s, now);
   if (s.phase !== 'alive') return refuse('not-alive', events);
   if (!s.action) return refuse('not-busy', events);
-  if (s.action.id === 'powerNap' && s.stats.energy < WAKE_MIN_ENERGY) return refuse('energy-too-low', events);
+  if (s.action.id === 'powerNap') {
+    if (s.stats.energy < WAKE_MIN_ENERGY) return refuse('energy-too-low', events);
+    tiredWakePenalty(s);
+  }
   abortAction(s, now, events);
   return { ok: true, events };
 }

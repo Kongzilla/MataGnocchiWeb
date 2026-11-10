@@ -84,6 +84,7 @@ describe('4.5 Energy', () => {
 
     it('resets when the pet wakes up (conditional on being asleep)', () => {
       const s = newborn();
+      setStats(s, { happiness: 3 }); // stays ≥ 2 after the tired-wake Happiness cost
       goToBed(s, at(s, 0));
       runTo(s, 50);
       wakeUp(s, at(s, 50));
@@ -142,15 +143,51 @@ describe('Sleeping in bed and waking up', () => {
     expect(wakeUp(s, at(s, 0)).ok).toBe(true);
   });
 
+  describe('waking a tired pet (Energy ≤ 2) costs 0.5 Happiness', () => {
+    for (const [energy, cost] of [
+      [0.5, 0.5],
+      [2, 0.5],
+      [2.5, 0],
+      [4, 0],
+    ] as const) {
+      it(`Energy ${energy}: −${cost} Happiness`, () => {
+        const s = newborn();
+        setStats(s, { energy: 2 });
+        goToBed(s, at(s, 0));
+        setStats(s, { energy, happiness: 3 });
+        expect(wakeUp(s, at(s, 0)).ok).toBe(true);
+        expect(s.stats.happiness).toBe(3 - cost);
+      });
+    }
+
+    it('a refused wake-up (Energy 0) costs nothing', () => {
+      const s = newborn();
+      setStats(s, { energy: 0.5 });
+      runTo(s, 75); // collapse
+      setStats(s, { happiness: 3 });
+      expect(wakeUp(s, at(s, 75)).ok).toBe(false);
+      expect(s.stats.happiness).toBe(3);
+    });
+
+    it('auto-wake costs nothing', () => {
+      const s = newborn();
+      setStats(s, { health: 5, happiness: 3 });
+      goToBed(s, at(s, 0));
+      const events = runTo(s, 600);
+      expect(events).toContainEqual(expect.objectContaining({ type: 'wokeUp', cause: 'auto' }));
+      expect(s.stats.happiness).toBe(3);
+    });
+  });
+
   describe('collapse', () => {
-    it('when Energy reaches 0: −0.5 Health (H5) and the pet falls asleep in bed', () => {
+    it('when Energy reaches 0: −1 Health (H5) and the pet falls asleep in bed', () => {
       const s = newborn();
       setStats(s, { energy: 0.5 });
       runTo(s, 74);
       expect(s.inBed).toBe(false);
       const events = runTo(s, 75);
       expect(s.stats.energy).toBe(0);
-      expect(s.stats.health).toBe(1.5);
+      expect(s.stats.health).toBe(1);
       expect(s.inBed).toBe(true);
       expect(events).toContainEqual({ type: 'collapsed', at: at(s, 75) });
       expect(events).toContainEqual({ type: 'fellAsleep', at: at(s, 75), cause: 'collapse' });

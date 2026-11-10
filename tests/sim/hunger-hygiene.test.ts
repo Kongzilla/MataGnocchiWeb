@@ -82,21 +82,23 @@ describe('4.2 Hunger', () => {
 });
 
 describe('4.4 Hygiene', () => {
-  it('decays 0.5 every 60 min awake', () => {
+  it('decays 0.5 every 90 min awake', () => {
     const s = newborn();
-    expect(statAt(s, 59, 'hygiene')).toBe(2);
-    expect(statAt(s, 60, 'hygiene')).toBe(1.5);
+    expect(statAt(s, 89, 'hygiene')).toBe(2);
+    expect(statAt(s, 90, 'hygiene')).toBe(1.5);
+    expect(statAt(s, 180, 'hygiene')).toBe(1);
   });
 
-  it('decays 0.5 every 60 min asleep too', () => {
+  it('decays 0.5 every 90 min asleep too', () => {
     const s = newborn();
     goToBed(s, at(s, 0));
-    expect(statAt(s, 60, 'hygiene')).toBe(1.5);
-    expect(statAt(s, 240, 'hygiene')).toBe(0);
+    expect(statAt(s, 90, 'hygiene')).toBe(1.5);
+    expect(statAt(s, 359, 'hygiene')).toBe(0.5);
+    expect(statAt(s, 360, 'hygiene')).toBe(0);
   });
 
   it('never goes below 0', () => {
     const s = newborn();
-    expect(statAt(s, 330, 'hygiene')).toBe(0);
+    expect(statAt(s, 450, 'hygiene')).toBe(0);
   });
 });

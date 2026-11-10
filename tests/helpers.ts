@@ -7,6 +7,7 @@ import {
   startAction,
 } from '../src/sim';
 import type { ActionId, DebugField, GameState, PetType, SimEvent } from '../src/sim';
+import { randomFloat } from '../src/sim/rng';
 
 export const T0 = Date.UTC(2026, 0, 1, 12, 0, 0);
 
@@ -92,4 +93,27 @@ export function completedChanges(events: SimEvent[]): Record<string, number> {
   const last = done[done.length - 1];
   if (!last || last.type !== 'actionCompleted') throw new Error('no action completed');
   return last.changes;
+}
+
+/**
+ * Rig the seeded RNG so that its next roll (randomFloat) lands in [value, value + 0.001).
+ * A roll succeeds when it is below the chance, so rigging `chance - 0.001` succeeds and `chance` fails.
+ */
+export function rigNextRoll(s: GameState, value: number): void {
+  for (let r = 0; r < 2 ** 32; r++) {
+    const f = randomFloat({ rng: r });
+    if (f >= value && f < value + 0.001) {
+      s.rng = r;
+      return;
+    }
+  }
+  throw new Error(`no RNG state rolls ${value}`);
+}
+
+/** Start `id` at `now`, rig the roll made at completion, and run to the end. */
+export function performWithRoll(s: GameState, now: number, id: ActionId, roll: number): SimEvent[] {
+  const endsAt = begin(s, now, id);
+  advanceTo(s, endsAt - 1);
+  rigNextRoll(s, roll);
+  return advanceTo(s, endsAt);
 }
