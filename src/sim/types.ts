@@ -50,7 +50,7 @@ export interface Timers {
   // Unconditional (start at birth)
   hungerDecay: number;
   hygieneDecay: number;
-  /** Counted from birth or the last completed workout (milestone 2). */
+  /** Counted from birth or the last completed workout. */
   fitnessDecay: number;
   // Conditional
   energyDecay: number | null;
@@ -75,6 +75,36 @@ export type ConditionalTimerKey = Exclude<TimerKey, UnconditionalTimerKey>;
  * departed – natural death: waits until the farewell animation has been shown, then a new egg starts
  */
 export type Phase = 'egg' | 'alive' | 'dead' | 'departed';
+
+/** Every player action of section 5, except sleeping in bed (see goToBed / wakeUp). */
+export const ACTION_IDS = [
+  'burger',
+  'cake',
+  'salad',
+  'coffee',
+  'powerNap',
+  'bath',
+  'reading',
+  'videoGames',
+  'workout',
+  'arts',
+  'doctor',
+  'therapy',
+  'deskJob',
+  'manualLabor',
+] as const;
+export type ActionId = (typeof ACTION_IDS)[number];
+
+/** The action in progress. Timestamps are wall-clock ms. */
+export interface ActiveAction {
+  id: ActionId;
+  startedAt: number;
+  endsAt: number;
+  /** Bath only: number of +0.5 Hygiene steps already applied. */
+  bathSteps: number;
+  /** Workout only: Hunger was ≥ 2 at the start, so it gives Fitness (4.6). */
+  workoutGivesFitness: boolean;
+}
 
 export interface GameState {
   /** Seeded RNG state (uint32). */
@@ -107,7 +137,17 @@ export interface GameState {
   naturalDeathAtMinute: number | null;
   /** The hatching animation should be shown (cleared by the UI, or 10 min after birth). */
   hatchAnimationPending: boolean;
+  /** The action in progress (the pet is busy), or null. */
+  action: ActiveAction | null;
+  /** Wall-clock ms at which each action's cooldown ends. Missing = no cooldown. */
+  cooldownUntil: Partial<Record<ActionId, number>>;
+  /** Wall-clock ms of the last cake that got the +0.5 Happiness bonus (once per 24 h). */
+  cakeBonusAt: number | null;
+  /** Wall-clock ms of the last salad that got the +0.5 Health bonus (once per 24 h). */
+  saladBonusAt: number | null;
 }
+
+export type StatKey = keyof Stats;
 
 export type SleepCause = 'player' | 'collapse' | 'random';
 export type WakeCause = 'player' | 'auto';
@@ -123,7 +163,14 @@ export type SimEvent =
   | { type: 'naturalDeathCancelled'; at: number }
   | { type: 'diedOfHealth'; at: number }
   | { type: 'departed'; at: number }
-  | { type: 'clockMovedBack'; at: number; byMs: number };
+  | { type: 'clockMovedBack'; at: number; byMs: number }
+  | { type: 'actionStarted'; at: number; action: ActionId; endsAt: number }
+  /** `changes`: how each stat changed through the action's own effects (before any collapse). */
+  | { type: 'actionCompleted'; at: number; action: ActionId; changes: Partial<Record<StatKey, number>> }
+  | { type: 'actionCancelled'; at: number; action: ActionId }
+  | { type: 'actionInterrupted'; at: number; action: ActionId; cause: 'diedOfHealth' | 'departed' }
+  | { type: 'bathStep'; at: number; step: number; hygiene: number }
+  | { type: 'overate'; at: number; fitnessLoss: number };
 
 export type RefusalReason =
   | 'not-alive'
@@ -134,8 +181,34 @@ export type RefusalReason =
   | 'energy-too-low'
   | 'not-dead'
   | 'not-departed'
-  | 'no-hatch-animation';
+  | 'no-hatch-animation'
+  // Actions (section 5)
+  | 'asleep'
+  | 'cooldown'
+  | 'not-busy'
+  | 'hunger-full'
+  | 'too-sad-to-eat'
+  | 'anorexic-hunger'
+  | 'not-enough-money'
+  | 'nap-energy-too-high'
+  | 'health-full'
+  | 'happiness-full'
+  | 'not-allowed-for-type';
 
 export type CommandResult =
   | { ok: true; events: SimEvent[] }
-  | { ok: false; reason: RefusalReason; events: SimEvent[] };
+  /** `headShake`: the UI plays the "no" head shake (spec 5.2). */
+  | { ok: false; reason: RefusalReason; headShake: boolean; events: SimEvent[] };
+
+/**
+ * What the actions menu shows for an action (spec 5.2):
+ * - available
+ * - unavailable: the menu itself is not offered (not alive, busy, asleep)
+ * - cooldown: greyed out with a countdown to `readyAt`
+ * - refused: selectable, but selecting it plays the head shake
+ */
+export type ActionStatus =
+  | { kind: 'available' }
+  | { kind: 'unavailable'; reason: 'not-alive' | 'busy' | 'asleep' }
+  | { kind: 'cooldown'; readyAt: number }
+  | { kind: 'refused'; reason: RefusalReason };

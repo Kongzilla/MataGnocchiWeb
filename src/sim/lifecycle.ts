@@ -68,6 +68,10 @@ function freshLife(petType: PetType, now: number): LifeFields {
     fitnessBonusActive: false,
     naturalDeathAtMinute: null,
     hatchAnimationPending: false,
+    action: null,
+    cooldownUntil: {},
+    cakeBonusAt: null,
+    saladBonusAt: null,
   };
 }
 
@@ -115,9 +119,17 @@ export function hatch(s: GameState, events: SimEvent[]): void {
 
 // ---------- Deaths (8.2, 8.3) ----------
 
+/** A death interrupts the action in progress: no effect, no cost, no cooldown. */
+function interruptAction(s: GameState, at: number, events: SimEvent[], cause: 'diedOfHealth' | 'departed'): void {
+  if (!s.action) return;
+  events.push({ type: 'actionInterrupted', at, action: s.action.id, cause });
+  s.action = null;
+}
+
 /** Health 0: grave and ghost, everything freezes. Returns true if the pet died. */
 export function checkHealthDeath(s: GameState, at: number, events: SimEvent[]): boolean {
   if (s.stats.health > 0) return false;
+  interruptAction(s, at, events, 'diedOfHealth');
   s.phase = 'dead';
   s.endedAt = at;
   events.push({ type: 'diedOfHealth', at });
@@ -138,6 +150,7 @@ export function checkNaturalDeath(s: GameState, at: number, events: SimEvent[]):
       s.naturalDeathAtMinute = null;
       events.push({ type: 'naturalDeathCancelled', at });
     } else if (s.minutesAlive >= s.naturalDeathAtMinute) {
+      interruptAction(s, at, events, 'departed');
       s.phase = 'departed';
       s.endedAt = at;
       events.push({ type: 'departed', at });

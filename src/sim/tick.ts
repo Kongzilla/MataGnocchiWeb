@@ -15,7 +15,8 @@ export function tick(s: GameState, events: SimEvent[]): void {
   s.minutesAlive += 1;
   const at = s.lastTickAt;
 
-  // 1. Complete any action whose timer has ended (actions: milestone 2).
+  // 1. Complete any action whose timer has ended: advanceTo processes action events due
+  //    at or before this minute before calling tick().
 
   // 2. Passive losses.
   if (stepTimer(s, 'hungerDecay')) changeStat(s, 'hunger', -DECAY_STEP);

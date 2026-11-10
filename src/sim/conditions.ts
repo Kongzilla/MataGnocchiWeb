@@ -1,14 +1,14 @@
 import { PERIOD_MIN } from './constants';
 import type { GameState, TimerKey } from './types';
 
-/** "Awake" means not sleeping in bed and not in a power nap (power nap: milestone 2). */
+/** "Awake" means not sleeping in bed and not in a power nap. */
 export function isAsleep(s: GameState): boolean {
-  return s.inBed;
+  return s.inBed || s.action?.id === 'powerNap';
 }
 
-/** Busy with a timed action. Actions arrive in milestone 2. */
-export function isBusy(_s: GameState): boolean {
-  return false;
+/** Busy with a timed action (including the power nap and the bath). */
+export function isBusy(s: GameState): boolean {
+  return s.action !== null;
 }
 
 /**
@@ -54,6 +54,7 @@ export function currentPeriod(s: GameState, key: TimerKey): number | null {
     case 'healthRegen':
       return healthRegenAmount(s) > 0 ? PERIOD_MIN.healthRegen : null;
     case 'randomSleep':
-      return stats.happiness < 1 && !asleep && !isBusy(s) ? PERIOD_MIN.randomSleep : null;
+      // Being busy doesn't reset this timer: a roll that lands during an action is skipped.
+      return stats.happiness < 1 && !asleep ? PERIOD_MIN.randomSleep : null;
   }
 }

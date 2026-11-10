@@ -3,7 +3,26 @@
 export * from './types';
 export * from './constants';
 export { advanceTo } from './simulate';
-export { goToBed, wakeUp, sendGhostToHeaven, finishDeparture, ackHatchAnimation } from './commands';
+export {
+  goToBed,
+  wakeUp,
+  sendGhostToHeaven,
+  finishDeparture,
+  ackHatchAnimation,
+  startAction,
+  cancelAction,
+  isHeadShake,
+} from './commands';
+export {
+  actionStatus,
+  actionRefusal,
+  actionDurationMs,
+  actionCooldownMs,
+  actionCost,
+  busyInfo,
+  hungerMax,
+  type BusyInfo,
+} from './actions';
 export {
   createGame,
   ageYears,

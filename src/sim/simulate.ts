@@ -1,3 +1,4 @@
+import { nextActionEventAt, processActionEvent } from './actions';
 import { HATCH_ANIMATION_WINDOW_MS, MINUTE_MS } from './constants';
 import { hatch, hatchAt } from './lifecycle';
 import { tick } from './tick';
@@ -18,6 +19,15 @@ export function advanceTo(s: GameState, now: number): SimEvent[] {
     s.lastTickAt -= byMs;
     if (s.bornAt !== null) s.bornAt -= byMs;
     if (s.endedAt !== null) s.endedAt -= byMs;
+    if (s.action) {
+      s.action.startedAt -= byMs;
+      s.action.endsAt -= byMs;
+    }
+    for (const id of Object.keys(s.cooldownUntil) as (keyof typeof s.cooldownUntil)[]) {
+      s.cooldownUntil[id]! -= byMs;
+    }
+    if (s.cakeBonusAt !== null) s.cakeBonusAt -= byMs;
+    if (s.saladBonusAt !== null) s.saladBonusAt -= byMs;
     s.lastSeenAt = now;
     events.push({ type: 'clockMovedBack', at: now, byMs });
     return events;
@@ -25,7 +35,17 @@ export function advanceTo(s: GameState, now: number): SimEvent[] {
 
   if (s.phase === 'egg' && now >= hatchAt(s)) hatch(s, events);
 
-  while (s.phase === 'alive' && s.lastTickAt + MINUTE_MS <= now) tick(s, events);
+  // Minute ticks and action events (bath steps, completions) in time order, so an action
+  // always completes before the passive rules of the following minute (spec 3.3 step 1).
+  // An action event exactly on a minute boundary runs after that minute's tick, like a
+  // command at that exact moment: anything it starts or resets counts from the next minute.
+  while (s.phase === 'alive') {
+    const nextTick = s.lastTickAt + MINUTE_MS;
+    const nextAction = nextActionEventAt(s);
+    if (Math.min(nextTick, nextAction) > now) break;
+    if (nextTick <= nextAction) tick(s, events);
+    else processActionEvent(s, events);
+  }
 
   // Returning more than 10 minutes after birth skips the hatching animation.
   if (s.hatchAnimationPending && s.bornAt !== null && now > s.bornAt + HATCH_ANIMATION_WINDOW_MS) {

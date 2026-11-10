@@ -1,9 +1,9 @@
 import { ALL_TIMERS, UNCONDITIONAL_TIMERS } from './timers';
-import { BAR_STATS, PET_TYPES } from './types';
+import { ACTION_IDS, BAR_STATS, PET_TYPES } from './types';
 import type { GameState } from './types';
 
 /** Bump when the save format changes. Unknown versions are rejected (no migrations yet). */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 interface SaveFile {
   version: number;
@@ -34,6 +34,19 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isNumOrNull = (v: unknown): boolean => v === null || isNum(v);
 
+const isActionId = (v: unknown): boolean => (ACTION_IDS as readonly unknown[]).includes(v);
+
+function isActiveAction(v: unknown): boolean {
+  return (
+    isRecord(v) &&
+    isActionId(v.id) &&
+    isNum(v.startedAt) &&
+    isNum(v.endsAt) &&
+    isNum(v.bathSteps) &&
+    typeof v.workoutGivesFitness === 'boolean'
+  );
+}
+
 function isGameState(v: unknown): v is GameState {
   if (!isRecord(v)) return false;
   const { stats, timers } = v;
@@ -55,6 +68,11 @@ function isGameState(v: unknown): v is GameState {
     typeof v.fitnessBonusActive === 'boolean' &&
     isNumOrNull(v.naturalDeathAtMinute) &&
     typeof v.hatchAnimationPending === 'boolean' &&
+    (v.action === null || isActiveAction(v.action)) &&
+    isRecord(v.cooldownUntil) &&
+    Object.entries(v.cooldownUntil).every(([k, t]) => isActionId(k) && isNum(t)) &&
+    isNumOrNull(v.cakeBonusAt) &&
+    isNumOrNull(v.saladBonusAt) &&
     BAR_STATS.every((k) => isNum(stats[k])) &&
     isNum(stats.money) &&
     ALL_TIMERS.every((k) =>

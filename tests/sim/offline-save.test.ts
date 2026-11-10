@@ -3,15 +3,17 @@ import {
   MINUTE_MS,
   SAVE_VERSION,
   advanceTo,
+  cancelAction,
   createGame,
   debugSetField,
   deserialize,
   finishDeparture,
   goToBed,
   serialize,
+  startAction,
   wakeUp,
 } from '../../src/sim';
-import type { GameState, SimEvent } from '../../src/sim';
+import type { ActionId, GameState, SimEvent } from '../../src/sim';
 import { randomInt } from '../../src/sim/rng';
 import { DebugClock } from '../../src/app/clock';
 import { SAVE_KEY, loadGame, memoryStore, saveGame } from '../../src/app/storage';
@@ -22,13 +24,28 @@ const born = T0 + 30_000;
 
 /**
  * A 72-hour scenario with commands at odd, sub-minute times. It covers random sleep,
- * collapse, auto-wake, a natural death, a reset into a random new type, and a health death.
+ * collapse, auto-wake, a natural death, a reset into a random new type, a health death, and actions
+ * (completed, cancelled, spanning minute boundaries and random-sleep rolls).
  */
 type Command = [number, (s: GameState, now: number) => { events: SimEvent[] } | SimEvent[]];
+const act =
+  (id: ActionId) =>
+  (s: GameState, now: number) =>
+    startAction(s, now, id);
 const COMMANDS: Command[] = (
   [
     [born + 5 * MINUTE_MS + 7_000, (s, now) => debugSetField(s, now, 'happiness', 0.5)],
     [born + 6 * MINUTE_MS, (s, now) => debugSetField(s, now, 'hunger', 5)],
+    [born + 30 * MINUTE_MS + 4_321, act('bath')],
+    [born + 31 * MINUTE_MS + 999, act('reading')],
+    [born + 45 * MINUTE_MS + 1, act('deskJob')],
+    [born + 50 * MINUTE_MS + 31_000, cancelAction],
+    [born + 52 * MINUTE_MS + 500, act('arts')],
+    [born + 7 * H + 2_222, act('workout')],
+    [born + 8 * H + 3_333, act('powerNap')],
+    [born + 8 * H + 5 * MINUTE_MS + 1, cancelAction],
+    [born + 9 * H + 123, act('manualLabor')],
+    [born + 13 * H + 77, act('doctor')],
     [born + 100 * MINUTE_MS + 17_000, goToBed],
     [born + 400 * MINUTE_MS + 42_500, wakeUp],
     // Life support every 6 h until the natural death; the next generation is left alone.
@@ -83,7 +100,17 @@ describe('3.1 Offline catch-up', () => {
       const offline = runOffline(seed);
       const types = new Set(offline.events.map((e) => e.type));
       // The scenario really exercises the lifecycle.
-      for (const t of ['fellAsleep', 'wokeUp', 'naturalDeathScheduled', 'departed', 'eggAppeared', 'diedOfHealth']) {
+      for (const t of [
+        'fellAsleep',
+        'wokeUp',
+        'naturalDeathScheduled',
+        'departed',
+        'eggAppeared',
+        'diedOfHealth',
+        'actionCompleted',
+        'actionCancelled',
+        'bathStep',
+      ]) {
         expect(types, `seed ${seed}: ${t}`).toContain(t);
       }
       for (const chunkSeed of [10, 20, 30]) {

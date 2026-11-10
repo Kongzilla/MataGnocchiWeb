@@ -1,15 +1,37 @@
+import { abortAction, actionStatus, beginAction } from './actions';
 import { isBusy } from './conditions';
 import { BED_ENERGY_LIMIT, WAKE_MIN_ENERGY } from './constants';
 import { startNextGeneration } from './lifecycle';
 import { advanceTo } from './simulate';
 import { enterBed, leaveBed } from './sleep';
 import { syncConditionalTimers } from './timers';
-import type { CommandResult, GameState, PetType, RefusalReason, SimEvent } from './types';
+import type { ActionId, CommandResult, GameState, PetType, RefusalReason, SimEvent } from './types';
 
 // Player commands. Each one first catches the simulation up to `now`, then applies.
 
+/**
+ * Refusals that don't play the head shake (spec 5.2): the action isn't offered at all
+ * (not alive, busy, asleep), it is greyed out (cooldown), or the command has nothing to act on.
+ */
+const NO_HEAD_SHAKE: ReadonlySet<RefusalReason> = new Set<RefusalReason>([
+  'not-alive',
+  'busy',
+  'asleep',
+  'cooldown',
+  'not-busy',
+  'already-in-bed',
+  'not-in-bed',
+  'not-dead',
+  'not-departed',
+  'no-hatch-animation',
+]);
+
+export function isHeadShake(reason: RefusalReason): boolean {
+  return !NO_HEAD_SHAKE.has(reason);
+}
+
 function refuse(reason: RefusalReason, events: SimEvent[]): CommandResult {
-  return { ok: false, reason, events };
+  return { ok: false, reason, headShake: isHeadShake(reason), events };
 }
 
 /** Sleep in bed (5.4): only when awake, not busy, and Energy < 3. */
@@ -32,6 +54,35 @@ export function wakeUp(s: GameState, now: number): CommandResult {
   if (s.stats.energy < WAKE_MIN_ENERGY) return refuse('energy-too-low', events);
   leaveBed(s, 'player', now, events);
   syncConditionalTimers(s);
+  return { ok: true, events };
+}
+
+/** Start an action (section 5). Costs and effects apply when it completes. */
+export function startAction(s: GameState, now: number, id: ActionId): CommandResult {
+  const events = advanceTo(s, now);
+  const status = actionStatus(s, now, id);
+  switch (status.kind) {
+    case 'unavailable':
+    case 'refused':
+      return refuse(status.reason, events);
+    case 'cooldown':
+      return refuse('cooldown', events);
+    case 'available':
+      beginAction(s, id, now, events);
+      return { ok: true, events };
+  }
+}
+
+/**
+ * Cancel the action in progress: no effect, no cost, no cooldown. A bath keeps the Hygiene
+ * already earned. A power nap follows the wake rule (Energy ≥ 0.5).
+ */
+export function cancelAction(s: GameState, now: number): CommandResult {
+  const events = advanceTo(s, now);
+  if (s.phase !== 'alive') return refuse('not-alive', events);
+  if (!s.action) return refuse('not-busy', events);
+  if (s.action.id === 'powerNap' && s.stats.energy < WAKE_MIN_ENERGY) return refuse('energy-too-low', events);
+  abortAction(s, now, events);
   return { ok: true, events };
 }
 

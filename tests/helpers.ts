@@ -4,8 +4,9 @@ import {
   advanceTo,
   createGame,
   debugSetField,
+  startAction,
 } from '../src/sim';
-import type { DebugField, GameState, PetType, SimEvent } from '../src/sim';
+import type { ActionId, DebugField, GameState, PetType, SimEvent } from '../src/sim';
 
 export const T0 = Date.UTC(2026, 0, 1, 12, 0, 0);
 
@@ -63,4 +64,32 @@ export function surviveTo(
 export function statAt(s: GameState, minute: number, stat: keyof GameState['stats']): number {
   runTo(s, minute);
   return s.stats[stat];
+}
+
+/** A newborn of the given type with some stats set (at minute 0). */
+export function pet(type: PetType = 'regular', values: Partial<Record<DebugField, number>> = {}): GameState {
+  const s = newborn({ type });
+  setStats(s, values);
+  return s;
+}
+
+/** Start an action at `now` (must be accepted). Returns the time it ends. */
+export function begin(s: GameState, now: number, id: ActionId): number {
+  const r = startAction(s, now, id);
+  if (!r.ok) throw new Error(`${id} refused: ${r.reason}`);
+  return s.action!.endsAt;
+}
+
+/** Start an action at `now` and run until it ends. Returns the events from the end. */
+export function perform(s: GameState, now: number, id: ActionId): SimEvent[] {
+  const endsAt = begin(s, now, id);
+  return advanceTo(s, endsAt);
+}
+
+/** Stat deltas reported by the last actionCompleted event. */
+export function completedChanges(events: SimEvent[]): Record<string, number> {
+  const done = events.filter((e) => e.type === 'actionCompleted');
+  const last = done[done.length - 1];
+  if (!last || last.type !== 'actionCompleted') throw new Error('no action completed');
+  return last.changes;
 }

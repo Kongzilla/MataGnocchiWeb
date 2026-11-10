@@ -1,12 +1,17 @@
 import {
+  ACTION_IDS,
   ALL_TIMERS,
   BAR_STATS,
+  FOOD_BONUS_WINDOW_MS,
   MINUTE_MS,
   PET_TYPES,
   HATCH_ANIMATION_WINDOW_MS,
   ackHatchAnimation,
+  actionStatus,
   advanceTo,
   ageYears,
+  busyInfo,
+  cancelAction,
   createGame,
   debugNewEgg,
   debugSetField,
@@ -17,10 +22,20 @@ import {
   lifespanBonuses,
   lifespanYears,
   sendGhostToHeaven,
+  startAction,
   timerInfo,
   wakeUp,
 } from '../sim';
-import type { CommandResult, DebugField, GameState, PetType, RefusalReason, SimEvent } from '../sim';
+import type {
+  ActionId,
+  ActionStatus,
+  CommandResult,
+  DebugField,
+  GameState,
+  PetType,
+  RefusalReason,
+  SimEvent,
+} from '../sim';
 import { DebugClock } from './clock';
 import { browserStore, clearGame, loadGame, saveGame } from './storage';
 
@@ -42,7 +57,45 @@ const REFUSALS: Record<RefusalReason, string> = {
   'not-dead': 'there is no ghost',
   'not-departed': 'there is no farewell in progress',
   'no-hatch-animation': 'no hatching animation pending',
+  asleep: 'the pet is asleep',
+  cooldown: 'on cooldown',
+  'not-busy': 'no action in progress',
+  'hunger-full': 'Hunger is full',
+  'too-sad-to-eat': 'Happiness below 2: refuses food',
+  'anorexic-hunger': 'anorexic: Hunger ≥ Happiness',
+  'not-enough-money': 'not enough money',
+  'nap-energy-too-high': 'Energy must be below 4 for a power nap',
+  'health-full': 'Health is full',
+  'happiness-full': 'Happiness is full',
+  'not-allowed-for-type': 'not allowed for this pet type',
 };
+
+const ACTION_LABELS: Record<ActionId, string> = {
+  burger: 'Burger',
+  cake: 'Cake',
+  salad: 'Salad',
+  coffee: 'Coffee',
+  powerNap: 'Power nap',
+  bath: 'Bath',
+  reading: 'Reading',
+  videoGames: 'Video games',
+  workout: 'Workout',
+  arts: 'Arts',
+  doctor: 'Doctor',
+  therapy: 'Therapy',
+  deskJob: 'Desk job',
+  manualLabor: 'Manual labor',
+};
+
+/** Actions menu categories (spec 9.3). Sleep in bed / Wake up are in the "Pet" row. */
+const ACTION_MENU: [string, ActionId[]][] = [
+  ['Food', ['burger', 'cake', 'salad', 'coffee']],
+  ['Sleeping', ['powerNap']],
+  ['Bathing', ['bath']],
+  ['Activities', ['reading', 'videoGames', 'workout', 'arts']],
+  ['Healing', ['doctor', 'therapy']],
+  ['Work', ['deskJob', 'manualLabor']],
+];
 
 const LOG_SIZE = 200;
 const AUTOSAVE_MS = 30_000;
@@ -67,6 +120,36 @@ function fmtDuration(totalMin: number): string {
   const h = Math.floor((m % 1440) / 60);
   const mm = m % 60;
   return sign + (d ? `${d}d ` : '') + (d || h ? `${h}h ` : '') + `${String(mm).padStart(d || h ? 2 : 1, '0')}m`;
+}
+
+/** Duration with seconds, for actions and cooldowns. */
+function fmtMs(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = total % 60;
+  const p = (n: number) => String(n).padStart(2, '0');
+  if (h) return `${h}h ${p(m)}m ${p(sec)}s`;
+  if (m) return `${m}m ${p(sec)}s`;
+  return `${sec}s`;
+}
+
+function fmtChanges(changes: Partial<Record<string, number>>): string {
+  const parts = Object.entries(changes).map(([k, v = 0]) => `${v > 0 ? '+' : '−'}${Math.abs(v)} ${k}`);
+  return parts.length ? parts.join(', ') : 'no change';
+}
+
+function statusText(st: ActionStatus, now: number): string {
+  switch (st.kind) {
+    case 'available':
+      return '';
+    case 'unavailable':
+      return ` (${st.reason})`;
+    case 'cooldown':
+      return ` (⏳ ${fmtMs(st.readyAt - now)})`;
+    case 'refused':
+      return ` (✗ ${st.reason})`;
+  }
 }
 
 function bar(value: number): string {
@@ -97,6 +180,18 @@ function describeEvent(e: SimEvent): string {
       return 'Natural death: farewell animation (press "Finish farewell")';
     case 'clockMovedBack':
       return `Clock moved backward by ${fmtDuration(e.byMs / MINUTE_MS)}: nothing simulated`;
+    case 'actionStarted':
+      return `Started ${ACTION_LABELS[e.action]} (ends ${fmtTime(e.endsAt)})`;
+    case 'actionCompleted':
+      return `Completed ${ACTION_LABELS[e.action]}: ${fmtChanges(e.changes)}`;
+    case 'actionCancelled':
+      return `Cancelled ${ACTION_LABELS[e.action]}: no effect, no cooldown`;
+    case 'actionInterrupted':
+      return `${ACTION_LABELS[e.action]} interrupted by ${e.cause === 'departed' ? 'the natural death' : 'the health death'}`;
+    case 'bathStep':
+      return `Bath step ${e.step}: Hygiene ${e.hygiene.toFixed(1)}`;
+    case 'overate':
+      return `Overate: −${e.fitnessLoss} Fitness`;
   }
 }
 
@@ -144,6 +239,34 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
       }`,
     );
     L.push(`  pending collapse: ${s.pendingCollapse ? 'yes' : 'no'}`);
+
+    L.push('');
+    L.push('ACTION');
+    const busy = busyInfo(s, now);
+    if (busy && s.action) {
+      const cells = 20;
+      const done = Math.round((1 - busy.fractionRemaining) * cells);
+      let extra = '';
+      if (s.action.id === 'bath') extra = `   (${s.action.bathSteps} bath steps)`;
+      if (s.action.id === 'workout') {
+        extra = `   (gives Fitness: ${s.action.workoutGivesFitness ? 'yes' : 'no, Hunger < 2 at the start'})`;
+      }
+      L.push(
+        `  busy: ${ACTION_LABELS[busy.action]}   [${'#'.repeat(done)}${'.'.repeat(cells - done)}]   ` +
+          `${fmtMs(busy.remainingMs)} left of ${fmtMs(busy.endsAt - busy.startedAt)}${extra}`,
+      );
+    } else {
+      L.push('  not busy');
+    }
+    const cooling = ACTION_IDS.filter((id) => (s.cooldownUntil[id] ?? -Infinity) > now);
+    L.push(
+      `  cooldowns: ${
+        cooling.length ? cooling.map((id) => `${ACTION_LABELS[id]} ${fmtMs(s.cooldownUntil[id]! - now)}`).join(', ') : 'none'
+      }`,
+    );
+    const bonus = (lastAt: number | null) =>
+      lastAt === null || now >= lastAt + FOOD_BONUS_WINDOW_MS ? 'available' : `in ${fmtMs(lastAt + FOOD_BONUS_WINDOW_MS - now)}`;
+    L.push(`  cake bonus (+0.5 Happiness) ${bonus(s.cakeBonusAt)}   salad bonus (+0.5 Health) ${bonus(s.saladBonusAt)}`);
   }
 
   L.push('');
@@ -227,7 +350,7 @@ export function startDebugPage(root: HTMLElement): void {
     const result = cmd(clock.now());
     record(result.events);
     if (result.ok) show(`${label}: done`);
-    else show(`${label}: refused (${REFUSALS[result.reason]})`);
+    else show(`${label}: refused (${REFUSALS[result.reason]})${result.headShake ? '  →  HEAD SHAKE' : ''}`);
     save();
     render();
   }
@@ -317,6 +440,21 @@ export function startDebugPage(root: HTMLElement): void {
   const row = (label: string, ...items: Node[]) =>
     el('div', { className: 'row' }, [el('span', { className: 'label', textContent: label }), ...items]);
 
+  // Action buttons: the label shows the status. Cooldown and "unavailable" are greyed out (spec 5.2);
+  // refusals stay clickable and report the head shake.
+  const actionButtons = new Map<ActionId, HTMLButtonElement>();
+  const actionRows = ACTION_MENU.map(([category, ids]) =>
+    row(
+      category,
+      ...ids.map((id) => {
+        const b = button(ACTION_LABELS[id], () => runCommand(ACTION_LABELS[id], (now) => startAction(state, now, id)));
+        actionButtons.set(id, b);
+        return b;
+      }),
+    ),
+  );
+  const cancelButton = button('Cancel action', () => runCommand('Cancel', (now) => cancelAction(state, now)));
+
   root.append(
     el('h1', { textContent: 'MataGnocchi: simulation debug page' }),
     row('Time', speedSelect, skipInput, skipButton),
@@ -328,6 +466,9 @@ export function startDebugPage(root: HTMLElement): void {
       button('Finish farewell', () => runCommand('Farewell', (now) => finishDeparture(state, now))),
       button('Hatch animation played', () => runCommand('Hatch animation', (now) => ackHatchAnimation(state, now))),
     ),
+    el('h2', { textContent: 'Actions' }),
+    ...actionRows,
+    row('Busy', cancelButton),
     row('Set stat', fieldSelect, fieldInput, setFieldButton),
     row('Pet type', typeSelect, setTypeButton, newEggButton),
     row('Save', wipeButton),
@@ -341,7 +482,15 @@ export function startDebugPage(root: HTMLElement): void {
   // ----- loop -----
   function render(): void {
     const realNow = Date.now();
-    statePre.textContent = describeState(state, clock, realNow, clock.now());
+    const now = clock.now();
+    for (const [id, b] of actionButtons) {
+      const st = actionStatus(state, now, id);
+      b.textContent = ACTION_LABELS[id] + statusText(st, now);
+      b.disabled = st.kind === 'cooldown' || st.kind === 'unavailable';
+      b.title = st.kind === 'refused' ? `Head shake: ${REFUSALS[st.reason]}` : '';
+    }
+    cancelButton.disabled = state.action === null;
+    statePre.textContent = describeState(state, clock, realNow, now);
     logPre.textContent = log.join('\n');
   }
 
