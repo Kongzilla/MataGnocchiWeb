@@ -72,7 +72,7 @@ Vite + TypeScript (strict) + Vitest. No runtime dependencies. Plain HTML canvas 
 - **Random delays:** auto-wake is a uniform whole number of minutes in 30–120. Natural death is a uniform minute in the next 1–1440.
 - **Hatching animation:** `hatchAnimationPending` is set at birth, cleared by `ackHatchAnimation` or once `now > bornAt + 10 min`.
 - **Clock moved backward:** nothing is simulated. All stored wall-clock timestamps shift back by the same amount, so the partial minute is kept.
-- **Debug tools** (`src/sim/debug.ts`, debug page): set any stat (Art included), money or age; set the current pet's type; start a new egg with a chosen type. The debug clock offset and multiplier are stored separately from the save.
+- **Debug tools** (`src/sim/debug.ts`, debug page): set any stat (Art included), money or age; set the current pet's type; start a new egg with a chosen type. The debug clock offset and multiplier are stored separately from the save. The debug page's event log also records stat changes (`logStatChanges` in `debugPage.ts`): it diffs the stats against the last snapshot after each advance or command, so catch-up and high speeds merge many minutes into one entry, and entries carry no cause. It lives in the app layer, not the sim.
 - **Death during an action:** interrupts it (`actionInterrupted`): no effect, no cost, no cooldown. A bath keeps the steps already applied.
 - **Collapse after an action:** happens at the completion moment (or at cancel), not at the next minute.
 - **24 h food bonuses:** counted from the completion that got the bonus, and used up even if the stat was already capped.

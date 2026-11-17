@@ -34,6 +34,7 @@ import type {
   DebugField,
   GameState,
   PetType,
+  Stats,
   RefusalReason,
   SimEvent,
 } from '../sim';
@@ -336,8 +337,29 @@ export function startDebugPage(root: HTMLElement): void {
     if (log.length > LOG_SIZE) log.length = LOG_SIZE;
   }
 
+  // Stat change log: compare the stats with the last snapshot after every advance or command.
+  // Live play at 1× gives one entry per change; catch-up and fast speeds merge many minutes into one.
+  let prevStats: Stats | null = null;
+  let prevGeneration = -1;
+
+  function logStatChanges(at = clock.now()): void {
+    const s = state.stats;
+    if (prevStats && state.generation === prevGeneration && state.phase !== 'egg') {
+      const parts: string[] = [];
+      for (const k of [...BAR_STATS, 'money'] as const) {
+        const from = prevStats[k];
+        const to = s[k];
+        if (from !== to) parts.push(`${k} ${from} → ${to} (${to > from ? '+' : '−'}${Math.abs(to - from)})`);
+      }
+      if (parts.length) note(`Stats: ${parts.join(', ')}`, at);
+    }
+    prevStats = { ...s };
+    prevGeneration = state.generation;
+  }
+
   function record(events: SimEvent[]): void {
     for (const e of events) note(describeEvent(e), e.at);
+    logStatChanges();
   }
 
   function save(): void {
@@ -363,6 +385,8 @@ export function startDebugPage(root: HTMLElement): void {
   function newGame(): void {
     state = createGame(randomSeed(), clock.now());
     note(`New game: egg appeared (generation 1, type ${state.petType})`, state.eggStartedAt);
+    prevStats = null; // fresh pet: resync without logging
+    logStatChanges();
   }
 
   // Load or start
@@ -371,6 +395,7 @@ export function startDebugPage(root: HTMLElement): void {
     state = loaded;
     const now = clock.now();
     const away = (now - state.lastSeenAt) / MINUTE_MS;
+    logStatChanges(now); // snapshot before the catch-up
     record(advanceTo(state, now));
     note(`Loaded save (last seen ${fmtDuration(away)} ago): offline catch-up done`, now);
   } else {

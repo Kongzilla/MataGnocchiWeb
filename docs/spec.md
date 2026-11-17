@@ -23,7 +23,7 @@ The player raises one pet at a time, a **MataGnocchi**: a cute gnocchi with smal
 - The same simulation code runs both the live game and the offline catch-up.
 - All randomness goes through a **seeded RNG** stored in the save, so a reload replays the same random events.
 - Rendering and UI (`src/ui/`, `src/render/`) only read state and send player commands to the simulation.
-- A **debug mode** (development builds only) provides a time multiplier (for example 1 real minute = 1 game hour), a "skip time" button, and a way to set stats and force a pet type.
+- A **debug mode** (development builds only) provides a time multiplier (for example 1 real minute = 1 game hour), a "skip time" button, a way to set stats and force a pet type, and a log of events and stat changes.
 
 ---
 
