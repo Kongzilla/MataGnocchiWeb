@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { HOUR_MS, MINUTE_MS, actionStatus, advanceTo, startAction } from '../../src/sim';
+import {
+  ACTION_IDS,
+  HOUR_MS,
+  MINUTE_MS,
+  actionStatus,
+  advanceTo,
+  cancelAction,
+  isActivity,
+  startAction,
+  walkChance,
+} from '../../src/sim';
 import type { ActionId, DebugField, GameState, PetType } from '../../src/sim';
 import { buskingChance, manualLaborMalus } from '../../src/sim/actions';
 import {
@@ -46,16 +56,16 @@ function payFor(id: ActionId, values: Partial<Record<DebugField, number>>): numb
 }
 
 describe('5.6 Activities', () => {
-  it('reading: 8 min, 3 h cooldown, +0.5 Intelligence, +0.5 Happiness', () => {
-    check(pet(), 'reading', 8, 3, { intelligence: 0.5, happiness: 0.5 });
+  it('reading: 12 min, 4 h cooldown, +0.5 Intelligence, +0.5 Happiness', () => {
+    check(pet(), 'reading', 12, 4, { intelligence: 0.5, happiness: 0.5 });
   });
 
-  it('video games: 4 min, 3 h cooldown, +0.5 Happiness', () => {
-    check(pet(), 'videoGames', 4, 3, { happiness: 0.5 });
+  it('video games: 6 min, 3 h cooldown, +0.5 Happiness', () => {
+    check(pet(), 'videoGames', 6, 3, { happiness: 0.5 });
   });
 
-  it('working out: 6 min, 3 h cooldown, +0.5 Fitness, −0.5 Energy, −1 Hunger, −2 Hygiene', () => {
-    check(pet('regular', { hunger: 3, hygiene: 3 }), 'workout', 6, 3, {
+  it('working out: 10 min, 6 h cooldown, +0.5 Fitness, −0.5 Energy, −1 Hunger, −2 Hygiene', () => {
+    check(pet('regular', { hunger: 3, hygiene: 3 }), 'workout', 10, 6, {
       fitness: 0.5,
       energy: -0.5,
       hunger: -1,
@@ -63,12 +73,16 @@ describe('5.6 Activities', () => {
     });
   });
 
-  it('arts: 10 min, 2 h cooldown, −0.5 Energy, and a roll under 40% gives +0.5 Art', () => {
-    check(pet(), 'arts', 10, 2, { art: 0.5, energy: -0.5 }, 0.399);
+  it('arts: 8 min, 2 h cooldown, −0.5 Energy, and a roll under 40% gives +0.5 Art', () => {
+    check(pet(), 'arts', 8, 2, { art: 0.5, energy: -0.5 }, 0.399);
   });
 
   it('arts: a failed roll gives nothing but the Energy cost', () => {
-    check(pet(), 'arts', 10, 2, { energy: -0.5 }, 0.4);
+    check(pet(), 'arts', 8, 2, { energy: -0.5 }, 0.4);
+  });
+
+  it('only reading, video games, working out, arts and walk are activities', () => {
+    expect(ACTION_IDS.filter(isActivity)).toEqual(['reading', 'videoGames', 'workout', 'arts', 'walk']);
   });
 
   it('arts gives Art about 40% of the time, and never Happiness, Intelligence or coins', () => {
@@ -107,7 +121,7 @@ describe('4.6 Workout and Fitness', () => {
     const s = pet('regular', { hunger: 1.5 });
     begin(s, at(s, 1), 'workout');
     setStats(s, { hunger: 4 });
-    advanceTo(s, at(s, 7));
+    advanceTo(s, at(s, 11));
     expect(s.stats.fitness).toBe(0);
     expect(s.stats.hunger).toBe(3);
   });
@@ -122,13 +136,13 @@ describe('4.6 Workout and Fitness', () => {
   it('resets the fitness decay timer, even without a Fitness gain', () => {
     const s = pet('regular', { fitness: 2 });
     surviveTo(s, 600, { health: 5, hunger: 1, hygiene: 4, energy: 4 });
-    perform(s, at(s, 600), 'workout'); // ends at minute 606, no Fitness (Hunger 1)
+    perform(s, at(s, 600), 'workout'); // ends at minute 610, no Fitness (Hunger 1)
     expect(s.timers.fitnessDecay).toBe(0);
     surviveTo(s, 1440);
     expect(s.stats.fitness).toBe(2); // the decay from birth would have fired at 1440
-    surviveTo(s, 2045);
+    surviveTo(s, 2049);
     expect(s.stats.fitness).toBe(2);
-    surviveTo(s, 2046); // one full 24 h after the workout
+    surviveTo(s, 2050); // one full 24 h after the workout
     expect(s.stats.fitness).toBe(1.5);
   });
 
@@ -140,13 +154,106 @@ describe('4.6 Workout and Fitness', () => {
   });
 });
 
-describe('5.7 Healing', () => {
-  it('doctor: 10 min, 4 coins, 6 h cooldown, +1.5 Health', () => {
-    check(pet(), 'doctor', 10, 6, { health: 1.5, money: -4 });
+describe('5.6 Go for a walk', () => {
+  it('3 min, 3 h cooldown; a roll under the chance gives +0.5 Happiness, nothing else', () => {
+    check(pet(), 'walk', 3, 3, { happiness: 0.5 }, 0.199);
   });
 
-  it('therapy: 5 min, 6 coins, 6 h cooldown, +1.5 Happiness', () => {
-    check(pet('regular', { money: 6 }), 'therapy', 5, 6, { happiness: 1.5, money: -6 });
+  it('a roll at or above the chance gives nothing (no costs)', () => {
+    check(pet(), 'walk', 3, 3, {}, 0.2);
+  });
+
+  it('chance: 20% + 10% for each of Hunger, Energy, Happiness, Hygiene at 4 or more', () => {
+    const base = { health: 2, hunger: 2, energy: 2, happiness: 2, hygiene: 2, fitness: 0, intelligence: 0, art: 0, money: 0 };
+    expect(walkChance(base)).toBeCloseTo(0.2);
+    expect(walkChance({ ...base, hunger: 4 })).toBeCloseTo(0.3);
+    expect(walkChance({ ...base, hunger: 4, energy: 5 })).toBeCloseTo(0.4);
+    expect(walkChance({ ...base, hunger: 4, energy: 5, happiness: 4.5 })).toBeCloseTo(0.5);
+    expect(walkChance({ ...base, hunger: 4, energy: 4, happiness: 4, hygiene: 4 })).toBeCloseTo(0.6);
+    // 3.5 doesn't count, and other stats never do.
+    expect(walkChance({ ...base, hunger: 3.5, health: 5, fitness: 5, intelligence: 5, art: 5 })).toBeCloseTo(0.2);
+  });
+
+  // The stats are measured at completion: set them while walking.
+  const qualifying = [{}, { hunger: 4 }, { hunger: 4, energy: 4 }, { hunger: 4, energy: 4, happiness: 4 }];
+  for (const [n, extra] of [...qualifying, { hunger: 4, energy: 4, happiness: 4, hygiene: 4 }].entries()) {
+    const p = 0.2 + 0.1 * n;
+    it(`${n} qualifying stat(s): ${Math.round(p * 100)}%, just below succeeds, at the threshold fails`, () => {
+      for (const [roll, gain] of [
+        [p - 0.002, true],
+        [p + 0.0005, false],
+      ] as const) {
+        const s = pet('regular', { happiness: 2, hunger: 2, energy: 2, hygiene: 2 });
+        const endsAt = begin(s, at(s, 1), 'walk');
+        advanceTo(s, endsAt - 1);
+        setStats(s, extra);
+        const before = s.stats.happiness;
+        rigNextRoll(s, roll);
+        advanceTo(s, endsAt);
+        expect(s.stats.happiness - before, `roll ${roll}`).toBe(gain ? 0.5 : 0);
+      }
+    });
+  }
+
+  it('the chance uses the stats at completion, not at the start', () => {
+    const s = pet('regular', { hunger: 4, energy: 4, hygiene: 4, happiness: 4 });
+    const endsAt = begin(s, at(s, 1), 'walk');
+    setStats(s, { hunger: 2, energy: 2, hygiene: 2, happiness: 2 });
+    advanceTo(s, endsAt - 1);
+    rigNextRoll(s, 0.3); // would succeed at 60%, fails at 20%
+    expect(completedChanges(advanceTo(s, endsAt))).toEqual({});
+  });
+
+  it('the roll is always drawn, even at Happiness 5', () => {
+    const s = pet('regular', { happiness: 5 });
+    const endsAt = begin(s, at(s, 1), 'walk');
+    advanceTo(s, endsAt - 1);
+    const rng = s.rng;
+    advanceTo(s, endsAt);
+    expect(s.rng).not.toBe(rng);
+    expect(s.stats.happiness).toBe(5);
+  });
+
+  it('is not exercise: no Fitness, and the fitness decay timer keeps running', () => {
+    const s = pet('regular', { fitness: 2 });
+    runTo(s, 100);
+    const progress = s.timers.fitnessDecay;
+    perform(s, at(s, 100), 'walk');
+    expect(s.timers.fitnessDecay).toBeGreaterThan(progress);
+    expect(s.stats.fitness).toBe(2);
+    surviveTo(s, 1440);
+    expect(s.stats.fitness).toBe(1.5); // the decay from birth fires as usual
+  });
+
+  it('cooldown: greyed out for 3 h after completing', () => {
+    const s = pet();
+    perform(s, at(s, 1), 'walk');
+    const done = at(s, 4);
+    expect(actionStatus(s, done, 'walk')).toEqual({ kind: 'cooldown', readyAt: done + 3 * HOUR_MS });
+    surviveTo(s, 183);
+    expect(actionStatus(s, at(s, 183), 'walk').kind).toBe('cooldown');
+    advanceTo(s, done + 3 * HOUR_MS);
+    expect(actionStatus(s, done + 3 * HOUR_MS, 'walk').kind).toBe('available');
+  });
+
+  it('cancelling gives nothing and draws no roll', () => {
+    const s = pet();
+    begin(s, at(s, 1), 'walk');
+    const rng = s.rng;
+    cancelAction(s, at(s, 2));
+    advanceTo(s, at(s, 5));
+    expect(s.rng).toBe(rng);
+    expect(s.cooldownUntil).toEqual({});
+  });
+});
+
+describe('5.7 Healing', () => {
+  it('doctor: 13 min, 4 coins, 4 h cooldown, +1.5 Health', () => {
+    check(pet(), 'doctor', 13, 4, { health: 1.5, money: -4 });
+  });
+
+  it('therapy: 8 min, 6 coins, 9 h cooldown, +1.5 Happiness', () => {
+    check(pet('regular', { money: 6 }), 'therapy', 8, 9, { happiness: 1.5, money: -6 });
   });
 
   it('doctor is refused at Health 5, therapy at Happiness 5 (head shake)', () => {
@@ -303,7 +410,16 @@ describe('5.8 Busking', () => {
 });
 
 describe('Hygiene 0: no activities nor work (artistic: arts and busking still allowed)', () => {
-  const ACTIVITIES_AND_WORK: ActionId[] = ['reading', 'videoGames', 'workout', 'arts', 'deskJob', 'manualLabor', 'busking'];
+  const ACTIVITIES_AND_WORK: ActionId[] = [
+    'reading',
+    'videoGames',
+    'workout',
+    'arts',
+    'walk',
+    'deskJob',
+    'manualLabor',
+    'busking',
+  ];
   const OTHERS: ActionId[] = ['burger', 'water', 'powerNap', 'bath', 'washHands', 'doctor', 'therapy'];
 
   it.each(ACTIVITIES_AND_WORK)('%s is refused with a head shake at Hygiene 0', (id) => {
@@ -331,7 +447,7 @@ describe('Hygiene 0: no activities nor work (artistic: arts and busking still al
     expect(s.stats.hygiene).toBe(0);
   });
 
-  it.each(['reading', 'workout', 'deskJob', 'manualLabor'] as ActionId[])('artistic: %s is still refused at Hygiene 0', (id) => {
+  it.each(['reading', 'workout', 'walk', 'deskJob', 'manualLabor'] as ActionId[])('artistic: %s is still refused at Hygiene 0', (id) => {
     const s = pet('artistic', { hygiene: 0, hunger: 3, energy: 3 });
     expect(startAction(s, at(s, 1), id)).toMatchObject({ ok: false, reason: 'too-dirty', headShake: true });
   });

@@ -1,5 +1,6 @@
 import { isAsleep, isBusy } from './conditions';
 import {
+  ACTIVE_CALM_MAX_ENERGY,
   ARTS,
   ARTS_ARTISTIC,
   ARTS_NERD_ENERGY,
@@ -7,6 +8,8 @@ import {
   BUSKING,
   CAKE_HAPPINESS_BONUS,
   COFFEE_ENERGY,
+  COFFEE_OVERDOSE,
+  DEPRESSIVE_ACTIVITY_ROLL,
   DEPRESSIVE_HAPPINESS_CAP,
   DESK_JOB,
   DOCTOR,
@@ -14,13 +17,18 @@ import {
   FOOD,
   FOOD_BONUS_WINDOW_MS,
   FOOD_MIN_HAPPINESS,
+  HUNGER_OVERFLOW_HAPPINESS_ANOREXIC,
+  HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC,
+  HYPERPHAGIC_HAPPINESS_CAP,
   KETCHUP_HAPPINESS,
   MANUAL_LABOR,
   MANUAL_LABOR_ACTIVE,
   MANUAL_LABOR_NERD_HAPPINESS,
   MEAL_HYGIENE_COST,
+  NERD_ACTIVITY_EXTRA_MS,
+  NERD_ACTIVITY_ROLL,
+  NERD_WALK_BAD,
   OVEREAT_FITNESS_LOSS,
-  OVEREAT_FITNESS_LOSS_HYPERPHAGIC,
   OVEREAT_MARGIN,
   POWER_NAP,
   READING,
@@ -28,8 +36,10 @@ import {
   STAT_MAX,
   STAT_STEP,
   THERAPY,
+  THERAPY_DEPRESSIVE_HAPPINESS,
   VIDEO_GAMES,
   VIDEO_GAMES_NERD,
+  WALK,
   WASH_HANDS,
   WORK_ARTISTIC_HAPPINESS,
   WORKOUT,
@@ -40,7 +50,17 @@ import { randomFloat } from './rng';
 import { checkCollapse } from './sleep';
 import { changeStat } from './stats';
 import { syncConditionalTimers } from './timers';
-import type { ActionId, ActionStatus, ActiveAction, GameState, RefusalReason, SimEvent, StatKey, Stats } from './types';
+import type {
+  ActionId,
+  ActionStatus,
+  ActiveAction,
+  GameState,
+  PetType,
+  RefusalReason,
+  SimEvent,
+  StatKey,
+  Stats,
+} from './types';
 
 // Player actions (section 5) and the type changes that affect them (section 6).
 
@@ -50,10 +70,22 @@ function isFood(id: ActionId): id is FoodId {
   return id in FOOD;
 }
 
+/** Activities (5.6): the actions the depressive and nerd types' extra rolls and the nerd's longer durations apply to. */
+const ACTIVITIES: ReadonlySet<ActionId> = new Set<ActionId>(['reading', 'videoGames', 'workout', 'arts', 'walk']);
+
+export function isActivity(id: ActionId): boolean {
+  return ACTIVITIES.has(id);
+}
+
 // ---------- Durations, cooldowns, costs ----------
 
 /** How long an action takes, for the current pet type. */
 export function actionDurationMs(s: GameState, id: ActionId): number {
+  const base = baseDurationMs(s, id);
+  return s.petType === 'nerd' && isActivity(id) ? base + NERD_ACTIVITY_EXTRA_MS : base;
+}
+
+function baseDurationMs(s: GameState, id: ActionId): number {
   if (isFood(id)) return FOOD[id].durationMs;
   switch (id) {
     case 'powerNap':
@@ -69,7 +101,9 @@ export function actionDurationMs(s: GameState, id: ActionId): number {
     case 'workout':
       return s.petType === 'active' ? WORKOUT_ACTIVE.durationMs : WORKOUT.durationMs;
     case 'arts':
-      return ARTS.durationMs;
+      return s.petType === 'artistic' ? ARTS_ARTISTIC.durationMs : ARTS.durationMs;
+    case 'walk':
+      return WALK.durationMs;
     case 'doctor':
       return DOCTOR.durationMs;
     case 'therapy':
@@ -101,6 +135,8 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
       return WORKOUT.cooldownMs;
     case 'arts':
       return s.petType === 'artistic' ? ARTS_ARTISTIC.cooldownMs : ARTS.cooldownMs;
+    case 'walk':
+      return WALK.cooldownMs;
     case 'doctor':
       return DOCTOR.cooldownMs;
     case 'therapy':
@@ -130,16 +166,10 @@ export function hungerMax(s: GameState): number {
 }
 
 /** Activities (5.6) and work (5.8): refused at Hygiene 0, except the artistic type's arts and busking. */
-const DIRTY_REFUSED: ReadonlySet<ActionId> = new Set<ActionId>([
-  'reading',
-  'videoGames',
-  'workout',
-  'arts',
-  'deskJob',
-  'manualLabor',
-  'busking',
-]);
+const DIRTY_REFUSED: ReadonlySet<ActionId> = new Set<ActionId>([...ACTIVITIES, 'deskJob', 'manualLabor', 'busking']);
 const DIRTY_ALLOWED_ARTISTIC: ReadonlySet<ActionId> = new Set<ActionId>(['arts', 'busking']);
+/** Active type: refused while Energy > ACTIVE_CALM_MAX_ENERGY (6). */
+const ACTIVE_TOO_ENERGETIC: ReadonlySet<ActionId> = new Set<ActionId>(['reading', 'videoGames', 'arts']);
 
 function refusedWhenDirty(s: GameState, id: ActionId): boolean {
   if (s.stats.hygiene > 0 || !DIRTY_REFUSED.has(id)) return false;
@@ -168,6 +198,10 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
     case 'therapy':
       if (stats.happiness >= STAT_MAX) return 'happiness-full';
       break;
+  }
+  // Type refusals come before the Hygiene-0 refusal.
+  if (s.petType === 'active' && ACTIVE_TOO_ENERGETIC.has(id) && stats.energy > ACTIVE_CALM_MAX_ENERGY) {
+    return 'too-energetic';
   }
   if (refusedWhenDirty(s, id)) return 'too-dirty';
   if (stats.money < actionCost(id)) return 'not-enough-money';
@@ -295,14 +329,33 @@ function statChanges(before: Stats, after: Stats): Partial<Record<StatKey, numbe
 
 // ---------- Effects ----------
 
-/** Happiness gain, with the depressive cap (6): no gain above 3.5 except through therapy. */
-function gainHappiness(s: GameState, amount: number, ignoreDepressiveCap = false): void {
-  if (s.petType === 'depressive' && !ignoreDepressiveCap) {
-    const room = DEPRESSIVE_HAPPINESS_CAP - s.stats.happiness;
-    if (room > 0) changeStat(s, 'happiness', Math.min(amount, room));
-    return;
-  }
-  changeStat(s, 'happiness', amount);
+/** Where a Happiness gain comes from: some sources are exempt from a type's cap (4.3, 6). */
+type HappinessSource = 'normal' | 'therapy' | 'walk' | 'depressiveRoll' | 'hungerOverflow';
+
+const HAPPINESS_CAPS: Partial<Record<PetType, { cap: number; exempt: ReadonlySet<HappinessSource> }>> = {
+  depressive: { cap: DEPRESSIVE_HAPPINESS_CAP, exempt: new Set(['therapy', 'walk', 'depressiveRoll']) },
+  hyperphagic: { cap: HYPERPHAGIC_HAPPINESS_CAP, exempt: new Set(['therapy', 'hungerOverflow']) },
+};
+
+/** The most a gain from `source` can raise Happiness to, for this pet type. */
+export function happinessCap(type: PetType, source: HappinessSource = 'normal'): number {
+  const rule = HAPPINESS_CAPS[type];
+  return rule && !rule.exempt.has(source) ? rule.cap : STAT_MAX;
+}
+
+/**
+ * Happiness gain, with the type caps (4.3): a gain crossing the cap is clamped to it, and a gain
+ * at or above the cap has no effect.
+ */
+function gainHappiness(s: GameState, amount: number, source: HappinessSource = 'normal'): void {
+  const room = happinessCap(s.petType, source) - s.stats.happiness;
+  if (room > 0) changeStat(s, 'happiness', Math.min(amount, room));
+}
+
+/** Walk (5.6): 20% + 10% for each of Hunger, Energy, Happiness and Hygiene at 4 or more. */
+export function walkChance(stats: Stats): number {
+  const count = WALK.chanceStats.filter((k) => stats[k] >= WALK.chanceStatMin).length;
+  return WALK.baseChance + WALK.chancePerStat * count;
 }
 
 /** Busking (5.8): 40% + 5% per 0.5 Art. */
@@ -332,15 +385,15 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[]): void {
   const hunger = s.stats.hunger;
   const target = hunger + food.hunger;
   if (target >= max + OVEREAT_MARGIN) {
-    const loss = s.petType === 'hyperphagic' ? OVEREAT_FITNESS_LOSS_HYPERPHAGIC : OVEREAT_FITNESS_LOSS;
-    changeStat(s, 'fitness', -loss);
-    events.push({ type: 'overate', at, fitnessLoss: loss });
+    changeStat(s, 'fitness', -OVEREAT_FITNESS_LOSS);
+    events.push({ type: 'overate', at, fitnessLoss: OVEREAT_FITNESS_LOSS });
   }
   changeStat(s, 'hunger', Math.max(hunger, Math.min(target, max)) - hunger);
 
   switch (id) {
     case 'coffee':
       changeStat(s, 'energy', COFFEE_ENERGY);
+      drinkCoffee(s, at);
       break;
     case 'cake':
       if (bonusAvailable(s.cakeBonusAt, at)) {
@@ -361,12 +414,51 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[]): void {
     case 'water':
       break;
   }
+
+  // Hunger overflow (4.2): meals only, any amount over the maximum, after the meal's own effects.
+  if (!food.drink && target > max) {
+    if (s.petType === 'hyperphagic') gainHappiness(s, HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC, 'hungerOverflow');
+    if (s.petType === 'anorexic') changeStat(s, 'happiness', HUNGER_OVERFLOW_HAPPINESS_ANOREXIC);
+  }
+}
+
+/** Too much coffee (5.3): with 4+ coffees completed in the previous 24 h, this one costs Health. */
+function drinkCoffee(s: GameState, at: number): void {
+  const since = at - COFFEE_OVERDOSE.windowMs;
+  s.coffeeLog = s.coffeeLog.filter((t) => t > since);
+  if (s.coffeeLog.length >= COFFEE_OVERDOSE.freeCount) changeStat(s, 'health', COFFEE_OVERDOSE.health);
+  s.coffeeLog.push(at);
+}
+
+/** Coffees completed in the 24 h before `now` (what the next coffee's Health cost depends on). */
+export function recentCoffees(s: GameState, now: number): number {
+  return s.coffeeLog.filter((t) => t > now - COFFEE_OVERDOSE.windowMs).length;
+}
+
+/**
+ * The type's extra roll after every completed activity (6), drawn after the action's own roll,
+ * always drawn even when it can't change anything.
+ */
+function activityTypeRoll(s: GameState): void {
+  if (s.petType === 'depressive') {
+    if (randomFloat(s) < DEPRESSIVE_ACTIVITY_ROLL.chance) {
+      gainHappiness(s, DEPRESSIVE_ACTIVITY_ROLL.happiness, 'depressiveRoll');
+    }
+  } else if (s.petType === 'nerd') {
+    if (randomFloat(s) < NERD_ACTIVITY_ROLL.chance) changeStat(s, 'intelligence', NERD_ACTIVITY_ROLL.intelligence);
+  }
 }
 
 function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEvent[]): void {
+  if (isFood(a.id)) return eat(s, a.id, at, events);
+  applyActionEffects(s, a);
+  if (isActivity(a.id)) activityTypeRoll(s);
+}
+
+function applyActionEffects(s: GameState, a: ActiveAction): void {
   const type = s.petType;
   const id = a.id;
-  if (isFood(id)) return eat(s, id, at, events);
+  if (isFood(id)) return;
   switch (id) {
     case 'powerNap':
       changeStat(s, 'energy', POWER_NAP.energy);
@@ -381,12 +473,7 @@ function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEven
       gainHappiness(s, READING.happiness);
       return;
     case 'videoGames':
-      if (type === 'nerd') {
-        gainHappiness(s, VIDEO_GAMES_NERD.happiness);
-        changeStat(s, 'intelligence', VIDEO_GAMES_NERD.intelligence);
-      } else {
-        gainHappiness(s, VIDEO_GAMES.happiness);
-      }
+      gainHappiness(s, type === 'nerd' ? VIDEO_GAMES_NERD.happiness : VIDEO_GAMES.happiness);
       return;
     case 'workout':
       if (a.workoutGivesFitness) changeStat(s, 'fitness', WORKOUT.fitness);
@@ -406,13 +493,22 @@ function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEven
       changeStat(s, 'energy', type === 'nerd' ? ARTS_NERD_ENERGY : ARTS.energy);
       return;
     }
+    case 'walk': {
+      // One roll, always drawn. Chance from the stats at completion (the walk has no other effect).
+      // Nerd: the same roll gives −0.5 Happiness in [p, p + 30%).
+      const p = walkChance(s.stats);
+      const roll = randomFloat(s);
+      if (roll < p) gainHappiness(s, WALK.happiness, 'walk');
+      else if (type === 'nerd' && roll < p + NERD_WALK_BAD.chance) changeStat(s, 'happiness', NERD_WALK_BAD.happiness);
+      return;
+    }
     case 'doctor':
       pay(s, -DOCTOR.cost);
       changeStat(s, 'health', DOCTOR.health);
       return;
     case 'therapy':
       pay(s, -THERAPY.cost);
-      gainHappiness(s, THERAPY.happiness, true);
+      gainHappiness(s, type === 'depressive' ? THERAPY_DEPRESSIVE_HAPPINESS : THERAPY.happiness, 'therapy');
       return;
     case 'deskJob':
       pay(s, DESK_JOB.basePay + Math.floor(s.stats.intelligence));

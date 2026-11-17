@@ -72,6 +72,7 @@ function freshLife(petType: PetType, now: number): LifeFields {
     cooldownUntil: {},
     cakeBonusAt: null,
     saladBonusAt: null,
+    coffeeLog: [],
   };
 }
 

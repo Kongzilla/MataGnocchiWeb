@@ -6,7 +6,7 @@ import type { GameState } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -26,6 +26,12 @@ const MIGRATIONS: Record<number, Migration> = {
     const timers = state.timers;
     for (const [k, v] of Object.entries(timers)) if (isNum(v)) timers[k] = v * 3;
     timers.starvingEnergy = null;
+  },
+  // v4 → v5 (balance update 3): the coffee log starts empty. The new walk action needs nothing
+  // (a missing cooldown means "no cooldown"), and changed durations and cooldowns need nothing either:
+  // a running action stores its absolute `endsAt`, and cooldowns are absolute `cooldownUntil` times.
+  4: (state) => {
+    state.coffeeLog = [];
   },
 };
 
@@ -107,6 +113,8 @@ function isGameState(v: unknown): v is GameState {
     Object.entries(v.cooldownUntil).every(([k, t]) => isActionId(k) && isNum(t)) &&
     isNumOrNull(v.cakeBonusAt) &&
     isNumOrNull(v.saladBonusAt) &&
+    Array.isArray(v.coffeeLog) &&
+    v.coffeeLog.every(isNum) &&
     BAR_STATS.every((k) => isNum(stats[k])) &&
     isNum(stats.money) &&
     ALL_TIMERS.every((k) =>

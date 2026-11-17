@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { FOOD, HOUR_MS, actionStatus, advanceTo, cancelAction, startAction } from '../../src/sim';
+import {
+  FOOD,
+  HOUR_MS,
+  actionStatus,
+  advanceTo,
+  cancelAction,
+  recentCoffees,
+  sendGhostToHeaven,
+  startAction,
+} from '../../src/sim';
 import type { ActionId, GameState } from '../../src/sim';
 import { at, begin, completedChanges, perform, pet, setStats, surviveTo } from '../helpers';
 
@@ -168,13 +177,13 @@ describe('4.2 Overeating', () => {
     expect(events.some((e) => e.type === 'overate')).toBe(false);
   });
 
-  it('hyperphagic: overeating costs 1 Fitness', () => {
+  it('hyperphagic: overeating costs 0.5 Fitness, like every type', () => {
     const s = pet('hyperphagic', { hunger: 4, fitness: 2, happiness: 4 });
     perform(s, at(s, 1), 'cake'); // 5.5: not overeating
     expect(s.stats.fitness).toBe(2);
     setStats(s, { hunger: 4 });
     perform(s, s.lastSeenAt, 'salad'); // 6.5
-    expect(s.stats.fitness).toBe(1);
+    expect(s.stats.fitness).toBe(1.5);
     expect(s.stats.hunger).toBe(5);
   });
 });
@@ -186,6 +195,106 @@ describe('Anorexic and ketchup', () => {
     expect(s.stats).toMatchObject({ hunger: 3, happiness: 2 });
     // Now Hunger ≥ Happiness: food is refused.
     expect(startAction(s, s.lastSeenAt, 'ketchup')).toMatchObject({ reason: 'anorexic-hunger' });
+  });
+});
+
+describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health each', () => {
+  const refill = { health: 4, hunger: 2, hygiene: 4, energy: 2, happiness: 3 };
+
+  /** Drink `n` coffees from `start`, `gapMs` apart (back to back by default). Returns each completion time. */
+  function coffees(s: GameState, start: number, n: number, gapMs = 0): number[] {
+    const done: number[] = [];
+    let t = start;
+    for (let i = 0; i < n; i++) {
+      t = begin(s, t, 'coffee');
+      advanceTo(s, t);
+      done.push(t);
+      t += gapMs;
+    }
+    return done;
+  }
+
+  it('the first 4 are free, the 5th and later cost 0.5 Health each', () => {
+    const s = pet('regular', { health: 4, money: 100 });
+    const done = coffees(s, at(s, 1), 4);
+    expect(s.stats.health).toBe(4);
+    expect(s.coffeeLog).toEqual(done);
+    const fifth = completedChanges(perform(s, s.lastSeenAt, 'coffee'));
+    expect(fifth).toMatchObject({ hunger: 0.5, money: -5, health: -0.5 });
+    perform(s, s.lastSeenAt, 'coffee');
+    expect(s.stats.health).toBe(3);
+    expect(s.coffeeLog).toHaveLength(6);
+  });
+
+  it('coffee is never refused for it', () => {
+    const s = pet('regular', { money: 100 });
+    coffees(s, at(s, 1), 6);
+    expect(actionStatus(s, s.lastSeenAt, 'coffee')).toEqual({ kind: 'available' });
+  });
+
+  it('a coffee leaves the window exactly 24 h after it completed', () => {
+    const s = pet('regular', { health: 4, money: 100 });
+    const [first] = coffees(s, at(s, 1), 4);
+    surviveTo(s, 1440, refill);
+    // Completes 1 ms before the first coffee is 24 h old: it still counts.
+    perform(s, first! + 24 * HOUR_MS - 5_001, 'coffee');
+    expect(s.stats.health).toBe(3.5);
+
+    const t = pet('regular', { health: 4, money: 100 });
+    const [first2] = coffees(t, at(t, 1), 4, 60_000);
+    surviveTo(t, 1440, refill);
+    // Completes exactly 24 h after the first: only 3 left in the window, free.
+    perform(t, first2! + 24 * HOUR_MS - 5_000, 'coffee');
+    expect(t.stats.health).toBe(4);
+    expect(t.coffeeLog).toHaveLength(4); // the first one was pruned
+    // That makes 4 again: the next one costs.
+    perform(t, t.lastSeenAt, 'coffee');
+    expect(t.stats.health).toBe(3.5);
+  });
+
+  it('coffees that cost Health count in the window too', () => {
+    const s = pet('regular', { health: 5, money: 100 });
+    const done = coffees(s, at(s, 1), 6); // the 5th and 6th cost
+    expect(s.stats.health).toBe(4);
+    surviveTo(s, 1441, { ...refill, health: 5 });
+    // 24 h after the 2nd: the 1st and 2nd are out, the 3rd to 6th (two of them paid in Health) are in.
+    perform(s, done[1]! + 24 * HOUR_MS - 5_000, 'coffee');
+    expect(s.stats.health).toBe(4.5);
+  });
+
+  it('a cancelled coffee does not count', () => {
+    const s = pet('regular', { health: 4, money: 100 });
+    coffees(s, at(s, 1), 4);
+    begin(s, s.lastSeenAt, 'coffee');
+    cancelAction(s, s.lastSeenAt + 1_000);
+    expect(s.coffeeLog).toHaveLength(4);
+    expect(s.stats.money).toBe(80);
+  });
+
+  it('the Health loss can kill the pet', () => {
+    const s = pet('regular', { health: 0.5, money: 100 });
+    coffees(s, at(s, 0), 4);
+    expect(s.phase).toBe('alive');
+    const events = perform(s, s.lastSeenAt, 'coffee');
+    expect(s.stats.health).toBe(0);
+    expect(s.phase).toBe('dead');
+    expect(events.map((e) => e.type)).toEqual(['actionCompleted', 'diedOfHealth']);
+  });
+
+  it('a new pet starts with an empty log', () => {
+    const s = pet('regular', { health: 0.5, money: 100 });
+    coffees(s, at(s, 0), 5);
+    expect(s.phase).toBe('dead');
+    sendGhostToHeaven(s, s.lastSeenAt);
+    expect(s.coffeeLog).toEqual([]);
+  });
+
+  it('recentCoffees counts what the next coffee depends on', () => {
+    const s = pet('regular', { money: 100 });
+    const [first] = coffees(s, at(s, 1), 3);
+    expect(recentCoffees(s, s.lastSeenAt)).toBe(3);
+    expect(recentCoffees(s, first! + 24 * HOUR_MS - 1)).toBe(3);
+    expect(recentCoffees(s, first! + 24 * HOUR_MS)).toBe(2);
   });
 });
 

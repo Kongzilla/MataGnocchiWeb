@@ -55,6 +55,8 @@ const COMMANDS: Command[] = (
     [born + 11 * H + 30_002, act('water')],
     [born + 13 * H + 30 * MINUTE_MS, act('ketchup')],
     [born + 14 * H + 7, act('arts')],
+    [born + 15 * H + 2_345, act('walk')],
+    ...[0, 1, 2, 3, 4, 5].map((k): Command => [born + 16 * H + k * 7_000 + 17, act('coffee')]),
     [born + 100 * MINUTE_MS + 17_000, goToBed],
     [born + 400 * MINUTE_MS + 42_500, wakeUp],
     // Life support every 6 h until the natural death; the next generation is left alone.
@@ -105,8 +107,10 @@ function runLive(seed: number, chunkSeed: number): { state: GameState; events: S
 
 describe('3.1 Offline catch-up', () => {
   it('gives the same result as live simulation over the same period', () => {
+    const completed = new Set<string>();
     for (const seed of [1, 2, 3, 99]) {
       const offline = runOffline(seed);
+      for (const e of offline.events) if (e.type === 'actionCompleted') completed.add(e.action);
       const types = new Set(offline.events.map((e) => e.type));
       // The scenario really exercises the lifecycle.
       for (const t of [
@@ -128,6 +132,9 @@ describe('3.1 Offline catch-up', () => {
         expect(live.events).toEqual(offline.events);
       }
     }
+    // Walks (random roll) and coffees (the coffee log) really run in the scenario.
+    expect(completed).toContain('walk');
+    expect(completed).toContain('coffee');
   });
 
   it('a 5-day absence from the egg equals minute-by-minute play', () => {
@@ -199,7 +206,14 @@ describe('Save / load', () => {
     expect(s.action).toEqual({ ...old.action, laborPayMalus: 0 });
     expect(s.cooldownUntil).toEqual(old.cooldownUntil);
     expect(s.timers).toEqual(v3TimersToV4(old.timers)); // then through the v3 → v4 migration
-    expect({ ...s, stats: null, action: null, timers: null }).toEqual({ ...old, stats: null, action: null, timers: null });
+    expect(s.coffeeLog).toEqual([]); // and v4 → v5
+    expect({ ...s, stats: null, action: null, timers: null }).toEqual({
+      ...old,
+      stats: null,
+      action: null,
+      timers: null,
+      coffeeLog: [],
+    });
 
     // It plays on: the manual labor in progress completes with the new rules.
     const events = advanceTo(s, old.action.endsAt);
@@ -209,7 +223,7 @@ describe('Save / load', () => {
     // New actions are available, and the next save is the current version.
     expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(4);
+    expect(SAVE_VERSION).toBe(5);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3, new Hunger-0 drain timer', () => {
@@ -218,7 +232,7 @@ describe('Save / load', () => {
     const s = loaded!;
     const old = JSON.parse(V3_SAVE).state;
     expect(s.timers).toEqual(v3TimersToV4(old.timers));
-    expect({ ...s, timers: null }).toEqual({ ...old, timers: null });
+    expect({ ...s, timers: null }).toEqual({ ...old, timers: null, coffeeLog: [] });
 
     // The fraction of each period is kept. H4 was half-way through 4 h; now half-way through 9 h.
     expect(timerInfo(s, 'filthy')).toMatchObject({ periodMin: 540, fraction: 0.5, minutesUntilFire: 270 });
@@ -236,7 +250,45 @@ describe('Save / load', () => {
     expect(s.stats.health).toBe(3.5);
     advanceTo(s, minute(270));
     expect(s.stats.health).toBe(3); // H4
-    expect(JSON.parse(serialize(s)).version).toBe(4);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('migrates a version 4 save (before balance update 3): empty coffee log, old timings kept', () => {
+    const loaded = deserialize(V4_SAVE);
+    expect(loaded).not.toBeNull();
+    const s = loaded!;
+    const old = JSON.parse(V4_SAVE).state;
+    expect(s.coffeeLog).toEqual([]);
+    expect({ ...s, coffeeLog: null }).toEqual({ ...old, coffeeLog: null });
+
+    // The reading started under the old rules (8 min) still ends at its stored time,
+    // and the cooldown stored under the old rules is kept as is.
+    expect(s.action!.endsAt - s.action!.startedAt).toBe(8 * MINUTE_MS);
+    const events = advanceTo(s, old.action.endsAt);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'actionCompleted', action: 'reading', at: old.action.endsAt }));
+    expect(s.cooldownUntil.workout).toBe(old.cooldownUntil.workout);
+    // The new cooldown applies from now on: reading 4 h.
+    expect(s.cooldownUntil.reading).toBe(old.action.endsAt + 4 * H);
+    // The new walk action has no cooldown, and coffees are counted from now.
+    expect(startAction(s, s.lastSeenAt, 'walk').ok).toBe(true);
+    advanceTo(s, s.action!.endsAt);
+    for (let i = 0; i < 5; i++) {
+      const r = startAction(s, s.lastSeenAt, 'coffee');
+      expect(r.ok).toBe(true);
+      advanceTo(s, s.action!.endsAt);
+    }
+    expect(s.coffeeLog).toHaveLength(5);
+    expect(s.stats.health).toBe(old.stats.health - 0.5); // only the 5th cost Health
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('rejects a coffee log that is not a list of numbers', () => {
+    const s = newborn();
+    const bad = JSON.parse(serialize(s));
+    bad.state.coffeeLog = ['soon'];
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
+    delete bad.state.coffeeLog;
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
   });
 
   it('migrates a version 2 save through the localStorage adapter too', () => {
@@ -272,6 +324,57 @@ describe('Debug clock', () => {
     expect(reloaded.multiplier).toBe(60);
     expect(reloaded.now()).toBe(1_060_000 + H);
   });
+});
+
+/**
+ * A save written by balance update 2 (save version 4): a pet reading (8 min under the old rules),
+ * with a workout cooldown from the old 3 h rule. No coffee log.
+ */
+const V4_SAVE = JSON.stringify({
+  version: 4,
+  state: {
+    rng: 987654321,
+    generation: 4,
+    petType: 'regular',
+    phase: 'alive',
+    eggStartedAt: T0,
+    bornAt: born,
+    endedAt: null,
+    lastTickAt: born + 300 * MINUTE_MS,
+    lastSeenAt: born + 300 * MINUTE_MS + 20_000,
+    minutesAlive: 300,
+    stats: { health: 4, hunger: 4, happiness: 3, hygiene: 3, energy: 3, fitness: 1.5, intelligence: 2, art: 1, money: 40 },
+    inBed: false,
+    timers: {
+      hungerDecay: 3600,
+      hygieneDecay: 7200,
+      fitnessDecay: 9000,
+      energyDecay: 2880,
+      happinessDecay: 9000,
+      starving: null,
+      starvingEnergy: null,
+      filthy: null,
+      energyRegen: null,
+      healthRegen: 10800,
+      randomSleep: null,
+    },
+    pendingCollapse: false,
+    autoWakeAtMinute: null,
+    fitnessBonusActive: false,
+    naturalDeathAtMinute: null,
+    hatchAnimationPending: false,
+    action: {
+      id: 'reading',
+      startedAt: born + 300 * MINUTE_MS + 10_000,
+      endsAt: born + 308 * MINUTE_MS + 10_000,
+      bathSteps: 0,
+      workoutGivesFitness: false,
+      laborPayMalus: 0,
+    },
+    cooldownUntil: { workout: born + 400 * MINUTE_MS },
+    cakeBonusAt: null,
+    saladBonusAt: born + 200 * MINUTE_MS,
+  },
 });
 
 /** What the v3 → v4 migration does to the timers: progress × 3 (TIMER_UNITS 7200 → 21600), new drain timer. */

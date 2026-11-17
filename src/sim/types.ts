@@ -97,6 +97,7 @@ export const ACTION_IDS = [
   'videoGames',
   'workout',
   'arts',
+  'walk',
   'doctor',
   'therapy',
   'deskJob',
@@ -157,6 +158,8 @@ export interface GameState {
   cakeBonusAt: number | null;
   /** Wall-clock ms of the last salad that got the +0.5 Health bonus (once per 24 h). */
   saladBonusAt: number | null;
+  /** Wall-clock ms of each coffee completed in the last 24 h, oldest first (too much coffee, 5.3). */
+  coffeeLog: number[];
 }
 
 export type StatKey = keyof Stats;
@@ -206,6 +209,8 @@ export type RefusalReason =
   | 'health-full'
   | 'happiness-full'
   | 'not-allowed-for-type'
+  /** Active type: reading, video games and arts at Energy > 3. */
+  | 'too-energetic'
   | 'too-dirty';
 
 export type CommandResult =

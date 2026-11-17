@@ -2,6 +2,7 @@ import {
   ACTION_IDS,
   ALL_TIMERS,
   BAR_STATS,
+  COFFEE_OVERDOSE,
   FOOD_BONUS_WINDOW_MS,
   H5_EXHAUSTED_LOSS,
   MINUTE_MS,
@@ -22,6 +23,7 @@ import {
   hatchAt,
   lifespanBonuses,
   lifespanYears,
+  recentCoffees,
   sendGhostToHeaven,
   startAction,
   timerInfo,
@@ -70,6 +72,7 @@ const REFUSALS: Record<RefusalReason, string> = {
   'health-full': 'Health is full',
   'happiness-full': 'Happiness is full',
   'not-allowed-for-type': 'not allowed for this pet type',
+  'too-energetic': 'active: too energetic (Energy > 3) for reading, video games and arts',
   'too-dirty': 'Hygiene 0: too dirty for activities and work',
 };
 
@@ -87,6 +90,7 @@ const ACTION_LABELS: Record<ActionId, string> = {
   videoGames: 'Video games',
   workout: 'Workout',
   arts: 'Arts',
+  walk: 'Go for a walk',
   doctor: 'Doctor',
   therapy: 'Therapy',
   deskJob: 'Desk job',
@@ -99,7 +103,7 @@ const ACTION_MENU: [string, ActionId[]][] = [
   ['Food', ['burger', 'cake', 'salad', 'coffee', 'water', 'ketchup']],
   ['Sleeping', ['powerNap']],
   ['Bathing', ['bath', 'washHands']],
-  ['Activities', ['reading', 'videoGames', 'workout', 'arts']],
+  ['Activities', ['reading', 'videoGames', 'workout', 'arts', 'walk']],
   ['Healing', ['doctor', 'therapy']],
   ['Work', ['deskJob', 'manualLabor', 'busking']],
 ];
@@ -274,6 +278,11 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
     const bonus = (lastAt: number | null) =>
       lastAt === null || now >= lastAt + FOOD_BONUS_WINDOW_MS ? 'available' : `in ${fmtMs(lastAt + FOOD_BONUS_WINDOW_MS - now)}`;
     L.push(`  cake bonus (+0.5 Happiness) ${bonus(s.cakeBonusAt)}   salad bonus (+0.5 Health) ${bonus(s.saladBonusAt)}`);
+    const coffees = recentCoffees(s, now);
+    L.push(
+      `  coffees in the last 24 h: ${coffees}` +
+        (coffees >= COFFEE_OVERDOSE.freeCount ? '   (the next one costs 0.5 Health)' : ''),
+    );
   }
 
   L.push('');

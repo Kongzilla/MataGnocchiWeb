@@ -110,10 +110,50 @@ export function rigNextRoll(s: GameState, value: number): void {
   throw new Error(`no RNG state rolls ${value}`);
 }
 
-/** Start `id` at `now`, rig the roll made at completion, and run to the end. */
-export function performWithRoll(s: GameState, now: number, id: ActionId, roll: number): SimEvent[] {
+/**
+ * Rig the seeded RNG so that its next rolls land in [value, value + 0.001), in order
+ * (e.g. an action's own roll, then the type's extra activity roll). At most 2 values (search cost).
+ */
+export function rigNextRolls(s: GameState, values: number[]): void {
+  if (values.length === 1) return rigNextRoll(s, values[0]!);
+  if (values.length !== 2) throw new Error('rigNextRolls supports 1 or 2 rolls');
+  const [a, b] = values as [number, number];
+  for (let r = 0; r < 2 ** 32; r++) {
+    const h = { rng: r };
+    const f = randomFloat(h);
+    if (f < a || f >= a + 0.001) continue;
+    const g = randomFloat(h);
+    if (g >= b && g < b + 0.001) {
+      s.rng = r;
+      return;
+    }
+  }
+  throw new Error(`no RNG state rolls ${values.join(', ')}`);
+}
+
+/** How many random numbers were drawn to go from RNG state `from` to `to` (up to 20). */
+export function drawsBetween(from: number, to: number): number {
+  const h = { rng: from };
+  for (let n = 0; n <= 20; n++) {
+    if (h.rng === to) return n;
+    randomFloat(h);
+  }
+  throw new Error('more than 20 draws');
+}
+
+/** Start `id` at `now`, run to its end, and return how many random numbers its completion drew. */
+export function rollsAtCompletion(s: GameState, now: number, id: ActionId): number {
   const endsAt = begin(s, now, id);
   advanceTo(s, endsAt - 1);
-  rigNextRoll(s, roll);
+  const rng = s.rng;
+  advanceTo(s, endsAt);
+  return drawsBetween(rng, s.rng);
+}
+
+/** Start `id` at `now`, rig the roll(s) made at completion, and run to the end. */
+export function performWithRoll(s: GameState, now: number, id: ActionId, roll: number | number[]): SimEvent[] {
+  const endsAt = begin(s, now, id);
+  advanceTo(s, endsAt - 1);
+  rigNextRolls(s, Array.isArray(roll) ? roll : [roll]);
   return advanceTo(s, endsAt);
 }

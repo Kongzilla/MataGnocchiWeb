@@ -92,6 +92,8 @@ export const FOOD = {
 } as const;
 export const MEAL_HYGIENE_COST = 0.5;
 export const COFFEE_ENERGY = 1;
+/** Too much coffee (5.3): a coffee completed with this many already in the window costs `health`. */
+export const COFFEE_OVERDOSE = { freeCount: 4, windowMs: 24 * HOUR_MS, health: -0.5 } as const;
 export const KETCHUP_HAPPINESS = -1;
 /** Food is refused when Happiness is below this (4.3). */
 export const FOOD_MIN_HAPPINESS = 2;
@@ -101,7 +103,9 @@ export const FOOD_BONUS_WINDOW_MS = 24 * HOUR_MS;
 /** Overeating (4.2): a meal pushing Hunger at least this far above the maximum. */
 export const OVEREAT_MARGIN = 1;
 export const OVEREAT_FITNESS_LOSS = 0.5;
-export const OVEREAT_FITNESS_LOSS_HYPERPHAGIC = 1;
+/** Hunger overflow (4.2): a meal pushing Hunger above the maximum by any amount. Exempt from the cap. */
+export const HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC = 0.5;
+export const HUNGER_OVERFLOW_HAPPINESS_ANOREXIC = -0.5;
 
 /** Power nap (5.4): refused when Energy >= maxEnergy. */
 export const POWER_NAP = { durationMs: 15 * MINUTE_MS, cooldownMs: 3 * HOUR_MS, maxEnergy: 4, energy: 1 } as const;
@@ -112,12 +116,12 @@ export const BATH = { stepMs: 5 * SECOND_MS, durationMs: 50 * SECOND_MS, hygiene
 export const WASH_HANDS = { durationMs: 3 * SECOND_MS, cooldownMs: 3 * HOUR_MS, hygiene: 1 } as const;
 
 /** Activities (5.6). */
-export const READING = { durationMs: 8 * MINUTE_MS, cooldownMs: 3 * HOUR_MS, intelligence: 0.5, happiness: 0.5 } as const;
-export const VIDEO_GAMES = { durationMs: 4 * MINUTE_MS, cooldownMs: 3 * HOUR_MS, happiness: 0.5 } as const;
-export const VIDEO_GAMES_NERD = { happiness: 1, intelligence: 0.5 } as const;
+export const READING = { durationMs: 12 * MINUTE_MS, cooldownMs: 4 * HOUR_MS, intelligence: 0.5, happiness: 0.5 } as const;
+export const VIDEO_GAMES = { durationMs: 6 * MINUTE_MS, cooldownMs: 3 * HOUR_MS, happiness: 0.5 } as const;
+export const VIDEO_GAMES_NERD = { happiness: 1 } as const;
 export const WORKOUT = {
-  durationMs: 6 * MINUTE_MS,
-  cooldownMs: 3 * HOUR_MS,
+  durationMs: 10 * MINUTE_MS,
+  cooldownMs: 6 * HOUR_MS,
   fitness: 0.5,
   energy: -0.5,
   hunger: -1,
@@ -127,13 +131,27 @@ export const WORKOUT = {
 } as const;
 export const WORKOUT_ACTIVE = { durationMs: 3 * MINUTE_MS, energy: 0, happiness: 0.5 } as const;
 /** Arts: one roll at completion. Success gives `art` (and `happiness` for the artistic type). */
-export const ARTS = { durationMs: 10 * MINUTE_MS, cooldownMs: 2 * HOUR_MS, energy: -0.5, art: 0.5, chance: 0.4 } as const;
-export const ARTS_ARTISTIC = { cooldownMs: 90 * MINUTE_MS, chance: 0.6, happiness: 0.5 } as const;
+export const ARTS = { durationMs: 8 * MINUTE_MS, cooldownMs: 2 * HOUR_MS, energy: -0.5, art: 0.5, chance: 0.4 } as const;
+export const ARTS_ARTISTIC = { durationMs: 15 * MINUTE_MS, cooldownMs: 90 * MINUTE_MS, chance: 0.6, happiness: 0.5 } as const;
 export const ARTS_NERD_ENERGY = 0;
+/**
+ * Go for a walk (5.6): one roll at completion. Chance = baseChance + chancePerStat for each of
+ * `chanceStats` that is >= chanceStatMin. No costs, not exercise.
+ */
+export const WALK = {
+  durationMs: 3 * MINUTE_MS,
+  cooldownMs: 3 * HOUR_MS,
+  happiness: 0.5,
+  baseChance: 0.2,
+  chancePerStat: 0.1,
+  chanceStatMin: 4,
+  chanceStats: ['hunger', 'energy', 'happiness', 'hygiene'],
+} as const;
 
 /** Healing (5.7). Doctor is refused at Health 5, therapy at Happiness 5. */
-export const DOCTOR = { durationMs: 10 * MINUTE_MS, cost: 4, cooldownMs: 6 * HOUR_MS, health: 1.5 } as const;
-export const THERAPY = { durationMs: 5 * MINUTE_MS, cost: 6, cooldownMs: 6 * HOUR_MS, happiness: 1.5 } as const;
+export const DOCTOR = { durationMs: 13 * MINUTE_MS, cost: 4, cooldownMs: 4 * HOUR_MS, health: 1.5 } as const;
+export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 6, cooldownMs: 9 * HOUR_MS, happiness: 1.5 } as const;
+export const THERAPY_DEPRESSIVE_HAPPINESS = 2;
 
 /**
  * Work (5.8). Pay = basePay + floor(Intelligence) for the desk job.
@@ -166,5 +184,17 @@ export const BUSKING = {
 
 /** Fitness from which the pet counts as "fit" (4.6). */
 export const FIT_THRESHOLD = 4;
-/** Depressive type: no Happiness gain above this, except through therapy (6). */
-export const DEPRESSIVE_HAPPINESS_CAP = 3.5;
+/** Depressive type: no Happiness gain above this, except therapy, walks and its activity roll (6). */
+export const DEPRESSIVE_HAPPINESS_CAP = 3;
+/** Depressive type: extra roll after every completed activity, exempt from the cap (6). */
+export const DEPRESSIVE_ACTIVITY_ROLL = { chance: 0.15, happiness: 0.5 } as const;
+/** Hyperphagic type: no Happiness gain above this, except therapy and the hunger overflow (6). */
+export const HYPERPHAGIC_HAPPINESS_CAP = 4;
+/** Active type: refuses reading, video games and arts while Energy is above this (6). */
+export const ACTIVE_CALM_MAX_ENERGY = 3;
+/** Nerd type: every activity takes this much longer (cooldowns unchanged) (6). */
+export const NERD_ACTIVITY_EXTRA_MS = 5 * MINUTE_MS;
+/** Nerd type: extra roll after every completed activity (6). */
+export const NERD_ACTIVITY_ROLL = { chance: 0.1, intelligence: 0.5 } as const;
+/** Nerd type walk: p ≤ roll < p + this gives `happiness` instead of nothing (6). */
+export const NERD_WALK_BAD = { chance: 0.3, happiness: -0.5 } as const;

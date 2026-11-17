@@ -104,7 +104,8 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 - At Hunger 5, the pet refuses all meals. Drinks (coffee, water) are still allowed, and Hunger stays at 5.
 - At Hunger 0, the hunger decay has no effect (it doesn't overflow into Energy). Instead, starving fatigue takes 0.5 Energy every 3 h while awake, on top of the usual energy decay. Like any conditional rule, its timer starts when Hunger reaches 0 (or the pet wakes up at Hunger 0) and resets when Hunger goes above 0 or the pet falls asleep. At Energy 0, it overflows into Health (4.0).
 - At Hunger 0, H3 also costs 0.5 Health every 6 h, awake or asleep (4.1).
-- **Overeating:** if a meal would push Hunger at least 1 point above the maximum, Fitness drops by 0.5 (hyperphagic: by 1). Hunger is then clamped to the maximum. The maximum is 5, or the current Happiness for the anorexic type. For the anorexic type, the maximum is the Happiness **before** the meal's own effects (a cake's +0.5 Happiness doesn't raise it, and ketchup's −1 Happiness doesn't lower it).
+- **Overeating:** if a meal would push Hunger at least 1 point above the maximum, Fitness drops by 0.5 (same for every type, hyperphagic included). Hunger is then clamped to the maximum. The maximum is 5, or the current Happiness for the anorexic type. For the anorexic type, the maximum is the Happiness **before** the meal's own effects (a cake's +0.5 Happiness doesn't raise it, and ketchup's −1 Happiness doesn't lower it).
+- **Hunger overflow (types):** when a **meal** would push Hunger above the maximum by any amount (more than 0), the hyperphagic type gains +0.5 Happiness (exempt from its Happiness cap), and the anorexic type loses 0.5 Happiness. Drinks never trigger it. This is applied after the meal's own effects (so a cake's capped +0.5 comes first), and it doesn't change the maximum used for that meal. The Fitness penalty above is separate and unchanged (at least 1 point over).
 
 ### 4.3 Happiness
 | Rule | Condition | Effect | Period |
@@ -113,6 +114,7 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 | Random sleep | Happiness < 1 and awake | 25% chance to fall asleep in bed (no roll if busy with an action when it fires) | Every 60 min |
 
 - Happiness < 2: the pet refuses food, and sleep energy regen is slower (see 4.5).
+- **Type caps (6):** the depressive type's Happiness gains are capped at 3, the hyperphagic type's at 4. A gain that would cross the cap is clamped to it, and a gain while at or above the cap has no effect. Losses are not affected. Each type has its own cap-exempt sources (see 6).
 
 ### 4.4 Hygiene
 | Rule | Condition | Effect | Period |
@@ -145,14 +147,14 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 |---|---|---|---|
 | Decay | No exercise completed in the period | −0.5 | 24 h, counted from the last completed exercise (or from birth) |
 
-- Fitness only increases through workouts (+0.5, at most once per 3 h by the workout cooldown).
-- Exercise = a completed workout or manual labor. Manual labor gives no Fitness, but resets the decay timer.
+- Fitness only increases through workouts (+0.5, at most once per 6 h by the workout cooldown).
+- Exercise = a completed workout or manual labor. Manual labor gives no Fitness, but resets the decay timer. A walk is not exercise.
 - A workout gives no Fitness if Hunger < 2 **at the start** of the workout. It still counts as exercise for the decay timer.
 - Fitness ≥ 4: Happiness no longer decays, the "fit" visual shows, the pet has no cane, and manual labor costs less energy.
 - Fitness = 5: energy decays every 90 minutes instead of 75.
 
 ### 4.7 Intelligence and Art
-- Intelligence never decreases. Increased by reading and (nerd type) video games.
+- Intelligence never decreases. Increased by reading and, for the nerd type, a 10% roll after every completed activity (6).
 - Art never decreases. Increased only by arts (a random roll, see 5.6). It raises the busking pay chance (5.8).
 
 ### 4.8 Age and lifespan
@@ -195,9 +197,9 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 
 **Food is refused when:** Hunger = 5 (meals only: drinks are allowed), OR Happiness < 2, OR (anorexic) Hunger ≥ Happiness, OR there isn't enough money.
 
-**Other refusals (head shake):** power nap at Energy ≥ 4, doctor at Health 5, therapy at Happiness 5, healing without enough money, video games for the artistic type, activities and work at Hygiene 0 (artistic: except arts and busking, see 4.4), going to bed at Energy ≥ 3, waking up (or cancelling a power nap) at Energy 0.
+**Other refusals (head shake):** power nap at Energy ≥ 4, doctor at Health 5, therapy at Happiness 5, healing without enough money, video games for the artistic type, reading, video games and arts for the active type at Energy > 3 ("too energetic"), activities and work at Hygiene 0 (artistic: except arts and busking, see 4.4), going to bed at Energy ≥ 3, waking up (or cancelling a power nap) at Energy 0.
 
-A cooldown is checked before these refusals: a button on cooldown is greyed out even if the action would also be refused.
+A cooldown is checked before these refusals: a button on cooldown is greyed out even if the action would also be refused. Type refusals are checked before the Hygiene-0 refusal.
 
 ### 5.3 Feeding
 All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** (coffee, water) cost no Hygiene and are allowed at Hunger 5 (Hunger stays clamped at its maximum). They are still refused for the other food reasons.
@@ -208,8 +210,10 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 | Cake | Meal | 10 s | 2 | None | +1.5 Hunger. +0.5 Happiness, at most once per 24 h (the cake itself stays available). The 24 h count starts at the cake that got the bonus, even if Happiness was already at its cap |
 | Salad bowl | Meal | 20 s | 1 | None | +2.5 Hunger. +0.5 Health, at most once per 24 h (the salad itself stays available). The 24 h count starts at the salad that got the bonus, even if Health was already 5 |
 | Ketchup | Meal | 5 s | Free | None | +1 Hunger, −1 Happiness |
-| Coffee | Drink | 5 s | 5 | None | +0.5 Hunger, +1 Energy |
+| Coffee | Drink | 5 s | 5 | None | +0.5 Hunger, +1 Energy. −0.5 Health from the 5th coffee within 24 h (see below) |
 | Water | Drink | 5 s | Free | 4 h | +0.5 Hunger |
+
+**Too much coffee:** a coffee completed when 4 or more coffees were already completed in the previous 24 h also costs 0.5 Health. The window is rolling, and the coffees that cost Health count in it too. Coffee is never refused for this, and the Health loss can kill the pet (8.3).
 
 ### 5.4 Sleeping
 | Action | Duration | Cooldown | Rules |
@@ -233,20 +237,23 @@ All-or-nothing: cancelling has no effect.
 
 | Activity | Duration | Cooldown | Effects | Animation |
 |---|---|---|---|---|
-| Reading | 8 min | 3 h | +0.5 Intelligence, +0.5 Happiness | Wears glasses, turns a page every 2 s |
-| Video games | 4 min | 3 h | +0.5 Happiness | Sits in a gaming chair with a controller, in front of a slowly flashing screen |
-| Working out | 6 min | 3 h | +0.5 Fitness (see 4.6), −0.5 Energy, −1 Hunger, −2 Hygiene. Resets the fitness decay timer | Loops between pull-ups, bench press and treadmill |
-| Arts | 10 min | 2 h | −0.5 Energy, and a 40% chance of +0.5 Art (one roll at completion). No Happiness, no Intelligence, no coins | Loops between playing the guitar and painting |
+| Reading | 12 min | 4 h | +0.5 Intelligence, +0.5 Happiness | Wears glasses, turns a page every 2 s |
+| Video games | 6 min | 3 h | +0.5 Happiness | Sits in a gaming chair with a controller, in front of a slowly flashing screen |
+| Working out | 10 min | 6 h | +0.5 Fitness (see 4.6), −0.5 Energy, −1 Hunger, −2 Hygiene. Resets the fitness decay timer | Loops between pull-ups, bench press and treadmill |
+| Arts | 8 min | 2 h | −0.5 Energy, and a 40% chance of +0.5 Art (one roll at completion). No Happiness, no Intelligence, no coins (except the type rolls of 6) | Loops between playing the guitar and painting |
+| Go for a walk | 3 min | 3 h | A chance of +0.5 Happiness (one roll at completion, see below). No costs, no Fitness, not exercise (4.6) | The gnocchi is seen from the side, walking in a park. Trees, flowers, rocks and benches scroll past in both the background and the foreground |
 
-Random rolls use the seeded RNG. A roll is always made, even when Art is already 5.
+**Walk chance:** 20%, plus 10% for each of Hunger, Energy, Happiness and Hygiene that is ≥ 4 (up to 60%), measured at completion before the walk's own effect.
+
+Random rolls use the seeded RNG. A roll is always made, even when it can't change anything (for example Art already 5). An action's own roll (arts, walk) is drawn first, then the type's extra activity roll (depressive or nerd, see 6).
 
 ### 5.7 Healing
 All-or-nothing: cancelling has no effect.
 
 | Action | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|
-| Doctor | 10 min | 4 | 6 h | +1.5 Health. Refused at Health 5 |
-| Therapy | 5 min | 6 | 6 h | +1.5 Happiness (the only effect that can exceed the depressive type's cap). Refused at Happiness 5 |
+| Doctor | 13 min | 4 | 4 h | +1.5 Health. Refused at Health 5 |
+| Therapy | 8 min | 6 | 9 h | +1.5 Happiness (depressive: +2). Exempt from the depressive and hyperphagic Happiness caps (6). Refused at Happiness 5 |
 
 ### 5.8 Work
 All-or-nothing: cancelling has no effect. Each job has its own cooldown.
@@ -255,7 +262,7 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 |---|---|---|---|---|---|
 | Desk job | 15 min | 4 h | 2 + floor(Intelligence) coins | −0.5 Energy | Wears glasses, loops between typing on a laptop at a desk, writing on paper, and drinking coffee at a coffee machine (no effect) |
 | Manual labor | 15 min | 4 h | 1 + floor(Fitness) − malus coins, never below 0 | −1 Energy (−0.5 if Fitness ≥ 4), −1 Hunger. Counts as exercise (4.6) | Loops between mining and using a jackhammer |
-| Busking | 10 min | 2 h | 1 coin with a chance of 40% + 5% per 0.5 Art (90% at Art 5), one roll at completion | None | *(to be designed)* |
+| Busking | 10 min | 2 h | 1 coin with a chance of 40% + 5% per 0.5 Art (90% at Art 5), one roll at completion | None | The pet plays the guitar and sings into a microphone on a mic stand, eyes closed, with music notes flying around it. Behind it are a bench and a bush, and a very small Eiffel Tower in the far background. |
 
 - Desk job pay uses only Intelligence. Manual labor pay uses only Fitness.
 - **Manual labor malus:** −1 coin per full point of Energy below 2, measured when the job starts: Energy 1.5 → no malus, 1 or 0.5 → −1, 0 → −2.
@@ -271,12 +278,14 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 | Type | Trait | Rule changes |
 |---|---|---|
 | Regular | None | None |
-| Depressive | Slightly paler | Happiness can't go above 3.5 through any effect except Therapy. Therapy can raise it up to 5. While above 3.5, other happiness gains have no effect |
-| Anorexic | Slightly hollowed cheeks | Starts with Happiness 3. Hunger can't exceed Happiness: food is refused when Hunger ≥ Happiness, and Hunger is clamped to Happiness after eating |
-| Hyperphagic | Slightly round cheeks | When awake with Happiness < 3, Hunger decays every 45 min. Overeating costs 1 Fitness instead of 0.5 |
-| Nerd | Glasses | Video games: +1 Happiness and +0.5 Intelligence. Arts cost no Energy (the Art roll is unchanged). Manual labor costs −0.5 Happiness |
-| Active | Sports headband | Working out takes 3 min, costs no Energy, and gives +0.5 Happiness. Manual labor costs −0.5 Energy, or none if Fitness ≥ 4 |
-| Artistic | Curly hair | Arts: 10 min, 1.5 h cooldown, −0.5 Energy, and a single 60% roll that gives both +0.5 Art and +0.5 Happiness (neither if it fails; the Happiness even at Art 5). No coins, no Intelligence. Desk job and manual labor cost −1 Happiness (busking doesn't). Can't play video games (head shake). Can still do arts and busking at Hygiene 0 (4.4) |
+| Depressive | Slightly paler | Happiness gains are capped at 3 (4.3), except therapy, walks and the extra activity roll. Therapy gives +2 Happiness. Every completed activity (reading, video games, working out, arts, walk; never work) has an extra 15% roll for +0.5 Happiness, exempt from the cap |
+| Anorexic | Slightly hollowed cheeks | Starts with Happiness 3. Hunger can't exceed Happiness: food is refused when Hunger ≥ Happiness, and Hunger is clamped to Happiness after eating. A meal whose Hunger overflows the maximum by any amount costs −0.5 Happiness (4.2) |
+| Hyperphagic | Slightly round cheeks | When awake with Happiness < 3, Hunger decays every 45 min. Happiness gains are capped at 4 (4.3), except therapy and the hunger overflow: a meal pushing Hunger above 5 by any amount gives +0.5 Happiness (4.2) |
+| Nerd | Glasses | Every activity takes 5 min longer (reading 17, video games 11, working out 15, arts 13, walk 8; cooldowns unchanged). Every completed activity has an extra 10% roll for +0.5 Intelligence. Video games: +1 Happiness. Arts cost no Energy (the Art roll is unchanged). Walk: the single walk roll r gives +0.5 Happiness if r < p, −0.5 Happiness if p ≤ r < p + 30%, and nothing otherwise (p = the walk chance). Manual labor costs −0.5 Happiness |
+| Active | Sports headband | Working out takes 3 min, costs no Energy, and gives +0.5 Happiness. Refuses reading, video games and arts while Energy > 3 (head shake). Manual labor costs −0.5 Energy, or none if Fitness ≥ 4 |
+| Artistic | Curly hair | Arts: 15 min, 1.5 h cooldown, −0.5 Energy, and a single 60% roll that gives both +0.5 Art and +0.5 Happiness (neither if it fails; the Happiness even at Art 5). No coins, no Intelligence. Desk job and manual labor cost −1 Happiness (busking doesn't). Can't play video games (head shake). Can still do arts and busking at Hygiene 0 (4.4) |
+
+- Extra type rolls are drawn after the action's own roll, and are always drawn, even when they can't change anything (Happiness or Intelligence already 5).
 
 ---
 
@@ -352,7 +361,7 @@ These can combine.
 | Food | Knife and fork | Burger, cake, salad bowl, ketchup, coffee, water |
 | Sleeping | zZz | Sleep in bed / Wake up, power nap |
 | Bathing | Sponge and foamy soap | Bath, wash hands |
-| Activities | Gamepad and tennis racket with ball | Reading, video games, working out, arts |
+| Activities | Gamepad and tennis racket with ball | Reading, video games, working out, arts, go for a walk |
 | Healing | Green medkit | Doctor, therapy |
 | Work | Coin | Desk job, manual labor, busking |
 

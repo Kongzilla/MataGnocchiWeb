@@ -21,6 +21,10 @@ export {
   actionCost,
   busyInfo,
   hungerMax,
+  happinessCap,
+  isActivity,
+  recentCoffees,
+  walkChance,
   type BusyInfo,
 } from './actions';
 export {

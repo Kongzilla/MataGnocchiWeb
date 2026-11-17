@@ -41,10 +41,10 @@ describe('5.1 One action at a time, busy state', () => {
     const s = pet();
     const start = at(s, 1);
     begin(s, start, 'reading');
-    expect(busyInfo(s, start)).toMatchObject({ action: 'reading', remainingMs: 8 * MINUTE_MS, fractionRemaining: 1 });
-    expect(busyInfo(s, start + 2 * MINUTE_MS)?.fractionRemaining).toBeCloseTo(0.75);
-    advanceTo(s, start + 8 * MINUTE_MS);
-    expect(busyInfo(s, start + 8 * MINUTE_MS)).toBeNull();
+    expect(busyInfo(s, start)).toMatchObject({ action: 'reading', remainingMs: 12 * MINUTE_MS, fractionRemaining: 1 });
+    expect(busyInfo(s, start + 3 * MINUTE_MS)?.fractionRemaining).toBeCloseTo(0.75);
+    advanceTo(s, start + 12 * MINUTE_MS);
+    expect(busyInfo(s, start + 12 * MINUTE_MS)).toBeNull();
   });
 
   it('is timed to the millisecond, not rounded to minutes', () => {
@@ -90,17 +90,17 @@ describe('5.1 Cooldowns', () => {
     const s = pet();
     perform(s, at(s, 1), 'reading');
     const completedAt = at(s, 1) + READING.durationMs;
-    expect(s.cooldownUntil.reading).toBe(completedAt + 3 * HOUR_MS);
-    expect(actionStatus(s, completedAt, 'reading')).toEqual({ kind: 'cooldown', readyAt: completedAt + 3 * HOUR_MS });
+    expect(s.cooldownUntil.reading).toBe(completedAt + 4 * HOUR_MS);
+    expect(actionStatus(s, completedAt, 'reading')).toEqual({ kind: 'cooldown', readyAt: completedAt + 4 * HOUR_MS });
     expect(startAction(s, completedAt + 1000, 'reading')).toMatchObject({
       ok: false,
       reason: 'cooldown',
       headShake: false,
     });
-    advanceTo(s, completedAt + 3 * HOUR_MS - 1);
-    expect(actionStatus(s, completedAt + 3 * HOUR_MS - 1, 'reading').kind).toBe('cooldown');
-    advanceTo(s, completedAt + 3 * HOUR_MS);
-    expect(actionStatus(s, completedAt + 3 * HOUR_MS, 'reading').kind).toBe('available');
+    advanceTo(s, completedAt + 4 * HOUR_MS - 1);
+    expect(actionStatus(s, completedAt + 4 * HOUR_MS - 1, 'reading').kind).toBe('cooldown');
+    advanceTo(s, completedAt + 4 * HOUR_MS);
+    expect(actionStatus(s, completedAt + 4 * HOUR_MS, 'reading').kind).toBe('available');
   });
 
   it('each action has its own cooldown', () => {
@@ -238,9 +238,9 @@ describe('5.1 Actions complete while the game is closed', () => {
     begin(s, at(s, 1), 'reading');
     const loaded = deserialize(serialize(s))!;
     expect(loaded.action).toEqual(s.action);
-    advanceTo(loaded, at(s, 9));
+    advanceTo(loaded, at(s, 13));
     expect(loaded.stats.intelligence).toBe(0.5);
-    expect(loaded.cooldownUntil.reading).toBe(at(s, 9) + 3 * HOUR_MS);
+    expect(loaded.cooldownUntil.reading).toBe(at(s, 13) + 4 * HOUR_MS);
   });
 
   it('a malformed action in a save is rejected', () => {
@@ -252,9 +252,10 @@ describe('5.1 Actions complete while the game is closed', () => {
 });
 
 describe('3.1 Clock moved backward during an action', () => {
-  it('shifts the action, cooldowns and bonus times back by the same amount', () => {
+  it('shifts the action, cooldowns, bonus times and the coffee log back by the same amount', () => {
     const s = pet('regular', { money: 20 });
     perform(s, at(s, 1), 'cake');
+    perform(s, at(s, 1) + 20_000, 'coffee');
     perform(s, at(s, 2), 'reading');
     begin(s, at(s, 20), 'deskJob');
     advanceTo(s, at(s, 25));
@@ -265,6 +266,8 @@ describe('3.1 Clock moved backward during an action', () => {
     expect(s.action!.startedAt).toBe(before.action!.startedAt - HOUR_MS);
     expect(s.cooldownUntil.reading).toBe(before.cooldownUntil.reading! - HOUR_MS);
     expect(s.cakeBonusAt).toBe(before.cakeBonusAt! - HOUR_MS);
+    expect(s.coffeeLog).toEqual([at(s, 1) + 25_000]);
+    expect(before.coffeeLog).toEqual([at(s, 1) + 25_000 + HOUR_MS]);
     // The remaining time is unchanged.
     expect(busyInfo(s, rewoundNow)!.remainingMs).toBe(10 * MINUTE_MS);
   });
@@ -285,7 +288,7 @@ describe('4.3 Random sleep and being busy', () => {
 
   it('no roll (no random number drawn) when the timer fires during an action', () => {
     const s = pet('regular', { happiness: 0.5, energy: 4, money: 50 });
-    begin(s, at(s, 55), 'reading'); // until minute 63, across the roll at minute 60
+    begin(s, at(s, 55), 'reading'); // until minute 67, across the roll at minute 60
     runTo(s, 59);
     const rng = s.rng;
     const events = runTo(s, 61);
