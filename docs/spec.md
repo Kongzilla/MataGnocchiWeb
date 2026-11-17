@@ -23,7 +23,7 @@ The player raises one pet at a time, a **MataGnocchi**: a cute gnocchi with smal
 - The same simulation code runs both the live game and the offline catch-up.
 - All randomness goes through a **seeded RNG** stored in the save, so a reload replays the same random events.
 - Rendering and UI (`src/ui/`, `src/render/`) only read state and send player commands to the simulation.
-- A **debug mode** (development builds only) provides a time multiplier (for example 1 real minute = 1 game hour), a "skip time" button, a way to set stats and force a pet type, and a log of events and stat changes.
+- A **debug mode** (development builds only) provides a time multiplier (for example 1 real minute = 1 game hour), a "skip time" button, a way to set stats and force a pet type, and a log of events and stat changes. Until the main UI exists (milestone 4), the debug page is the only page and is also what the deployed site shows. Once the real UI exists, the debug page must be hidden from production builds.
 
 ---
 
@@ -52,7 +52,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 - Game time is real time. The simulation advances in **1-minute steps**.
 - Live play computes elapsed time from `Date.now()` differences, never by counting timer callbacks. That keeps it correct when the browser throttles a background tab.
 - On load, the game simulates every minute from the last saved simulation time up to now, so the result is identical to having kept the game open.
-- If the device clock moved backward (now is earlier than the last saved time), nothing is simulated and the saved time is updated to now.
+- If the device clock moved backward (now is earlier than the last saved time), nothing is simulated and the saved time is updated to now. Every saved timestamp (egg start, birth, last simulated minute, the running action, cooldowns, food bonuses, coffees) moves back by the same amount, so the partial minute, the action's remaining time and the cooldowns stay as they were.
 - The game saves after every state change, on `visibilitychange` and `pagehide`, and every 30 seconds.
 
 ### 3.2 Timer rules
@@ -137,7 +137,7 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 - Energy does not decay while asleep.
 - At Hunger 0 and awake, starving fatigue takes another 0.5 Energy every 3 h (4.2).
 - **Collapse:** when Energy goes from above 0 to 0, the pet loses 1 Health (H5) and falls asleep in bed. If it's busy with an action, the action completes first, then it collapses at that same moment (or right after the action is cancelled). Energy that is already 0 doesn't collapse again: further decreases overflow into Health (4.0).
-- **Going to bed** is only allowed when Energy < 3.
+- **Going to bed** (by the player) is only allowed when Energy < 3. Collapse and random sleep put the pet in bed at any Energy.
 - **Waking up** (by the player) is only allowed when Energy ≥ 0.5 (not at Energy 0).
 - **Waking a tired pet:** when the player wakes the pet from bed, or cancels a power nap, with Energy ≤ 2, it loses 0.5 Happiness. Auto-wake and a power nap that completes don't count.
 - **Auto-wake:** while sleeping in bed with Energy at 5, the pet wakes up after a random delay of 30–120 minutes, counted from the moment Energy reached 5. Auto-wake is not limited by the waking rule.

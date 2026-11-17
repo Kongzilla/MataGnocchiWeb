@@ -481,7 +481,7 @@ function applyActionEffects(s: GameState, a: ActiveAction): void {
       changeStat(s, 'hunger', WORKOUT.hunger);
       changeStat(s, 'hygiene', WORKOUT.hygiene);
       if (type === 'active') gainHappiness(s, WORKOUT_ACTIVE.happiness);
-      s.timers.fitnessDecay = 0; // counted from the last completed workout (4.6)
+      s.timers.fitnessDecay = 0; // counted from the last completed exercise (4.6)
       return;
     case 'arts': {
       // One roll, always drawn (even at Art 5). The artistic type gets Happiness on the same roll.

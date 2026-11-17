@@ -23,7 +23,7 @@ export function leaveBed(s: GameState, cause: WakeCause, at: number, events: Sim
 }
 
 /**
- * Collapse (4.5): when Energy has reached 0, lose 0.5 Health (H5, once) and fall asleep in bed.
+ * Collapse (4.5): when Energy has reached 0, lose 1 Health (H5, once) and fall asleep in bed.
  * If busy with an action, the collapse waits until it completes.
  */
 export function checkCollapse(s: GameState, at: number, events: SimEvent[]): void {

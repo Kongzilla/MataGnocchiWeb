@@ -54,7 +54,7 @@ export interface Timers {
   // Unconditional (start at birth)
   hungerDecay: number;
   hygieneDecay: number;
-  /** Counted from birth or the last completed workout. */
+  /** Counted from birth or the last completed exercise (workout or manual labor). */
   fitnessDecay: number;
   // Conditional
   energyDecay: number | null;

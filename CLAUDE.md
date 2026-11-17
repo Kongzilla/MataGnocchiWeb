@@ -19,6 +19,8 @@ Vite + TypeScript (strict) + Vitest. No runtime dependencies. Plain HTML canvas 
   - `actions.ts` (section 5 actions: durations, cooldowns, refusals, effects, type modifiers, busy info)
   - `simulate.ts` (`advanceTo`), `commands.ts` (player commands, incl. `startAction` / `cancelAction`), `debug.ts` (debug-only setters), `save.ts`, `index.ts` (public API)
 - `src/app/`: browser glue: `storage.ts` (localStorage adapter + in-memory fallback), `clock.ts` (debug clock), `debugPage.ts`
+- `netlify.toml`: Netlify deploy (Node 22, runs `npm run build`, publishes `dist`). The deployed site is currently the debug page, on purpose and temporarily (agreed with the user). When the main UI arrives (milestone 4), hide the debug page from production builds.
+- `vite.config.ts` (Vitest config), `tsconfig.json`, `tsconfig.sim.json` (sim core without DOM types)
 - `tests/`: Vitest. `tests/helpers.ts` has shared helpers (`newborn`, `runTo`, `setStats`, `surviveTo`, `rigNextRoll` / `rigNextRolls` / `performWithRoll` to force the next one or two RNG rolls, and `rollsAtCompletion` / `drawsBetween` to count rolls drawn). `tests/sim/*.test.ts` cover each spec section.
 
 ## Commands
