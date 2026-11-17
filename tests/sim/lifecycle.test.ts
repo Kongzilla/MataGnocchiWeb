@@ -20,36 +20,40 @@ import { freshTimers } from '../../src/sim/timers';
 import { T0, at, newborn, runTo, setStats, surviveTo, wallMinute } from '../helpers';
 
 describe('newborn left alone', () => {
-  it('dies at hour 7: Hunger 0 at 4 h, overflow and collapse at 5 h, first H3 at 7 h', () => {
+  it('dies at hour 15: Hunger 0 at 4 h, collapse at 5 h, H3 at 10 h, H4 at 15 h', () => {
     const s = newborn();
     runTo(s, 239);
     expect(s.stats).toMatchObject({ hunger: 0.5, hygiene: 1, energy: 0.5, health: 2 });
 
     runTo(s, 240);
-    expect(s.stats).toMatchObject({ hunger: 0, energy: 0.5, health: 2 }); // H3 timer starts
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 0.5, health: 2 }); // H3 and the drain timer start
 
     runTo(s, 299);
     expect(s.stats).toMatchObject({ hunger: 0, hygiene: 0.5, energy: 0.5, health: 2 });
     expect(s.inBed).toBe(false);
 
     const at5h = runTo(s, 300);
-    // Hunger decay overflows into Energy (0.5 → 0), Energy decay then overflows 0.5 into Health,
-    // and the collapse (H5) costs 1 more.
-    expect(s.stats).toMatchObject({ hunger: 0, energy: 0, health: 0.5 });
+    // The hunger decay at Hunger 0 does nothing. The energy decay takes Energy to 0: collapse (H5, −1).
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 0, health: 1 });
     expect(s.inBed).toBe(true);
     expect(at5h.map((e) => e.type)).toEqual(['collapsed', 'fellAsleep']);
+    expect(s.timers.starvingEnergy).toBeNull(); // asleep: no Hunger-0 drain
 
     runTo(s, 360);
-    expect(s.stats).toMatchObject({ hygiene: 0, energy: 0.5, health: 0.5 }); // H4 timer starts
+    expect(s.stats).toMatchObject({ hygiene: 0, energy: 0.5, health: 1 }); // H4 timer starts
 
-    runTo(s, 419);
+    runTo(s, 600); // H3 fires 6 h after Hunger reached 0
+    expect(s.stats.health).toBe(0.5);
+
+    runTo(s, 899);
     expect(s.phase).toBe('alive');
+    expect(s.inBed).toBe(true); // Energy hasn't reached 5 yet
 
-    const at7h = runTo(s, 420); // H3 fires 3 h after Hunger reached 0
+    const at15h = runTo(s, 900); // H4 fires 9 h after Hygiene reached 0
     expect(s.phase).toBe('dead');
     expect(s.stats.health).toBe(0);
-    expect(s.endedAt).toBe(at(s, 420));
-    expect(at7h).toContainEqual({ type: 'diedOfHealth', at: at(s, 420) });
+    expect(s.endedAt).toBe(at(s, 900));
+    expect(at15h).toContainEqual({ type: 'diedOfHealth', at: at(s, 900) });
   });
 });
 

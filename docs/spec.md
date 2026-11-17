@@ -78,17 +78,17 @@ Actions are timed to the exact millisecond, not rounded to minutes (a 5-second c
 ### 4.0 Overflow
 - Any decrease that would take **Hunger** below 0 sets Hunger to 0, and the remainder is subtracted from **Energy**.
 - Any decrease that would take **Energy** below 0 sets Energy to 0, and the remainder is subtracted from **Health**.
-- This applies to every decrease: action costs and passive decay. For example, at Hunger 0 each hunger decay (every 60 min awake, 45 min hyperphagic, 180 min asleep) takes 0.5 Energy instead.
+- This applies to every decrease (action costs and passive decay), **except the passive hunger decay**, which just stops at 0: at Hunger 0, the starving fatigue rule takes over (4.2). For example, a workout (−1 Hunger) at Hunger 0.5 sets Hunger to 0 and costs 0.5 more Energy.
 - Energy reaching 0 this way still triggers the collapse (H5). Any overflow into Health is applied in addition to it.
-- Other stats just stop at 0. Setting a stat with the debug tools doesn't overflow.
+- Other stats just stop at 0. For example, a meal at Hygiene 0 leaves Hygiene at 0 and costs nothing else. Setting a stat with the debug tools doesn't overflow.
 
 ### 4.1 Health
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
 | H1 Regen | Hunger ≥ 1 AND Happiness ≥ 1 AND (Hunger ≥ 3 OR Happiness = 5), and Hunger < 5 | +0.5 | 60 min |
 | H2 Full regen | Hunger = 5 AND Happiness ≥ 1 (replaces H1) | +1 | 60 min |
-| H3 Starving | Hunger = 0 | −0.5 | 3 h |
-| H4 Filthy | Hygiene = 0 | −0.5 | 4 h |
+| H3 Starving | Hunger = 0 | −0.5 | 6 h |
+| H4 Filthy | Hygiene = 0 | −0.5 | 9 h |
 | H5 Exhausted | Energy goes from above 0 to 0 | −1 | Once, at the moment it reaches 0 |
 
 Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of H3 and H5. When Health reaches 0, the pet dies (see 8.4).
@@ -99,9 +99,11 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 | Decay (awake) | Awake | −0.5 | 60 min |
 | Decay (asleep) | Asleep | −0.5 | 180 min |
 | Decay (hyperphagic) | Hyperphagic type, awake, Happiness < 3 | −0.5 | 45 min (replaces the awake rate) |
+| Starving fatigue | Hunger = 0, awake | −0.5 **Energy** | 3 h (all types) |
 
 - At Hunger 5, the pet refuses all meals. Drinks (coffee, water) are still allowed, and Hunger stays at 5.
-- At Hunger 0, each decay takes 0.5 Energy instead (4.0).
+- At Hunger 0, the hunger decay has no effect (it doesn't overflow into Energy). Instead, starving fatigue takes 0.5 Energy every 3 h while awake, on top of the usual energy decay. Like any conditional rule, its timer starts when Hunger reaches 0 (or the pet wakes up at Hunger 0) and resets when Hunger goes above 0 or the pet falls asleep. At Energy 0, it overflows into Health (4.0).
+- At Hunger 0, H3 also costs 0.5 Health every 6 h, awake or asleep (4.1).
 - **Overeating:** if a meal would push Hunger at least 1 point above the maximum, Fitness drops by 0.5 (hyperphagic: by 1). Hunger is then clamped to the maximum. The maximum is 5, or the current Happiness for the anorexic type. For the anorexic type, the maximum is the Happiness **before** the meal's own effects (a cake's +0.5 Happiness doesn't raise it, and ketchup's −1 Happiness doesn't lower it).
 
 ### 4.3 Happiness
@@ -119,6 +121,8 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 
 - Eating a meal costs −0.5 Hygiene. Drinks (coffee, water) don't count as meals.
 - Working out costs −2 Hygiene.
+- Hygiene doesn't overflow (4.0): at Hygiene 0, its decay and meal costs have no effect. The only Hygiene-0 damage is H4 (−0.5 Health every 9 h, awake or asleep).
+- **Too dirty:** at Hygiene 0, the pet refuses all activities (5.6) and work (5.8) with a head shake. Exception: the artistic type can still do arts and busking. Food, sleeping, bathing and healing stay available. An action already running when Hygiene reaches 0 completes normally.
 
 ### 4.5 Energy
 | Rule | Condition | Effect | Period |
@@ -129,6 +133,7 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 | Sleep regen (sad) | Asleep, Happiness < 2 | +0.5 | 90 min |
 
 - Energy does not decay while asleep.
+- At Hunger 0 and awake, starving fatigue takes another 0.5 Energy every 3 h (4.2).
 - **Collapse:** when Energy goes from above 0 to 0, the pet loses 1 Health (H5) and falls asleep in bed. If it's busy with an action, the action completes first, then it collapses at that same moment (or right after the action is cancelled). Energy that is already 0 doesn't collapse again: further decreases overflow into Health (4.0).
 - **Going to bed** is only allowed when Energy < 3.
 - **Waking up** (by the player) is only allowed when Energy ≥ 0.5 (not at Energy 0).
@@ -190,7 +195,7 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 
 **Food is refused when:** Hunger = 5 (meals only: drinks are allowed), OR Happiness < 2, OR (anorexic) Hunger ≥ Happiness, OR there isn't enough money.
 
-**Other refusals (head shake):** power nap at Energy ≥ 4, doctor at Health 5, therapy at Happiness 5, healing without enough money, video games for the artistic type, going to bed at Energy ≥ 3, waking up (or cancelling a power nap) at Energy 0.
+**Other refusals (head shake):** power nap at Energy ≥ 4, doctor at Health 5, therapy at Happiness 5, healing without enough money, video games for the artistic type, activities and work at Hygiene 0 (artistic: except arts and busking, see 4.4), going to bed at Energy ≥ 3, waking up (or cancelling a power nap) at Energy 0.
 
 A cooldown is checked before these refusals: a button on cooldown is greyed out even if the action would also be refused.
 
@@ -271,7 +276,7 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 | Hyperphagic | Slightly round cheeks | When awake with Happiness < 3, Hunger decays every 45 min. Overeating costs 1 Fitness instead of 0.5 |
 | Nerd | Glasses | Video games: +1 Happiness and +0.5 Intelligence. Arts cost no Energy (the Art roll is unchanged). Manual labor costs −0.5 Happiness |
 | Active | Sports headband | Working out takes 3 min, costs no Energy, and gives +0.5 Happiness. Manual labor costs −0.5 Energy, or none if Fitness ≥ 4 |
-| Artistic | Curly hair | Arts: 10 min, 1.5 h cooldown, −0.5 Energy, and a single 60% roll that gives both +0.5 Art and +0.5 Happiness (neither if it fails; the Happiness even at Art 5). No coins, no Intelligence. Desk job and manual labor cost −1 Happiness (busking doesn't). Can't play video games (head shake) |
+| Artistic | Curly hair | Arts: 10 min, 1.5 h cooldown, −0.5 Energy, and a single 60% roll that gives both +0.5 Art and +0.5 Happiness (neither if it fails; the Happiness even at Art 5). No coins, no Intelligence. Desk job and manual labor cost −1 Happiness (busking doesn't). Can't play video games (head shake). Can still do arts and busking at Hygiene 0 (4.4) |
 
 ---
 

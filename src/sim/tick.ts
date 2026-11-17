@@ -19,9 +19,11 @@ export function tick(s: GameState, events: SimEvent[]): void {
   //    at or before this minute before calling tick().
 
   // 2. Passive losses.
-  if (stepTimer(s, 'hungerDecay')) changeStat(s, 'hunger', -DECAY_STEP);
+  // Passive hunger decay stops at 0 (no overflow): the starvingEnergy rule takes over (4.2).
+  if (stepTimer(s, 'hungerDecay') && s.stats.hunger > 0) changeStat(s, 'hunger', -DECAY_STEP);
   if (stepTimer(s, 'hygieneDecay')) changeStat(s, 'hygiene', -DECAY_STEP);
   if (stepTimer(s, 'energyDecay')) changeStat(s, 'energy', -DECAY_STEP);
+  if (stepTimer(s, 'starvingEnergy')) changeStat(s, 'energy', -DECAY_STEP); // overflows into Health at Energy 0
   if (stepTimer(s, 'happinessDecay')) changeStat(s, 'happiness', -DECAY_STEP);
   if (stepTimer(s, 'fitnessDecay')) changeStat(s, 'fitness', -DECAY_STEP);
   if (stepTimer(s, 'starving')) changeStat(s, 'health', -DECAY_STEP); // H3

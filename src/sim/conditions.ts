@@ -46,6 +46,8 @@ export function currentPeriod(s: GameState, key: TimerKey): number | null {
       return stats.fitness < 4 ? PERIOD_MIN.happinessDecay : null;
     case 'starving':
       return stats.hunger === 0 ? PERIOD_MIN.starving : null;
+    case 'starvingEnergy':
+      return stats.hunger === 0 && !asleep ? PERIOD_MIN.starvingEnergy : null;
     case 'filthy':
       return stats.hygiene === 0 ? PERIOD_MIN.filthy : null;
     case 'energyRegen':

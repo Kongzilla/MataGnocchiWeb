@@ -6,7 +6,7 @@ import type { GameState } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -17,6 +17,15 @@ const MIGRATIONS: Record<number, Migration> = {
   2: (state) => {
     if (isRecord(state.stats)) state.stats.art = 0;
     if (isRecord(state.action)) state.action.laborPayMalus = 0;
+  },
+  // v3 → v4 (balance update 2): TIMER_UNITS 7200 → 21600 (progress × 3, the fraction of each
+  // period is kept, also for the H3/H4 periods that changed), and the new starvingEnergy timer.
+  // It starts as inactive; the first simulated minute starts it if Hunger is 0 and the pet is awake.
+  3: (state) => {
+    if (!isRecord(state.timers)) return;
+    const timers = state.timers;
+    for (const [k, v] of Object.entries(timers)) if (isNum(v)) timers[k] = v * 3;
+    timers.starvingEnergy = null;
   },
 };
 

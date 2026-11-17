@@ -59,26 +59,26 @@ describe('4.1 Health', () => {
     });
   });
 
-  // These pets get Energy 5 so the Hunger overflow (4.0) can't make them collapse mid-test.
+  // These pets get Energy 5 so the Hunger-0 Energy drain (4.2) can't make them collapse mid-test.
   describe('H3 starving', () => {
-    it('−0.5 every 3 h, counted from the moment Hunger reached 0', () => {
+    it('−0.5 every 6 h, counted from the moment Hunger reached 0', () => {
       const s = newborn();
       setStats(s, { health: 4, energy: 5 });
       runTo(s, 10);
       setStats(s, { hunger: 0 });
-      expect(statAt(s, 189, 'health')).toBe(4);
-      expect(statAt(s, 190, 'health')).toBe(3.5);
-      setStats(s, { energy: 5 }); // the overflow has been draining Energy
-      expect(statAt(s, 369, 'health')).toBe(3.5);
-      expect(statAt(s, 370, 'health')).toBe(3);
+      expect(statAt(s, 369, 'health')).toBe(4);
+      expect(statAt(s, 370, 'health')).toBe(3.5);
+      setStats(s, { energy: 5 }); // energy decay and the Hunger-0 drain have been draining it
+      expect(statAt(s, 729, 'health')).toBe(3.5);
+      expect(statAt(s, 730, 'health')).toBe(3);
     });
 
     it('first hits one full period after Hunger decays to 0 during a minute', () => {
       const s = newborn();
       setStats(s, { health: 4, hunger: 0.5, energy: 5 }); // hunger decays to 0 at minute 60
       expect(statAt(s, 60, 'hunger')).toBe(0);
-      expect(statAt(s, 239, 'health')).toBe(4);
-      expect(statAt(s, 240, 'health')).toBe(3.5);
+      expect(statAt(s, 419, 'health')).toBe(4);
+      expect(statAt(s, 420, 'health')).toBe(3.5);
     });
 
     it('resets when Hunger goes above 0', () => {
@@ -91,47 +91,58 @@ describe('4.1 Health', () => {
       expect(s.timers.starving).toBeNull();
       runTo(s, 55);
       setStats(s, { hunger: 0 });
-      expect(statAt(s, 190, 'health')).toBe(4);
-      expect(statAt(s, 234, 'health')).toBe(4);
-      expect(statAt(s, 235, 'health')).toBe(3.5);
+      expect(statAt(s, 370, 'health')).toBe(4);
+      expect(statAt(s, 414, 'health')).toBe(4);
+      expect(statAt(s, 415, 'health')).toBe(3.5);
+    });
+
+    it('applies while asleep too (the Hunger-0 Energy drain does not)', () => {
+      const s = newborn();
+      goToBed(s, at(s, 0));
+      setStats(s, { health: 4, hunger: 0 });
+      runTo(s, 359);
+      expect(s.stats).toMatchObject({ health: 4, energy: 4.5 }); // +0.5 regen every hour, no drain
+      expect(statAt(s, 360, 'health')).toBe(3.5);
+    });
+  });
+
+  describe('H4 filthy', () => {
+    it('−0.5 every 9 h while Hygiene = 0, and resets when Hygiene goes above 0', () => {
+      const s = newborn();
+      // Hunger 2.5: no H1 regen, and Hunger only reaches 0 at minute 300 (H3 would first hit at 660).
+      setStats(s, { health: 4, hunger: 2.5, energy: 5 });
+      runTo(s, 10);
+      setStats(s, { hygiene: 0 });
+      expect(statAt(s, 549, 'health')).toBe(4);
+      expect(statAt(s, 550, 'health')).toBe(3.5);
+      setStats(s, { hygiene: 2 });
+      expect(s.timers.filthy).toBeNull();
+      expect(statAt(s, 650, 'health')).toBe(3.5);
     });
 
     it('applies while asleep too', () => {
       const s = newborn();
       goToBed(s, at(s, 0));
-      setStats(s, { health: 4, hunger: 0 });
-      expect(statAt(s, 179, 'health')).toBe(4);
-      expect(statAt(s, 180, 'health')).toBe(3.5);
-    });
-  });
-
-  describe('H4 filthy', () => {
-    it('−0.5 every 4 h while Hygiene = 0, and resets when Hygiene goes above 0', () => {
-      const s = newborn();
-      // Hunger 2.5: no H1 regen, and Hunger only reaches 0 at minute 300.
-      setStats(s, { health: 4, hunger: 2.5, energy: 5 });
-      runTo(s, 10);
-      setStats(s, { hygiene: 0 });
-      expect(statAt(s, 249, 'health')).toBe(4);
-      expect(statAt(s, 250, 'health')).toBe(3.5);
-      setStats(s, { hygiene: 2 });
-      expect(s.timers.filthy).toBeNull();
-      expect(statAt(s, 400, 'health')).toBe(3.5);
+      // Hunger 5: no H3. Happiness < 1: no health regen, and the slow sleep regen keeps it in bed
+      // (Energy only reaches 5 at minute 540, so no auto-wake before).
+      setStats(s, { health: 4, hygiene: 0, hunger: 5, happiness: 0.5 });
+      expect(statAt(s, 539, 'health')).toBe(4);
+      expect(s.inBed).toBe(true);
+      expect(statAt(s, 540, 'health')).toBe(3.5);
     });
 
     it('stacks with H3', () => {
       const s = newborn();
       setStats(s, { health: 4, hunger: 0, hygiene: 0, energy: 5 });
-      expect(statAt(s, 179, 'health')).toBe(4);
-      expect(statAt(s, 180, 'health')).toBe(3.5); // H3
-      expect(statAt(s, 240, 'health')).toBe(3); // H4
-      setStats(s, { energy: 5 }); // the overflow has been draining Energy
-      expect(statAt(s, 360, 'health')).toBe(2.5); // H3
-      expect(statAt(s, 480, 'health')).toBe(2); // H4
+      expect(statAt(s, 359, 'health')).toBe(4);
+      expect(statAt(s, 360, 'health')).toBe(3.5); // H3
+      setStats(s, { energy: 5 }); // energy decay and the Hunger-0 drain have been draining it
+      expect(statAt(s, 540, 'health')).toBe(3); // H4
       setStats(s, { energy: 5 });
-      expect(statAt(s, 540, 'health')).toBe(1.5); // H3
-      expect(statAt(s, 719, 'health')).toBe(1.5);
-      expect(statAt(s, 720, 'health')).toBe(0.5); // H3 and H4 in the same minute
+      expect(statAt(s, 720, 'health')).toBe(2.5); // H3
+      setStats(s, { energy: 5 });
+      expect(statAt(s, 1079, 'health')).toBe(2.5);
+      expect(statAt(s, 1080, 'health')).toBe(1.5); // H3 and H4 in the same minute
     });
   });
 
@@ -149,8 +160,8 @@ describe('4.1 Health', () => {
   it('Health 0 kills the pet', () => {
     const s = newborn();
     setStats(s, { health: 0.5, hunger: 0, energy: 5 });
-    expect(runTo(s, 179).map((e) => e.type)).not.toContain('diedOfHealth');
-    const events = runTo(s, 180);
+    expect(runTo(s, 359).map((e) => e.type)).not.toContain('diedOfHealth');
+    const events = runTo(s, 360);
     expect(s.phase).toBe('dead');
     expect(events.map((e) => e.type)).toContain('diedOfHealth');
   });

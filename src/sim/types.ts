@@ -61,6 +61,8 @@ export interface Timers {
   happinessDecay: number | null;
   /** H3: Hunger = 0 */
   starving: number | null;
+  /** Hunger = 0 and awake: drains Energy (4.2). */
+  starvingEnergy: number | null;
   /** H4: Hygiene = 0 */
   filthy: number | null;
   energyRegen: number | null;
@@ -203,7 +205,8 @@ export type RefusalReason =
   | 'nap-energy-too-high'
   | 'health-full'
   | 'happiness-full'
-  | 'not-allowed-for-type';
+  | 'not-allowed-for-type'
+  | 'too-dirty';
 
 export type CommandResult =
   | { ok: true; events: SimEvent[] }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOUR_MS, MINUTE_MS, advanceTo, startAction } from '../../src/sim';
+import { HOUR_MS, MINUTE_MS, actionStatus, advanceTo, startAction } from '../../src/sim';
 import type { ActionId, DebugField, GameState, PetType } from '../../src/sim';
 import { buskingChance, manualLaborMalus } from '../../src/sim/actions';
 import {
@@ -300,4 +300,59 @@ describe('5.8 Busking', () => {
       check(pet(type, { art: 5 }), 'busking', 10, 2, { money: 1 }, 0);
     });
   }
+});
+
+describe('Hygiene 0: no activities nor work (artistic: arts and busking still allowed)', () => {
+  const ACTIVITIES_AND_WORK: ActionId[] = ['reading', 'videoGames', 'workout', 'arts', 'deskJob', 'manualLabor', 'busking'];
+  const OTHERS: ActionId[] = ['burger', 'water', 'powerNap', 'bath', 'washHands', 'doctor', 'therapy'];
+
+  it.each(ACTIVITIES_AND_WORK)('%s is refused with a head shake at Hygiene 0', (id) => {
+    const s = pet('regular', { hygiene: 0, hunger: 3, energy: 3, health: 3, happiness: 3 });
+    expect(actionStatus(s, at(s, 1), id)).toEqual({ kind: 'refused', reason: 'too-dirty' });
+    const r = startAction(s, at(s, 1), id);
+    expect(r).toMatchObject({ ok: false, reason: 'too-dirty', headShake: true });
+    expect(s.action).toBeNull();
+  });
+
+  it.each(ACTIVITIES_AND_WORK)('%s is allowed at Hygiene 0.5', (id) => {
+    const s = pet('regular', { hygiene: 0.5, hunger: 3, energy: 3 });
+    expect(startAction(s, at(s, 1), id).ok).toBe(true);
+  });
+
+  it.each(OTHERS)('%s is still allowed at Hygiene 0', (id) => {
+    const s = pet('regular', { hygiene: 0, hunger: 3, energy: 3, health: 3, happiness: 3, money: 10 });
+    expect(startAction(s, at(s, 1), id).ok).toBe(true);
+  });
+
+  it('artistic: arts and busking still work at Hygiene 0, with their usual effects', () => {
+    const s = pet('artistic', { hygiene: 0, energy: 3, happiness: 2 });
+    expect(completedChanges(performWithRoll(s, at(s, 1), 'arts', 0))).toEqual({ energy: -0.5, art: 0.5, happiness: 0.5 });
+    expect(completedChanges(performWithRoll(s, at(s, 20), 'busking', 0))).toEqual({ money: 1 });
+    expect(s.stats.hygiene).toBe(0);
+  });
+
+  it.each(['reading', 'workout', 'deskJob', 'manualLabor'] as ActionId[])('artistic: %s is still refused at Hygiene 0', (id) => {
+    const s = pet('artistic', { hygiene: 0, hunger: 3, energy: 3 });
+    expect(startAction(s, at(s, 1), id)).toMatchObject({ ok: false, reason: 'too-dirty', headShake: true });
+  });
+
+  it('artistic video games keep their own refusal reason', () => {
+    const s = pet('artistic', { hygiene: 0 });
+    expect(actionStatus(s, at(s, 1), 'videoGames')).toEqual({ kind: 'refused', reason: 'not-allowed-for-type' });
+  });
+
+  it('a cooldown shows before the dirty refusal', () => {
+    const s = pet('regular', { hygiene: 3 });
+    perform(s, at(s, 1), 'reading');
+    setStats(s, { hygiene: 0 });
+    expect(actionStatus(s, s.lastSeenAt, 'reading').kind).toBe('cooldown');
+  });
+
+  it('an action already running when Hygiene drops to 0 still completes', () => {
+    const s = pet('regular', { hygiene: 0.5, energy: 3 });
+    const endsAt = begin(s, at(s, 89), 'reading'); // hygiene decays to 0 at minute 90
+    const events = advanceTo(s, endsAt);
+    expect(s.stats.hygiene).toBe(0);
+    expect(completedChanges(events)).toEqual({ intelligence: 0.5, happiness: 0.5 });
+  });
 });

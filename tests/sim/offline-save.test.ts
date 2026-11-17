@@ -11,6 +11,7 @@ import {
   goToBed,
   serialize,
   startAction,
+  timerInfo,
   wakeUp,
 } from '../../src/sim';
 import type { ActionId, GameState, SimEvent } from '../../src/sim';
@@ -197,18 +198,45 @@ describe('Save / load', () => {
     expect(s.stats).toEqual({ ...old.stats, art: 0 });
     expect(s.action).toEqual({ ...old.action, laborPayMalus: 0 });
     expect(s.cooldownUntil).toEqual(old.cooldownUntil);
-    expect(s.timers).toEqual(old.timers);
-    expect({ ...s, stats: null, action: null }).toEqual({ ...old, stats: null, action: null });
+    expect(s.timers).toEqual(v3TimersToV4(old.timers)); // then through the v3 → v4 migration
+    expect({ ...s, stats: null, action: null, timers: null }).toEqual({ ...old, stats: null, action: null, timers: null });
 
     // It plays on: the manual labor in progress completes with the new rules.
     const events = advanceTo(s, old.action.endsAt);
     expect(events).toContainEqual(expect.objectContaining({ type: 'actionCompleted', action: 'manualLabor' }));
     expect(s.stats.money).toBe(old.stats.money + 1 + 2); // 1 + floor(Fitness 2.5), no malus
     expect(s.timers.fitnessDecay).toBe(0); // counts as exercise now
-    // New actions are available, and the next save is version 3.
+    // New actions are available, and the next save is the current version.
     expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(3);
+    expect(SAVE_VERSION).toBe(4);
+  });
+
+  it('migrates a version 3 save (before balance update 2): timer progress × 3, new Hunger-0 drain timer', () => {
+    const loaded = deserialize(V3_SAVE);
+    expect(loaded).not.toBeNull();
+    const s = loaded!;
+    const old = JSON.parse(V3_SAVE).state;
+    expect(s.timers).toEqual(v3TimersToV4(old.timers));
+    expect({ ...s, timers: null }).toEqual({ ...old, timers: null });
+
+    // The fraction of each period is kept. H4 was half-way through 4 h; now half-way through 9 h.
+    expect(timerInfo(s, 'filthy')).toMatchObject({ periodMin: 540, fraction: 0.5, minutesUntilFire: 270 });
+    // H3 was a third of the way through 3 h; now a third of 6 h.
+    expect(timerInfo(s, 'starving')).toMatchObject({ periodMin: 360, minutesUntilFire: 240 });
+    // Hunger 0 and awake: the drain timer starts at the first simulated minute.
+    advanceTo(s, old.lastTickAt + MINUTE_MS);
+    expect(s.timers.starvingEnergy).toBe(0);
+    const minute = (m: number) => old.lastTickAt + m * MINUTE_MS;
+    advanceTo(s, minute(239));
+    expect(s.stats.health).toBe(4);
+    advanceTo(s, minute(240));
+    expect(s.stats.health).toBe(3.5); // H3
+    advanceTo(s, minute(269));
+    expect(s.stats.health).toBe(3.5);
+    advanceTo(s, minute(270));
+    expect(s.stats.health).toBe(3); // H4
+    expect(JSON.parse(serialize(s)).version).toBe(4);
   });
 
   it('migrates a version 2 save through the localStorage adapter too', () => {
@@ -244,6 +272,56 @@ describe('Debug clock', () => {
     expect(reloaded.multiplier).toBe(60);
     expect(reloaded.now()).toBe(1_060_000 + H);
   });
+});
+
+/** What the v3 → v4 migration does to the timers: progress × 3 (TIMER_UNITS 7200 → 21600), new drain timer. */
+function v3TimersToV4(timers: Record<string, number | null>): Record<string, number | null> {
+  const out: Record<string, number | null> = {};
+  for (const [k, v] of Object.entries(timers)) out[k] = v === null ? null : v * 3;
+  return { ...out, starvingEnergy: null };
+}
+
+/**
+ * A save written by balance update 1 (save version 3): a starving, filthy pet, awake and idle.
+ * Timer progress is in 7200ths. H3 is 1 h into 3 h, H4 2 h into 4 h.
+ */
+const V3_SAVE = JSON.stringify({
+  version: 3,
+  state: {
+    rng: 123456789,
+    generation: 2,
+    petType: 'regular',
+    phase: 'alive',
+    eggStartedAt: T0,
+    bornAt: born,
+    endedAt: null,
+    lastTickAt: born + 900 * MINUTE_MS,
+    lastSeenAt: born + 900 * MINUTE_MS + 5_000,
+    minutesAlive: 900,
+    stats: { health: 4, hunger: 0, happiness: 2, hygiene: 0, energy: 4, fitness: 1, intelligence: 1, art: 0.5, money: 7 },
+    inBed: false,
+    timers: {
+      hungerDecay: 1200,
+      hygieneDecay: 2400,
+      fitnessDecay: 3000,
+      energyDecay: 960,
+      happinessDecay: 1500,
+      starving: 2400,
+      filthy: 3600,
+      energyRegen: null,
+      healthRegen: null,
+      randomSleep: null,
+    },
+    pendingCollapse: false,
+    autoWakeAtMinute: null,
+    fitnessBonusActive: false,
+    naturalDeathAtMinute: null,
+    hatchAnimationPending: false,
+    action: null,
+    cooldownUntil: { reading: born + 1000 * MINUTE_MS },
+    cakeBonusAt: null,
+    saladBonusAt: null,
+  },
 });
 
 /** A save written by milestone 2 (save version 2): a pet doing manual labor, with two cooldowns. */

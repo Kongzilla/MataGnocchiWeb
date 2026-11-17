@@ -129,6 +129,23 @@ export function hungerMax(s: GameState): number {
   return s.petType === 'anorexic' ? s.stats.happiness : STAT_MAX;
 }
 
+/** Activities (5.6) and work (5.8): refused at Hygiene 0, except the artistic type's arts and busking. */
+const DIRTY_REFUSED: ReadonlySet<ActionId> = new Set<ActionId>([
+  'reading',
+  'videoGames',
+  'workout',
+  'arts',
+  'deskJob',
+  'manualLabor',
+  'busking',
+]);
+const DIRTY_ALLOWED_ARTISTIC: ReadonlySet<ActionId> = new Set<ActionId>(['arts', 'busking']);
+
+function refusedWhenDirty(s: GameState, id: ActionId): boolean {
+  if (s.stats.hygiene > 0 || !DIRTY_REFUSED.has(id)) return false;
+  return !(s.petType === 'artistic' && DIRTY_ALLOWED_ARTISTIC.has(id));
+}
+
 /** Why the pet refuses this action right now (head shake), or null. Ignores busy, asleep and cooldowns. */
 export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null {
   const { stats } = s;
@@ -152,6 +169,7 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
       if (stats.happiness >= STAT_MAX) return 'happiness-full';
       break;
   }
+  if (refusedWhenDirty(s, id)) return 'too-dirty';
   if (stats.money < actionCost(id)) return 'not-enough-money';
   return null;
 }

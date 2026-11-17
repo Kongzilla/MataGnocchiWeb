@@ -70,6 +70,7 @@ const REFUSALS: Record<RefusalReason, string> = {
   'health-full': 'Health is full',
   'happiness-full': 'Happiness is full',
   'not-allowed-for-type': 'not allowed for this pet type',
+  'too-dirty': 'Hygiene 0: too dirty for activities and work',
 };
 
 const ACTION_LABELS: Record<ActionId, string> = {

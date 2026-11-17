@@ -3,7 +3,7 @@
 Browser virtual pet (Tamagotchi-like). **`docs/spec.md` is the source of truth.** If code and spec disagree, or the spec is ambiguous, ask instead of guessing. When the user corrects a rule, update the spec, the code and the tests together.
 
 ## Status
-Milestones 1 (simulation core + plain-text debug page) and 2 (action logic) are done, plus balance update 1 (overflow rule, Art stat, new actions, save migration). Next: milestone 3 (sprite system). See spec section 10.
+Milestones 1 (simulation core + plain-text debug page) and 2 (action logic) are done, plus balance update 1 (overflow rule, Art stat, new actions, save migration) and balance update 2 (Hunger-0 and Hygiene-0 rules, save migration). Next: milestone 3 (sprite system). See spec section 10.
 
 ## Stack
 Vite + TypeScript (strict) + Vitest. No runtime dependencies. Plain HTML canvas later (no game engine).
@@ -32,7 +32,7 @@ Vite + TypeScript (strict) + Vitest. No runtime dependencies. Plain HTML canvas 
 - All randomness uses the seeded RNG in `src/sim/rng.ts`, whose state lives in the save. Never `Math.random()`. The only exception is the seed of a brand-new game, created in `src/app/`.
 - Time only moves forward through `advanceTo(state, now)`, used for both live play and offline catch-up. Commands catch up first, then apply. A test checks live and offline give identical results.
 - Every spec number lives in `src/sim/constants.ts`.
-- Changing the save format means bumping `SAVE_VERSION` in `src/sim/save.ts` and adding a migration from the previous version to `MIGRATIONS` there, with a test that loads an old save (see `V2_SAVE` in `tests/sim/offline-save.test.ts`). Versions with no migration path are rejected. Current: 3 (v2 migrates: Art = 0, `laborPayMalus` = 0).
+- Changing the save format means bumping `SAVE_VERSION` in `src/sim/save.ts` and adding a migration from the previous version to `MIGRATIONS` there, with a test that loads an old save (see `V2_SAVE` in `tests/sim/offline-save.test.ts`). Versions with no migration path are rejected. Current: 4. v2 → v3: Art = 0, `laborPayMalus` = 0. v3 → v4: timer progress × 3 (`TIMER_UNITS` 7200 → 21600), `starvingEnergy` = null. Old-save tests: `V2_SAVE`, `V3_SAVE`.
 
 ## State shape (`GameState`, `src/sim/types.ts`)
 - `rng` (uint32), `generation`, `petType`, `phase`: `egg | alive | dead | departed`
@@ -43,7 +43,7 @@ Vite + TypeScript (strict) + Vitest. No runtime dependencies. Plain HTML canvas 
 - Intelligence and happiness lifespan bonuses are derived from the stats. Only the fitness bonus needs a stored flag (on at Fitness 5, off below 4).
 
 ## Timers
-- Progress is an integer in 1/7200ths of a period (`TIMER_UNITS`). Each minute adds `7200 / period`, the effect fires at 7200. Any new period must divide 7200 (tested).
+- Progress is an integer in 1/21600ths of a period (`TIMER_UNITS`, the LCM of all periods). Each minute adds `21600 / period`, the effect fires at 21600. Any new period must divide 21600 (tested). Changing `TIMER_UNITS` means a save migration that rescales stored progress.
 - Unconditional timers (hunger, hygiene, fitness decay) start at 0 at birth. Conditional timers are `null` while their condition is false and start at 0 when it becomes true, with no gain that same minute, so the first effect lands one full period later.
 - A rate change on the same timer keeps the fractional progress (e.g. hunger awake 60 min ↔ asleep 180 min).
 - `syncConditionalTimers` runs after every tick, every command and every action event, so timers start and reset at the moment a condition changes.
@@ -61,7 +61,9 @@ Vite + TypeScript (strict) + Vitest. No runtime dependencies. Plain HTML canvas 
 ## Rule interpretations agreed with the user
 - **Waking (by the player):** needs Energy ≥ 0.5 only. Happiness does not matter. (The old "Happiness < 1 can't be woken" rule was removed.) Auto-wake is never blocked.
 - **Tired wake:** waking from bed or cancelling a power nap at Energy ≤ 2 (measured at that moment) costs −0.5 Happiness. A refused wake, auto-wake and a completed nap cost nothing.
-- **Overflow:** applies to every `changeStat` decrease (actions and passive decay), not to debug setters. Collapse (−1 Health) only when Energy goes from above 0 to 0; drains at Energy 0 go straight to Health.
+- **Overflow:** applies to every `changeStat` decrease (actions and passive decay), not to debug setters, with one exception: the passive hunger decay does nothing at Hunger 0 (checked in `tick.ts`). Action Hunger costs (workout, manual labor) still overflow into Energy. Collapse (−1 Health) only when Energy goes from above 0 to 0; drains at Energy 0 go straight to Health. Hygiene never overflows (a meal at Hygiene 0 costs nothing more).
+- **Hunger 0:** H3 costs −0.5 Health every 6 h (awake or asleep). The `starvingEnergy` conditional timer (Hunger 0 and awake, all types including hyperphagic) costs −0.5 Energy every 3 h, overflowing into Health at Energy 0. Going to bed resets it, waking restarts it from 0.
+- **Hygiene 0:** H4 costs −0.5 Health every 9 h (awake or asleep). Activities and work are refused with `too-dirty` (head shake), except arts and busking for the artistic type. Checked after the type refusal (artistic video games stay `not-allowed-for-type`). An action already running when Hygiene hits 0 completes.
 - **Energy timers on sleep/wake:** going to bed resets the decay timer, waking resets the regen timer. Fitness-5 (75→90) and sad (60→90) changes are rate changes that keep progress.
 - **H1 and H2** share one health-regen timer. The amount (+0.5 or +1) is decided when it fires. Losses run before gains, so hunger decaying from 5 to 4.5 in the same minute gives H1's +0.5, not H2's +1.
 - **Natural death:** goes to phase `departed` and waits for the UI to call `finishDeparture` after the farewell animation, then the new egg starts. Health death waits for `sendGhostToHeaven`. Both then reset (spec 8.4). Stats and timers are frozen while waiting.

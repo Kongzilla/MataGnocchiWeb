@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { advanceTo, goToBed } from '../../src/sim';
+import { advanceTo, goToBed, wakeUp } from '../../src/sim';
 import { changeStat } from '../../src/sim/stats';
 import { at, begin, completedChanges, perform, pet, runTo, setStats } from '../helpers';
 
 // 4.0 Overflow: a decrease below 0 of Hunger passes the remainder to Energy, and of Energy to Health.
+// Passive hunger decay is the exception: it stops at 0, and the Hunger-0 Energy drain (4.2) takes over.
 
 describe('4.0 Overflow: the rule itself', () => {
   it('Hunger below 0 → Energy, Energy below 0 → Health, all the way down', () => {
@@ -51,39 +52,74 @@ describe('4.0 Overflow from an action', () => {
   });
 });
 
-describe('4.0 Overflow from passive decay', () => {
-  it('awake, Hunger 0: each hunger decay (every 60 min) takes 0.5 Energy', () => {
-    const s = pet('regular', { hunger: 0, energy: 4, health: 4 });
-    runTo(s, 59);
-    expect(s.stats.energy).toBe(4);
-    runTo(s, 60);
-    expect(s.stats.energy).toBe(3.5);
-    runTo(s, 75); // regular energy decay
-    expect(s.stats.energy).toBe(3);
-    runTo(s, 120);
-    expect(s.stats.energy).toBe(2.5);
+describe('4.2 Hunger 0: passive decay stops, the Energy drain takes over', () => {
+  it('awake: hunger decay no longer overflows; −0.5 Energy every 3 h from the moment Hunger reached 0', () => {
+    const s = pet('regular', { hunger: 0, energy: 5, health: 4 });
+    runTo(s, 60); // hunger decay fires at Hunger 0: nothing happens
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 5 });
+    runTo(s, 179);
+    expect(s.stats.energy).toBe(4); // regular energy decay at 75 and 150 only
+    runTo(s, 180);
+    expect(s.stats.energy).toBe(3.5); // the Hunger-0 drain
+    runTo(s, 359);
+    expect(s.stats.energy).toBe(2.5); // energy decay at 225 and 300
+    runTo(s, 360);
+    expect(s.stats.energy).toBe(2); // the second drain
   });
 
-  it('awake, hyperphagic with Happiness < 3: every 45 min', () => {
-    const s = pet('hyperphagic', { hunger: 0, energy: 4, health: 4 });
-    runTo(s, 44);
-    expect(s.stats.energy).toBe(4);
-    runTo(s, 45);
+  it('awake, hyperphagic with Happiness < 3: also every 3 h (the 45 min hunger rate does not matter)', () => {
+    const s = pet('hyperphagic', { hunger: 0, energy: 5, health: 4 });
+    runTo(s, 179);
+    expect(s.stats.energy).toBe(4); // energy decay at 75 and 150
+    runTo(s, 180);
     expect(s.stats.energy).toBe(3.5);
-    runTo(s, 90); // overflow at 90, energy decay at 75
-    expect(s.stats.energy).toBe(2.5);
   });
 
-  it('asleep, Hunger 0: every 180 min, against the sleep regen', () => {
+  it('asleep: no drain and no overflow, only H3', () => {
     const s = pet('regular', { hunger: 0, energy: 1, health: 4 });
     goToBed(s, at(s, 0));
-    runTo(s, 179);
-    expect(s.stats.energy).toBe(2); // +0.5 at 60 and 120
-    runTo(s, 180); // losses first: −0.5 overflow, then +0.5 regen
-    expect(s.stats.energy).toBe(2);
-    expect(s.stats.health).toBe(3.5); // H3, also every 180 min
+    expect(s.timers.starvingEnergy).toBeNull();
+    runTo(s, 359);
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 3.5, health: 4 }); // +0.5 every hour
+    runTo(s, 360);
+    expect(s.stats.health).toBe(3.5); // H3 every 6 h
   });
 
+  it('going to bed resets the drain timer; it restarts from 0 on waking', () => {
+    const s = pet('regular', { hunger: 0, energy: 2.5, health: 4 });
+    runTo(s, 120); // drain timer 2 h in; energy decay at 75
+    expect(s.stats.energy).toBe(2);
+    goToBed(s, at(s, 120));
+    expect(s.timers.starvingEnergy).toBeNull();
+    runTo(s, 180); // sleep regen
+    expect(s.stats.energy).toBe(2.5);
+    expect(wakeUp(s, at(s, 200)).ok).toBe(true); // Energy 2.5: no tired-wake cost
+    expect(s.timers.starvingEnergy).toBe(0);
+    runTo(s, 379);
+    expect(s.stats.energy).toBe(1.5); // energy decay at 275 and 350
+    runTo(s, 380);
+    expect(s.stats.energy).toBe(1); // drain 3 h after waking
+  });
+
+  it('at Energy 0, the drain overflows into Health without a new collapse', () => {
+    const s = pet('regular', { hunger: 0, energy: 5, health: 4 });
+    runTo(s, 170);
+    s.stats.energy = 0; // as right after a collapse (no new collapse pending)
+    runTo(s, 179);
+    expect(s.stats.health).toBe(4);
+    const events = runTo(s, 180);
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 0, health: 3.5 });
+    expect(events.some((e) => e.type === 'collapsed')).toBe(false);
+  });
+
+  it('a Hunger decay from 0.5 to 0 just stops at 0 (no remainder)', () => {
+    const s = pet('regular', { hunger: 0.5, energy: 5 });
+    runTo(s, 60);
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 5 });
+  });
+});
+
+describe('4.0 Overflow from passive decay', () => {
   it('awake, Energy 0 during an action: the energy decay overflows into Health', () => {
     // The collapse waits for the action, so the pet stays awake at Energy 0 until it ends.
     // Hunger 2: no H1 regen in the way.
@@ -102,16 +138,20 @@ describe('4.0 Overflow from passive decay', () => {
     expect(events.filter((e) => e.type === 'collapsed')).toHaveLength(1);
   });
 
-  it('asleep, Energy 0 and Hunger 0: the hunger decay overflows all the way into Health', () => {
-    const s = pet('regular', { hunger: 0, health: 4, energy: 2 });
-    runTo(s, 30);
-    goToBed(s, at(s, 30)); // hunger decay: half a period done, the rest at the asleep rate → minute 120
-    runTo(s, 91); // energy regen fired at 90; the next one is at 150
-    s.stats.energy = 0; // as right after a collapse (no new collapse pending)
-    runTo(s, 119);
+});
+
+describe('4.0 Hygiene does not overflow', () => {
+  it('a meal at Hygiene 0 costs no Health (H4 is the only Hygiene-0 damage)', () => {
+    const s = pet('regular', { hygiene: 0, hunger: 2, health: 4, energy: 3 });
+    const c = completedChanges(perform(s, at(s, 1), 'burger'));
+    expect(c.health ?? 0).toBe(0);
+    expect(c.energy ?? 0).toBe(0);
+    expect(s.stats).toMatchObject({ hygiene: 0, health: 4, energy: 3 });
+  });
+
+  it('the passive hygiene decay at Hygiene 0 costs nothing either', () => {
+    const s = pet('regular', { hygiene: 0, hunger: 2.5, health: 4, energy: 5 });
+    runTo(s, 539); // hygiene decay fired 5 times at Hygiene 0; H4 not yet
     expect(s.stats.health).toBe(4);
-    const events = runTo(s, 120);
-    expect(s.stats).toMatchObject({ hunger: 0, energy: 0, health: 3.5 });
-    expect(events.some((e) => e.type === 'collapsed')).toBe(false);
   });
 });

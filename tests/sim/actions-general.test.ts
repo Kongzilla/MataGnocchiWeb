@@ -182,12 +182,12 @@ describe('5.1 Collapse after an action', () => {
 
 describe('5.1 Death during an action', () => {
   it('a health death interrupts the action: no effect, no cooldown', () => {
-    const s = pet('regular', { health: 0.5, hunger: 0, energy: 5 });
-    // Starving (H3) fires 3 h after Hunger reached 0.
-    begin(s, at(s, 175), 'reading');
-    const events = runTo(s, 190);
+    const s = pet('regular', { health: 0.5, hunger: 0, energy: 5, hygiene: 5 });
+    // Starving (H3) fires 6 h after Hunger reached 0.
+    begin(s, at(s, 355), 'reading');
+    const events = runTo(s, 370);
     expect(s.phase).toBe('dead');
-    expect(events).toContainEqual({ type: 'actionInterrupted', at: at(s, 180), action: 'reading', cause: 'diedOfHealth' });
+    expect(events).toContainEqual({ type: 'actionInterrupted', at: at(s, 360), action: 'reading', cause: 'diedOfHealth' });
     expect(s.action).toBeNull();
     expect(s.stats.intelligence).toBe(0);
     expect(s.cooldownUntil).toEqual({});
