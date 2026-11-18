@@ -1,0 +1,101 @@
+import type { DrawCommand } from './compose';
+import { TRANSPARENT } from './constants';
+import { resolveColor } from './palette';
+import type { PaletteKey, Recolor } from './palette';
+import type { Sprite } from './sprite';
+
+// Canvas drawing: the only file of src/render that touches the DOM. Everything it draws is
+// decided by the pure modules (compose, animation, appearance).
+
+const cache = new WeakMap<Sprite, Map<string, HTMLCanvasElement>>();
+
+function recolorKey(recolor: Recolor | null): string {
+  return recolor ? JSON.stringify(Object.entries(recolor).sort()) : '';
+}
+
+function hexToRgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/** The sprite drawn at 1 pixel per pixel into a small canvas, cached per palette swap. */
+export function spriteCanvas(sprite: Sprite, recolor: Recolor | null = null): HTMLCanvasElement {
+  let byRecolor = cache.get(sprite);
+  if (!byRecolor) cache.set(sprite, (byRecolor = new Map()));
+  const key = recolorKey(recolor);
+  const hit = byRecolor.get(key);
+  if (hit) return hit;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = sprite.width;
+  canvas.height = sprite.height;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(sprite.width, sprite.height);
+  sprite.rows.forEach((row, y) => {
+    [...row].forEach((c, x) => {
+      if (c === TRANSPARENT) return;
+      const [r, g, b] = hexToRgb(resolveColor(c as PaletteKey, recolor));
+      const i = (y * sprite.width + x) * 4;
+      img.data[i] = r;
+      img.data[i + 1] = g;
+      img.data[i + 2] = b;
+      img.data[i + 3] = 255;
+    });
+  });
+  ctx.putImageData(img, 0, 0);
+  byRecolor.set(key, canvas);
+  return canvas;
+}
+
+/**
+ * A canvas showing a `width`×`height` logical screen at an integer scale. Its backing store is
+ * the scaled size, with smoothing off and `image-rendering: pixelated`, so pixels stay square.
+ */
+export class PixelScreen {
+  readonly ctx: CanvasRenderingContext2D;
+  scale = 1;
+
+  constructor(
+    readonly canvas: HTMLCanvasElement,
+    readonly width: number,
+    readonly height: number,
+  ) {
+    this.ctx = canvas.getContext('2d')!;
+    canvas.style.imageRendering = 'pixelated';
+    this.setScale(1);
+  }
+
+  setScale(scale: number): void {
+    this.scale = scale;
+    if (this.canvas.width !== this.width * scale) this.canvas.width = this.width * scale;
+    if (this.canvas.height !== this.height * scale) this.canvas.height = this.height * scale;
+    this.ctx.imageSmoothingEnabled = false;
+  }
+
+  /** Clear to transparent, or fill with a color. */
+  clear(color: string | null = null): void {
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    if (color) {
+      this.ctx.fillStyle = color;
+      this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    }
+  }
+
+  drawSprite(sprite: Sprite, x: number, y: number, recolor: Recolor | null = null): void {
+    const s = this.scale;
+    this.ctx.drawImage(spriteCanvas(sprite, recolor), x * s, y * s, sprite.width * s, sprite.height * s);
+  }
+
+  draw(commands: readonly DrawCommand[]): void {
+    for (const c of commands) this.drawSprite(c.sprite, c.x, c.y, c.recolor);
+  }
+
+  /** Outline one logical pixel (debug markers for origins and anchors). */
+  markPixel(x: number, y: number, color: string): void {
+    const s = this.scale;
+    this.ctx.strokeStyle = color;
+    this.ctx.lineWidth = Math.max(1, Math.floor(s / 4));
+    const w = this.ctx.lineWidth;
+    this.ctx.strokeRect(x * s + w / 2, y * s + w / 2, s - w, s - w);
+  }
+}

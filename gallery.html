@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MataGnocchi Sprite Gallery</title>
+    <style>
+      :root {
+        --bg: #fdfcf8;
+        --fg: #1f1f1f;
+        --muted: #6b6b6b;
+        --panel: #f2efe6;
+        --border: #d8d3c4;
+        --accent: #b5651d;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1a1a1a;
+          --fg: #e8e6e1;
+          --muted: #9a978f;
+          --panel: #242320;
+          --border: #3a3832;
+          --accent: #e0a060;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 16px;
+        background: var(--bg);
+        color: var(--fg);
+        font: 14px/1.4 ui-monospace, Consolas, monospace;
+      }
+      h1 { font-size: 18px; margin: 0 0 4px; }
+      h2 { font-size: 15px; margin: 24px 0 8px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+      a { color: var(--accent); }
+      .muted { color: var(--muted); }
+      .toolbar {
+        position: sticky; top: 0; z-index: 1;
+        display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center;
+        padding: 8px 0; background: var(--bg); border-bottom: 1px solid var(--border);
+      }
+      .toolbar label { display: inline-flex; gap: 6px; align-items: center; }
+      button, select, input { font: inherit; }
+      .grid { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+      .card {
+        background: var(--panel); border: 1px solid var(--border); padding: 8px;
+        display: flex; flex-direction: column; gap: 6px; max-width: 100%;
+      }
+      .card .caption { font-size: 12px; color: var(--muted); white-space: pre-wrap; }
+      .card .title { font-weight: bold; }
+      .stage { display: inline-block; align-self: flex-start; line-height: 0; max-width: 100%; overflow: auto; }
+      .stage canvas { display: block; }
+      .bg-light { background: #f7f4ec; }
+      .bg-dark { background: #202020; }
+      .bg-checker {
+        background: repeating-conic-gradient(#d4d4d4 0 25%, #fafafa 0 50%) 0 0 / var(--check, 16px) var(--check, 16px);
+      }
+      .swatch { width: 120px; }
+      .swatch .chip { height: 32px; border: 1px solid var(--border); }
+      .filmstrip { display: flex; gap: 4px; flex-wrap: wrap; }
+      .composer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+      @media (max-width: 900px) { .composer { grid-template-columns: minmax(0, 1fr); } }
+      .controls fieldset { border: 1px solid var(--border); margin: 0 0 8px; padding: 6px 8px; }
+      .controls legend { color: var(--muted); }
+      .controls label { display: inline-flex; gap: 4px; align-items: center; margin-right: 12px; }
+      .screen-box { width: 100%; }
+      table { border-collapse: collapse; font-size: 12px; width: 100%; }
+      td, th { text-align: left; padding: 2px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+      .drawn { color: #2e7d32; }
+      .missing { color: var(--muted); }
+      @media (prefers-color-scheme: dark) { .drawn { color: #7cc47f; } }
+    </style>
+  </head>
+  <body>
+    <div id="gallery"></div>
+    <script type="module" src="/src/gallery/main.ts"></script>
+  </body>
+</html>

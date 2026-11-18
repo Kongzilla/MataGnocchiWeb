@@ -1,0 +1,52 @@
+// The shared palette (spec 7.1): a few flat colors, Microsoft Paint / Tamagotchi style,
+// with at most one shade and one highlight per material.
+
+export interface PaletteColor {
+  name: string;
+  hex: string;
+}
+
+/** Each key is the single character used in sprite rows. `.` is transparent and never a key. */
+export const PALETTE = {
+  k: { name: 'outline', hex: '#1a1a1a' },
+  w: { name: 'white', hex: '#ffffff' },
+  b: { name: 'gnocchi', hex: '#f3d58a' },
+  s: { name: 'gnocchi shade', hex: '#d9ad5b' },
+  h: { name: 'gnocchi highlight', hex: '#fff0c2' },
+  B: { name: 'pale gnocchi', hex: '#eee4c8' },
+  S: { name: 'pale gnocchi shade', hex: '#cdbf9c' },
+  H: { name: 'pale gnocchi highlight', hex: '#faf6ea' },
+  p: { name: 'blush', hex: '#f2a0a8' },
+  g: { name: 'grey', hex: '#9a9a9a' },
+  G: { name: 'dark grey', hex: '#555555' },
+  r: { name: 'red', hex: '#e03c31' },
+  o: { name: 'orange', hex: '#f28c28' },
+  y: { name: 'yellow', hex: '#ffd93d' },
+  l: { name: 'green', hex: '#4caf50' },
+  L: { name: 'dark green', hex: '#2e7d32' },
+  u: { name: 'blue', hex: '#3d6fd8' },
+  c: { name: 'light blue', hex: '#8fc8f0' },
+  n: { name: 'brown', hex: '#8b5a2b' },
+  m: { name: 'purple', hex: '#8e44ad' },
+} as const satisfies Record<string, PaletteColor>;
+
+export type PaletteKey = keyof typeof PALETTE;
+export const PALETTE_KEYS = Object.keys(PALETTE) as PaletteKey[];
+
+/** A palette swap: each key listed is drawn with another key's color. */
+export type Recolor = Readonly<Partial<Record<PaletteKey, PaletteKey>>>;
+
+/** Named palette swaps. `pale`: the depressive type is "slightly paler" (6). */
+export const RECOLORS = {
+  pale: { b: 'B', s: 'S', h: 'H' },
+} as const satisfies Record<string, Recolor>;
+export type RecolorName = keyof typeof RECOLORS;
+
+export function isPaletteKey(c: string): c is PaletteKey {
+  return Object.hasOwn(PALETTE, c);
+}
+
+/** The hex color a key is drawn with, after an optional palette swap. */
+export function resolveColor(key: PaletteKey, recolor: Recolor | null = null): string {
+  return PALETTE[recolor?.[key] ?? key].hex;
+}

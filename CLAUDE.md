@@ -3,10 +3,10 @@
 Browser virtual pet (Tamagotchi-like). **`docs/spec.md` is the source of truth.** If code and spec disagree, or the spec is ambiguous, ask instead of guessing. When the user corrects a rule, update the spec, the code and the tests together.
 
 ## Status
-Milestones 1 (simulation core + plain-text debug page) and 2 (action logic) are done, plus balance update 1 (overflow rule, Art stat, new actions, save migration) and balance update 2 (Hunger-0 and Hygiene-0 rules, save migration) and balance update 3 (new durations and cooldowns, walk, coffee limit, type changes, save migration). Next: milestone 3 (sprite system). See spec section 10.
+Milestones 1 (simulation core + plain-text debug page) and 2 (action logic) are done, plus balance update 1 (overflow rule, Art stat, new actions, save migration) and balance update 2 (Hunger-0 and Hygiene-0 rules, save migration) and balance update 3 (new durations and cooldowns, walk, coffee limit, type changes, save migration), and milestone 3 (sprite system: pixel-grid format, layered rendering, the base gnocchi, the sprite gallery). Next: milestone 4 (main UI). See spec section 10.
 
 ## Stack
-Vite + TypeScript (strict) + Vitest. No runtime dependencies. Plain HTML canvas later (no game engine).
+Vite + TypeScript (strict) + Vitest. No runtime dependencies. Plain HTML canvas (no game engine), no image files: every sprite is TypeScript data.
 
 ## Layout
 - `docs/spec.md`: game specification
@@ -18,22 +18,30 @@ Vite + TypeScript (strict) + Vitest. No runtime dependencies. Plain HTML canvas 
   - `sleep.ts` (collapse, auto-wake, random sleep), `lifecycle.ts` (age, lifespan bonuses, egg, hatch, deaths, reset)
   - `actions.ts` (section 5 actions: durations, cooldowns, refusals, effects, type modifiers, busy info)
   - `simulate.ts` (`advanceTo`), `commands.ts` (player commands, incl. `startAction` / `cancelAction`), `debug.ts` (debug-only setters), `save.ts`, `index.ts` (public API)
-- `src/app/`: browser glue: `storage.ts` (localStorage adapter + in-memory fallback), `clock.ts` (debug clock), `debugPage.ts`
-- `netlify.toml`: Netlify deploy (Node 22, runs `npm run build`, publishes `dist`). The deployed site is currently the debug page, on purpose and temporarily (agreed with the user). When the main UI arrives (milestone 4), hide the debug page from production builds.
-- `vite.config.ts` (Vitest config), `tsconfig.json`, `tsconfig.sim.json` (sim core without DOM types)
-- `tests/`: Vitest. `tests/helpers.ts` has shared helpers (`newborn`, `runTo`, `setStats`, `surviveTo`, `rigNextRoll` / `rigNextRolls` / `performWithRoll` to force the next one or two RNG rolls, and `rollsAtCompletion` / `drawsBetween` to count rolls drawn). `tests/sim/*.test.ts` cover each spec section.
+- `src/app/`: browser glue: `storage.ts` (localStorage adapter + in-memory fallback), `clock.ts` (debug clock), `debugPage.ts` (links to the gallery in dev and gallery builds)
+- `src/render/`: sprites and drawing (spec 7). Reads sim state, never imported by `src/sim/`.
+  - `constants.ts` (`FRAME_MS` 500, screen 160×144, pet cell 32×32 and origin, visual-status and age thresholds), `palette.ts` (`PALETTE`, `RECOLORS`, `resolveColor`)
+  - `sprite.ts` (`defineSprite`, `validateSprite`, anchors, `buildLibrary`), `animation.ts` (`PoseFrame`, `frameIndex` / `frameAt` from elapsed time)
+  - `appearance.ts` (`appearanceFromState`: type, recolor, age stage, mustache/cane, visual statuses, asleep, action), `compose.ts` (`LAYERS`, `petParts`, `composePet`, `composeAppearance`, `pickAnimation`), `layout.ts` (`fitScale`)
+  - `canvas.ts` (`PixelScreen`, `spriteCanvas` cache): the only render file that touches the DOM
+  - `sprites/`: the art (`gnocchi.ts`: trunk, arms, legs, eyes, mouth, cheeks, idle animation), `sprites/index.ts` (`ALL_SPRITES`, `LIBRARY`, `ANIMATIONS`)
+- `gallery.html`, `src/gallery/main.ts`: sprite gallery (development only): composer, animations, sprites with anchors, palette; scale and background selectors
+- `netlify.toml`: Netlify deploy (Node 22, runs `npm run build`, publishes `dist`). The deployed site is currently the debug page, on purpose and temporarily (agreed with the user). When the main UI arrives (milestone 4), hide the debug page from production builds. Branch deploys and deploy previews set `VITE_GALLERY=1` so they also build the gallery; production (`main`) never does.
+- `vite.config.ts` (build inputs: `index.html`, plus `gallery.html` only when `VITE_GALLERY=1`; Vitest config), `tsconfig.json`, `tsconfig.sim.json` (sim core without DOM types), `tsconfig.render.json` (render without DOM types, except `canvas.ts`)
+- `tests/`: Vitest. `tests/helpers.ts` has shared helpers (`newborn`, `runTo`, `setStats`, `surviveTo`, `rigNextRoll` / `rigNextRolls` / `performWithRoll` to force the next one or two RNG rolls, and `rollsAtCompletion` / `drawsBetween` to count rolls drawn). `tests/sim/*.test.ts` cover each spec section. `tests/render/*.test.ts` cover sprites and palette, frame timing, composition and `appearanceFromState`.
 
 ## Commands
-- `npm run dev`: dev server (http://localhost:5173/)
+- `npm run dev`: dev server (http://localhost:5173/, gallery at `/gallery.html`)
 - `npm test`: run all tests once (`npm run test:watch` to watch)
-- `npm run typecheck`: type-check everything, plus `src/sim` without DOM types
-- `npm run build`: typecheck + production build
+- `npm run typecheck`: type-check everything, plus `src/sim` and the pure parts of `src/render` without DOM types
+- `npm run build`: typecheck + production build (no gallery; `VITE_GALLERY=1 npm run build` includes it)
 
 ## Rules
 - The simulation core (`src/sim/`) never touches the DOM, `localStorage`, timers, or the real clock. Time comes in as a `now` argument. `tsconfig.sim.json` and a purity test enforce this.
 - All randomness uses the seeded RNG in `src/sim/rng.ts`, whose state lives in the save. Never `Math.random()`. The only exception is the seed of a brand-new game, created in `src/app/`.
 - Time only moves forward through `advanceTo(state, now)`, used for both live play and offline catch-up. Commands catch up first, then apply. A test checks live and offline give identical results.
-- Every spec number lives in `src/sim/constants.ts`.
+- Every spec number lives in `src/sim/constants.ts` (visual numbers of spec 7 in `src/render/constants.ts`).
+- `src/sim/` never imports from `src/render/`, `src/app/` or `src/gallery/`. In `src/render/`, only `canvas.ts` touches the DOM. Animation frames come from a `now` argument (elapsed wall-clock time), never from counting callbacks. Tests enforce all of this.
 - Changing the save format means bumping `SAVE_VERSION` in `src/sim/save.ts` and adding a migration from the previous version to `MIGRATIONS` there, with a test that loads an old save (see `V2_SAVE` in `tests/sim/offline-save.test.ts`). Versions with no migration path are rejected. Current: 5. v2 → v3: Art = 0, `laborPayMalus` = 0. v3 → v4: timer progress × 3 (`TIMER_UNITS` 7200 → 21600), `starvingEnergy` = null. v4 → v5: `coffeeLog` = [] (new actions need nothing, since `cooldownUntil` is partial; changed durations and cooldowns need nothing, since `endsAt` and `cooldownUntil` are absolute). Old-save tests: `V2_SAVE`, `V3_SAVE`, `V4_SAVE`.
 
 ## State shape (`GameState`, `src/sim/types.ts`)
@@ -60,6 +68,16 @@ Vite + TypeScript (strict) + Vitest. No runtime dependencies. Plain HTML canvas 
 - Random rolls (arts, walk, busking, then the type's activity roll) happen at completion with the seeded RNG, and are always drawn (even at Art 5). Values the action needs from its start (`workoutGivesFitness`, `laborPayMalus`) are stored on `action`.
 - Food items have a `drink` flag (coffee, water): no Hygiene cost, allowed at Hunger 5.
 - Tests for actions: `tests/sim/actions-*.test.ts`, `pet-types-actions.test.ts`, `overflow.test.ts`. Helpers `pet`, `begin`, `perform`, `completedChanges`, `performWithRoll`.
+
+## Sprites (`src/render/`)
+- **Format:** `defineSprite({ name, rows, origin, anchors })`. `rows` is one string per row, one character per pixel: a palette key from `PALETTE` (`k` outline, `w` white, `b`/`s`/`h` gnocchi body/shade/highlight, `B`/`S`/`H` their pale versions, `p` blush, then Paint-like colors) or `.` for transparent. `origin` is the pixel placed on the point the sprite attaches to. `defineSprite` throws on uneven rows, unknown colors, or an origin or anchor outside the sprite.
+- **Anchors:** `headTop`, `eyes`, `mouth`, `cheeks`, `handL`, `handR`, `footL`, `footR`. Body parts provide them (trunk: head and face, arms: hands, legs: feet); every other layer attaches its origin to one. Every idle frame provides all of them (tested).
+- **Body parts** are 32×32 cells with origin `[16, 31]` (`PET_ORIGIN`), drawn in the frame's order: legs, trunk, arms. Moving the trunk down 1 px hides the top of the legs under its outline (that's the idle bob).
+- **Layer order** (`LAYERS`): `propBack`, `body`, `eyes`, `mouth`, `cheeks`, `ageTrait`, `typeTrait`, `status`, `propFront`. The pet's palette swap applies to every layer except the two prop layers.
+- **What gets drawn:** `appearanceFromState(state)` → `petParts(appearance, frame)` lists requests (layer, candidate sprite ids best first, anchor) → `composePet` resolves them against `LIBRARY` in layer order and skips any id that doesn't exist or any anchor no body part provides → `PixelScreen.draw`. Requested ids not drawn yet (milestone 5): `mouth.smile`, `cheeks.round`, `cheeks.hollow`, `trait.mustache`, `trait.cane`, `trait.glasses`, `trait.headband`, `trait.curlyHair`, `status.sulk`, `status.dust`, `status.darkCircles`, `<body part>.fit` (fit variant, e.g. `gnocchi.arms.fit`), `prop.<action>.back` / `.front`, `prop.bed.back` / `.front`, `prop.zzz`, `egg`, `grave`, `ghost`. Animations: `pose.<action>`, `pose.sleep` (fallback `pose.idle`).
+- **Adding a sprite:** define it in a module of `src/render/sprites/` with one of the ids above (or a new id, plus the request in `petParts`), add it to `ALL_SPRITES` in `sprites/index.ts`. It then appears in the gallery and the sprite tests check it. Animations: a `PoseFrame[]` with body parts, eyes open/closed and optional offsets, added to `ALL_ANIMATIONS`. Every frame lasts `FRAME_MS` (500 ms); `frameAt(anim, startedAt, now)` picks it.
+- **Color variants** are palette swaps (`RECOLORS`), never new sprites. Depressive: `pale` (`b`→`B`, `s`→`S`, `h`→`H`).
+- **Base gnocchi** (agreed with the user, spec 7.1): original pillow shape, three ridges per side at rows 13, 17, 21 (outline notch + 2-px groove + 2-px highlight), no ridges on the front, highlight spot at (9, 10) and (8, 11), original hands and feet.
 
 ## Rule interpretations agreed with the user
 - **Waking (by the player):** needs Energy ≥ 0.5 only. Happiness does not matter. (The old "Happiness < 1 can't be woken" rule was removed.) Auto-wake is never blocked.

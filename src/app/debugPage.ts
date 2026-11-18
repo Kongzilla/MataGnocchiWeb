@@ -495,8 +495,15 @@ export function startDebugPage(root: HTMLElement): void {
   );
   const cancelButton = button('Cancel action', () => runCommand('Cancel', (now) => cancelAction(state, now)));
 
+  // The sprite gallery only exists in dev and in builds made with VITE_GALLERY=1 (see vite.config.ts).
+  const galleryLink =
+    import.meta.env.DEV || import.meta.env.VITE_GALLERY === '1'
+      ? [el('div', { className: 'row' }, [el('a', { href: './gallery.html', textContent: 'Sprite gallery →' })])]
+      : [];
+
   root.append(
     el('h1', { textContent: 'MataGnocchi: simulation debug page' }),
+    ...galleryLink,
     row('Time', speedSelect, skipInput, skipButton),
     row(
       'Pet',

@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import { advanceTo, createGame, goToBed, PET_TYPES } from '../../src/sim';
+import { appearanceFromState, ageStage } from '../../src/render/appearance';
+import { T0, at, begin, newborn, pet, setStats } from '../helpers';
+
+const statuses = (values: Parameters<typeof pet>[1]) => appearanceFromState(pet('regular', values)).statuses;
+
+describe('appearanceFromState: visual statuses (7.2)', () => {
+  it('depressed: Happiness < 2', () => {
+    expect(statuses({ happiness: 1.5 }).depressed).toBe(true);
+    expect(statuses({ happiness: 2 }).depressed).toBe(false);
+  });
+
+  it('happy: Happiness ≥ 4', () => {
+    expect(statuses({ happiness: 3.5 }).happy).toBe(false);
+    expect(statuses({ happiness: 4 }).happy).toBe(true);
+  });
+
+  it('fit: Fitness ≥ 4', () => {
+    expect(statuses({ fitness: 3.5 }).fit).toBe(false);
+    expect(statuses({ fitness: 4 }).fit).toBe(true);
+  });
+
+  it('dirty: Hygiene < 2', () => {
+    expect(statuses({ hygiene: 1.5 }).dirty).toBe(true);
+    expect(statuses({ hygiene: 2 }).dirty).toBe(false);
+  });
+
+  it('tired: Energy < 2', () => {
+    expect(statuses({ energy: 1.5 }).tired).toBe(true);
+    expect(statuses({ energy: 2 }).tired).toBe(false);
+  });
+
+  it('statuses combine', () => {
+    expect(statuses({ happiness: 1, fitness: 5, hygiene: 0, energy: 0.5 })).toEqual({
+      depressed: true,
+      happy: false,
+      fit: true,
+      dirty: true,
+      tired: true,
+    });
+  });
+});
+
+describe('appearanceFromState: age traits (7.3)', () => {
+  const traits = (age: number, fitness = 0) => {
+    const a = appearanceFromState(pet('regular', { age, fitness }));
+    return { stage: a.ageStage, mustache: a.mustache, cane: a.cane };
+  };
+
+  it('under 30: regular', () => {
+    expect(traits(0)).toEqual({ stage: 'young', mustache: false, cane: false });
+    expect(traits(29)).toEqual({ stage: 'young', mustache: false, cane: false });
+  });
+
+  it('30 to 50: mustache', () => {
+    expect(traits(30)).toEqual({ stage: 'adult', mustache: true, cane: false });
+    expect(traits(50)).toEqual({ stage: 'adult', mustache: true, cane: false });
+  });
+
+  it('over 50: mustache and cane', () => {
+    expect(traits(51)).toEqual({ stage: 'old', mustache: true, cane: true });
+    expect(traits(90)).toEqual({ stage: 'old', mustache: true, cane: true });
+  });
+
+  it('no cane at Fitness ≥ 4', () => {
+    expect(traits(51, 3.5).cane).toBe(true);
+    expect(traits(51, 4)).toEqual({ stage: 'old', mustache: true, cane: false });
+  });
+
+  it('age stage uses whole years', () => {
+    expect(ageStage(29)).toBe('young');
+    expect(ageStage(30)).toBe('adult');
+    expect(ageStage(50)).toBe('adult');
+    expect(ageStage(51)).toBe('old');
+  });
+});
+
+describe('appearanceFromState: type, sleep, action, phase', () => {
+  it('the depressive type is the pale palette swap; no other type is recolored', () => {
+    for (const type of PET_TYPES) {
+      expect(appearanceFromState(newborn({ type })).recolor, type).toBe(type === 'depressive' ? 'pale' : null);
+      expect(appearanceFromState(newborn({ type })).petType).toBe(type);
+    }
+  });
+
+  it('asleep in bed', () => {
+    const s = newborn();
+    goToBed(s, s.lastSeenAt);
+    expect(appearanceFromState(s)).toMatchObject({ asleep: true, inBed: true, action: null });
+  });
+
+  it('a power nap is asleep, not in bed, and is the current action', () => {
+    const s = newborn();
+    const now = at(s, 1);
+    begin(s, now, 'powerNap');
+    expect(appearanceFromState(s)).toMatchObject({ asleep: true, inBed: false, action: 'powerNap', actionStartedAt: now });
+  });
+
+  it('awake and busy with an action', () => {
+    const s = newborn();
+    setStats(s, { energy: 2 });
+    const now = at(s, 1);
+    begin(s, now, 'reading');
+    expect(appearanceFromState(s)).toMatchObject({ asleep: false, inBed: false, action: 'reading', actionStartedAt: now });
+  });
+
+  it('phases: egg, alive, dead', () => {
+    expect(appearanceFromState(createGame(1, T0)).phase).toBe('egg');
+    const s = newborn();
+    expect(appearanceFromState(s).phase).toBe('alive');
+    setStats(s, { health: 0 });
+    advanceTo(s, at(s, 1));
+    expect(appearanceFromState(s).phase).toBe('dead');
+  });
+
+  it('is read-only', () => {
+    const s = pet('nerd', { happiness: 4, fitness: 4, age: 55 });
+    const before = JSON.stringify(s);
+    appearanceFromState(s);
+    expect(JSON.stringify(s)).toBe(before);
+  });
+});
