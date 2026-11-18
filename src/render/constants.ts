@@ -1,0 +1,40 @@
+import { FIT_THRESHOLD } from '../sim/constants';
+
+// Every visual number from docs/spec.md section 7 (and the screen layout agreed for milestone 3).
+
+/** Every animation runs at 1 frame per 500 ms (7.1). */
+export const FRAME_MS = 500;
+
+/** Logical resolution of the game screen, in pixels. Drawn at an integer scale. */
+export const SCREEN_WIDTH = 160;
+export const SCREEN_HEIGHT = 144;
+
+/** Every pet layer is drawn in a cell of this size, sharing its origin. */
+export const PET_CELL = 32;
+/** The pet's origin: the ground point under its feet, in pet-cell coordinates. */
+export const PET_ORIGIN = [16, 31] as const;
+/** Where the pet's origin sits on the game screen. */
+export const PET_SCREEN_ORIGIN = [80, 120] as const;
+
+/** The transparent pixel in sprite rows. */
+export const TRANSPARENT = '.';
+
+/** Visual statuses (7.2). */
+export const VISUAL_STATUS = {
+  /** Depressed: Happiness below this. */
+  depressedBelowHappiness: 2,
+  /** Happy: Happiness at or above this. */
+  happyFromHappiness: 4,
+  /** Fit: Fitness at or above this (same threshold as the fit rules of 4.6). */
+  fitFromFitness: FIT_THRESHOLD,
+  /** Dirty: Hygiene below this. */
+  dirtyBelowHygiene: 2,
+  /** Tired: Energy below this. */
+  tiredBelowEnergy: 2,
+} as const;
+
+/** Age traits (7.3): mustache from 30 years, cane above 50 (so at 51), none at Fitness ≥ 4. */
+export const AGE_TRAITS = {
+  mustacheFromAge: 30,
+  caneFromAge: 51,
+} as const;

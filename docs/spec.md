@@ -296,8 +296,21 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 - All animations run at **1 frame per 500 ms**.
 - The MataGnocchi has a round body shaped like a gnocchi, with short arms and legs drawn as a single black line, and plain white hands and feet with black outlines.
 - **All artwork is drawn by Claude in code.** Sprites are small palette-indexed pixel grids stored as TypeScript data and rendered to the canvas at an integer scale with `image-rendering: pixelated`.
-- Sprites are **layered** (body, eyes, mouth, cheeks, age traits, type trait, status overlays, action props), so combinations are composed automatically.
-- A **sprite gallery** page (development only) shows every sprite, layer combination and animation for review.
+- Sprites are **layered** (body, eyes, mouth, cheeks, age traits, type trait, status overlays, action props), so combinations are composed automatically. Action props are split in two: props behind the pet (bed, gaming chair, back of the pot) are drawn first, props in front of it (Zzz, front of the pot) last. Scenery (park, supermarket) is a background, not a pet layer.
+- A **sprite gallery** page (development only) shows every sprite, layer combination and animation for review. It is never part of the production site (Netlify branch deploys and deploy previews include it).
+
+**Screen and palette**
+- The game screen is **160×144** logical pixels, drawn at the largest integer scale that fits.
+- Every pet layer is drawn in a **32×32** cell. The pet's origin is the ground point under its feet.
+- One shared palette of about 20 flat colors (Paint-like hues, plus the gnocchi's own body, shade and highlight). At most one shade and one highlight per material, and black (`#1a1a1a`) outlines.
+- Color variants are palette swaps, not new sprites: the depressive type's "slightly paler" look swaps the body colors for paler ones.
+
+**The base gnocchi**
+- A pasta-yellow pillow shape (22×18 px) with a black outline, a small highlight spot at the top left, and a darker shade line along the bottom.
+- **Ridges:** three on each side, each a 1-px notch in the outline with a short groove and a highlight line under it, hinting at the ridges running across its back. None on the front, so the face stays clear.
+- Face: two small black eyes (1×2 px), a 2-px mouth, and pink blush on the cheeks.
+- Short single-line arms ending in small round white hands, and short single-line legs ending in flat white oval feet with the toes pointing out.
+- **Idle animation:** 8 frames (4 s loop). The body sinks by 1 px on every other frame while the feet stay on the ground, and the pet blinks once per loop.
 
 ### 7.2 Visual statuses
 These can combine.
@@ -316,6 +329,8 @@ These can combine.
 | Under 30 | Regular |
 | 30 to 50 | Mustache |
 | Over 50 | Mustache and cane (no cane if Fitness ≥ 4) |
+
+Age is in whole years: 30 to 50 includes both 30 and 50, and the cane appears at 51.
 
 ---
 

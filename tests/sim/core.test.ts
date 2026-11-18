@@ -69,4 +69,30 @@ describe('simulation core purity', () => {
       expect(code, file).not.toMatch(forbidden);
     }
   });
+
+  it('src/sim never imports from the render, app or gallery layers', () => {
+    const dir = join(__dirname, '../../src/sim');
+    const outward = /from\s+['"][^'"]*\/(render|app|gallery)(\/|['"])/;
+    for (const file of readdirSync(dir)) {
+      expect(readFileSync(join(dir, file), 'utf8'), file).not.toMatch(outward);
+    }
+  });
+});
+
+describe('render purity', () => {
+  it('only src/render/canvas.ts touches the DOM; frames come from a `now` argument, not the clock', () => {
+    const dir = join(__dirname, '../../src/render');
+    const forbidden =
+      /\b(Math\.random|Date\.now|new Date|window|document|HTMLCanvasElement|CanvasRenderingContext2D|requestAnimationFrame|localStorage|performance|setTimeout|setInterval)\b/;
+    const files = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts'));
+    expect(files.length).toBeGreaterThan(5);
+    for (const file of files) {
+      if (file === 'canvas.ts') continue;
+      const code = readFileSync(join(dir, file), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\/\/.*$/gm, '');
+      expect(code, file).not.toMatch(forbidden);
+      expect(code, file).not.toMatch(/from\s+['"]\.\/canvas['"]/);
+    }
+  });
 });

@@ -4,3 +4,11 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# Branch deploys and deploy previews also build the development-only sprite gallery
+# (/gallery.html). The production site (main) never includes it.
+[context.branch-deploy.environment]
+  VITE_GALLERY = "1"
+
+[context.deploy-preview.environment]
+  VITE_GALLERY = "1"

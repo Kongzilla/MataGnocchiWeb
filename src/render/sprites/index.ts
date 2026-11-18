@@ -1,0 +1,13 @@
+import type { Animation } from '../animation';
+import { buildLibrary } from '../sprite';
+import type { Sprite } from '../sprite';
+import { GNOCCHI_ANIMATIONS, GNOCCHI_SPRITES } from './gnocchi';
+
+// Every sprite and animation of the game. To add a sprite: define it with defineSprite in a
+// module of this folder and add it to ALL_SPRITES (the gallery and the tests pick it up).
+
+export const ALL_SPRITES: readonly Sprite[] = [...GNOCCHI_SPRITES];
+export const LIBRARY = buildLibrary(ALL_SPRITES);
+
+export const ALL_ANIMATIONS: readonly Animation[] = [...GNOCCHI_ANIMATIONS];
+export const ANIMATIONS: ReadonlyMap<string, Animation> = new Map(ALL_ANIMATIONS.map((a) => [a.name, a]));

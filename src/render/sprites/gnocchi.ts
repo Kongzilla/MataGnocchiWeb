@@ -1,0 +1,188 @@
+import type { Animation, PoseFrame } from '../animation';
+import { defineSprite } from '../sprite';
+
+// The base MataGnocchi (spec intro and 7.1). The body parts are 32×32 cells sharing the origin
+// [16, 31], the ground point under the feet. Draw order inside the body layer: legs, trunk, arms
+// (the top of the legs hides under the trunk's outline, so moving the trunk down shortens them).
+//
+// Keys: k outline, w white, b gnocchi, s shade, h highlight, p blush. '.' is transparent.
+
+/**
+ * The gnocchi itself: a pasta-yellow pillow. Three ridges on each side (a notch in the outline,
+ * a 2-px groove and a 2-px highlight under it) hint at the ridges running across its back.
+ * A highlight spot at the top left, a shade line at the bottom. No face, no limbs.
+ */
+export const TRUNK = defineSprite({
+  name: 'gnocchi.trunk',
+  origin: [16, 31],
+  anchors: { headTop: [16, 8], eyes: [16, 15], mouth: [16, 18], cheeks: [16, 18] },
+  rows: [
+    '................................', // 0
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '................................', // 5
+    '................................',
+    '................................',
+    '..........kkkkkkkkkkkk..........', // 8
+    '........kkbbbbbbbbbbbbkk........',
+    '.......kbhbbbbbbbbbbbbbbk.......', // 10
+    '......kbhbbbbbbbbbbbbbbbbk......',
+    '.....kbbbbbbbbbbbbbbbbbbbbk.....',
+    '......kssbbbbbbbbbbbbbbssk......', // ridge
+    '.....khhbbbbbbbbbbbbbbbbhhk.....',
+    '.....kbbbbbbbbbbbbbbbbbbbbk.....', // 15
+    '.....kbbbbbbbbbbbbbbbbbbbbk.....',
+    '......kssbbbbbbbbbbbbbbssk......', // ridge
+    '.....khhbbbbbbbbbbbbbbbbhhk.....',
+    '.....kbbbbbbbbbbbbbbbbbbbbk.....',
+    '.....kbbbbbbbbbbbbbbbbbbbbk.....', // 20
+    '......kssbbbbbbbbbbbbbbssk......', // ridge
+    '.....khhbbbbbbbbbbbbbbbbhhk.....',
+    '......kbbbbbbbbbbbbbbbbbbk......',
+    '.......kksssssssssssssskk.......',
+    '.........kkkkkkkkkkkkkk.........', // 25
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '................................', // 30
+    '................................',
+  ],
+});
+
+/** Short single-line arms with round white hands. */
+export const ARMS = defineSprite({
+  name: 'gnocchi.arms',
+  origin: [16, 31],
+  anchors: { handL: [1, 21], handR: [30, 21] },
+  rows: [
+    '................................', // 0
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '................................', // 5
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '................................', // 10
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '................................', // 15
+    '................................',
+    '................................',
+    '....k......................k....', // 18
+    '...k........................k...',
+    '.kk..........................kk.', // 20
+    'kwwk........................kwwk',
+    'kwwk........................kwwk',
+    '.kk..........................kk.',
+    '................................',
+    '................................', // 25
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '................................', // 30
+    '................................',
+  ],
+});
+
+/** Single-line legs with white oval feet, toes pointing out. Row 25 hides under the trunk. */
+export const LEGS = defineSprite({
+  name: 'gnocchi.legs',
+  origin: [16, 31],
+  anchors: { footL: [10, 29], footR: [21, 29] },
+  rows: [
+    '................................', // 0
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '................................', // 5
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '................................', // 10
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '................................', // 15
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '................................', // 20
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '...........k........k...........', // 25
+    '...........k........k...........',
+    '...........k........k...........',
+    '.........kkkk......kkkk.........',
+    '........kwwwwk....kwwwwk........',
+    '.........kkkk......kkkk.........', // 30
+    '................................',
+  ],
+});
+
+// Face layers: small sprites attached to the trunk's anchors.
+
+export const EYES_OPEN = defineSprite({
+  name: 'eyes.open',
+  origin: [5, 0],
+  rows: [
+    'k........k',
+    'k........k',
+  ],
+});
+
+export const EYES_CLOSED = defineSprite({
+  name: 'eyes.closed',
+  origin: [6, 0],
+  rows: [
+    '............',
+    'kkk......kkk',
+  ],
+});
+
+export const MOUTH_NEUTRAL = defineSprite({
+  name: 'mouth.neutral',
+  origin: [1, 0],
+  rows: ['kk'],
+});
+
+export const CHEEKS_BLUSH = defineSprite({
+  name: 'cheeks.blush',
+  origin: [7, 0],
+  rows: ['pp..........pp'],
+});
+
+export const GNOCCHI_SPRITES = [TRUNK, ARMS, LEGS, EYES_OPEN, EYES_CLOSED, MOUTH_NEUTRAL, CHEEKS_BLUSH];
+
+// ---------- Idle animation: a slow bob (the body sinks 1 px, the feet stay) and a blink ----------
+
+const UP: PoseFrame = {
+  body: [{ id: LEGS.name }, { id: TRUNK.name }, { id: ARMS.name }],
+  eyes: 'open',
+};
+const DOWN: PoseFrame = {
+  body: [{ id: LEGS.name }, { id: TRUNK.name, offset: [0, 1] }, { id: ARMS.name, offset: [0, 1] }],
+  eyes: 'open',
+};
+const UP_BLINK: PoseFrame = { ...UP, eyes: 'closed' };
+
+export const IDLE: Animation = {
+  name: 'pose.idle',
+  frames: [UP, DOWN, UP, DOWN, UP, DOWN, UP_BLINK, DOWN],
+};
+
+export const GNOCCHI_ANIMATIONS: Animation[] = [IDLE];
