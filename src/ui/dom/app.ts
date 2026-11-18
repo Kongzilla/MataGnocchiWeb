@@ -11,7 +11,7 @@ import {
 } from '../constants';
 import type { GameController, Press } from '../controller';
 import { barRecolor } from '../bars';
-import type { ControlsView, StatsView } from '../view';
+import type { CategoriesView, ControlsView, ItemsView, StatsView } from '../view';
 import { barCanvas, iconCanvas } from './icons';
 
 // DOM glue of the main UI: the game screen canvas, the HTML controls, the loop and the save
@@ -76,26 +76,49 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     if (primary?.kind === 'actions') {
       out.push(button(['Actions'], press({ kind: 'actions' }), { disabled: !primary.enabled, pressed: view.open === 'menu' }));
     }
-    if (primary?.kind === 'cancel') out.push(button(['Cancel'], press({ kind: 'cancel' }), { className: 'cancel' }));
+    if (primary?.kind === 'cancel') {
+      const what = view.busy ? [iconCanvas(view.busy.icon), `Cancel ${view.busy.label}`] : ['Cancel'];
+      out.push(button(what, press({ kind: 'cancel' }), { className: 'cancel' }));
+    }
     return out;
   }
 
   function renderStats(stats: StatsView): Node[] {
-    const rows = stats.rows.map((r) =>
-      el('div', { className: 'stats-row', title: r.label }, [
-        iconCanvas(r.icon),
-        el('span', { textContent: r.label }),
-        barCanvas(r.segments, barRecolor(r.stat)),
-      ]),
+    const cells: Node[] = [];
+    for (const r of stats.rows) {
+      cells.push(iconCanvas(r.icon), el('span', { textContent: r.label }), barCanvas(r.segments, barRecolor(r.stat)));
+    }
+    cells.push(el('span'), el('span', { textContent: 'Age' }), el('span', { className: 'value', textContent: `${stats.ageYears} years` }));
+    cells.push(iconCanvas('icon.coin'), el('span', { textContent: 'Money' }), el('span', { className: 'value', textContent: `${stats.money} coins` }));
+    return [el('div', { className: 'stats-grid' }, cells)];
+  }
+
+  function closeButton(): Node {
+    return button(['Close'], press({ kind: 'close' }));
+  }
+
+  function renderCategories(view: CategoriesView): Node[] {
+    const grid = view.categories.map((c) =>
+      button([iconCanvas(c.icon), c.label], press({ kind: 'category', id: c.id }), { disabled: !c.enabled }),
     );
+    return [el('div', { className: 'grid' }, grid), el('div', { className: 'nav' }, [closeButton()])];
+  }
+
+  function renderItems(view: ItemsView): Node[] {
+    const items = view.items.map((item) => {
+      const parts: Child[] = [iconCanvas(item.icon), el('span', { className: 'name', textContent: item.label })];
+      if (item.state.kind === 'cooldown') {
+        // Greyed out with a countdown (5.2). Updated in place every second, see renderControls.
+        parts.push(el('span', { className: 'countdown', textContent: `⏳ ${item.state.countdown}` }));
+        countdowns.set(item.id, parts.at(-1) as HTMLElement);
+      }
+      if (item.price !== null) parts.push(el('span', { className: 'price' }, [String(item.price), iconCanvas('icon.coin', 2)]));
+      return button(parts, press({ kind: 'item', id: item.id }), { disabled: item.state.kind !== 'enabled' });
+    });
     return [
-      ...rows,
-      el('div', { className: 'stats-row' }, [el('span'), el('span', { textContent: 'Age' }), el('span', { textContent: `${stats.ageYears} years` })]),
-      el('div', { className: 'stats-row' }, [
-        iconCanvas('icon.coin'),
-        el('span', { textContent: 'Money' }),
-        el('span', { textContent: `${stats.money} coins` }),
-      ]),
+      el('h2', {}, [iconCanvas(view.category.icon, 2), view.category.label]),
+      el('div', { className: 'items' }, items),
+      el('div', { className: 'nav' }, [button(['Back'], press({ kind: 'back' })), closeButton()]),
     ];
   }
 
@@ -105,17 +128,32 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     switch (p.kind) {
       case 'stats':
         return renderStats(p);
+      case 'categories':
+        return renderCategories(p);
+      case 'items':
+        return renderItems(p);
     }
   }
 
   // The controls are rebuilt only when their structure changes, so a click never lands on a
-  // button that was replaced between mouse down and mouse up.
+  // button that was replaced between mouse down and mouse up. Countdowns change every second:
+  // they are left out of the comparison and updated in place.
   let lastKey = '';
+  const countdowns = new Map<string, HTMLElement>();
   function renderControls(): void {
     const view = controller.view();
-    const key = JSON.stringify(view);
-    if (key === lastKey) return;
+    const key = JSON.stringify(view, (k, v: unknown) => (k === 'countdown' ? undefined : v));
+    if (key === lastKey) {
+      if (view.panel?.kind === 'items') {
+        for (const item of view.panel.items) {
+          const span = countdowns.get(item.id);
+          if (span && item.state.kind === 'cooldown') span.textContent = `⏳ ${item.state.countdown}`;
+        }
+      }
+      return;
+    }
     lastKey = key;
+    countdowns.clear();
     buttons.replaceChildren(...renderButtons(view));
     panel.replaceChildren(...renderPanel(view));
   }

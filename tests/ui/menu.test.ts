@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { LIBRARY } from '../../src/render/sprites';
+import { ACTION_IDS, HOUR_MS, actionCost, advanceTo } from '../../src/sim';
+import { STAT_ROWS } from '../../src/ui/bars';
+import { ACTION_ICONS, BED_ICONS, CATEGORIES, categoryViews, itemView, itemViews } from '../../src/ui/menu';
+import { begin, pet } from '../helpers';
+import { deadPet } from './helpers';
+
+describe('actions menu contents (9.3)', () => {
+  it('six categories in the order of the spec, with their icons', () => {
+    expect(CATEGORIES.map((c) => c.id)).toEqual(['food', 'sleeping', 'bathing', 'activities', 'healing', 'work']);
+    expect(CATEGORIES.find((c) => c.id === 'work')!.icon).toBe('icon.coin');
+  });
+
+  it('every action appears exactly once, plus Sleep in bed / Wake up', () => {
+    const items = CATEGORIES.flatMap((c) => c.items);
+    expect([...items].sort()).toEqual([...ACTION_IDS, 'bed'].sort());
+    expect(CATEGORIES.find((c) => c.id === 'sleeping')!.items).toEqual(['bed', 'powerNap']);
+  });
+
+  it('every icon the UI uses exists in the library', () => {
+    const ids = [
+      ...CATEGORIES.map((c) => c.icon),
+      ...Object.values(ACTION_ICONS),
+      ...Object.values(BED_ICONS),
+      ...STAT_ROWS.map((r) => r.icon),
+      'icon.coin',
+      'icon.chart',
+    ];
+    for (const id of ids) expect(LIBRARY.has(id), id).toBe(true);
+  });
+});
+
+describe('menu buttons follow actionStatus (5.2)', () => {
+  it('available: enabled, with its price when it costs something', () => {
+    const s = pet();
+    expect(itemView(s, s.lastSeenAt, 'burger')).toMatchObject({ label: 'Burger', price: 3, state: { kind: 'enabled' } });
+    expect(itemView(s, s.lastSeenAt, 'ketchup').price).toBeNull();
+    for (const id of ACTION_IDS) expect(itemView(s, s.lastSeenAt, id).price ?? 0).toBe(actionCost(id));
+  });
+
+  it('refused: still enabled (selecting it plays the head shake)', () => {
+    const s = pet('regular', { hunger: 5 });
+    expect(itemView(s, s.lastSeenAt, 'burger').state).toEqual({ kind: 'enabled' });
+  });
+
+  it('cooldown: greyed out with a countdown to readyAt', () => {
+    const s = pet('regular', { hygiene: 2 });
+    const end = begin(s, s.lastSeenAt, 'washHands');
+    const now = end + 1000;
+    advanceTo(s, now);
+    expect(itemView(s, now, 'washHands').state).toEqual({ kind: 'cooldown', readyAt: end + 3 * HOUR_MS, countdown: '2h 59m' });
+  });
+
+  it('busy, or not alive: disabled', () => {
+    const busy = pet();
+    begin(busy, busy.lastSeenAt, 'bath');
+    expect(itemView(busy, busy.lastSeenAt, 'burger').state.kind).toBe('disabled');
+    expect(itemView(busy, busy.lastSeenAt, 'bed').state.kind).toBe('disabled');
+    const dead = deadPet();
+    expect(itemView(dead, dead.lastSeenAt, 'burger').state.kind).toBe('disabled');
+  });
+
+  it('Sleep in bed switches to Wake up in bed; asleep, only Wake up is offered', () => {
+    const s = pet('regular', { energy: 2 });
+    expect(itemView(s, s.lastSeenAt, 'bed')).toMatchObject({ label: 'Sleep in bed', icon: 'icon.item.bed', state: { kind: 'enabled' } });
+    s.inBed = true;
+    expect(itemView(s, s.lastSeenAt, 'bed')).toMatchObject({ label: 'Wake up', icon: 'icon.item.wakeUp', state: { kind: 'enabled' } });
+    expect(itemViews(s, s.lastSeenAt, 'sleeping').map((i) => i.state.kind)).toEqual(['enabled', 'disabled']);
+    expect(categoryViews(s, s.lastSeenAt).filter((c) => c.enabled).map((c) => c.id)).toEqual(['sleeping']);
+  });
+
+  it('Sleep in bed at Energy ≥ 3 is still offered: the command refuses it with a head shake', () => {
+    const s = pet('regular', { energy: 4 });
+    expect(itemView(s, s.lastSeenAt, 'bed').state.kind).toBe('enabled');
+  });
+});

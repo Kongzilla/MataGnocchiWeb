@@ -1,8 +1,19 @@
-import { ackHatchAnimation, advanceTo, cancelAction, finishDeparture, sendGhostToHeaven } from '../sim';
+import {
+  ackHatchAnimation,
+  advanceTo,
+  cancelAction,
+  finishDeparture,
+  goToBed,
+  sendGhostToHeaven,
+  startAction,
+  wakeUp,
+} from '../sim';
 import type { CommandResult, GameState, SimEvent } from '../sim';
 import { DEPARTURE_MS, HATCH_POP_MS } from './constants';
 import { noEffects } from './effects';
 import type { Effects } from './effects';
+import { ACTION_LABELS, BED_LABELS } from './menu';
+import type { MenuItemId } from './menu';
 import { MAIN, back, mainButtons, normalizeNav, openCategory, toggleMenu, toggleStats } from './nav';
 import type { CategoryId, Nav } from './nav';
 import { hitGhost, sceneCommands } from './scene';
@@ -34,6 +45,8 @@ export type Press =
   | { kind: 'chart' }
   | { kind: 'actions' }
   | { kind: 'category'; id: CategoryId }
+  /** A menu item: start the action, or go to bed / wake up. */
+  | { kind: 'item'; id: MenuItemId }
   | { kind: 'back' }
   | { kind: 'close' }
   | { kind: 'cancel' };
@@ -154,6 +167,12 @@ export class GameController {
       case 'close':
         this.nav = MAIN;
         break;
+      case 'item': {
+        const result = this.selectItem(p.id);
+        // Started (or went to bed, or woke up): back to the pet. Refused: the menu stays open.
+        if (result.ok) this.nav = MAIN;
+        return result;
+      }
       case 'cancel':
         return this.command('Cancel', cancelAction);
     }
@@ -164,6 +183,15 @@ export class GameController {
   /** What the HTML controls show right now. */
   view(): ControlsView {
     return controlsView(this.state, this.nav, this.now());
+  }
+
+  /**
+   * Send a menu item's command. The sim decides everything: a cooldown is refused without a
+   * head shake (the button is greyed out anyway), any other refusal asks for one (5.2).
+   */
+  private selectItem(id: MenuItemId): CommandResult {
+    if (id !== 'bed') return this.command(ACTION_LABELS[id], (s, now) => startAction(s, now, id));
+    return this.state.inBed ? this.command(BED_LABELS.wake, wakeUp) : this.command(BED_LABELS.sleep, goToBed);
   }
 
   /** Everything to draw on the game screen right now. */
