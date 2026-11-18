@@ -182,7 +182,26 @@ export const ICON_CHART = icon('icon.chart', [
   '............',
 ]);
 
+// ---------- game screen ----------
+
+/** Sleeping in bed (5.4): a small moon in the top corner of the screen. */
+export const ICON_MOON = icon('icon.moon', [
+  '............',
+  '....kkkk....',
+  '..kkyyk.....',
+  '.kyyk.......',
+  '.kyk........',
+  'kyyk........',
+  'kyyk........',
+  'kyyk........',
+  '.kyk........',
+  '.kyyk.......',
+  '..kkyyk.....',
+  '....kkkk....',
+]);
+
 export const ICON_SPRITES: readonly Sprite[] = [
+  ICON_MOON,
   BAR_FULL,
   BAR_HALF,
   BAR_EMPTY,

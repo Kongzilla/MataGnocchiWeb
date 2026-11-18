@@ -1,7 +1,78 @@
 import { describe, expect, it } from 'vitest';
-import { EGG_DURATION_MS, HOUR_MS, MINUTE_MS, advanceTo } from '../../src/sim';
-import { pet } from '../helpers';
-import { harness } from './helpers';
+import { EGG_DURATION_MS, HATCH_ANIMATION_WINDOW_MS, HOUR_MS, MINUTE_MS, advanceTo, createGame } from '../../src/sim';
+import { DEPARTURE_MS, HATCH_POP_MS } from '../../src/ui/constants';
+import { T0, pet } from '../helpers';
+import { deadPet, departedPet, harness } from './helpers';
+
+describe('lifecycle hooks (8.1–8.3)', () => {
+  it('hatching: the pop plays for 1 s, then ackHatchAnimation', () => {
+    const h = harness(createGame(1, T0));
+    h.controller.update();
+    expect(h.controller.view().buttons).toEqual({ chart: false, primary: null });
+    h.advance(EGG_DURATION_MS, 0);
+    h.controller.update();
+    expect(h.controller.state.phase).toBe('alive');
+    expect(h.controller.effects.popStartedAt).toBe(h.real.t);
+    h.advance(100, HATCH_POP_MS - 1);
+    h.controller.update();
+    expect(h.controller.state.hatchAnimationPending).toBe(true);
+    h.advance(100, 1);
+    h.controller.update();
+    expect(h.controller.state.hatchAnimationPending).toBe(false);
+    expect(h.controller.effects.popStartedAt).toBeNull();
+    expect(h.saves.at(-1)!.hatchAnimationPending).toBe(false);
+  });
+
+  it('returning within 10 min of the birth plays it; later, it is skipped', () => {
+    const soon = harness(createGame(1, T0));
+    soon.advance(EGG_DURATION_MS + HATCH_ANIMATION_WINDOW_MS - 1000);
+    soon.controller.update();
+    expect(soon.controller.effects.popStartedAt).not.toBeNull();
+
+    const late = harness(createGame(1, T0));
+    late.advance(EGG_DURATION_MS + HATCH_ANIMATION_WINDOW_MS + 1000);
+    late.controller.update();
+    expect(late.controller.effects.popStartedAt).toBeNull();
+    expect(late.controller.state.hatchAnimationPending).toBe(false);
+  });
+
+  it('natural death: the pet leaves for 3 s, then finishDeparture starts the next egg', () => {
+    const h = harness(departedPet());
+    const generation = h.controller.state.generation;
+    h.controller.update();
+    expect(h.controller.effects.departureStartedAt).toBe(h.real.t);
+    h.advance(1000, DEPARTURE_MS - 1);
+    h.controller.update();
+    expect(h.controller.state.phase).toBe('departed');
+    h.advance(1000, 1);
+    h.controller.update();
+    expect(h.controller.state.phase).toBe('egg');
+    expect(h.controller.state.generation).toBe(generation + 1);
+    expect(h.saves.at(-1)!.phase).toBe('egg');
+  });
+
+  it('health death: clicking the ghost sends it to heaven; clicking elsewhere does nothing', () => {
+    const h = harness(deadPet());
+    h.controller.update();
+    const ghost = h.controller.scene().find((c) => c.sprite.name === 'ghost')!;
+    expect(h.controller.clickScreen(2, 2)).toBeNull();
+    expect(h.controller.state.phase).toBe('dead');
+    expect(h.controller.isGhostAt(ghost.x + 8, ghost.y + 9)).toBe(true);
+    expect(h.controller.clickScreen(ghost.x + 8, ghost.y + 9)?.ok).toBe(true);
+    expect(h.controller.state.phase).toBe('egg');
+    expect(h.controller.isGhostAt(ghost.x + 8, ghost.y + 9)).toBe(false);
+  });
+
+  it('dead or departed: the chart still opens the frozen stats, the menu does not open', () => {
+    for (const s of [deadPet(), departedPet()]) {
+      const h = harness(s);
+      h.controller.press({ kind: 'actions' });
+      expect(h.controller.nav).toEqual({ screen: 'main' });
+      h.controller.press({ kind: 'chart' });
+      expect(h.controller.view().panel?.kind).toBe('stats');
+    }
+  });
+});
 
 describe('game loop: update and saving (3.1)', () => {
   it('saves when the simulation moved, not on every frame', () => {
@@ -103,6 +174,15 @@ describe('actions menu and head shake (5.1, 5.2)', () => {
     nap.controller.state.stats.energy = 0;
     expect(nap.controller.press({ kind: 'cancel' })).toMatchObject({ ok: false, reason: 'energy-too-low', headShake: true });
     expect(nap.controller.effects.headShakeAt).not.toBeNull();
+  });
+
+  it('the pie empties with game time, so the debug speed speeds it up', () => {
+    const h = harness(pet('regular', { energy: 2 }));
+    h.controller.press({ kind: 'item', id: 'powerNap' });
+    const pie = () => h.controller.scene().find((c) => c.sprite.name.startsWith('ui.pie.'))?.sprite.name;
+    expect(pie()).toBe('ui.pie.60');
+    h.advance(5 * MINUTE_MS, 5 * MINUTE_MS / 60); // 60×: 5 game minutes in 5 real seconds
+    expect(pie()).toBe('ui.pie.40');
   });
 
   it('every command saves', () => {

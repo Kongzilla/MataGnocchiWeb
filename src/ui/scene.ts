@@ -6,11 +6,21 @@ import { PET_SCREEN_ORIGIN, TRANSPARENT } from '../render/constants';
 import type { Recolor } from '../render/palette';
 import type { Point, Sprite } from '../render/sprite';
 import { ANIMATIONS, LIBRARY } from '../render/sprites';
+import { busyInfo } from '../sim';
 import type { BarStat, GameState } from '../sim';
 import { SEGMENT_SPRITES, barRecolor, barSegments } from './bars';
-import { BAR_OFFSET, BAR_SEGMENT_STEP, GHOST_HIT_MARGIN, HATCH_JUMP_PX, MAIN_BARS } from './constants';
+import {
+  BAR_OFFSET,
+  BAR_SEGMENT_STEP,
+  GHOST_HIT_MARGIN,
+  HATCH_JUMP_PX,
+  MAIN_BARS,
+  MOON_POSITION,
+  PIE_POSITION,
+} from './constants';
 import { departureOffset, eggWobbleOffset, hatchPopFrame, headShakeOffset } from './effects';
 import type { Effects } from './effects';
+import { pieSprite } from './pie';
 
 // The game screen (9.1): everything drawn in the 160×144 canvas, as a list of sprites to draw.
 // Pure: canvas.ts draws the list, the tests read it.
@@ -99,6 +109,11 @@ export function sceneCommands(input: SceneInput): ScreenCommand[] {
   if (s.phase !== 'alive') return out;
 
   for (const bar of MAIN_BARS) out.push(...barCommands(bar.stat, s.stats[bar.stat], bar.x, bar.y));
+  // Sleeping in bed (5.4): the moon. Busy (9.4): the pie clock, for every timed action
+  // (power nap and bath included). Sleeping in bed is not an action, so never both.
+  if (s.inBed) out.push(topLeft('icon.moon', ...MOON_POSITION));
+  const busy = busyInfo(s, input.gameNow);
+  if (busy) out.push({ sprite: pieSprite(busy.fractionRemaining), x: PIE_POSITION[0], y: PIE_POSITION[1], recolor: null });
   return out;
 }
 
