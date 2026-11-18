@@ -13,6 +13,7 @@ import { PALETTE, PALETTE_KEYS, RECOLORS } from '../render/palette';
 import type { RecolorName } from '../render/palette';
 import type { Sprite } from '../render/sprite';
 import { ALL_ANIMATIONS, ALL_SPRITES, LIBRARY } from '../render/sprites';
+import { pieSprite } from '../ui/pie';
 
 // Sprite gallery (spec 7.1): development only. Not part of the production build.
 
@@ -188,14 +189,28 @@ function spriteCard(sprite: Sprite): HTMLElement {
   ]);
 }
 
+/** Sprite groups, by id. Every sprite lands in exactly one group (the last one catches the rest). */
+const SPRITE_GROUPS: [string, (name: string) => boolean][] = [
+  ['UI icons and bar segments (9)', (n) => n.startsWith('icon.') || n.startsWith('bar.')],
+  ['Placeholders (egg, pop, grave, ghost: redrawn in milestone 5)', (n) => ['egg', 'fx.pop', 'grave', 'ghost'].includes(n)],
+  ['Pet', () => true],
+];
+
 function spritesSection(): HTMLElement {
+  const groups = new Map<string, Sprite[]>(SPRITE_GROUPS.map(([title]) => [title, []]));
+  for (const s of ALL_SPRITES) groups.get(SPRITE_GROUPS.find(([, test]) => test(s.name))![0])!.push(s);
   return el('section', {}, [
     el('h2', { textContent: `Sprites (${ALL_SPRITES.length})` }),
     el('p', {
       className: 'muted',
       textContent: 'With "Show anchors": pink = origin, blue = anchors. The recolor selector applies a palette swap.',
     }),
-    el('div', { className: 'grid' }, ALL_SPRITES.map(spriteCard)),
+    ...[...groups].flatMap(([title, sprites]) => [
+      el('h3', { textContent: `${title}: ${sprites.length}` }),
+      el('div', { className: 'grid' }, sprites.map(spriteCard)),
+    ]),
+    el('h3', { textContent: 'Busy clock (9.4), generated: remaining time 100%, 75%, 50%, 25%, 5%, 0%' }),
+    el('div', { className: 'grid' }, [1, 0.75, 0.5, 0.25, 0.05, 0].map((f) => spriteCard(pieSprite(f)))),
   ]);
 }
 
@@ -379,7 +394,7 @@ function start(root: HTMLElement): void {
 
   root.append(
     el('h1', { textContent: 'MataGnocchi: sprite gallery' }),
-    el('div', { className: 'muted' }, ['Development only. ', el('a', { href: './', textContent: 'Back to the debug page' })]),
+    el('div', { className: 'muted' }, ['Development only. ', el('a', { href: './', textContent: 'Back to the game' })]),
     toolbar,
     composerSection(),
     animationsSection(),

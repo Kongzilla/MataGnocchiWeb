@@ -23,7 +23,7 @@ The player raises one pet at a time, a **MataGnocchi**: a cute gnocchi with smal
 - The same simulation code runs both the live game and the offline catch-up.
 - All randomness goes through a **seeded RNG** stored in the save, so a reload replays the same random events.
 - Rendering and UI (`src/ui/`, `src/render/`) only read state and send player commands to the simulation.
-- A **debug mode** (development builds only) provides a time multiplier (for example 1 real minute = 1 game hour), a "skip time" button, a way to set stats and force a pet type, and a log of events and stat changes. Until the main UI exists (milestone 4), the debug page is the only page and is also what the deployed site shows. Once the real UI exists, the debug page must be hidden from production builds.
+- A **debug mode** (development builds only) provides a time multiplier (for example 1 real minute = 1 game hour), a "skip time" button, a way to set stats and force a pet type, and a log of events and stat changes. It is a collapsible panel under the game, working on the same game as the UI. It exists in development and in Netlify branch deploys and deploy previews, never in the production site, which uses the real clock.
 
 ---
 
@@ -361,14 +361,31 @@ Age is in whole years: 30 to 50 includes both 30 and 50, and the cane appears at
 
 ## 9. Interface
 
+### 9.0 Layout
+- The game screen (160×144, 7.1) shows the scene: the pet, the Health and Energy bars, the busy clock, the moon and the lifecycle art.
+- The buttons, the actions menu and the stats screen are drawn around the screen (below it, or beside it on a wide window), with pixel-art icons from the same palette. Names, prices and countdowns are plain text.
+
 ### 9.1 Main screen
 - The pet, with idle animations when not busy.
 - Health and Energy bars.
 - A **chart** button that opens the stats screen.
-- An **Actions** button that opens the actions menu.
+- An **Actions** button that opens the actions menu. While the pet is busy, it is replaced by **Cancel** (5.1).
+
+What the main screen shows in each phase:
+
+| Phase | Screen | Buttons |
+|---|---|---|
+| Egg (8.1) | The wobbling bag only | None |
+| Hatching (8.1) | The bag jumps, then pops (1 s). The pet appears after it | Chart, Actions |
+| Alive | The pet and the Health and Energy bars. In bed: the moon in the top corner. Busy: the busy clock (9.4) | Chart, Actions (or Cancel) |
+| Departed (8.2) | The farewell animation, then the next egg | Chart, Actions greyed out |
+| Dead (8.3) | The grave and the ghost. Clicking or tapping the ghost sends it to heaven | Chart (frozen stats), Actions greyed out |
+
+- While asleep in bed, the actions menu still opens, but only **Wake up** can be selected.
 
 ### 9.2 Stats screen
 - Bars for all 0–5 stats, plus Age as a number and Money as a coin count.
+- The chart button opens it and closes it again.
 
 ### 9.3 Actions menu
 | Category | Icon | Contents |
@@ -380,9 +397,18 @@ Age is in whole years: 30 to 50 includes both 30 and 50, and the cane appears at
 | Healing | Green medkit | Doctor, therapy |
 | Work | Coin | Desk job, manual labor, busking |
 
+- Two levels: the six category icons, then the items of the chosen category, with **Back** and **Close** buttons.
+- Each item shows its icon, its name and its price in coins (when it costs something). An item on cooldown is greyed out with its countdown (5.2): hours and minutes from one hour on ("2h 05m"), minutes and seconds below ("4:59").
+- Selecting an item that starts (or going to bed, or waking up) closes the menu. A refusal plays the head shake and leaves the menu open.
+- **Head shake** (5.2): the whole pet moves 1 px left, right, left, right, one step per 500 ms frame (2 s). It plays over whatever the pet is doing (idle, asleep, power nap), and a new refusal restarts it.
+
 ### 9.4 Busy indicator
-- While the pet is busy with a timed action, a **clock symbol** is shown. The clock starts full and disappears in a circular sweep, proportionally to the remaining time, like a pie countdown.
+- While the pet is busy with a timed action, a **clock symbol** is shown in the top corner of the screen. The clock starts full and disappears in a circular sweep, proportionally to the remaining time, like a pie countdown: the emptied part grows clockwise from 12 o'clock.
 - It's shown for every timed action, including the power nap and bathing (50 s maximum). It is **not** shown while sleeping in bed.
+
+### 9.5 Animation clocks
+- Countdowns and the busy clock follow game time, so the debug time multiplier speeds them up too.
+- Purely visual animations (idle, head shake, the egg's wobble, the hatching pop, the farewell) follow real time, so they keep their speed at any debug multiplier. Both come from elapsed time, never from counting frames (3.1).
 
 ---
 

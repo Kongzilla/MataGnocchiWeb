@@ -164,11 +164,12 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     screen.draw(controller.scene());
   }
 
+  /** A pointer position in game-screen pixels (inside the canvas border). */
   function toScreen(e: MouseEvent): [number, number] {
     const r = canvas.getBoundingClientRect();
     return [
-      Math.floor(((e.clientX - r.left) / r.width) * SCREEN_WIDTH),
-      Math.floor(((e.clientY - r.top) / r.height) * SCREEN_HEIGHT),
+      Math.floor(((e.clientX - r.left - canvas.clientLeft) / canvas.clientWidth) * SCREEN_WIDTH),
+      Math.floor(((e.clientY - r.top - canvas.clientTop) / canvas.clientHeight) * SCREEN_HEIGHT),
     ];
   }
   canvas.addEventListener('click', (e) => {
