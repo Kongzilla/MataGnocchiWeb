@@ -1,7 +1,7 @@
 import { createGame } from '../../src/sim';
 import type { GameState } from '../../src/sim';
 import { GameController } from '../../src/ui/controller';
-import { T0 } from '../helpers';
+import { T0, pet, runTo, setStats, surviveTo } from '../helpers';
 
 /** A controller with a fake game clock, a fake real clock and a recorded save. */
 export function harness(state: GameState = createGame(1, T0)) {
@@ -24,4 +24,22 @@ export function harness(state: GameState = createGame(1, T0)) {
     clock,
     real,
   };
+}
+
+/** A pet that died of health (8.3). */
+export function deadPet(): GameState {
+  const s = pet();
+  setStats(s, { health: 0 });
+  runTo(s, 1);
+  if (s.phase !== 'dead') throw new Error(`expected dead, got ${s.phase}`);
+  return s;
+}
+
+/** A pet whose natural death happened (8.2), waiting for the farewell. */
+export function departedPet(): GameState {
+  const s = pet();
+  setStats(s, { age: 200 });
+  surviveTo(s, 1500);
+  if (s.phase !== 'departed') throw new Error(`expected departed, got ${s.phase}`);
+  return s;
 }

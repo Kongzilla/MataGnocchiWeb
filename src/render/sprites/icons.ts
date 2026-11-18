@@ -36,6 +36,54 @@ export const ICON_HEALTH = icon('icon.health', [
   '............',
 ]);
 
+/** Hunger: burger. */
+export const ICON_HUNGER = icon('icon.hunger', [
+  '............',
+  '...kkkkkkk..',
+  '..kowooowok.',
+  '.kooooowoook',
+  '.kkkkkkkkkkk',
+  '.klllllllllk',
+  '.knnnnnnnnnk',
+  '.knnnnnnnnnk',
+  '.kkkkkkkkkkk',
+  '.koooooooook',
+  '..kkkkkkkkk.',
+  '............',
+]);
+
+/** Happiness: blue heart. */
+export const ICON_HAPPINESS = icon('icon.happiness', [
+  '............',
+  '..kkk..kkk..',
+  '.kuuukkuuuk.',
+  'kuwwuuuuuuuk',
+  'kuwuuuuuuuuk',
+  'kuuuuuuuuuuk',
+  '.kuuuuuuuuk.',
+  '..kuuuuuuk..',
+  '...kuuuuk...',
+  '....kuuk....',
+  '.....kk.....',
+  '............',
+]);
+
+/** Hygiene: soap bubble. */
+export const ICON_HYGIENE = icon('icon.hygiene', [
+  '............',
+  '....kkkk....',
+  '..kkcccckk..',
+  '.kccwwcccck.',
+  '.kcwwccccck.',
+  'kcwcccccccck',
+  'kcccccccccck',
+  'kcccccccccck',
+  '.kcccccccck.',
+  '..kkcccckk..',
+  '....kkkk....',
+  '............',
+]);
+
 /** Energy: lightning bolt. */
 export const ICON_ENERGY = icon('icon.energy', [
   '......kkkk..',
@@ -49,6 +97,70 @@ export const ICON_ENERGY = icon('icon.energy', [
   '....kyk.....',
   '...kyk......',
   '...kk.......',
+  '............',
+]);
+
+/** Fitness: dumbbell. */
+export const ICON_FITNESS = icon('icon.fitness', [
+  '............',
+  '............',
+  '.kkk....kkk.',
+  '.kGk....kGk.',
+  'kkGkkkkkkGkk',
+  'kGGggggggGGk',
+  'kkGkkkkkkGkk',
+  '.kGk....kGk.',
+  '.kkk....kkk.',
+  '............',
+  '............',
+  '............',
+]);
+
+/** Intelligence: book. */
+export const ICON_INTELLIGENCE = icon('icon.intelligence', [
+  '............',
+  '.kkkkkkkkk..',
+  '.kuuuuuuuk..',
+  '.kuwwwwwuk..',
+  '.kuuuuuuuk..',
+  '.kuuuuuuuk..',
+  '.kuuuuuuuk..',
+  '.kuuuuuuuk..',
+  '.kwwwwwwwk..',
+  '.kkkkkkkkk..',
+  '............',
+  '............',
+]);
+
+/** Art: paint palette. */
+export const ICON_ART = icon('icon.art', [
+  '............',
+  '...kkkkkk...',
+  '..kbrbbubk..',
+  '.kbbbbbbbbk.',
+  '.klbbbbmbbk.',
+  '.kbbbkkbbbk.',
+  '.kybbkkbbbk.',
+  '.kbbbbbbbk..',
+  '..kbbbbbk...',
+  '...kkkkk....',
+  '............',
+  '............',
+]);
+
+/** Money, and the Work category (9.3): coin. */
+export const ICON_COIN = icon('icon.coin', [
+  '............',
+  '...kkkkkk...',
+  '..kyyyyyyk..',
+  '.kyywyyyyok.',
+  '.kywyyoyyok.',
+  '.kyyyyoyyok.',
+  '.kyyyyoyyok.',
+  '.kyyyyoyyok.',
+  '.kyyyyyyook.',
+  '..kyyyyook..',
+  '...kkkkkk...',
   '............',
 ]);
 
@@ -70,4 +182,18 @@ export const ICON_CHART = icon('icon.chart', [
   '............',
 ]);
 
-export const ICON_SPRITES: readonly Sprite[] = [BAR_FULL, BAR_HALF, BAR_EMPTY, ICON_HEALTH, ICON_ENERGY, ICON_CHART];
+export const ICON_SPRITES: readonly Sprite[] = [
+  BAR_FULL,
+  BAR_HALF,
+  BAR_EMPTY,
+  ICON_HEALTH,
+  ICON_HUNGER,
+  ICON_HAPPINESS,
+  ICON_HYGIENE,
+  ICON_ENERGY,
+  ICON_FITNESS,
+  ICON_INTELLIGENCE,
+  ICON_ART,
+  ICON_COIN,
+  ICON_CHART,
+];

@@ -10,8 +10,9 @@ import {
   WIDE_LAYOUT_MIN_WIDTH,
 } from '../constants';
 import type { GameController, Press } from '../controller';
-import type { ControlsView } from '../view';
-import { iconCanvas } from './icons';
+import { barRecolor } from '../bars';
+import type { ControlsView, StatsView } from '../view';
+import { barCanvas, iconCanvas } from './icons';
 
 // DOM glue of the main UI: the game screen canvas, the HTML controls, the loop and the save
 // triggers. Everything it shows is decided by the controller and the pure modules of src/ui.
@@ -79,9 +80,32 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     return out;
   }
 
+  function renderStats(stats: StatsView): Node[] {
+    const rows = stats.rows.map((r) =>
+      el('div', { className: 'stats-row', title: r.label }, [
+        iconCanvas(r.icon),
+        el('span', { textContent: r.label }),
+        barCanvas(r.segments, barRecolor(r.stat)),
+      ]),
+    );
+    return [
+      ...rows,
+      el('div', { className: 'stats-row' }, [el('span'), el('span', { textContent: 'Age' }), el('span', { textContent: `${stats.ageYears} years` })]),
+      el('div', { className: 'stats-row' }, [
+        iconCanvas('icon.coin'),
+        el('span', { textContent: 'Money' }),
+        el('span', { textContent: `${stats.money} coins` }),
+      ]),
+    ];
+  }
+
   function renderPanel(view: ControlsView): Node[] {
-    if (view.panel === null) return [];
-    return [];
+    const p = view.panel;
+    if (p === null) return [];
+    switch (p.kind) {
+      case 'stats':
+        return renderStats(p);
+    }
   }
 
   // The controls are rebuilt only when their structure changes, so a click never lands on a
