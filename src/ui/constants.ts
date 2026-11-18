@@ -1,0 +1,70 @@
+import { FRAME_MS, SCREEN_WIDTH } from '../render/constants';
+
+// Every number of the main UI (spec 9 and the layout agreed for milestone 4). Sprite and pet
+// numbers of spec 7 stay in src/render/constants.ts. Positions are in game-screen pixels
+// (160×144), with (0, 0) at the top left.
+
+/** Background of the game screen. */
+export const SCREEN_BG = '#eef3e2';
+
+/** Every icon (stats, categories, items, coin, chart, moon) is a square of this size. */
+export const ICON_SIZE = 12;
+
+/** One bar segment (spec 2: a bar of 5 segments, x.5 is a half-filled segment). */
+export const BAR_SEGMENTS = 5;
+export const BAR_SEGMENT_WIDTH = 6;
+export const BAR_SEGMENT_HEIGHT = 8;
+/** Distance between the left edges of two segments (1 px gap). */
+export const BAR_SEGMENT_STEP = BAR_SEGMENT_WIDTH + 1;
+/** Where the first segment sits, from the top left of the bar's icon. */
+export const BAR_OFFSET = [ICON_SIZE + 2, (ICON_SIZE - BAR_SEGMENT_HEIGHT) / 2] as const;
+
+/** Health and Energy bars on the main screen (9.1): top left, one under the other. */
+export const MAIN_BARS = [
+  { stat: 'health', x: 4, y: 4 },
+  { stat: 'energy', x: 4, y: 18 },
+] as const;
+
+/**
+ * The busy clock (9.4) and the moon (5.4) share the top-right corner: the moon shows while
+ * sleeping in bed, which is never a timed action, so they never show together.
+ */
+export const PIE_SIZE = 15;
+export const PIE_POSITION = [SCREEN_WIDTH - 4 - PIE_SIZE, 4] as const;
+export const MOON_POSITION = [SCREEN_WIDTH - 4 - ICON_SIZE, 4] as const;
+/** The pie sweeps in this many steps (one sprite per step, built once). */
+export const PIE_STEPS = 60;
+
+/** Head shake (5.2): the whole pet moves by these x offsets, one per frame (4 × 500 ms = 2 s). */
+export const HEAD_SHAKE_OFFSETS = [-1, 1, -1, 1] as const;
+export const HEAD_SHAKE_MS = HEAD_SHAKE_OFFSETS.length * FRAME_MS;
+
+/** Egg phase (8.1): the bag wobbles by these x offsets, one per frame, in a loop. */
+export const EGG_WOBBLE_OFFSETS = [0, -1, 0, 1] as const;
+
+/** Hatching placeholder (8.1): the bag jumps by this many pixels, then pops. One frame each. */
+export const HATCH_JUMP_PX = 2;
+export const HATCH_POP_FRAMES = 2;
+export const HATCH_POP_MS = HATCH_POP_FRAMES * FRAME_MS;
+
+/** Natural death placeholder (8.2): the pet steps this far right on each frame until it is off screen. */
+export const DEPARTURE_STEP_PX = 16;
+export const DEPARTURE_FRAMES = 6;
+export const DEPARTURE_MS = DEPARTURE_FRAMES * FRAME_MS;
+
+/** The ghost (8.3) can be clicked this many pixels around its drawn pixels. */
+export const GHOST_HIT_MARGIN = 2;
+
+/** Save at least this often (spec 3.1), on top of saving after every state change. */
+export const AUTOSAVE_MS = 30_000;
+
+/** HTML icons (buttons, menu, stats screen) are drawn at this integer scale. */
+export const HTML_ICON_SCALE = 3;
+
+/** Page layout: the controls column next to the screen when the window is at least this wide. */
+export const WIDE_LAYOUT_MIN_WIDTH = 760;
+export const CONTROLS_WIDTH_PX = 340;
+/** Room around the screen (page padding, border, gaps), in CSS pixels. */
+export const SCREEN_CHROME_PX = 56;
+/** Narrow layout: the screen takes at most this share of the window height. */
+export const NARROW_SCREEN_HEIGHT_SHARE = 0.55;

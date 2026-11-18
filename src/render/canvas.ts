@@ -86,7 +86,8 @@ export class PixelScreen {
     this.ctx.drawImage(spriteCanvas(sprite, recolor), x * s, y * s, sprite.width * s, sprite.height * s);
   }
 
-  draw(commands: readonly DrawCommand[]): void {
+  /** Draw a list of sprites (pet layers, or anything with a sprite, a position and a palette swap). */
+  draw(commands: readonly Pick<DrawCommand, 'sprite' | 'x' | 'y' | 'recolor'>[]): void {
     for (const c of commands) this.drawSprite(c.sprite, c.x, c.y, c.recolor);
   }
 

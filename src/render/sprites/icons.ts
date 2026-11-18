@@ -1,0 +1,73 @@
+import { defineSprite } from '../sprite';
+import type { Sprite } from '../sprite';
+
+// UI icons (spec 2 and 9): 12×12, origin at the top left. They are drawn without a palette swap.
+// Bar segments are 6×8 and filled with green ('l'); each stat recolors the fill (src/ui/bars.ts).
+
+function icon(name: string, rows: readonly string[]): Sprite {
+  return defineSprite({ name, rows, origin: [0, 0] });
+}
+
+// ---------- bar segments (spec 2: 5 segments, x.5 is a half-filled one) ----------
+
+const SEGMENT_EDGE = 'kkkkkk';
+const segment = (name: string, inside: string) =>
+  icon(name, [SEGMENT_EDGE, ...Array<string>(6).fill(inside), SEGMENT_EDGE]);
+
+export const BAR_FULL = segment('bar.full', 'kllllk');
+export const BAR_HALF = segment('bar.half', 'kllwwk');
+export const BAR_EMPTY = segment('bar.empty', 'kwwwwk');
+
+// ---------- stats (spec 2) ----------
+
+/** Health: green cross. */
+export const ICON_HEALTH = icon('icon.health', [
+  '............',
+  '....kkkk....',
+  '....kllk....',
+  '....kllk....',
+  '.kkkkllkkkk.',
+  '.kllllllllk.',
+  '.kllllllllk.',
+  '.kkkkllkkkk.',
+  '....kllk....',
+  '....kllk....',
+  '....kkkk....',
+  '............',
+]);
+
+/** Energy: lightning bolt. */
+export const ICON_ENERGY = icon('icon.energy', [
+  '......kkkk..',
+  '.....kyyk...',
+  '....kyyk....',
+  '...kyyk.....',
+  '..kyykkkkk..',
+  '..kyyyyyyk..',
+  '..kkkkyyk...',
+  '.....kyk....',
+  '....kyk.....',
+  '...kyk......',
+  '...kk.......',
+  '............',
+]);
+
+// ---------- main buttons (9.1) ----------
+
+/** The chart button: a bar chart. */
+export const ICON_CHART = icon('icon.chart', [
+  '............',
+  '........kkk.',
+  '........klk.',
+  '....kkk.klk.',
+  '....kuk.klk.',
+  '....kuk.klk.',
+  'kkk.kuk.klk.',
+  'krk.kuk.klk.',
+  'krk.kuk.klk.',
+  'krk.kuk.klk.',
+  'kkkkkkkkkkkk',
+  '............',
+]);
+
+export const ICON_SPRITES: readonly Sprite[] = [BAR_FULL, BAR_HALF, BAR_EMPTY, ICON_HEALTH, ICON_ENERGY, ICON_CHART];
