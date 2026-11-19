@@ -1,0 +1,218 @@
+import { defineSprite } from '../sprite';
+import type { Sprite } from '../sprite';
+
+// UI icons (spec 2 and 9): 12×12, origin at the top left. They are drawn without a palette swap.
+// Bar segments are 6×8 and filled with green ('l'); each stat recolors the fill (src/ui/bars.ts).
+
+function icon(name: string, rows: readonly string[]): Sprite {
+  return defineSprite({ name, rows, origin: [0, 0] });
+}
+
+// ---------- bar segments (spec 2: 5 segments, x.5 is a half-filled one) ----------
+
+const SEGMENT_EDGE = 'kkkkkk';
+const segment = (name: string, inside: string) =>
+  icon(name, [SEGMENT_EDGE, ...Array<string>(6).fill(inside), SEGMENT_EDGE]);
+
+export const BAR_FULL = segment('bar.full', 'kllllk');
+export const BAR_HALF = segment('bar.half', 'kllwwk');
+export const BAR_EMPTY = segment('bar.empty', 'kwwwwk');
+
+// ---------- stats (spec 2) ----------
+
+/** Health: green cross. */
+export const ICON_HEALTH = icon('icon.health', [
+  '............',
+  '....kkkk....',
+  '....kllk....',
+  '....kllk....',
+  '.kkkkllkkkk.',
+  '.kllllllllk.',
+  '.kllllllllk.',
+  '.kkkkllkkkk.',
+  '....kllk....',
+  '....kllk....',
+  '....kkkk....',
+  '............',
+]);
+
+/** Hunger: burger. */
+export const ICON_HUNGER = icon('icon.hunger', [
+  '............',
+  '...kkkkkkk..',
+  '..kowooowok.',
+  '.kooooowoook',
+  '.kkkkkkkkkkk',
+  '.klllllllllk',
+  '.knnnnnnnnnk',
+  '.knnnnnnnnnk',
+  '.kkkkkkkkkkk',
+  '.koooooooook',
+  '..kkkkkkkkk.',
+  '............',
+]);
+
+/** Happiness: blue heart. */
+export const ICON_HAPPINESS = icon('icon.happiness', [
+  '............',
+  '..kkk..kkk..',
+  '.kuuukkuuuk.',
+  'kuwwuuuuuuuk',
+  'kuwuuuuuuuuk',
+  'kuuuuuuuuuuk',
+  '.kuuuuuuuuk.',
+  '..kuuuuuuk..',
+  '...kuuuuk...',
+  '....kuuk....',
+  '.....kk.....',
+  '............',
+]);
+
+/** Hygiene: soap bubble. */
+export const ICON_HYGIENE = icon('icon.hygiene', [
+  '............',
+  '....kkkk....',
+  '..kkcccckk..',
+  '.kccwwcccck.',
+  '.kcwwccccck.',
+  'kcwcccccccck',
+  'kcccccccccck',
+  'kcccccccccck',
+  '.kcccccccck.',
+  '..kkcccckk..',
+  '....kkkk....',
+  '............',
+]);
+
+/** Energy: lightning bolt. */
+export const ICON_ENERGY = icon('icon.energy', [
+  '......kkkk..',
+  '.....kyyk...',
+  '....kyyk....',
+  '...kyyk.....',
+  '..kyykkkkk..',
+  '..kyyyyyyk..',
+  '..kkkkyyk...',
+  '.....kyk....',
+  '....kyk.....',
+  '...kyk......',
+  '...kk.......',
+  '............',
+]);
+
+/** Fitness: dumbbell. */
+export const ICON_FITNESS = icon('icon.fitness', [
+  '............',
+  '............',
+  '.kkk....kkk.',
+  '.kGk....kGk.',
+  'kkGkkkkkkGkk',
+  'kGGggggggGGk',
+  'kkGkkkkkkGkk',
+  '.kGk....kGk.',
+  '.kkk....kkk.',
+  '............',
+  '............',
+  '............',
+]);
+
+/** Intelligence: book. */
+export const ICON_INTELLIGENCE = icon('icon.intelligence', [
+  '............',
+  '.kkkkkkkkk..',
+  '.kuuuuuuuk..',
+  '.kuwwwwwuk..',
+  '.kuuuuuuuk..',
+  '.kuuuuuuuk..',
+  '.kuuuuuuuk..',
+  '.kuuuuuuuk..',
+  '.kwwwwwwwk..',
+  '.kkkkkkkkk..',
+  '............',
+  '............',
+]);
+
+/** Art: paint palette. */
+export const ICON_ART = icon('icon.art', [
+  '............',
+  '...kkkkkk...',
+  '..kbrbbubk..',
+  '.kbbbbbbbbk.',
+  '.klbbbbmbbk.',
+  '.kbbbkkbbbk.',
+  '.kybbkkbbbk.',
+  '.kbbbbbbbk..',
+  '..kbbbbbk...',
+  '...kkkkk....',
+  '............',
+  '............',
+]);
+
+/** Money, and the Work category (9.3): coin. */
+export const ICON_COIN = icon('icon.coin', [
+  '............',
+  '...kkkkkk...',
+  '..kyyyyyyk..',
+  '.kyywyyyyok.',
+  '.kywyyoyyok.',
+  '.kyyyyoyyok.',
+  '.kyyyyoyyok.',
+  '.kyyyyoyyok.',
+  '.kyyyyyyook.',
+  '..kyyyyook..',
+  '...kkkkkk...',
+  '............',
+]);
+
+// ---------- main buttons (9.1) ----------
+
+/** The chart button: a bar chart. */
+export const ICON_CHART = icon('icon.chart', [
+  '............',
+  '........kkk.',
+  '........klk.',
+  '....kkk.klk.',
+  '....kuk.klk.',
+  '....kuk.klk.',
+  'kkk.kuk.klk.',
+  'krk.kuk.klk.',
+  'krk.kuk.klk.',
+  'krk.kuk.klk.',
+  'kkkkkkkkkkkk',
+  '............',
+]);
+
+// ---------- game screen ----------
+
+/** Sleeping in bed (5.4): a small moon in the top corner of the screen. */
+export const ICON_MOON = icon('icon.moon', [
+  '............',
+  '....kkkk....',
+  '..kkyyk.....',
+  '.kyyk.......',
+  '.kyk........',
+  'kyyk........',
+  'kyyk........',
+  'kyyk........',
+  '.kyk........',
+  '.kyyk.......',
+  '..kkyyk.....',
+  '....kkkk....',
+]);
+
+export const ICON_SPRITES: readonly Sprite[] = [
+  ICON_MOON,
+  BAR_FULL,
+  BAR_HALF,
+  BAR_EMPTY,
+  ICON_HEALTH,
+  ICON_HUNGER,
+  ICON_HAPPINESS,
+  ICON_HYGIENE,
+  ICON_ENERGY,
+  ICON_FITNESS,
+  ICON_INTELLIGENCE,
+  ICON_ART,
+  ICON_COIN,
+  ICON_CHART,
+];

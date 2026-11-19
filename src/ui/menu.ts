@@ -1,0 +1,134 @@
+import { actionCost, actionStatus, isBusy } from '../sim';
+import type { ActionId, GameState } from '../sim';
+import { formatCountdown } from './format';
+import type { CategoryId } from './nav';
+
+// The actions menu (9.3): categories, their items, and what each button shows. Every state
+// comes from the simulation (actionStatus, actionCost, isBusy, inBed): no rule is decided here.
+
+/** A menu item: an action, or the bed (Sleep in bed / Wake up, see goToBed and wakeUp). */
+export type MenuItemId = ActionId | 'bed';
+
+export interface Category {
+  id: CategoryId;
+  label: string;
+  icon: string;
+  items: readonly MenuItemId[];
+}
+
+export const CATEGORIES: readonly Category[] = [
+  { id: 'food', label: 'Food', icon: 'icon.food', items: ['burger', 'cake', 'salad', 'ketchup', 'coffee', 'water'] },
+  { id: 'sleeping', label: 'Sleeping', icon: 'icon.sleeping', items: ['bed', 'powerNap'] },
+  { id: 'bathing', label: 'Bathing', icon: 'icon.bathing', items: ['bath', 'washHands'] },
+  { id: 'activities', label: 'Activities', icon: 'icon.activities', items: ['reading', 'videoGames', 'workout', 'arts', 'walk'] },
+  { id: 'healing', label: 'Healing', icon: 'icon.healing', items: ['doctor', 'therapy'] },
+  { id: 'work', label: 'Work', icon: 'icon.coin', items: ['deskJob', 'manualLabor', 'busking'] },
+];
+
+export function category(id: CategoryId): Category {
+  return CATEGORIES.find((c) => c.id === id)!;
+}
+
+export const ACTION_LABELS: Readonly<Record<ActionId, string>> = {
+  burger: 'Burger',
+  cake: 'Cake',
+  salad: 'Salad bowl',
+  ketchup: 'Ketchup',
+  coffee: 'Coffee',
+  water: 'Water',
+  powerNap: 'Power nap',
+  bath: 'Bath',
+  washHands: 'Wash hands',
+  reading: 'Reading',
+  videoGames: 'Video games',
+  workout: 'Working out',
+  arts: 'Arts',
+  walk: 'Go for a walk',
+  doctor: 'Doctor',
+  therapy: 'Therapy',
+  deskJob: 'Desk job',
+  manualLabor: 'Manual labor',
+  busking: 'Busking',
+};
+
+/** Icon of each action. The burger and the workout share the Hunger and Fitness stat icons. */
+export const ACTION_ICONS: Readonly<Record<ActionId, string>> = {
+  burger: 'icon.hunger',
+  cake: 'icon.item.cake',
+  salad: 'icon.item.salad',
+  ketchup: 'icon.item.ketchup',
+  coffee: 'icon.item.coffee',
+  water: 'icon.item.water',
+  powerNap: 'icon.item.powerNap',
+  bath: 'icon.item.bath',
+  washHands: 'icon.item.washHands',
+  reading: 'icon.item.reading',
+  videoGames: 'icon.item.videoGames',
+  workout: 'icon.fitness',
+  arts: 'icon.item.arts',
+  walk: 'icon.item.walk',
+  doctor: 'icon.item.doctor',
+  therapy: 'icon.item.therapy',
+  deskJob: 'icon.item.deskJob',
+  manualLabor: 'icon.item.manualLabor',
+  busking: 'icon.item.busking',
+};
+
+export const BED_LABELS = { sleep: 'Sleep in bed', wake: 'Wake up' } as const;
+export const BED_ICONS = { sleep: 'icon.item.bed', wake: 'icon.item.wakeUp' } as const;
+
+/**
+ * How a menu button behaves (5.2):
+ * - enabled: selectable. If the pet refuses, the result asks for a head shake.
+ * - cooldown: greyed out, with a countdown to `readyAt`.
+ * - disabled: not offered right now (asleep, busy, not alive).
+ */
+export type ItemState = { kind: 'enabled' } | { kind: 'cooldown'; readyAt: number; countdown: string } | { kind: 'disabled' };
+
+export interface MenuItemView {
+  id: MenuItemId;
+  label: string;
+  icon: string;
+  /** Coins charged at completion, or null when free. */
+  price: number | null;
+  state: ItemState;
+}
+
+export function itemView(s: GameState, now: number, id: MenuItemId): MenuItemView {
+  if (id === 'bed') {
+    // Sleep in bed / Wake up has no status of its own: any refusal comes back from the command.
+    const which = s.inBed ? 'wake' : 'sleep';
+    const offered = s.phase === 'alive' && !isBusy(s);
+    return { id, label: BED_LABELS[which], icon: BED_ICONS[which], price: null, state: { kind: offered ? 'enabled' : 'disabled' } };
+  }
+  const st = actionStatus(s, now, id);
+  const state: ItemState =
+    st.kind === 'cooldown'
+      ? { kind: 'cooldown', readyAt: st.readyAt, countdown: formatCountdown(st.readyAt - now) }
+      : st.kind === 'unavailable'
+        ? { kind: 'disabled' }
+        : { kind: 'enabled' }; // available, or refused: still selectable (head shake)
+  const cost = actionCost(id);
+  return { id, label: ACTION_LABELS[id], icon: ACTION_ICONS[id], price: cost > 0 ? cost : null, state };
+}
+
+export interface CategoryView {
+  id: CategoryId;
+  label: string;
+  icon: string;
+  /** False when none of its items is offered (asleep in bed: only Sleeping is). */
+  enabled: boolean;
+}
+
+export function categoryViews(s: GameState, now: number): CategoryView[] {
+  return CATEGORIES.map((c) => ({
+    id: c.id,
+    label: c.label,
+    icon: c.icon,
+    enabled: c.items.some((id) => itemView(s, now, id).state.kind !== 'disabled'),
+  }));
+}
+
+export function itemViews(s: GameState, now: number, id: CategoryId): MenuItemView[] {
+  return category(id).items.map((item) => itemView(s, now, item));
+}

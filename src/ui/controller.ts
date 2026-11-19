@@ -1,0 +1,212 @@
+import {
+  ackHatchAnimation,
+  advanceTo,
+  cancelAction,
+  finishDeparture,
+  goToBed,
+  sendGhostToHeaven,
+  startAction,
+  wakeUp,
+} from '../sim';
+import type { CommandResult, GameState, SimEvent } from '../sim';
+import { DEPARTURE_MS, HATCH_POP_MS } from './constants';
+import { noEffects } from './effects';
+import type { Effects } from './effects';
+import { ACTION_LABELS, BED_LABELS } from './menu';
+import type { MenuItemId } from './menu';
+import { MAIN, back, mainButtons, normalizeNav, openCategory, toggleMenu, toggleStats } from './nav';
+import type { CategoryId, Nav } from './nav';
+import { hitGhost, sceneCommands } from './scene';
+import type { ScreenCommand } from './scene';
+import { controlsView } from './view';
+import type { ControlsView } from './view';
+
+// The game loop's brain, without the DOM: it owns the game state, the open screen and the
+// cosmetic effects, sends player commands to the simulation, and decides when to save.
+// The DOM glue (dom/app.ts) calls update() every frame and draws scene() and the controls.
+
+export interface ControllerDeps {
+  /** Game time: Date.now() in production, the debug clock in debug builds. */
+  clock: { now(): number };
+  /** Real elapsed time for cosmetic animations (performance.now() in the browser). */
+  realNow: () => number;
+  /** Persist the state (spec 3.1). */
+  save: (s: GameState) => void;
+}
+
+/** What the controller just did, for the debug panel's log. */
+export interface ControllerNotice {
+  events: SimEvent[];
+  /** Set when a command ran: its name and result. */
+  command?: { label: string; result: CommandResult };
+}
+
+export type Press =
+  | { kind: 'chart' }
+  | { kind: 'actions' }
+  | { kind: 'category'; id: CategoryId }
+  /** A menu item: start the action, or go to bed / wake up. */
+  | { kind: 'item'; id: MenuItemId }
+  | { kind: 'back' }
+  | { kind: 'close' }
+  | { kind: 'cancel' };
+
+export class GameController {
+  nav: Nav = MAIN;
+  effects: Effects = noEffects();
+  private readonly listeners: ((n: ControllerNotice) => void)[] = [];
+  private saved = { lastTickAt: NaN, phase: '', generation: NaN };
+
+  constructor(
+    public state: GameState,
+    private readonly deps: ControllerDeps,
+  ) {}
+
+  /** Game time now. */
+  now(): number {
+    return this.deps.clock.now();
+  }
+
+  subscribe(listener: (n: ControllerNotice) => void): void {
+    this.listeners.push(listener);
+  }
+
+  private notify(n: ControllerNotice): void {
+    for (const l of this.listeners) l(n);
+  }
+
+  save(): void {
+    this.deps.save(this.state);
+    this.saved = { lastTickAt: this.state.lastTickAt, phase: this.state.phase, generation: this.state.generation };
+  }
+
+  private changedSinceSave(): boolean {
+    const s = this.state;
+    return s.lastTickAt !== this.saved.lastTickAt || s.phase !== this.saved.phase || s.generation !== this.saved.generation;
+  }
+
+  /**
+   * One step of the loop: catch the simulation up to now (live play and offline catch-up alike),
+   * run the lifecycle effects, and save if anything changed.
+   */
+  update(): void {
+    const events = advanceTo(this.state, this.now());
+    if (events.length > 0 || this.changedSinceSave()) this.save();
+    this.notify({ events });
+    this.runLifecycleEffects();
+    this.nav = normalizeNav(this.nav, this.state);
+  }
+
+  /** Hatching (8.1) and natural death (8.2): play the placeholder, then tell the sim. */
+  private runLifecycleEffects(): void {
+    const s = this.state;
+    const real = this.deps.realNow();
+    const fx = this.effects;
+
+    if (s.phase === 'alive' && s.hatchAnimationPending && fx.popStartedAt === null) fx.popStartedAt = real;
+    if (fx.popStartedAt !== null) {
+      if (s.phase !== 'alive') fx.popStartedAt = null;
+      else if (real - fx.popStartedAt >= HATCH_POP_MS) {
+        fx.popStartedAt = null;
+        // The sim may already have cleared it (more than 10 min after birth): nothing to tell then.
+        if (s.hatchAnimationPending) this.command('Hatching animation played', ackHatchAnimation);
+      }
+    }
+
+    if (s.phase !== 'departed') fx.departureStartedAt = null;
+    else if (fx.departureStartedAt === null) fx.departureStartedAt = real;
+    else if (real - fx.departureStartedAt >= DEPARTURE_MS) {
+      fx.departureStartedAt = null;
+      this.command('Farewell finished', finishDeparture);
+    }
+  }
+
+  /** Run a sim command now: head shake on a refusal that asks for it, then save. */
+  command(label: string, run: (s: GameState, now: number) => CommandResult): CommandResult {
+    const result = run(this.state, this.now());
+    if (!result.ok && result.headShake) this.effects.headShakeAt = this.deps.realNow();
+    this.nav = normalizeNav(this.nav, this.state);
+    this.save();
+    this.notify({ events: result.events, command: { label, result } });
+    return result;
+  }
+
+  /** A debug-only change (set a stat, new egg...): apply it now, then save. */
+  mutate(run: (s: GameState, now: number) => SimEvent[]): void {
+    const events = run(this.state, this.now());
+    this.nav = normalizeNav(this.nav, this.state);
+    this.save();
+    this.notify({ events });
+  }
+
+  /** Replace the whole game (debug: wipe the save and start over). */
+  replaceState(s: GameState): void {
+    this.state = s;
+    this.nav = MAIN;
+    this.effects = noEffects();
+    this.save();
+    this.notify({ events: [] });
+  }
+
+  /** A button of the controls. Returns the command result when the button sent a command. */
+  press(p: Press): CommandResult | null {
+    const buttons = mainButtons(this.state);
+    switch (p.kind) {
+      case 'chart':
+        if (buttons.chart) this.nav = toggleStats(this.nav);
+        break;
+      case 'actions':
+        if (buttons.primary?.kind === 'actions' && buttons.primary.enabled) this.nav = toggleMenu(this.nav);
+        break;
+      case 'category':
+        this.nav = openCategory(p.id);
+        break;
+      case 'back':
+        this.nav = back(this.nav);
+        break;
+      case 'close':
+        this.nav = MAIN;
+        break;
+      case 'item': {
+        const result = this.selectItem(p.id);
+        // Started (or went to bed, or woke up): back to the pet. Refused: the menu stays open.
+        if (result.ok) this.nav = MAIN;
+        return result;
+      }
+      case 'cancel':
+        return this.command('Cancel', cancelAction);
+    }
+    this.nav = normalizeNav(this.nav, this.state);
+    return null;
+  }
+
+  /** What the HTML controls show right now. */
+  view(): ControlsView {
+    return controlsView(this.state, this.nav, this.now());
+  }
+
+  /**
+   * Send a menu item's command. The sim decides everything: a cooldown is refused without a
+   * head shake (the button is greyed out anyway), any other refusal asks for one (5.2).
+   */
+  private selectItem(id: MenuItemId): CommandResult {
+    if (id !== 'bed') return this.command(ACTION_LABELS[id], (s, now) => startAction(s, now, id));
+    return this.state.inBed ? this.command(BED_LABELS.wake, wakeUp) : this.command(BED_LABELS.sleep, goToBed);
+  }
+
+  /** Everything to draw on the game screen right now. */
+  scene(): ScreenCommand[] {
+    return sceneCommands({ state: this.state, gameNow: this.now(), realNow: this.deps.realNow(), effects: this.effects });
+  }
+
+  /** True when (x, y) (screen pixels) is on the ghost: the DOM shows a pointer there. */
+  isGhostAt(x: number, y: number): boolean {
+    return this.state.phase === 'dead' && hitGhost(this.scene(), x, y);
+  }
+
+  /** A click or tap on the game screen (screen pixels). Clicking the ghost sends it to heaven (8.3). */
+  clickScreen(x: number, y: number): CommandResult | null {
+    if (!this.isGhostAt(x, y)) return null;
+    return this.command('Ghost sent to heaven', sendGhostToHeaven);
+  }
+}

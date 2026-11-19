@@ -5,43 +5,33 @@ import {
   COFFEE_OVERDOSE,
   FOOD_BONUS_WINDOW_MS,
   H5_EXHAUSTED_LOSS,
+  HATCH_ANIMATION_WINDOW_MS,
   MINUTE_MS,
   PET_TYPES,
-  HATCH_ANIMATION_WINDOW_MS,
-  ackHatchAnimation,
-  actionStatus,
-  advanceTo,
   ageYears,
   busyInfo,
-  cancelAction,
   createGame,
   debugNewEgg,
   debugSetField,
   debugSetPetType,
-  finishDeparture,
-  goToBed,
   hatchAt,
   lifespanBonuses,
   lifespanYears,
   recentCoffees,
-  sendGhostToHeaven,
-  startAction,
   timerInfo,
-  wakeUp,
-} from '../sim';
-import type {
-  ActionId,
-  ActionStatus,
-  CommandResult,
-  DebugField,
-  GameState,
-  PetType,
-  Stats,
-  RefusalReason,
-  SimEvent,
-} from '../sim';
-import { DebugClock } from './clock';
-import { browserStore, clearGame, loadGame, saveGame } from './storage';
+} from '../../../sim';
+import type { ActionId, DebugField, GameState, PetType, RefusalReason, SimEvent, Stats } from '../../../sim';
+import type { DebugClock } from '../../../app/clock';
+import { randomSeed } from '../../../app/seed';
+import { clearGame } from '../../../app/storage';
+import type { KeyValueStore } from '../../../app/storage';
+import type { ControllerNotice, GameController } from '../../controller';
+
+// Debug tools (spec 1): development and preview builds only. main.ts loads this module with a
+// dynamic import behind a build-time flag, so production builds never contain it.
+
+/** Also checked by scripts/check-build.mjs to tell whether a build contains the debug tools. */
+export const DEBUG_PANEL_TITLE = 'MataGnocchi debug tools';
 
 const MULTIPLIERS: [number, string][] = [
   [1, '1× (real time)'],
@@ -76,45 +66,8 @@ const REFUSALS: Record<RefusalReason, string> = {
   'too-dirty': 'Hygiene 0: too dirty for activities and work',
 };
 
-const ACTION_LABELS: Record<ActionId, string> = {
-  burger: 'Burger',
-  cake: 'Cake',
-  salad: 'Salad',
-  coffee: 'Coffee',
-  water: 'Water',
-  ketchup: 'Ketchup',
-  powerNap: 'Power nap',
-  bath: 'Bath',
-  washHands: 'Wash hands',
-  reading: 'Reading',
-  videoGames: 'Video games',
-  workout: 'Workout',
-  arts: 'Arts',
-  walk: 'Go for a walk',
-  doctor: 'Doctor',
-  therapy: 'Therapy',
-  deskJob: 'Desk job',
-  manualLabor: 'Manual labor',
-  busking: 'Busking',
-};
-
-/** Actions menu categories (spec 9.3). Sleep in bed / Wake up are in the "Pet" row. */
-const ACTION_MENU: [string, ActionId[]][] = [
-  ['Food', ['burger', 'cake', 'salad', 'coffee', 'water', 'ketchup']],
-  ['Sleeping', ['powerNap']],
-  ['Bathing', ['bath', 'washHands']],
-  ['Activities', ['reading', 'videoGames', 'workout', 'arts', 'walk']],
-  ['Healing', ['doctor', 'therapy']],
-  ['Work', ['deskJob', 'manualLabor', 'busking']],
-];
-
 const LOG_SIZE = 200;
-const AUTOSAVE_MS = 30_000;
-const UPDATE_MS = 200;
-
-function randomSeed(): number {
-  return crypto.getRandomValues(new Uint32Array(1))[0]!;
-}
+const REFRESH_MS = 200;
 
 // ---------- formatting ----------
 
@@ -150,19 +103,6 @@ function fmtChanges(changes: Partial<Record<string, number>>): string {
   return parts.length ? parts.join(', ') : 'no change';
 }
 
-function statusText(st: ActionStatus, now: number): string {
-  switch (st.kind) {
-    case 'available':
-      return '';
-    case 'unavailable':
-      return ` (${st.reason})`;
-    case 'cooldown':
-      return ` (⏳ ${fmtMs(st.readyAt - now)})`;
-    case 'refused':
-      return ` (✗ ${st.reason})`;
-  }
-}
-
 function bar(value: number): string {
   let out = '';
   for (let i = 0; i < 5; i++) out += value >= i + 1 ? '█' : value >= i + 0.5 ? '▌' : '·';
@@ -186,19 +126,19 @@ function describeEvent(e: SimEvent): string {
     case 'naturalDeathCancelled':
       return 'Lifespan back above age: scheduled natural death cancelled';
     case 'diedOfHealth':
-      return 'Died (Health 0): grave and ghost, everything frozen';
+      return 'Died (Health 0): grave and ghost, everything frozen (click the ghost)';
     case 'departed':
-      return 'Natural death: farewell animation (press "Finish farewell")';
+      return 'Natural death: farewell animation';
     case 'clockMovedBack':
       return `Clock moved backward by ${fmtDuration(e.byMs / MINUTE_MS)}: nothing simulated`;
     case 'actionStarted':
-      return `Started ${ACTION_LABELS[e.action]} (ends ${fmtTime(e.endsAt)})`;
+      return `Started ${e.action} (ends ${fmtTime(e.endsAt)})`;
     case 'actionCompleted':
-      return `Completed ${ACTION_LABELS[e.action]}: ${fmtChanges(e.changes)}`;
+      return `Completed ${e.action}: ${fmtChanges(e.changes)}`;
     case 'actionCancelled':
-      return `Cancelled ${ACTION_LABELS[e.action]}: no effect, no cooldown`;
+      return `Cancelled ${e.action}: no effect, no cooldown`;
     case 'actionInterrupted':
-      return `${ACTION_LABELS[e.action]} interrupted by ${e.cause === 'departed' ? 'the natural death' : 'the health death'}`;
+      return `${e.action} interrupted by ${e.cause === 'departed' ? 'the natural death' : 'the health death'}`;
     case 'bathStep':
       return `Bath step ${e.step}: Hygiene ${e.hygiene.toFixed(1)}`;
     case 'overate':
@@ -217,9 +157,7 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
   L.push('PET');
   L.push(`  generation ${s.generation}   type ${s.petType}   phase ${s.phase}`);
   L.push(`  egg appeared   ${fmtTime(s.eggStartedAt)}`);
-  if (s.phase === 'egg') {
-    L.push(`  hatches in     ${Math.max(0, Math.ceil((hatchAt(s) - now) / 1000))} s`);
-  }
+  if (s.phase === 'egg') L.push(`  hatches in     ${Math.max(0, Math.ceil((hatchAt(s) - now) / 1000))} s`);
   if (s.bornAt !== null) {
     L.push(`  born           ${fmtTime(s.bornAt)}`);
     L.push(
@@ -263,25 +201,20 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
         extra = `   (gives Fitness: ${s.action.workoutGivesFitness ? 'yes' : 'no, Hunger < 2 at the start'})`;
       }
       L.push(
-        `  busy: ${ACTION_LABELS[busy.action]}   [${'#'.repeat(done)}${'.'.repeat(cells - done)}]   ` +
+        `  busy: ${busy.action}   [${'#'.repeat(done)}${'.'.repeat(cells - done)}]   ` +
           `${fmtMs(busy.remainingMs)} left of ${fmtMs(busy.endsAt - busy.startedAt)}${extra}`,
       );
     } else {
       L.push('  not busy');
     }
-    const cooling = ACTION_IDS.filter((id) => (s.cooldownUntil[id] ?? -Infinity) > now);
-    L.push(
-      `  cooldowns: ${
-        cooling.length ? cooling.map((id) => `${ACTION_LABELS[id]} ${fmtMs(s.cooldownUntil[id]! - now)}`).join(', ') : 'none'
-      }`,
-    );
+    const cooling = ACTION_IDS.filter((id: ActionId) => (s.cooldownUntil[id] ?? -Infinity) > now);
+    L.push(`  cooldowns: ${cooling.length ? cooling.map((id) => `${id} ${fmtMs(s.cooldownUntil[id]! - now)}`).join(', ') : 'none'}`);
     const bonus = (lastAt: number | null) =>
       lastAt === null || now >= lastAt + FOOD_BONUS_WINDOW_MS ? 'available' : `in ${fmtMs(lastAt + FOOD_BONUS_WINDOW_MS - now)}`;
     L.push(`  cake bonus (+0.5 Happiness) ${bonus(s.cakeBonusAt)}   salad bonus (+0.5 Health) ${bonus(s.saladBonusAt)}`);
     const coffees = recentCoffees(s, now);
     L.push(
-      `  coffees in the last 24 h: ${coffees}` +
-        (coffees >= COFFEE_OVERDOSE.freeCount ? '   (the next one costs 0.5 Health)' : ''),
+      `  coffees in the last 24 h: ${coffees}` + (coffees >= COFFEE_OVERDOSE.freeCount ? '   (the next one costs 0.5 Health)' : ''),
     );
   }
 
@@ -328,16 +261,21 @@ function button(label: string, onClick: () => void): HTMLButtonElement {
   return el('button', { type: 'button', textContent: label, onclick: onClick });
 }
 
-// ---------- page ----------
+// ---------- panel ----------
 
-export function startDebugPage(root: HTMLElement): void {
-  const store = browserStore();
-  const clock = new DebugClock(store);
+export interface DebugPanelOptions {
+  controller: GameController;
+  clock: DebugClock;
+  store: KeyValueStore;
+  /** True when the game came from a save (the first update is then an offline catch-up). */
+  loaded: boolean;
+  /** Redraw the game right away (after a debug change). */
+  refresh: () => void;
+}
+
+export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): void {
+  const { controller, clock, store, refresh } = opts;
   const log: string[] = [];
-  let state: GameState;
-  let lastSavedTick = -1;
-  let lastSavedPhase = '';
-
   const statusLine = el('div', { className: 'status' });
   const statePre = el('pre', { className: 'state' });
   const logPre = el('pre', { className: 'log' });
@@ -347,71 +285,48 @@ export function startDebugPage(root: HTMLElement): void {
     if (log.length > LOG_SIZE) log.length = LOG_SIZE;
   }
 
-  // Stat change log: compare the stats with the last snapshot after every advance or command.
+  // Stat change log: compare the stats with the last snapshot after every update or command.
   // Live play at 1× gives one entry per change; catch-up and fast speeds merge many minutes into one.
   let prevStats: Stats | null = null;
   let prevGeneration = -1;
-
-  function logStatChanges(at = clock.now()): void {
-    const s = state.stats;
-    if (prevStats && state.generation === prevGeneration && state.phase !== 'egg') {
+  function logStatChanges(): void {
+    const s = controller.state;
+    if (prevStats && s.generation === prevGeneration && s.phase !== 'egg') {
       const parts: string[] = [];
       for (const k of [...BAR_STATS, 'money'] as const) {
         const from = prevStats[k];
-        const to = s[k];
+        const to = s.stats[k];
         if (from !== to) parts.push(`${k} ${from} → ${to} (${to > from ? '+' : '−'}${Math.abs(to - from)})`);
       }
-      if (parts.length) note(`Stats: ${parts.join(', ')}`, at);
+      if (parts.length) note(`Stats: ${parts.join(', ')}`);
     }
-    prevStats = { ...s };
-    prevGeneration = state.generation;
+    prevStats = { ...s.stats };
+    prevGeneration = s.generation;
   }
 
-  function record(events: SimEvent[]): void {
-    for (const e of events) note(describeEvent(e), e.at);
+  function onNotice(n: ControllerNotice): void {
+    for (const e of n.events) note(describeEvent(e), e.at);
+    if (n.command) {
+      const { label, result } = n.command;
+      if (result.ok) note(`${label}: done`);
+      else note(`${label}: refused (${REFUSALS[result.reason]})${result.headShake ? '  →  head shake' : ''}`);
+      statusLine.textContent = result.ok ? `${label}: done` : `${label}: refused (${REFUSALS[result.reason]})`;
+    }
     logStatChanges();
   }
 
-  function save(): void {
-    clock.persist();
-    saveGame(store, state);
-    lastSavedTick = state.lastTickAt;
-    lastSavedPhase = state.phase;
-  }
+  const s0 = controller.state;
+  if (opts.loaded) note(`Loaded save (last seen ${fmtDuration((clock.now() - s0.lastSeenAt) / MINUTE_MS)} ago): catching up`);
+  else note(`New game: egg appeared (generation ${s0.generation}, type ${s0.petType})`, s0.eggStartedAt);
+  logStatChanges();
+  controller.subscribe(onNotice);
 
-  function show(message: string): void {
-    statusLine.textContent = message;
-  }
-
-  function runCommand(label: string, cmd: (now: number) => CommandResult): void {
-    const result = cmd(clock.now());
-    record(result.events);
-    if (result.ok) show(`${label}: done`);
-    else show(`${label}: refused (${REFUSALS[result.reason]})${result.headShake ? '  →  HEAD SHAKE' : ''}`);
-    save();
-    render();
-  }
-
-  function newGame(): void {
-    state = createGame(randomSeed(), clock.now());
-    note(`New game: egg appeared (generation 1, type ${state.petType})`, state.eggStartedAt);
-    prevStats = null; // fresh pet: resync without logging
-    logStatChanges();
-  }
-
-  // Load or start
-  const loaded = loadGame(store);
-  if (loaded) {
-    state = loaded;
-    const now = clock.now();
-    const away = (now - state.lastSeenAt) / MINUTE_MS;
-    logStatChanges(now); // snapshot before the catch-up
-    record(advanceTo(state, now));
-    note(`Loaded save (last seen ${fmtDuration(away)} ago): offline catch-up done`, now);
-  } else {
-    newGame();
-  }
-  save();
+  const debugChange = (label: string, run: (s: GameState, now: number) => SimEvent[]) => {
+    controller.mutate(run);
+    note(`Debug: ${label}`);
+    statusLine.textContent = label;
+    refresh();
+  };
 
   // ----- controls -----
   const speedSelect = el(
@@ -424,11 +339,14 @@ export function startDebugPage(root: HTMLElement): void {
   const skipInput = el('input', { type: 'number', value: '1', min: '0', step: '0.25', size: 5 });
   const skipButton = button('Skip hours', () => {
     const hours = Number(skipInput.value);
-    if (!Number.isFinite(hours) || hours <= 0) return show('Skip: enter a positive number of hours');
-    update();
+    if (!Number.isFinite(hours) || hours <= 0) {
+      statusLine.textContent = 'Skip: enter a positive number of hours';
+      return;
+    }
+    refresh();
     note(`Skipping ${hours} h…`);
     clock.skip(hours * 60 * MINUTE_MS);
-    update();
+    refresh();
   });
 
   const fieldSelect = el(
@@ -440,12 +358,11 @@ export function startDebugPage(root: HTMLElement): void {
   const setFieldButton = button('Set', () => {
     const field = fieldSelect.value as DebugField;
     const value = Number(fieldInput.value);
-    if (!Number.isFinite(value)) return show('Set: enter a number');
-    record(debugSetField(state, clock.now(), field, value));
-    note(`Debug: set ${field} to ${value}${field === 'age' ? ' years' : ''}`);
-    show(`Set ${field}`);
-    save();
-    render();
+    if (!Number.isFinite(value)) {
+      statusLine.textContent = 'Set: enter a number';
+      return;
+    }
+    debugChange(`set ${field} to ${value}${field === 'age' ? ' years' : ''}`, (s, now) => debugSetField(s, now, field, value));
   });
 
   const typeSelect = el(
@@ -455,15 +372,11 @@ export function startDebugPage(root: HTMLElement): void {
   );
   const setTypeButton = button("Set current pet's type", () => {
     const t = typeSelect.value as PetType;
-    record(debugSetPetType(state, clock.now(), t));
-    note(`Debug: pet type set to ${t}`);
-    save();
-    render();
+    debugChange(`pet type set to ${t}`, (s, now) => debugSetPetType(s, now, t));
   });
   const newEggButton = button('New egg with this type', () => {
-    record(debugNewEgg(state, clock.now(), typeSelect.value as PetType));
-    save();
-    render();
+    const t = typeSelect.value as PetType;
+    debugChange(`new egg (${t})`, (s, now) => debugNewEgg(s, now, t));
   });
 
   const wipeButton = button('Wipe save and clock, new game', () => {
@@ -472,86 +385,34 @@ export function startDebugPage(root: HTMLElement): void {
     clock.reset();
     speedSelect.value = '1';
     log.length = 0;
-    newGame();
-    save();
-    render();
+    controller.replaceState(createGame(randomSeed(), clock.now()));
+    prevStats = null;
+    note(`New game: egg appeared (generation 1, type ${controller.state.petType})`);
+    logStatChanges();
+    refresh();
   });
 
   const row = (label: string, ...items: Node[]) =>
     el('div', { className: 'row' }, [el('span', { className: 'label', textContent: label }), ...items]);
 
-  // Action buttons: the label shows the status. Cooldown and "unavailable" are greyed out (spec 5.2);
-  // refusals stay clickable and report the head shake.
-  const actionButtons = new Map<ActionId, HTMLButtonElement>();
-  const actionRows = ACTION_MENU.map(([category, ids]) =>
-    row(
-      category,
-      ...ids.map((id) => {
-        const b = button(ACTION_LABELS[id], () => runCommand(ACTION_LABELS[id], (now) => startAction(state, now, id)));
-        actionButtons.set(id, b);
-        return b;
-      }),
-    ),
-  );
-  const cancelButton = button('Cancel action', () => runCommand('Cancel', (now) => cancelAction(state, now)));
-
-  // The sprite gallery only exists in dev and in builds made with VITE_GALLERY=1 (see vite.config.ts).
-  const galleryLink =
-    import.meta.env.DEV || import.meta.env.VITE_GALLERY === '1'
-      ? [el('div', { className: 'row' }, [el('a', { href: './gallery.html', textContent: 'Sprite gallery →' })])]
-      : [];
-
-  root.append(
-    el('h1', { textContent: 'MataGnocchi: simulation debug page' }),
-    ...galleryLink,
+  const body = el('div', { className: 'debug-body' }, [
     row('Time', speedSelect, skipInput, skipButton),
-    row(
-      'Pet',
-      button('Sleep', () => runCommand('Sleep', (now) => goToBed(state, now))),
-      button('Wake', () => runCommand('Wake', (now) => wakeUp(state, now))),
-      button('Send ghost to heaven', () => runCommand('Ghost', (now) => sendGhostToHeaven(state, now))),
-      button('Finish farewell', () => runCommand('Farewell', (now) => finishDeparture(state, now))),
-      button('Hatch animation played', () => runCommand('Hatch animation', (now) => ackHatchAnimation(state, now))),
-    ),
-    el('h2', { textContent: 'Actions' }),
-    ...actionRows,
-    row('Busy', cancelButton),
     row('Set stat', fieldSelect, fieldInput, setFieldButton),
     row('Pet type', typeSelect, setTypeButton, newEggButton),
     row('Save', wipeButton),
+    row('Pages', el('a', { href: './gallery.html', textContent: 'Sprite gallery →' })),
     statusLine,
     el('div', { className: 'columns' }, [
       el('section', {}, [el('h2', { textContent: 'State' }), statePre]),
       el('section', {}, [el('h2', { textContent: 'Event log (newest first)' }), logPre]),
     ]),
-  );
+  ]);
+  const details = el('details', { className: 'debug', open: true }, [el('summary', { textContent: DEBUG_PANEL_TITLE }), body]);
+  root.append(details);
 
-  // ----- loop -----
-  function render(): void {
-    const realNow = Date.now();
-    const now = clock.now();
-    for (const [id, b] of actionButtons) {
-      const st = actionStatus(state, now, id);
-      b.textContent = ACTION_LABELS[id] + statusText(st, now);
-      b.disabled = st.kind === 'cooldown' || st.kind === 'unavailable';
-      b.title = st.kind === 'refused' ? `Head shake: ${REFUSALS[st.reason]}` : '';
-    }
-    cancelButton.disabled = state.action === null;
-    statePre.textContent = describeState(state, clock, realNow, now);
+  setInterval(() => {
+    if (!details.open) return;
+    statePre.textContent = describeState(controller.state, clock, Date.now(), clock.now());
     logPre.textContent = log.join('\n');
-  }
-
-  function update(): void {
-    const events = advanceTo(state, clock.now());
-    record(events);
-    // Save after every state change.
-    if (events.length > 0 || state.lastTickAt !== lastSavedTick || state.phase !== lastSavedPhase) save();
-    render();
-  }
-
-  setInterval(update, UPDATE_MS);
-  setInterval(save, AUTOSAVE_MS);
-  document.addEventListener('visibilitychange', save);
-  window.addEventListener('pagehide', save);
-  render();
+  }, REFRESH_MS);
 }

@@ -1,0 +1,59 @@
+import type { GameState } from '../sim';
+
+// Which screen of the UI is open (9.1–9.3), and which main buttons show. Pure.
+
+export type CategoryId = 'food' | 'sleeping' | 'bathing' | 'activities' | 'healing' | 'work';
+
+/** main: just the pet. stats: the stats screen. menu: the actions menu (categories, or one category's items). */
+export type Nav =
+  | { screen: 'main' }
+  | { screen: 'stats' }
+  | { screen: 'menu'; category: CategoryId | null };
+
+export const MAIN: Nav = { screen: 'main' };
+export const STATS: Nav = { screen: 'stats' };
+
+/** The big button next to the chart: Actions, or Cancel while busy (5.1). */
+export type PrimaryButton = { kind: 'actions'; enabled: boolean } | { kind: 'cancel' };
+
+export interface MainButtons {
+  /** The chart button (9.1). Hidden during the egg phase (8.1: no information shown). */
+  chart: boolean;
+  /** Null during the egg phase. */
+  primary: PrimaryButton | null;
+}
+
+export function mainButtons(s: GameState): MainButtons {
+  if (s.phase === 'egg') return { chart: false, primary: null };
+  if (s.action !== null) return { chart: true, primary: { kind: 'cancel' } };
+  return { chart: true, primary: { kind: 'actions', enabled: s.phase === 'alive' } };
+}
+
+/**
+ * The screen that can actually be open for this state: nothing but the pet during the egg phase,
+ * and the actions menu closes when it can't be used (busy: Cancel replaces it; dead or departed).
+ */
+export function normalizeNav(nav: Nav, s: GameState): Nav {
+  if (s.phase === 'egg') return MAIN;
+  if (nav.screen === 'menu' && (s.phase !== 'alive' || s.action !== null)) return MAIN;
+  return nav;
+}
+
+/** The chart button opens the stats screen, or closes it when open. */
+export function toggleStats(nav: Nav): Nav {
+  return nav.screen === 'stats' ? MAIN : STATS;
+}
+
+/** The Actions button opens the menu on its categories, or closes it when open. */
+export function toggleMenu(nav: Nav): Nav {
+  return nav.screen === 'menu' ? MAIN : { screen: 'menu', category: null };
+}
+
+export function openCategory(category: CategoryId): Nav {
+  return { screen: 'menu', category };
+}
+
+/** Back: from a category to the categories, from anything else to the main screen. */
+export function back(nav: Nav): Nav {
+  return nav.screen === 'menu' && nav.category !== null ? { screen: 'menu', category: null } : MAIN;
+}

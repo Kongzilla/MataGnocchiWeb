@@ -1,9 +1,10 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-// The sprite gallery (gallery.html) is development only. `npm run dev` always serves it.
-// Builds leave it out, unless VITE_GALLERY=1 (set for Netlify branch deploys and deploy previews
-// in netlify.toml, never for the production site).
+// The sprite gallery (gallery.html) and the debug tools are development only. `npm run dev`
+// always serves them. Builds leave them out, unless VITE_GALLERY=1 (set for Netlify branch
+// deploys and deploy previews in netlify.toml, never for the production site). The debug tools
+// are switched in src/main.ts; scripts/check-build.mjs checks the result after each build.
 const withGallery = process.env.VITE_GALLERY === '1';
 const page = (file: string) => fileURLToPath(new URL(file, import.meta.url));
 

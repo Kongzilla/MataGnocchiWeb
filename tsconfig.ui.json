@@ -1,0 +1,10 @@
+{
+  "//": "Type-checks the pure parts of src/ui without DOM types. Only src/ui/dom may touch the DOM.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "include": ["src/ui"],
+  "exclude": ["src/ui/dom"]
+}

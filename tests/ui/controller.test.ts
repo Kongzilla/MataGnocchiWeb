@@ -1,0 +1,194 @@
+import { describe, expect, it } from 'vitest';
+import { EGG_DURATION_MS, HATCH_ANIMATION_WINDOW_MS, HOUR_MS, MINUTE_MS, advanceTo, createGame } from '../../src/sim';
+import { DEPARTURE_MS, HATCH_POP_MS } from '../../src/ui/constants';
+import { T0, pet } from '../helpers';
+import { deadPet, departedPet, harness } from './helpers';
+
+describe('lifecycle hooks (8.1–8.3)', () => {
+  it('hatching: the pop plays for 1 s, then ackHatchAnimation', () => {
+    const h = harness(createGame(1, T0));
+    h.controller.update();
+    expect(h.controller.view().buttons).toEqual({ chart: false, primary: null });
+    h.advance(EGG_DURATION_MS, 0);
+    h.controller.update();
+    expect(h.controller.state.phase).toBe('alive');
+    expect(h.controller.effects.popStartedAt).toBe(h.real.t);
+    h.advance(100, HATCH_POP_MS - 1);
+    h.controller.update();
+    expect(h.controller.state.hatchAnimationPending).toBe(true);
+    h.advance(100, 1);
+    h.controller.update();
+    expect(h.controller.state.hatchAnimationPending).toBe(false);
+    expect(h.controller.effects.popStartedAt).toBeNull();
+    expect(h.saves.at(-1)!.hatchAnimationPending).toBe(false);
+  });
+
+  it('returning within 10 min of the birth plays it; later, it is skipped', () => {
+    const soon = harness(createGame(1, T0));
+    soon.advance(EGG_DURATION_MS + HATCH_ANIMATION_WINDOW_MS - 1000);
+    soon.controller.update();
+    expect(soon.controller.effects.popStartedAt).not.toBeNull();
+
+    const late = harness(createGame(1, T0));
+    late.advance(EGG_DURATION_MS + HATCH_ANIMATION_WINDOW_MS + 1000);
+    late.controller.update();
+    expect(late.controller.effects.popStartedAt).toBeNull();
+    expect(late.controller.state.hatchAnimationPending).toBe(false);
+  });
+
+  it('natural death: the pet leaves for 3 s, then finishDeparture starts the next egg', () => {
+    const h = harness(departedPet());
+    const generation = h.controller.state.generation;
+    h.controller.update();
+    expect(h.controller.effects.departureStartedAt).toBe(h.real.t);
+    h.advance(1000, DEPARTURE_MS - 1);
+    h.controller.update();
+    expect(h.controller.state.phase).toBe('departed');
+    h.advance(1000, 1);
+    h.controller.update();
+    expect(h.controller.state.phase).toBe('egg');
+    expect(h.controller.state.generation).toBe(generation + 1);
+    expect(h.saves.at(-1)!.phase).toBe('egg');
+  });
+
+  it('health death: clicking the ghost sends it to heaven; clicking elsewhere does nothing', () => {
+    const h = harness(deadPet());
+    h.controller.update();
+    const ghost = h.controller.scene().find((c) => c.sprite.name === 'ghost')!;
+    expect(h.controller.clickScreen(2, 2)).toBeNull();
+    expect(h.controller.state.phase).toBe('dead');
+    expect(h.controller.isGhostAt(ghost.x + 8, ghost.y + 9)).toBe(true);
+    expect(h.controller.clickScreen(ghost.x + 8, ghost.y + 9)?.ok).toBe(true);
+    expect(h.controller.state.phase).toBe('egg');
+    expect(h.controller.isGhostAt(ghost.x + 8, ghost.y + 9)).toBe(false);
+  });
+
+  it('dead or departed: the chart still opens the frozen stats, the menu does not open', () => {
+    for (const s of [deadPet(), departedPet()]) {
+      const h = harness(s);
+      h.controller.press({ kind: 'actions' });
+      expect(h.controller.nav).toEqual({ screen: 'main' });
+      h.controller.press({ kind: 'chart' });
+      expect(h.controller.view().panel?.kind).toBe('stats');
+    }
+  });
+});
+
+describe('game loop: update and saving (3.1)', () => {
+  it('saves when the simulation moved, not on every frame', () => {
+    const h = harness();
+    h.controller.update();
+    expect(h.saves).toHaveLength(1); // first update: nothing saved yet
+    h.advance(100);
+    h.controller.update();
+    expect(h.saves).toHaveLength(1); // same minute, nothing changed
+    h.advance(EGG_DURATION_MS);
+    h.controller.update(); // hatched
+    expect(h.saves).toHaveLength(2);
+    expect(h.saves[1]!.phase).toBe('alive');
+    h.advance(MINUTE_MS, 0); // real time stays put: the hatching pop doesn't end here
+    h.controller.update(); // one more simulated minute
+    expect(h.saves).toHaveLength(3);
+  });
+
+  it('catches up after the tab was hidden, the same as live play', () => {
+    const live = pet();
+    const h = harness(structuredClone(live));
+    h.controller.update();
+    h.advance(3 * HOUR_MS + 1234);
+    h.controller.update();
+    advanceTo(live, live.lastSeenAt + 3 * HOUR_MS + 1234);
+    expect(h.controller.state).toEqual(live);
+    expect(h.saves.at(-1)).toEqual(live);
+  });
+
+  it('chart and Actions buttons toggle their screens', () => {
+    const h = harness(pet());
+    h.controller.press({ kind: 'chart' });
+    expect(h.controller.nav).toEqual({ screen: 'stats' });
+    h.controller.press({ kind: 'actions' });
+    expect(h.controller.nav).toEqual({ screen: 'menu', category: null });
+    h.controller.press({ kind: 'actions' });
+    expect(h.controller.nav).toEqual({ screen: 'main' });
+  });
+});
+
+describe('actions menu and head shake (5.1, 5.2)', () => {
+  it('a successful start closes the menu and Cancel replaces Actions', () => {
+    const h = harness(pet());
+    h.controller.press({ kind: 'actions' });
+    h.controller.press({ kind: 'category', id: 'bathing' });
+    const r = h.controller.press({ kind: 'item', id: 'bath' });
+    expect(r?.ok).toBe(true);
+    expect(h.controller.nav).toEqual({ screen: 'main' });
+    expect(h.controller.view().buttons.primary).toEqual({ kind: 'cancel' });
+    expect(h.controller.view().busy).toEqual({ label: 'Bath', icon: 'icon.item.bath' });
+    expect(h.controller.effects.headShakeAt).toBeNull();
+  });
+
+  it('a refusal plays the head shake and leaves the menu open, with no other effect', () => {
+    const h = harness(pet('regular', { hunger: 5 }));
+    h.controller.press({ kind: 'actions' });
+    h.controller.press({ kind: 'category', id: 'food' });
+    const before = structuredClone(h.controller.state);
+    const r = h.controller.press({ kind: 'item', id: 'burger' });
+    expect(r).toMatchObject({ ok: false, reason: 'hunger-full', headShake: true });
+    expect(h.controller.effects.headShakeAt).toBe(h.real.t);
+    expect(h.controller.nav).toEqual({ screen: 'menu', category: 'food' });
+    expect(h.controller.state).toEqual(before);
+    // The scene moves the whole pet: 1 px left now, back in place after 2 s.
+    const x = () => h.controller.scene().find((c) => c.sprite.name === 'gnocchi.trunk')!.x;
+    const shaking = x();
+    h.advance(0, 2000);
+    expect(x()).toBe(shaking + 1);
+  });
+
+  it('a cooldown refusal does not shake (the button is greyed out anyway)', () => {
+    const h = harness(pet('regular', { hygiene: 2 }));
+    h.controller.press({ kind: 'item', id: 'washHands' });
+    h.advance(5000);
+    h.controller.update();
+    const r = h.controller.press({ kind: 'item', id: 'washHands' });
+    expect(r).toMatchObject({ ok: false, reason: 'cooldown', headShake: false });
+    expect(h.controller.effects.headShakeAt).toBeNull();
+  });
+
+  it('Sleep in bed refused at Energy ≥ 3 shakes; accepted, the same item then wakes the pet', () => {
+    const h = harness(pet('regular', { energy: 3 }));
+    expect(h.controller.press({ kind: 'item', id: 'bed' })).toMatchObject({ ok: false, headShake: true });
+    const h2 = harness(pet('regular', { energy: 2 }));
+    expect(h2.controller.press({ kind: 'item', id: 'bed' })?.ok).toBe(true);
+    expect(h2.controller.state.inBed).toBe(true);
+    expect(h2.controller.press({ kind: 'item', id: 'bed' })?.ok).toBe(true);
+    expect(h2.controller.state.inBed).toBe(false);
+  });
+
+  it('Cancel stops the action; cancelling a power nap at Energy 0 shakes', () => {
+    const h = harness(pet());
+    h.controller.press({ kind: 'item', id: 'bath' });
+    expect(h.controller.press({ kind: 'cancel' })?.ok).toBe(true);
+    expect(h.controller.state.action).toBeNull();
+
+    const nap = harness(pet('regular', { energy: 0.5 }));
+    nap.controller.press({ kind: 'item', id: 'powerNap' });
+    nap.controller.state.stats.energy = 0;
+    expect(nap.controller.press({ kind: 'cancel' })).toMatchObject({ ok: false, reason: 'energy-too-low', headShake: true });
+    expect(nap.controller.effects.headShakeAt).not.toBeNull();
+  });
+
+  it('the pie empties with game time, so the debug speed speeds it up', () => {
+    const h = harness(pet('regular', { energy: 2 }));
+    h.controller.press({ kind: 'item', id: 'powerNap' });
+    const pie = () => h.controller.scene().find((c) => c.sprite.name.startsWith('ui.pie.'))?.sprite.name;
+    expect(pie()).toBe('ui.pie.60');
+    h.advance(5 * MINUTE_MS, 5 * MINUTE_MS / 60); // 60×: 5 game minutes in 5 real seconds
+    expect(pie()).toBe('ui.pie.40');
+  });
+
+  it('every command saves', () => {
+    const h = harness(pet());
+    const n = h.saves.length;
+    h.controller.press({ kind: 'item', id: 'ketchup' });
+    expect(h.saves.length).toBe(n + 1);
+  });
+});
