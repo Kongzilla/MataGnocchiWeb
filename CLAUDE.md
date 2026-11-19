@@ -37,6 +37,9 @@ Vite + TypeScript (strict) + Vitest. No runtime dependencies. Plain HTML canvas 
 - `scripts/check-build.mjs`: runs after `vite build`; fails unless the gallery, the debug panel and the debug clock are all in `dist` when `VITE_GALLERY=1`, and all absent otherwise
 - `vite.config.ts` (build inputs: `index.html`, plus `gallery.html` only when `VITE_GALLERY=1`; Vitest config), `tsconfig.json`, `tsconfig.sim.json` (sim core without DOM types), `tsconfig.render.json` (render without DOM types, except `canvas.ts`), `tsconfig.ui.json` (`src/ui` without DOM types, except `src/ui/dom`)
 - `tests/`: Vitest. `tests/helpers.ts` has shared helpers (`newborn`, `runTo`, `setStats`, `surviveTo`, `rigNextRoll` / `rigNextRolls` / `performWithRoll` to force the next one or two RNG rolls, and `rollsAtCompletion` / `drawsBetween` to count rolls drawn). `tests/sim/*.test.ts` cover each spec section. `tests/render/*.test.ts` cover sprites and palette, frame timing, composition and `appearanceFromState`. `tests/ui/*.test.ts` cover the UI's pure modules and the controller (`tests/ui/helpers.ts`: `harness` with a fake game clock, a fake real clock and recorded saves; `deadPet`, `departedPet`), plus the ui purity and import-direction rules (`purity.test.ts`).
+- `lefthook.yml` (Git hooks: commitlint on commit-msg, typecheck + tests on pre-commit, `npm run build` on pre-push), `commitlint.config.js` (Conventional Commits: allowed types and scopes, header ≤ 72 chars)
+- `.claude/`: Claude Code project config. `settings.json` runs `scripts/claude-guard-git.mjs` before every Bash and PowerShell command; `skills/commit/SKILL.md` is the `/commit` skill (split the changes into atomic, buildable commits)
+- `scripts/claude-guard-git.mjs`: the guard hook. Blocks skipping Git hooks (`--no-verify`, `commit -n`, `LEFTHOOK=0`, `core.hooksPath`), force pushes, pushing to or committing on `main`, `git reset --hard` and `git clean -f` (exit code 2). Test it by piping a hook payload (see the comment at the top)
 
 ## Commands
 - `npm run dev`: dev server (http://localhost:5173/: the game with the debug panel under it; gallery at `/gallery.html`)
@@ -51,6 +54,18 @@ Vite + TypeScript (strict) + Vitest. No runtime dependencies. Plain HTML canvas 
 - Every spec number lives in `src/sim/constants.ts` (visual numbers of spec 7 in `src/render/constants.ts`, UI numbers of spec 9 in `src/ui/constants.ts`).
 - `src/sim/` never imports from `src/render/`, `src/app/` or `src/gallery/`. In `src/render/`, only `canvas.ts` touches the DOM. In `src/ui/`, only `dom/` touches the DOM; the pure modules never import `dom/`, `render/canvas` or `src/app/`, and use the sim only through `src/sim/index.ts`. `src/sim` and `src/render` never import `src/ui`. Animation frames and countdowns come from a `now` argument (elapsed time), never from counting callbacks. Nothing imports `src/ui/dom/debug/panel.ts` statically: `main.ts` loads it behind `import.meta.env.DEV || import.meta.env.VITE_GALLERY === '1'`. Tests enforce all of this.
 - Changing the save format means bumping `SAVE_VERSION` in `src/sim/save.ts` and adding a migration from the previous version to `MIGRATIONS` there, with a test that loads an old save (see `V2_SAVE` in `tests/sim/offline-save.test.ts`). Versions with no migration path are rejected. Current: 5. v2 → v3: Art = 0, `laborPayMalus` = 0. v3 → v4: timer progress × 3 (`TIMER_UNITS` 7200 → 21600), `starvingEnergy` = null. v4 → v5: `coffeeLog` = [] (new actions need nothing, since `cooldownUntil` is partial; changed durations and cooldowns need nothing, since `endsAt` and `cooldownUntil` are absolute). Old-save tests: `V2_SAVE`, `V3_SAVE`, `V4_SAVE`.
+
+## Git
+- `main` is production (Netlify). Work on a branch (`milestone-N-name`, `fix-name`, `balance-N`, `chore/name` for tooling) and merge by pull request. Never commit or push to `main`. Never push unless the user asks.
+- Commit only when the user asks (or runs `/commit`), or when an agreed plan says so.
+- Conventional Commits: `type(scope): summary`. Types: feat, fix, refactor, test, docs, chore, build, perf. Scopes (optional): sim, render, ui, app, gallery, spec, build, deps. Imperative, lower-case start, max 72 chars, no period. The body explains the why and cites the spec section. commitlint enforces the format.
+- One logical change per commit, with its own tests. A rule change is spec + code + tests in one commit. A save-format change is `SAVE_VERSION` + migration + old-save test in one commit.
+- Refactors go in their own commit, before the feature that needs them. No behavior change, tests green before and after.
+- Every commit must pass `npm run typecheck` and `npm test` (the pre-commit hook runs both, ~4 s); every push must pass `npm run build` (pre-push hook). The hooks check the working tree, not only the staged files, so after committing part of the changes, check each new commit on its own (`/commit` step 4).
+- Never skip the hooks (`--no-verify`, `-n`, `LEFTHOOK=0`): fix the failure instead. `scripts/claude-guard-git.mjs` blocks these, plus force pushes, `git reset --hard` and `git clean -f`: ask the user instead of working around it.
+- Hooks are installed per clone: `npx lefthook install` (npm may skip lefthook's postinstall).
+- No unrelated formatting or drive-by edits. Do not commit `dist/` or `node_modules/`.
+- Line endings: `.gitattributes` stores text files with LF.
 
 ## State shape (`GameState`, `src/sim/types.ts`)
 - `rng` (uint32), `generation`, `petType`, `phase`: `egg | alive | dead | departed`
