@@ -1,2 +1,5 @@
 node_modules
 dist
+
+# Claude Code personal permissions
+.claude/settings.local.json
