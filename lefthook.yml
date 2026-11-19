@@ -1,0 +1,27 @@
+# Git hooks. Install once per clone: npx lefthook install
+# (npm doesn't run lefthook's postinstall script by default, so it isn't automatic.)
+# Bypassing them (--no-verify, LEFTHOOK=0, ...) is blocked for Claude by scripts/claude-guard-git.mjs.
+#
+# No `glob` filters on purpose: typecheck + tests take ~4 s, and a glob would skip
+# them on commits that only delete or rename files, or change config they depend on.
+# If the pair grows past ~15 s, move `test` to pre-push.
+# Note: the hooks check the working tree, not only what is staged.
+
+commit-msg:
+  commands:
+    commitlint:
+      run: npx --no -- commitlint --edit {1}
+
+pre-commit:
+  parallel: true
+  commands:
+    typecheck:
+      run: npm run typecheck
+    test:
+      run: npm test
+
+pre-push:
+  commands:
+    build:
+      # typecheck + production build (+ check-build.mjs once milestone 4 is merged)
+      run: npm run build
