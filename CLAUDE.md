@@ -62,7 +62,7 @@ Vite + TypeScript (strict) + Vitest. No runtime dependencies. Plain HTML canvas 
 - One logical change per commit, with its own tests. A rule change is spec + code + tests in one commit. A save-format change is `SAVE_VERSION` + migration + old-save test in one commit.
 - Refactors go in their own commit, before the feature that needs them. No behavior change, tests green before and after.
 - Every commit must pass `npm run typecheck` and `npm test` (the pre-commit hook runs both, ~4 s); every push must pass `npm run build` (pre-push hook). The hooks check the working tree, not only the staged files, so after committing part of the changes, check each new commit on its own (`/commit` step 4).
-- Never skip the hooks (`--no-verify`, `-n`, `LEFTHOOK=0`): fix the failure instead. `scripts/claude-guard-git.mjs` blocks these, plus force pushes, `git reset --hard` and `git clean -f`: ask the user instead of working around it.
+- Never skip the hooks (`--no-verify`, `-n`, `LEFTHOOK=0`): fix the failure instead. `scripts/claude-guard-git.mjs` blocks these, plus plain force pushes (`--force-with-lease` is allowed, never on `main`), `git reset --hard` and `git clean -f`: ask the user instead of working around it.
 - Hooks are installed per clone: `npx lefthook install` (npm may skip lefthook's postinstall).
 - No unrelated formatting or drive-by edits. Do not commit `dist/` or `node_modules/`.
 - Line endings: `.gitattributes` stores text files with LF.

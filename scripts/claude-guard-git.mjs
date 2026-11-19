@@ -6,7 +6,7 @@
 // Blocks:
 // - skipping hooks: commit/push --no-verify, commit -n, LEFTHOOK=0, LEFTHOOK_EXCLUDE,
 //   core.hooksPath overrides
-// - force push (--force, --force-with-lease, -f, +refspec, --mirror) and push --all
+// - force push (--force, -f, +refspec, --mirror) and push --all. --force-with-lease is allowed.
 // - pushing to main (explicit refspec, or a bare push while on main)
 // - committing while on main
 // - git reset --hard, git clean -f
@@ -144,7 +144,7 @@ function checkPush(args, dir) {
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a.startsWith('--no-v')) block('--no-verify skips the hooks. Fix the failing check instead.');
-    if (a.startsWith('--force') && a !== '--force-if-includes') block('force push. Ask the user first.');
+    if (/^--force(?!-with-lease|-if-includes)/.test(a)) block('force push (use --force-with-lease, or ask the user).');
     if (a === '--mirror' || a === '--all' || a === '--branches') {
       block(`push ${a} would also push main. Push one branch.`);
     }
@@ -154,7 +154,7 @@ function checkPush(args, dir) {
     }
     const flags = shortFlags(a);
     if (flags) {
-      if (flags.includes('f')) block('force push. Ask the user first.');
+      if (flags.includes('f')) block('force push (use --force-with-lease, or ask the user).');
       if (flags.endsWith('o')) i++;
       continue;
     }
