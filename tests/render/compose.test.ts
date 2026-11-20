@@ -45,7 +45,7 @@ const dot = (name: string) => defineSprite({ name, origin: [0, 0], rows: ['k'] }
 const lib = buildLibrary([body, dot('eye'), dot('hat'), dot('bed'), dot('a'), dot('b')]);
 
 describe('layer order (7.1)', () => {
-  it('is body, eyes, mouth, cheeks, age traits, type trait, front, status overlays, action props', () => {
+  it('is body, eyes, mouth, cheeks, age traits, type trait, front, status overlays, action props, the sulk lines', () => {
     expect(LAYERS).toEqual([
       'propBack',
       'body',
@@ -57,6 +57,7 @@ describe('layer order (7.1)', () => {
       'front',
       'status',
       'propFront',
+      'overlay',
     ]);
   });
 
@@ -178,7 +179,8 @@ describe('petParts: what each appearance asks for', () => {
     const all = look({ statuses: { depressed: true, happy: true, fit: true, dirty: true, tired: true } });
     expect(ids(all)).toEqual(
       expect.arrayContaining([
-        'status:status.sulk@headTop',
+        'status:status.sulk.brows@headTop',
+        'overlay:status.sulk.lines@headTop',
         'status:status.dust@cheeks',
         'status:status.darkCircles@eyes',
         'mouth:mouth.smile|mouth.neutral@mouth',
@@ -250,7 +252,8 @@ describe('petParts: what each appearance asks for', () => {
     expect(towel).not.toContain('typeTrait:trait.headband@headTop');
     expect(towel).not.toContain('ageTrait:trait.cane@handR');
     expect(towel).toContain('ageTrait:trait.mustache@mouth');
-    expect(towel).toContain('status:status.sulk@headTop');
+    expect(towel).toContain('status:status.sulk.brows@headTop');
+    expect(towel).toContain('overlay:status.sulk.lines@headTop');
     expect(towel).toHaveLength(all.length - 2);
   });
 
@@ -269,7 +272,8 @@ describe('petParts: what each appearance asks for', () => {
       'cheeks:cheeks.round.side|cheeks.blush.side@cheeks',
       'ageTrait:trait.mustache.side@mouth',
       'ageTrait:trait.cane.side@handR',
-      'status:status.sulk.side@headTop',
+      'status:status.sulk.brows.side@headTop',
+      'overlay:status.sulk.lines@headTop', // the lines are the same in every view
       'status:status.dust.side@cheeks',
       'status:status.darkCircles.side@eyes',
     ]);
@@ -328,9 +332,10 @@ describe('composeAppearance with the real sprites', () => {
       'trait.mustache',
       'trait.cane',
       'trait.glasses',
-      'status.sulk',
+      'status.sulk.brows',
       'status.dust',
       'status.darkCircles',
+      'status.sulk.lines',
     ]);
     const hidden = new Set(['eyes', 'cheeks'] as const);
     expect(composeAppearance(look(), UP, LIBRARY, [0, 0], { hidden }).map((c) => c.layer)).toEqual([
@@ -420,10 +425,10 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
         });
       });
       for (const c of cmds) {
-        const sulk = c.sprite.name === 'status.sulk';
+        const sulk = c.sprite.name === 'status.sulk.lines';
         if (c.layer !== 'eyes' && c.layer !== 'mouth' && !sulk) continue;
         const allowed = sulk
-          ? ['status.sulk']
+          ? ['status.sulk.lines']
           : c.layer === 'mouth'
             ? [c.sprite.name, 'trait.mustache', 'cheeks.round']
             : [c.sprite.name];
@@ -487,7 +492,7 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
     const sulky = look({ petType: 'artistic', statuses: { ...look().statuses, depressed: true } });
     const cmds = composeAppearance(sulky, UP, LIBRARY, [16, 31]); // pet cell coordinates
     const xs = (name: string) => pixels(cmds.find((c) => c.sprite.name === name)!).map((p) => Number(p.split(',')[0]));
-    const lines = pixels(cmds.find((c) => c.sprite.name === 'status.sulk')!).filter(
+    const lines = pixels(cmds.find((c) => c.sprite.name === 'status.sulk.lines')!).filter(
       (p) => Number(p.split(',')[1]) < 12,
     );
     const lineXs = lines.map((p) => Number(p.split(',')[0]));
@@ -580,10 +585,10 @@ describe('lying down: a quarter turn (7.1)', () => {
     { layer: 'propBack', id: 'test.bed', anchor: 'ground', offset: [-3, 1] },
     { layer: 'propFront', id: 'test.zzz', anchor: 'headTop', offset: [2, -5] },
   ];
-  /** Screen pixel → palette key of the pet layers (props left out). */
+  /** Screen pixel → palette key of the pet layers (props and the upright sulk lines left out). */
   function petPixels(cmds: ReturnType<typeof composeAppearance>): Map<string, string> {
     const out = new Map<string, string>();
-    for (const c of cmds.filter((x) => !x.layer.startsWith('prop'))) {
+    for (const c of cmds.filter((x) => !x.layer.startsWith('prop') && x.layer !== 'overlay')) {
       c.sprite.rows.forEach((row, y) => {
         [...row].forEach((ch, x) => {
           if (ch !== '.') out.set(`${c.x + x},${c.y + y}`, ch);
@@ -709,6 +714,159 @@ describe('sleeping (5.4): in bed and the power nap', () => {
     const bed = bounds(byName(cmds, 'prop.sleep.bed')[0]!);
     expect(left).toBeGreaterThan(bed[0]);
     expect(right).toBeLessThan(bed[2]);
+  });
+});
+
+describe('a prop among the body parts (BodyPart.prop)', () => {
+  // The guitar or the book: drawn between the trunk and the arms that hold it.
+  const held = defineSprite({ name: 'test.held', origin: [0, 0], rows: ['rr', 'rR'] });
+  const heldLib = buildLibrary([...LIBRARY.values(), held]);
+  const frame: PoseFrame = {
+    ...UP,
+    body: [
+      { id: 'gnocchi.legs' },
+      { id: 'gnocchi.trunk' },
+      { id: 'test.held', prop: true, offset: [1, -2] },
+      { id: 'gnocchi.arms' },
+    ],
+  };
+  const fitPale = look({ petType: 'depressive', recolor: 'pale', statuses: { ...look().statuses, fit: true } });
+
+  it('is asked for in the frame order, as a prop: no fit variant', () => {
+    const body = petParts(fitPale, frame).filter((r) => r.layer === 'body');
+    expect(body.map((r) => r.ids.join('|'))).toEqual([
+      'gnocchi.legs.fit|gnocchi.legs',
+      'gnocchi.trunk.fit|gnocchi.trunk',
+      'test.held',
+      'gnocchi.arms.fit|gnocchi.arms',
+    ]);
+    expect(body[2]).toMatchObject({ anchor: 'origin', offset: [1, -2], prop: true });
+  });
+
+  it('is drawn between the trunk and the arms, never palette-swapped, and provides no anchors', () => {
+    const cmds = composeAppearance(fitPale, frame, heldLib, [16, 31]); // pet cell coordinates
+    expect(cmds.filter((c) => c.layer === 'body').map((c) => c.sprite.name)).toEqual([
+      'gnocchi.legs',
+      'gnocchi.trunk',
+      'test.held',
+      'gnocchi.arms.fit',
+    ]);
+    const drawn = cmds.find((c) => c.sprite.name === 'test.held')!;
+    expect([drawn.x, drawn.y, drawn.recolor]).toEqual([17, 29, null]);
+    expect(cmds.find((c) => c.sprite.name === 'gnocchi.trunk')!.recolor).toBe(RECOLORS.pale);
+    // A body prop with anchors would not move them: the eyes stay on the trunk's.
+    expect(composeAppearance(fitPale, frame, heldLib, [16, 31]).find((c) => c.layer === 'eyes')).toMatchObject({
+      x: 11,
+      y: 15,
+    });
+  });
+
+  it('stays upright when the pet lies down', () => {
+    const turned = composeAppearance(fitPale, { ...frame, turn: 'cw' }, heldLib, [80, 120]);
+    const drawn = turned.find((c) => c.sprite.name === 'test.held')!;
+    expect(drawn.sprite).toBe(held);
+    // Like any prop on the pet: at the turned origin, plus its offset in screen directions.
+    expect([drawn.x, drawn.y]).toEqual([81, 118]);
+  });
+});
+
+describe('the sulk: eyebrows on the skin, lines floating over everything (7.2)', () => {
+  const sulky = (overrides: Partial<Appearance> = {}) =>
+    look({ statuses: { ...look().statuses, depressed: true }, ...overrides });
+  /** The sulk sprite of milestone 5b, before it was split in two: lines and eyebrows. */
+  const OLD_SULK = defineSprite({
+    name: 'old.sulk',
+    origin: [11, 4],
+    rows: [
+      '....u............',
+      '..u.u............',
+      '..u.u.u..........',
+      'u.u.u.u..........',
+      'u.c.u.u..........',
+      'c...c.u..........',
+      '......c..........',
+      '.................',
+      '.......k......k..',
+      '......k........k.',
+    ],
+  });
+  const pixelsOf = (cmds: ReturnType<typeof composeAppearance>) => {
+    const out = new Map<string, string>();
+    for (const c of cmds) {
+      c.sprite.rows.forEach((row, y) => {
+        [...row].forEach((ch, x) => {
+          if (ch !== '.') out.set(`${c.x + x},${c.y + y}`, ch);
+        });
+      });
+    }
+    return out;
+  };
+
+  it('standing, the eyebrows and the lines together draw exactly the old sulk sprite', () => {
+    for (const frame of [UP, DOWN]) {
+      const cmds = composeAppearance(sulky(), frame, LIBRARY, [80, 120]);
+      const split = cmds.filter((c) => c.sprite.name === 'status.sulk.brows' || c.sprite.name === 'status.sulk.lines');
+      expect(split).toHaveLength(2);
+      const trunk = cmds.find((c) => c.sprite.name === 'gnocchi.trunk')!;
+      const headTop = [trunk.x + 16, trunk.y + 8];
+      const old = {
+        layer: 'status' as const,
+        sprite: OLD_SULK,
+        x: headTop[0]! - 11,
+        y: headTop[1]! - 4,
+        recolor: null,
+      };
+      expect(pixelsOf(split)).toEqual(pixelsOf([old]));
+    }
+  });
+
+  it('the lines are on the overlay layer, drawn last, over every prop', () => {
+    const cover = defineSprite({ name: 'test.cover', origin: [0, 0], rows: ['kkkkkkkkkkkk'] });
+    const coverLib = buildLibrary([...LIBRARY.values(), cover]);
+    const frame: PoseFrame = {
+      ...UP,
+      props: [{ layer: 'propFront', id: 'test.cover', anchor: 'headTop', offset: [-11, -2] }],
+    };
+    const cmds = composeAppearance(sulky(), frame, coverLib, [80, 120]);
+    expect(cmds.at(-1)!).toMatchObject({ layer: 'overlay' });
+    expect(cmds.at(-1)!.sprite.name).toBe('status.sulk.lines');
+    expect(cmds.find((c) => c.sprite.name === 'status.sulk.brows')!.layer).toBe('status');
+  });
+
+  it('a pose hiding the sulk slot hides both', () => {
+    const names = composeAppearance(sulky(), { ...UP, hides: ['sulk'] }, LIBRARY, [80, 120]).map((c) => c.sprite.name);
+    expect(names.filter((n) => n.startsWith('status.sulk'))).toEqual([]);
+  });
+
+  it('lying down, the eyebrows turn with the face and the lines stay upright, at the turned head top plus the frame offset', () => {
+    const o = [80, 120] as const;
+    const frame: PoseFrame = { ...UP, turn: 'cw', sulkLines: [-6, -15] };
+    const cmds = composeAppearance(sulky(), frame, LIBRARY, o);
+    const lines = cmds.find((c) => c.sprite.name === 'status.sulk.lines')!;
+    const brows = cmds.find((c) => c.sprite.name === 'status.sulk.brows')!;
+    expect(lines.sprite).toBe(LIBRARY.get('status.sulk.lines')); // not a turned copy
+    expect(brows.sprite).not.toBe(LIBRARY.get('status.sulk.brows')); // turned with the face
+    // Standing, the head top is 23 px above the origin; turned clockwise, 23 px to its right.
+    const headTop = turnAround(o, [o[0], o[1] - 23], 'cw');
+    expect([lines.x, lines.y]).toEqual([headTop[0] - 6 - 11, headTop[1] - 15 - 4]);
+  });
+
+  it('in bed, the lines stand upright above the lying pet, left of the Zzz, drawn last', () => {
+    const a = sulky({ asleep: true, inBed: true, hair: 'spikes', mustache: true });
+    for (const frame of SLEEP.frames) {
+      const cmds = composeAppearance(a, frame, LIBRARY, [80, 120]);
+      const lines = cmds.find((c) => c.sprite.name === 'status.sulk.lines')!;
+      const trunk = cmds.find((c) => c.sprite.name === 'gnocchi.trunk')!;
+      const linePx = [...pixelsOf([lines]).keys()].map((p) => p.split(',').map(Number) as [number, number]);
+      const trunkPx = [...pixelsOf([trunk]).keys()].map((p) => p.split(',').map(Number) as [number, number]);
+      const trunkTop = Math.min(...trunkPx.map(([, y]) => y));
+      expect(Math.max(...linePx.map(([, y]) => y))).toBeLessThan(trunkTop); // above the pet
+      expect(Math.min(...linePx.map(([x]) => x))).toBeGreaterThanOrEqual(Math.min(...trunkPx.map(([x]) => x)));
+      expect(Math.max(...linePx.map(([x]) => x))).toBeLessThanOrEqual(Math.max(...trunkPx.map(([x]) => x)));
+      const zzz = cmds.find((c) => c.sprite.name.startsWith('prop.zzz.'));
+      if (zzz) expect(Math.max(...linePx.map(([x]) => x))).toBeLessThan(zzz.x);
+      expect(cmds.at(-1)).toBe(lines);
+    }
   });
 });
 

@@ -12,6 +12,12 @@ export interface BodyPart {
    * statuses: arms raised in front of the head. It still provides its anchors.
    */
   front?: boolean;
+  /**
+   * A prop drawn among the body parts, in this order: between the trunk and the arms that hold
+   * it (the guitar under the strumming hand). Never palette-swapped, no fit variant, provides no
+   * anchors, and stays upright when the pet lies down. Attached to the pet origin, plus the offset.
+   */
+  prop?: boolean;
 }
 
 /**
@@ -80,6 +86,11 @@ export interface PoseFrame {
    * (the Zzz still rises); `ground` props don't move. The frame offset moves the turned pet.
    */
   turn?: Turn;
+  /**
+   * Lying down: where the sulk lines go, from the turned head top. They stay upright (vertical, in
+   * the upper corner on the head's side) while the sad eyebrows turn with the face.
+   */
+  sulkLines?: Point;
   /** This frame's props, so they can change from frame to frame (a page turning, steam). */
   props?: readonly PropPart[];
   /** Parts this frame doesn't draw. */

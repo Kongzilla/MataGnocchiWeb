@@ -260,12 +260,15 @@ const LYING_OFFSET = [-9, -27] as const;
 const BED_ZZZ_OFFSET = [-6, -16] as const;
 /** The blanket's bottom row is the mattress's, 12 px above the ground. */
 const BLANKET_OFFSET = [0, -12] as const;
+/** The sulk lines stand upright at the top right, above the head and left of the Zzz. */
+const BED_SULK_LINES = [-6, -15] as const;
 
 const lying = (breathIn: boolean, zzz: number): PoseFrame => ({
   body: [{ id: TRUNK.name }],
   eyes: 'closed',
   turn: 'cw',
   offset: LYING_OFFSET,
+  sulkLines: BED_SULK_LINES,
   hides: ['cane'],
   props: [
     { layer: 'propBack', id: BED.name, anchor: 'ground' },

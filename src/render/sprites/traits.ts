@@ -27,23 +27,38 @@ export const MOUTH_SMILE = defineSprite({
 
 /**
  * Depressed: Japanese-style sulking lines floating at the upper left of the head (they start in
- * the air and some run into the head), blue fading to light blue, and small sad eyebrows tilted
- * down on the outside (columns 5-21, rows 4-13). The lines stay left of the béret.
+ * the air and some run into the head), blue fading to light blue (columns 5-11, rows 4-10). The
+ * lines stay left of the béret. They float over everything, props included (the `overlay` layer),
+ * and stay upright when the pet lies down. Padded on the right so the origin is the head top.
  */
-export const STATUS_SULK = defineSprite({
-  name: 'status.sulk',
+export const STATUS_SULK_LINES = defineSprite({
+  name: 'status.sulk.lines',
   origin: [11, 4],
   rows: [
-    '....u............', // 4
-    '..u.u............',
-    '..u.u.u..........',
-    'u.u.u.u..........',
-    'u.c.u.u..........', // 8: head top
-    'c...c.u..........',
-    '......c..........', // 10
-    '.................',
-    '.......k......k..', // 12: eyebrows, inner ends up
-    '......k........k.',
+    '....u.......', // 4
+    '..u.u.......',
+    '..u.u.u.....',
+    'u.u.u.u.....',
+    'u.c.u.u.....', // 8: head top
+    'c...c.u.....',
+    '......c.....', // 10
+  ],
+});
+
+/**
+ * Depressed: small sad eyebrows tilted down on the outside, inner ends up (columns 11-20, rows
+ * 12-13). On the skin, with the other statuses: a prop in front (the pull-up bar) covers them.
+ */
+export const STATUS_SULK_BROWS = defineSprite({
+  name: 'status.sulk.brows',
+  origin: [5, 0],
+  rows: [
+    '..........', // 8: head top
+    '..........',
+    '..........', // 10
+    '..........',
+    '.k......k.', // 12
+    'k........k',
   ],
 });
 
@@ -438,7 +453,8 @@ export const TRAIT_CANE = defineSprite({
 
 export const TRAIT_SPRITES: readonly Sprite[] = [
   MOUTH_SMILE,
-  STATUS_SULK,
+  STATUS_SULK_LINES,
+  STATUS_SULK_BROWS,
   STATUS_DUST,
   STATUS_DARK_CIRCLES,
   CHEEKS_ROUND,

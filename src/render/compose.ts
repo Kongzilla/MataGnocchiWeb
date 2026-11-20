@@ -8,8 +8,9 @@ import type { AnchorName, Point, Sprite, SpriteLibrary, Turn } from './sprite';
 /**
  * Layers, in draw order (spec 7.1). Action props are split in two: propBack is drawn behind the
  * pet (bed, gaming chair, back of the pot), propFront in front of it (Zzz, front of the pot).
- * `front` goes over the face, haircut and type traits but under the statuses, so the sulk lines
- * stay on top: arms raised in front of the head, and props worn on it (the bath towel).
+ * `front` goes over the face, haircut and type traits but under the statuses: arms raised in front
+ * of the head, and props worn on it (the bath towel). `overlay` is last: the sulk lines, which
+ * float over everything, props included.
  */
 export const LAYERS = [
   'propBack',
@@ -22,6 +23,7 @@ export const LAYERS = [
   'front',
   'status',
   'propFront',
+  'overlay',
 ] as const;
 export type LayerName = (typeof LAYERS)[number];
 
@@ -47,6 +49,11 @@ export interface PartRequest {
   slot?: Slot;
   /** A prop: never palette-swapped, and stays upright when the pet lies down, whatever its layer. */
   prop?: boolean;
+  /**
+   * A pet part that stays upright when the pet lies down (the sulk lines): placed like a prop, at
+   * the turned anchor plus the offset in screen directions. Still palette-swapped.
+   */
+  upright?: boolean;
 }
 
 export interface DrawCommand {
@@ -68,10 +75,12 @@ const at = (layer: LayerName, ids: string | readonly string[], anchor: PartReque
  * Every sprite this appearance asks for at this pose frame, in any order. Missing sprites are
  * skipped by composePet, so adding a sprite with one of these ids is enough to make it appear.
  *
- * - Body: the frame's parts, with a `.fit` variant first when fit.
+ * - Body: the frame's parts, with a `.fit` variant first when fit. A body part marked `prop` (the
+ *   guitar, the book) is a prop drawn in that order, between the parts.
  * - Face, traits, statuses: one request per slot. In a side-view frame they ask for `<id>.side`
  *   only (a part with no side sprite is hidden, never drawn facing front). The frame's `hides`
- *   drop slots (the cane while both hands are busy).
+ *   drop slots (the cane while both hands are busy). The sulk lines are the exception: one sprite
+ *   for every view, on the `overlay` layer, upright when the pet lies down.
  * - Props: the frame's own props (the bed and Zzz belong to the sleeping pose).
  */
 export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
@@ -84,6 +93,10 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   // Body: the pose's parts, with a fit variant first when fit (7.2: thicker arms).
   for (const p of frame.body) {
     const layer = p.front ? 'front' : 'body';
+    if (p.prop) {
+      parts.push({ layer, ids: [p.id], anchor: 'origin', offset: p.offset, prop: true });
+      continue;
+    }
     parts.push({ layer, ids: st.fit ? [`${p.id}.fit`, p.id] : [p.id], anchor: 'origin', offset: p.offset });
   }
 
@@ -116,7 +129,21 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   }
 
   // Status overlays (7.2). Happy and fit are drawn by the mouth and body variants above.
-  if (st.depressed) slot('sulk', 'status', 'status.sulk', 'headTop');
+  if (st.depressed) {
+    // The sad eyebrows are on the skin (a prop in front, like the pull-up bar, covers them); the
+    // lines float over everything, props included, and stay upright when the pet lies down.
+    slot('sulk', 'status', 'status.sulk.brows', 'headTop');
+    if (!hidden.has('sulk')) {
+      parts.push({
+        layer: 'overlay',
+        ids: ['status.sulk.lines'],
+        anchor: 'headTop',
+        offset: frame.turn ? frame.sulkLines : undefined,
+        slot: 'sulk',
+        upright: true,
+      });
+    }
+  }
   if (st.dirty) slot('dust', 'status', 'status.dust', 'cheeks');
   if (st.tired) slot('darkCircles', 'status', 'status.darkCircles', 'eyes');
 
@@ -186,7 +213,7 @@ export function composePet(
     if (!sprite || !base) continue;
     if (!turn || req.anchor === 'ground') {
       commands.push(place(req, sprite, base));
-    } else if (isPetPart(req)) {
+    } else if (isPetPart(req) && !req.upright) {
       // The sprite's origin lands where it would standing, turned around the pet origin.
       const at = turnAround(origin, [base[0] + (req.offset?.[0] ?? 0), base[1] + (req.offset?.[1] ?? 0)], turn);
       const turned = turnSprite(sprite, turn);

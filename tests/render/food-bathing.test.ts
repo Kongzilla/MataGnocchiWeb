@@ -131,7 +131,7 @@ describe('food and bathing poses (5.3, 5.5)', () => {
         expect(at('trait.beret'), label).toBe(-1);
         expect(at(`trait.hair.${hair}`), label).toBeGreaterThanOrEqual(0);
         expect(at(TOWEL.name), label).toBeGreaterThan(at(`trait.hair.${hair}`));
-        expect(at(TOWEL.name), label).toBeLessThan(at('status.sulk'));
+        expect(at(TOWEL.name), label).toBeLessThan(at('status.sulk.lines'));
         const kept = { artistic: 'trait.eyebrowRing', nerd: 'trait.glasses', active: 'trait.headband' }[petType];
         expect(at(kept), label).toBeGreaterThanOrEqual(0);
       }
@@ -153,7 +153,9 @@ describe('food and bathing poses (5.3, 5.5)', () => {
             expect(drawn.layer).toBe('front');
             for (const p of pixels(drawn)) {
               const over = top.get(p)!;
-              expect(['front', 'status', 'propFront'], `${petType} ${hair} ${over.sprite.name}`).toContain(over.layer);
+              expect(['front', 'status', 'propFront', 'overlay'], `${petType} ${hair} ${over.sprite.name}`).toContain(
+                over.layer,
+              );
             }
           }
         }
