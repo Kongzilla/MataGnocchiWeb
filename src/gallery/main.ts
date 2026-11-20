@@ -140,7 +140,7 @@ function drawPet(
   hidden?: Set<LayerName>,
 ): void {
   st.screen.clear();
-  st.screen.draw(composeAppearance(a, frame, LIBRARY, origin, hidden));
+  st.screen.draw(composeAppearance(a, frame, LIBRARY, origin, { hidden }));
 }
 
 // ---------- sections ----------

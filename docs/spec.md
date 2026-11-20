@@ -296,7 +296,10 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 - All animations run at **1 frame per 500 ms**.
 - The MataGnocchi has a round body shaped like a gnocchi, with short arms and legs drawn as a single black line, and plain white hands and feet with black outlines.
 - **All artwork is drawn by Claude in code.** Sprites are small palette-indexed pixel grids stored as TypeScript data and rendered to the canvas at an integer scale with `image-rendering: pixelated`.
-- Sprites are **layered** (body, eyes, mouth, cheeks, age traits, type trait, status overlays, action props), so combinations are composed automatically. Action props are split in two: props behind the pet (bed, gaming chair, back of the pot) are drawn first, props in front of it (Zzz, front of the pot) last. Scenery (park, supermarket) is a background, not a pet layer.
+- Sprites are **layered** (body, eyes, mouth, cheeks, age traits, type trait, status overlays, action props), so combinations are composed automatically. Action props are split in two: props behind the pet (bed, gaming chair, back of the pot) are drawn first, props in front of it (Zzz, front of the pot) last. Props belong to each frame of a pose, so they can change from frame to frame (a page turning, steam, music notes). Furniture stands on the ground and doesn't move with the pet; held props (a book, a controller) and the Zzz follow it. Scenery (park, supermarket) is a background, not a pet layer.
+- A pose can hide single parts it covers or doesn't need (the cane while both hands are busy, the hair under the bath towel).
+- Long actions can loop between **sub-sequences** (workout: pull-ups, bench press, treadmill), each with its own props. The current one comes from the time elapsed since the action started.
+- **Side view** (the walk, the farewell): the pet has a side-view body, and every face, trait and status part has a side version. It faces right.
 - A **sprite gallery** page (development only) shows every sprite, layer combination and animation for review. It is never part of the production site (Netlify branch deploys and deploy previews include it).
 
 **Screen and palette**
@@ -313,7 +316,7 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 - **Idle animation:** 8 frames (4 s loop). The body sinks by 1 px on every other frame while the feet stay on the ground, and the pet blinks once per loop.
 
 ### 7.2 Visual statuses
-These can combine.
+These can combine. They also show while asleep (in bed or during a power nap), with the dark circles under the closed eyes.
 
 | Status | Condition | Look |
 |---|---|---|
@@ -330,7 +333,7 @@ These can combine.
 | 30 to 50 | Mustache |
 | Over 50 | Mustache and cane (no cane if Fitness ≥ 4) |
 
-Age is in whole years: 30 to 50 includes both 30 and 50, and the cane appears at 51.
+Age is in whole years: 30 to 50 includes both 30 and 50, and the cane appears at 51. The cane is put aside while asleep and while an action needs both hands.
 
 ---
 

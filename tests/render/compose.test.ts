@@ -176,17 +176,69 @@ describe('petParts: what each appearance asks for', () => {
     expect(ids(look({ petType: 'regular' })).some((i) => i.startsWith('typeTrait'))).toBe(false);
   });
 
-  it('props: the bed and Zzz in bed, the action’s own props otherwise', () => {
-    expect(ids(look({ inBed: true, asleep: true }))).toEqual(
-      expect.arrayContaining([
-        'propBack:prop.bed.back@origin',
-        'propFront:prop.bed.front@origin',
-        'propFront:prop.zzz@headTop',
-      ]),
-    );
-    expect(ids(look({ action: 'reading', actionStartedAt: 0 }))).toEqual(
-      expect.arrayContaining(['propBack:prop.reading.back@origin', 'propFront:prop.reading.front@origin']),
-    );
+  it('props come from the pose frame only, so they can change from frame to frame', () => {
+    expect(ids(look({ inBed: true, asleep: true })).some((i) => i.startsWith('prop'))).toBe(false);
+    expect(ids(look({ action: 'reading', actionStartedAt: 0 })).some((i) => i.startsWith('prop'))).toBe(false);
+    const frame: PoseFrame = {
+      ...UP,
+      props: [
+        { layer: 'propBack', id: 'prop.bed.back', anchor: 'ground' },
+        { layer: 'propFront', id: 'prop.zzz.1', anchor: 'headTop', offset: [2, -3] },
+      ],
+    };
+    expect(petParts(look(), frame).filter((r) => r.layer.startsWith('prop'))).toEqual([
+      { layer: 'propBack', ids: ['prop.bed.back'], anchor: 'ground', offset: undefined },
+      { layer: 'propFront', ids: ['prop.zzz.1'], anchor: 'headTop', offset: [2, -3] },
+    ]);
+  });
+
+  it('a prop can skip some pet types (the nerd keeps its own glasses)', () => {
+    const frame: PoseFrame = {
+      ...UP,
+      props: [{ layer: 'propFront', id: 'prop.readingGlasses', anchor: 'eyes', skipFor: ['nerd'] }],
+    };
+    expect(ids(look(), frame)).toContain('propFront:prop.readingGlasses@eyes');
+    expect(ids(look({ petType: 'nerd' }), frame)).not.toContain('propFront:prop.readingGlasses@eyes');
+    expect(ids(look({ petType: 'nerd' }), frame)).toContain('typeTrait:trait.glasses@eyes');
+  });
+
+  it('a frame hides slots one by one, finer than layers', () => {
+    const everything = look({
+      petType: 'active',
+      mustache: true,
+      cane: true,
+      statuses: { depressed: true, happy: false, fit: false, dirty: true, tired: true },
+    });
+    const all = petParts(everything, UP);
+    expect(all.filter((r) => r.layer !== 'body').every((r) => r.slot !== undefined)).toBe(true);
+    const towel = ids(everything, { ...UP, hides: ['headband', 'cane'] });
+    expect(towel).not.toContain('typeTrait:trait.headband@headTop');
+    expect(towel).not.toContain('ageTrait:trait.cane@handR');
+    expect(towel).toContain('ageTrait:trait.mustache@mouth');
+    expect(towel).toContain('status:status.sulk@headTop');
+    expect(towel).toHaveLength(all.length - 2);
+  });
+
+  it('a side-view frame asks for the side version of every face, trait and status part, with no fallback', () => {
+    const everything = look({
+      petType: 'hyperphagic',
+      mustache: true,
+      cane: true,
+      statuses: { depressed: true, happy: true, fit: true, dirty: true, tired: true },
+    });
+    const side: PoseFrame = { ...UP, body: [{ id: 'gnocchi.side.trunk' }], view: 'side' };
+    expect(ids(everything, side)).toEqual([
+      'body:gnocchi.side.trunk.fit|gnocchi.side.trunk@origin',
+      'eyes:eyes.open.side@eyes',
+      'mouth:mouth.smile.side|mouth.neutral.side@mouth',
+      'cheeks:cheeks.round.side|cheeks.blush.side@cheeks',
+      'ageTrait:trait.mustache.side@mouth',
+      'ageTrait:trait.cane.side@handR',
+      'status:status.sulk.side@headTop',
+      'status:status.dust.side@cheeks',
+      'status:status.darkCircles.side@eyes',
+    ]);
+    expect(ids(look({ petType: 'nerd' }), side)).toContain('typeTrait:trait.glasses.side@eyes');
   });
 
   it('egg and grave phases ask for their own sprites', () => {
@@ -234,7 +286,7 @@ describe('composeAppearance with the real sprites', () => {
     });
     expect(composeAppearance(busy, UP, LIBRARY, [0, 0])).toHaveLength(6);
     const hidden = new Set(['eyes', 'cheeks'] as const);
-    expect(composeAppearance(look(), UP, LIBRARY, [0, 0], hidden).map((c) => c.layer)).toEqual([
+    expect(composeAppearance(look(), UP, LIBRARY, [0, 0], { hidden }).map((c) => c.layer)).toEqual([
       'body',
       'body',
       'body',
@@ -253,6 +305,45 @@ describe('composeAppearance with the real sprites', () => {
     moved.forEach((c, i) => {
       expect([c.x, c.y]).toEqual([still[i]!.x + 5, still[i]!.y - 2]);
     });
+  });
+});
+
+describe('props: furniture stays, held props follow the pet', () => {
+  // The real pet body (it provides every anchor), plus test props.
+  const prop = (name: string) => defineSprite({ name, origin: [0, 0], rows: ['rr', 'rr'] });
+  const propLib = buildLibrary([...LIBRARY.values(), prop('test.bed'), prop('test.book'), prop('test.cup')]);
+  const frame: PoseFrame = {
+    ...UP,
+    props: [
+      { layer: 'propBack', id: 'test.bed', anchor: 'ground', offset: [-3, 1] },
+      { layer: 'propFront', id: 'test.book', anchor: 'handR' },
+      { layer: 'propFront', id: 'test.cup', anchor: 'origin' },
+    ],
+  };
+  const pos = (cmds: ReturnType<typeof composeAppearance>, name: string) => {
+    const c = cmds.find((x) => x.sprite.name === name)!;
+    return [c.x, c.y];
+  };
+
+  it('a ground prop sits on the pet’s place, plus its offset', () => {
+    expect(pos(composeAppearance(look(), frame, propLib, [80, 120]), 'test.bed')).toEqual([77, 121]);
+  });
+
+  it('the head shake (shift) and the frame offset move the pet and what it holds, not the furniture', () => {
+    const still = composeAppearance(look(), frame, propLib, [80, 120]);
+    const shaken = composeAppearance(look(), { ...frame, offset: [0, 2] }, propLib, [80, 120], { shift: [1, 0] });
+    expect(pos(shaken, 'test.bed')).toEqual(pos(still, 'test.bed'));
+    for (const name of ['gnocchi.trunk', 'eyes.open', 'test.book', 'test.cup']) {
+      const [x, y] = pos(still, name);
+      expect(pos(shaken, name), name).toEqual([x! + 1, y! + 2]);
+    }
+  });
+
+  it('props are drawn behind and in front of the pet, never palette-swapped', () => {
+    const out = composeAppearance(look({ petType: 'depressive', recolor: 'pale' }), frame, propLib, [80, 120]);
+    expect(out[0]!.sprite.name).toBe('test.bed');
+    expect(out.slice(-2).map((c) => c.sprite.name)).toEqual(['test.book', 'test.cup']);
+    for (const c of out) expect(c.recolor, c.sprite.name).toBe(c.layer.startsWith('prop') ? null : RECOLORS.pale);
   });
 });
 

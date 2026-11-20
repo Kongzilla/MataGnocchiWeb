@@ -1,4 +1,4 @@
-import type { Animation, PoseFrame } from './animation';
+import type { Animation, PoseFrame, PropAnchor, Slot } from './animation';
 import type { Appearance } from './appearance';
 import { RECOLORS } from './palette';
 import type { Recolor } from './palette';
@@ -29,9 +29,14 @@ export interface PartRequest {
   layer: LayerName;
   /** Candidates, best first (for example a fit variant, then the normal one). */
   ids: readonly string[];
-  /** Body anchor to attach the sprite's origin to, or `origin` for the pet origin. */
-  anchor: AnchorName | 'origin';
+  /**
+   * Body anchor to attach the sprite's origin to, `origin` for the pet origin, or `ground` for
+   * the pet's place on the screen, which the frame offset and the head shake don't move.
+   */
+  anchor: PropAnchor;
   offset?: Point;
+  /** The part this request draws, so a pose can hide it (`PoseFrame.hides`). Body and props have none. */
+  slot?: Slot;
 }
 
 export interface DrawCommand {
@@ -50,8 +55,14 @@ const at = (layer: LayerName, ids: string | readonly string[], anchor: PartReque
 });
 
 /**
- * Every sprite this appearance asks for, in any order. Most of them don't exist yet (milestone 5):
- * composePet skips them. Adding a sprite with one of these ids is enough to make it appear.
+ * Every sprite this appearance asks for at this pose frame, in any order. Missing sprites are
+ * skipped by composePet, so adding a sprite with one of these ids is enough to make it appear.
+ *
+ * - Body: the frame's parts, with a `.fit` variant first when fit.
+ * - Face, traits, statuses: one request per slot. In a side-view frame they ask for `<id>.side`
+ *   only (a part with no side sprite is hidden, never drawn facing front). The frame's `hides`
+ *   drop slots (the cane while both hands are busy).
+ * - Props: the frame's own props (the bed and Zzz belong to the sleeping pose).
  */
 export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   if (a.phase === 'egg') return [at('body', 'egg', 'origin')];
@@ -65,33 +76,39 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
     parts.push({ layer: 'body', ids: st.fit ? [`${p.id}.fit`, p.id] : [p.id], anchor: 'origin', offset: p.offset });
   }
 
+  const side = frame.view === 'side';
+  const hidden = new Set(frame.hides ?? []);
+  const slot = (slotName: Slot, layer: LayerName, ids: string | readonly string[], anchor: AnchorName) => {
+    if (hidden.has(slotName)) return;
+    const list = typeof ids === 'string' ? [ids] : ids;
+    parts.push({ layer, ids: side ? list.map((id) => `${id}.side`) : list, anchor, slot: slotName });
+  };
+
   // Face.
-  parts.push(at('eyes', a.asleep || frame.eyes === 'closed' ? 'eyes.closed' : 'eyes.open', 'eyes'));
-  parts.push(at('mouth', st.happy ? ['mouth.smile', 'mouth.neutral'] : 'mouth.neutral', 'mouth'));
+  slot('eyes', 'eyes', a.asleep || frame.eyes === 'closed' ? 'eyes.closed' : 'eyes.open', 'eyes');
+  slot('mouth', 'mouth', st.happy ? ['mouth.smile', 'mouth.neutral'] : 'mouth.neutral', 'mouth');
   const cheeks = a.petType === 'hyperphagic' ? 'cheeks.round' : a.petType === 'anorexic' ? 'cheeks.hollow' : null;
-  parts.push(at('cheeks', cheeks ? [cheeks, 'cheeks.blush'] : 'cheeks.blush', 'cheeks'));
+  slot('cheeks', 'cheeks', cheeks ? [cheeks, 'cheeks.blush'] : 'cheeks.blush', 'cheeks');
 
   // Age traits (7.3).
-  if (a.mustache) parts.push(at('ageTrait', 'trait.mustache', 'mouth'));
-  if (a.cane) parts.push(at('ageTrait', 'trait.cane', 'handR'));
+  if (a.mustache) slot('mustache', 'ageTrait', 'trait.mustache', 'mouth');
+  if (a.cane) slot('cane', 'ageTrait', 'trait.cane', 'handR');
 
   // Type trait (6). The depressive type is a palette swap, not a sprite.
-  if (a.petType === 'nerd') parts.push(at('typeTrait', 'trait.glasses', 'eyes'));
-  if (a.petType === 'active') parts.push(at('typeTrait', 'trait.headband', 'headTop'));
-  if (a.petType === 'artistic') parts.push(at('typeTrait', 'trait.curlyHair', 'headTop'));
+  if (a.petType === 'nerd') slot('glasses', 'typeTrait', 'trait.glasses', 'eyes');
+  if (a.petType === 'active') slot('headband', 'typeTrait', 'trait.headband', 'headTop');
+  if (a.petType === 'artistic') slot('curlyHair', 'typeTrait', 'trait.curlyHair', 'headTop');
 
   // Status overlays (7.2). Happy and fit are drawn by the mouth and body variants above.
-  if (st.depressed) parts.push(at('status', 'status.sulk', 'headTop'));
-  if (st.dirty) parts.push(at('status', 'status.dust', 'cheeks'));
-  if (st.tired) parts.push(at('status', 'status.darkCircles', 'eyes'));
+  if (st.depressed) slot('sulk', 'status', 'status.sulk', 'headTop');
+  if (st.dirty) slot('dust', 'status', 'status.dust', 'cheeks');
+  if (st.tired) slot('darkCircles', 'status', 'status.darkCircles', 'eyes');
 
-  // Props: the bed while sleeping in bed, otherwise the action's own props.
-  const prop = a.inBed ? 'bed' : a.action;
-  if (prop) {
-    parts.push(at('propBack', `prop.${prop}.back`, 'origin'));
-    parts.push(at('propFront', `prop.${prop}.front`, 'origin'));
+  // Props: the frame's own (they can change from frame to frame).
+  for (const p of frame.props ?? []) {
+    if (p.skipFor?.includes(a.petType)) continue;
+    parts.push({ layer: p.layer, ids: [p.id], anchor: p.anchor, offset: p.offset });
   }
-  if (a.inBed) parts.push(at('propFront', 'prop.zzz', 'headTop'));
   return parts;
 }
 
@@ -106,7 +123,8 @@ export function resolvePart(req: PartRequest, library: SpriteLibrary): Sprite | 
 
 /**
  * Turn part requests into draw commands, in layer order (requests of the same layer keep their
- * order). Body parts attach to `origin` and provide the anchors; the other layers attach to those.
+ * order). Body parts attach to `origin` and provide the anchors; the other layers attach to those,
+ * or to `ground` (furniture: where the pet stands, before any frame offset or head shake).
  * A request with no sprite in the library, or whose anchor no body part provides, is skipped.
  */
 export function composePet(
@@ -114,6 +132,7 @@ export function composePet(
   library: SpriteLibrary,
   origin: Point,
   recolor: Recolor | null = null,
+  ground: Point = origin,
 ): DrawCommand[] {
   const order = (r: PartRequest) => LAYERS.indexOf(r.layer);
   const sorted = [...requests].sort((a, b) => order(a) - order(b));
@@ -142,23 +161,36 @@ export function composePet(
   const commands: DrawCommand[] = [];
   for (const req of sorted) {
     const sprite = resolvePart(req, library);
-    const base = req.anchor === 'origin' ? origin : anchors[req.anchor];
+    const base = req.anchor === 'origin' ? origin : req.anchor === 'ground' ? ground : anchors[req.anchor];
     if (sprite && base) commands.push(place(req, sprite, base));
   }
   return commands;
 }
 
-/** Draw commands for an appearance at one frame, with the pet's origin at `origin`. */
+export interface ComposeOptions {
+  /** Layers not to draw (the gallery's layer toggles). */
+  hidden?: ReadonlySet<LayerName>;
+  /** Moves the pet and what it holds, not the furniture (the head shake). */
+  shift?: Point;
+}
+
+/**
+ * Draw commands for an appearance at one frame, with the pet standing on `origin` (screen
+ * pixels). The frame offset and `shift` move the pet; `ground` props stay on `origin`.
+ */
 export function composeAppearance(
   a: Appearance,
   frame: PoseFrame,
   library: SpriteLibrary,
   origin: Point,
-  hidden: ReadonlySet<LayerName> = new Set(),
+  { hidden, shift }: ComposeOptions = {},
 ): DrawCommand[] {
-  const requests = petParts(a, frame).filter((r) => !hidden.has(r.layer));
-  const o: Point = [origin[0] + (frame.offset?.[0] ?? 0), origin[1] + (frame.offset?.[1] ?? 0)];
-  return composePet(requests, library, o, a.recolor ? RECOLORS[a.recolor] : null);
+  const requests = hidden ? petParts(a, frame).filter((r) => !hidden.has(r.layer)) : petParts(a, frame);
+  const o: Point = [
+    origin[0] + (frame.offset?.[0] ?? 0) + (shift?.[0] ?? 0),
+    origin[1] + (frame.offset?.[1] ?? 0) + (shift?.[1] ?? 0),
+  ];
+  return composePet(requests, library, o, a.recolor ? RECOLORS[a.recolor] : null, origin);
 }
 
 /**
