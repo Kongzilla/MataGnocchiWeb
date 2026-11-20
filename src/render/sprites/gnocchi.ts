@@ -210,7 +210,29 @@ export const ARMS_FIT = defineSprite({
   ],
 });
 
-export const GNOCCHI_SPRITES = [TRUNK, ARMS, ARMS_FIT, LEGS, EYES_OPEN, EYES_CLOSED, MOUTH_NEUTRAL, CHEEKS_BLUSH];
+/** Open wide (biting, sipping, the ketchup squeeze): a chomp, flat on top. */
+export const MOUTH_OPEN = defineSprite({
+  name: 'mouth.open',
+  origin: [2, 0],
+  rows: [
+    'kkkk',
+    'kRRk',
+    '.kk.',
+  ],
+});
+
+/** Screwed shut, "> <" (the ketchup). Three rows: the frame hides the dark circles. */
+export const EYES_SQUINT = defineSprite({
+  name: 'eyes.squint',
+  origin: [6, 0],
+  rows: [
+    'k..........k',
+    '.k........k.',
+    'k..........k',
+  ],
+});
+
+export const GNOCCHI_SPRITES = [TRUNK, ARMS, ARMS_FIT, LEGS, EYES_OPEN, EYES_CLOSED, MOUTH_NEUTRAL, CHEEKS_BLUSH, MOUTH_OPEN, EYES_SQUINT];
 
 // ---------- Idle animation: a slow bob (the body sinks 1 px, the feet stay) and a blink ----------
 

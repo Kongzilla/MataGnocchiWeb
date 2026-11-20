@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Animation, PoseFrame } from '../../src/render/animation';
 import type { Appearance } from '../../src/render/appearance';
 import { LAYERS, composeAppearance, composePet, petParts, pickAnimation } from '../../src/render/compose';
@@ -387,48 +387,88 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
     ...new Map(frames.map((f) => [JSON.stringify(f), f] as const)).values(),
   ];
 
+  /** The action poses checked like idle and sleep (5d: food and bathing). */
+  const ACTION_POSES = ['burger', 'cake', 'salad', 'ketchup', 'coffee', 'water', 'bath', 'washHands'] as const;
+
   /**
-   * Every combination of type, look and age: awake or asleep at every idle frame, and at every
-   * frame of the sleeping poses (lying in bed, power nap in the armchair).
+   * Every combination of type, look and age: awake or asleep at every idle frame, at every frame of
+   * the sleeping poses (lying in bed, power nap in the armchair), and at every frame of each action
+   * pose. Tens of thousands of compositions: each is composed once, both rules are checked in the
+   * same pass on a pixel grid (the command on top of each pixel), and the tests read the failures.
    */
-  function eachCombination(check: (cmds: ReturnType<typeof composeAppearance>, label: string) => void): void {
+  const failures = { eyesMouth: [] as string[], sulk: [] as string[] };
+  beforeAll(() => {
+    const W = 160;
+    const H = 144;
+    const onTop = new Int32Array(W * H);
+    const stamp = new Int32Array(W * H);
+    let pass = 0;
+    const record = (list: string[], message: string) => {
+      if (list.length < 20) list.push(message);
+    };
+    const check = (cmds: ReturnType<typeof composeAppearance>, label: string) => {
+      pass++;
+      cmds.forEach((c, i) => {
+        c.sprite.rows.forEach((row, y) => {
+          for (let x = 0; x < row.length; x++) {
+            const px = c.x + x;
+            const py = c.y + y;
+            if (row[x] === '.' || px < 0 || py < 0 || px >= W || py >= H) continue;
+            onTop[py * W + px] = i;
+            stamp[py * W + px] = pass;
+          }
+        });
+      });
+      for (const c of cmds) {
+        const sulk = c.sprite.name === 'status.sulk';
+        if (c.layer !== 'eyes' && c.layer !== 'mouth' && !sulk) continue;
+        const allowed = sulk
+          ? ['status.sulk']
+          : c.layer === 'mouth'
+            ? [c.sprite.name, 'trait.mustache', 'cheeks.round']
+            : [c.sprite.name];
+        c.sprite.rows.forEach((row, y) => {
+          for (let x = 0; x < row.length; x++) {
+            if (row[x] === '.') continue;
+            const at = (c.y + y) * W + c.x + x;
+            const top = stamp[at] === pass ? cmds[onTop[at]!]!.sprite.name : 'nothing';
+            if (!allowed.includes(top)) {
+              const where = `${c.x + x},${c.y + y}`;
+              record(sulk ? failures.sulk : failures.eyesMouth, `${label}: ${c.sprite.name} under ${top} at ${where}`);
+            }
+          }
+        });
+      }
+    };
     for (const petType of PET_TYPES) {
       for (const preset of presets) {
         for (const age of ages) {
           const situations = [
-            { asleep: false, inBed: false, frames: IDLE.frames, pose: IDLE.name },
-            { asleep: true, inBed: false, frames: IDLE.frames, pose: IDLE.name },
-            { asleep: true, inBed: true, frames: SLEEP.frames, pose: SLEEP.name },
-            { asleep: true, inBed: false, frames: POWER_NAP.frames, pose: POWER_NAP.name },
+            { asleep: false, inBed: false, action: null, frames: IDLE.frames, pose: IDLE.name },
+            { asleep: true, inBed: false, action: null, frames: IDLE.frames, pose: IDLE.name },
+            { asleep: true, inBed: true, action: null, frames: SLEEP.frames, pose: SLEEP.name },
+            { asleep: true, inBed: false, action: null, frames: POWER_NAP.frames, pose: POWER_NAP.name },
+            ...ACTION_POSES.map((action) => {
+              const anim = ANIMATIONS.get(`pose.${action}`)!;
+              return { asleep: false, inBed: false, action, frames: anim.frames, pose: anim.name };
+            }),
           ];
-          for (const { asleep, inBed, frames, pose } of situations) {
-            const a = look({ petType, ...preset, ...age, asleep, inBed });
+          for (const { asleep, inBed, action, frames, pose } of situations) {
+            const a = look({ petType, ...preset, ...age, asleep, inBed, action, actionStartedAt: action ? 0 : null });
             const label = `${petType} ${pose} ${JSON.stringify({ ...preset, ...age, asleep })}`;
             for (const frame of distinct(frames)) check(composeAppearance(a, frame, LIBRARY, [80, 120]), label);
           }
         }
       }
     }
-  }
+  }, 60_000);
 
   it('nothing covers the eyes; only the mustache (and the puffed cheek’s longer mouth line) covers the mouth', () => {
-    eachCombination((cmds, label) => {
-      const top = topmost(cmds);
-      for (const part of cmds.filter((c) => c.layer === 'eyes' || c.layer === 'mouth')) {
-        const allowed =
-          part.layer === 'mouth' ? [part.sprite.name, 'trait.mustache', 'cheeks.round'] : [part.sprite.name];
-        for (const p of pixels(part)) expect(allowed, `${label} ${p}`).toContain(top.get(p));
-      }
-    });
+    expect(failures.eyesMouth).toEqual([]);
   });
 
   it('the sulk lines and eyebrows are drawn over every accessory', () => {
-    eachCombination((cmds, label) => {
-      const top = topmost(cmds);
-      for (const sulk of cmds.filter((c) => c.sprite.name === 'status.sulk')) {
-        for (const p of pixels(sulk)) expect(top.get(p), `${label} ${p}`).toBe('status.sulk');
-      }
-    });
+    expect(failures.sulk).toEqual([]);
   });
 
   it('the type traits (béret, eyebrow ring, headband, glasses) sit on every haircut, and no haircut covers the cheeks', () => {

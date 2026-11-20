@@ -215,6 +215,12 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 
 **Too much coffee:** a coffee completed when 4 or more coffees were already completed in the previous 24 h also costs 0.5 Health. The window is rolling, and the coffees that cost Health count in it too. Coffee is never refused for this, and the Health loss can kill the pet (8.3).
 
+**What they look like** (front view, no table; the food never covers the eyes or the mouth):
+- **Meals** (burger, cake, salad): the food is held in both hands. Every 2 s the pet raises it to just under its mouth and takes a bite with its mouth wide open (a chomp, flat on top), then lowers it and chews (its body bobs once). The food shrinks at a few bites (whole, then three eaten stages), and the last bite finishes it. For the last 2 s the hands are free and a few crumbs fall. The salad is a bowl in the left hand and a fork in the right, which brings a leaf up to the mouth. The cane is put aside while the hands are busy.
+- **Coffee:** a white mug held by its handle in the left hand, at the side, steam rising from it. The pet raises it under its mouth for two sips. The right hand keeps the cane.
+- **Water:** a glass held in both hands, raised for two sips, the water level dropping at each one.
+- **Ketchup:** the pet holds the red bottle upside down over its head with both hands, its arms in front of the haircut and every accessory, and squeezes it twice into its open mouth with its eyes screwed shut ("> <"), then shivers.
+
 ### 5.4 Sleeping
 | Action | Duration | Cooldown | Rules |
 |---|---|---|---|
@@ -236,6 +242,10 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 **Wash hands**
 - 3 seconds, +1 Hygiene at the end, 3 h cooldown. All-or-nothing: cancelling has no effect.
 - Allowed at full Hygiene, but has no effect (the cooldown still starts). No cost.
+
+**What they look like:**
+- **Bath:** a grey pasta pot with big loop handles, on short legs over a small fire. The pet sits in the water up to its chest, eyes closed, hands resting on the rim, a small white towel folded on top of its head, over its hair (the béret is put aside; the glasses and the eyebrow ring stay; the sulking lines stay on top). One 4 s loop for the whole bath: the fire flickers, bubbles pop on the water, steam rises at both ends of the pot. The pot and the fire stay still in the head shake.
+- **Wash hands:** a low white washbasin in front of the pet, with a gooseneck tap coming from the right. The hands rub together under the running water, soap bubbles appear, a rinse, then the pet shakes the water off its hands.
 
 ### 5.6 Activities
 All-or-nothing: cancelling has no effect.
@@ -301,8 +311,8 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 - All animations run at **1 frame per 500 ms**.
 - The MataGnocchi has a round body shaped like a gnocchi, with short arms and legs drawn as a single black line, and plain white hands and feet with black outlines.
 - **All artwork is drawn by Claude in code.** Sprites are small palette-indexed pixel grids stored as TypeScript data and rendered to the canvas at an integer scale with `image-rendering: pixelated`.
-- Sprites are **layered** (body, eyes, mouth, cheeks, age traits, type trait, status overlays, action props), so combinations are composed automatically. Action props are split in two: props behind the pet (bed, gaming chair, back of the pot) are drawn first, props in front of it (Zzz, front of the pot) last. Props belong to each frame of a pose, so they can change from frame to frame (a page turning, steam, music notes). Furniture stands on the ground and doesn't move with the pet; held props (a book, a controller) and the Zzz follow it.
-- A pose can hide single parts it covers or doesn't need (the cane while both hands are busy, the hair, the béret or the headband under the bath towel).
+- Sprites are **layered** (body, eyes, mouth, cheeks, age traits, type trait, front, status overlays, action props), so combinations are composed automatically. The front layer holds what goes over the face and the accessories but under the statuses: arms raised in front of the head (the ketchup bottle) and things worn on it (the bath towel). Action props are split in two: props behind the pet (bed, gaming chair, back of the pot) are drawn first, props in front of it (Zzz, front of the pot) last. Props belong to each frame of a pose, so they can change from frame to frame (a page turning, steam, music notes). Furniture stands on the ground and doesn't move with the pet; held props (a book, a controller) and the Zzz follow it.
+- A pose can hide single parts it covers or doesn't need (the cane while the right hand is busy, the béret under the bath towel), and can open the mouth (biting, sipping) or screw the eyes shut (the ketchup).
 - Long actions can loop between **sub-sequences** (workout: pull-ups, bench press, treadmill), each with its own props. The current one comes from the time elapsed since the action started.
 - **Side view** (the walk, the farewell): the pet has a side-view body, and every face, trait and status part has a side version. It faces right.
 - **Lying down** (sleeping in bed): the whole pet, face, traits and statuses included, is turned a quarter around its origin, so no part needs a lying version. What it holds and the Zzz follow it but stay upright; furniture doesn't move.
@@ -341,7 +351,7 @@ These can combine. They also show while asleep (in bed or during a power nap), w
 | 30 to 50 | Its haircut, and for one pet in ten a cartoon fake mustache with curled-up tips, over the mouth |
 | Over 50 | The same, plus a wooden cane held behind the right hand (no cane if Fitness ≥ 4) |
 
-Age is in whole years: 30 to 50 includes both 30 and 50, and the cane appears at 51. The cane is put aside while asleep and while an action needs both hands.
+Age is in whole years: 30 to 50 includes both 30 and 50, and the cane appears at 51. The cane is put aside while asleep and while an action keeps the right hand busy (holding something with it, or with both hands).
 
 - **Haircut:** every pet has one of 13 short haircuts, all with the same chance, whatever its type: crew cut, side part, short spikes, short curls, spring curl (one hair rolling up into a spiral), kiss curl (one hair curling on the forehead), flame tuft, bob with bangs, top bun, two buns, side part with a flower, long side sweep, side ponytail. Dark brown hair; the type traits (béret, headband, glasses) sit on it.
 - **Mustache:** a rare extra, 10% of pets, worn with any haircut.

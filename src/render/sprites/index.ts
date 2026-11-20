@@ -2,6 +2,8 @@ import type { Animation } from '../animation';
 import type { Scenery } from '../scenery';
 import { buildLibrary } from '../sprite';
 import type { Sprite } from '../sprite';
+import { BATHING_ANIMATIONS, BATHING_SPRITES } from './bathing';
+import { FOOD_ANIMATIONS, FOOD_SPRITES } from './food';
 import { GNOCCHI_ANIMATIONS, GNOCCHI_SPRITES } from './gnocchi';
 import { ICON_SPRITES } from './icons';
 import { MENU_ICON_SPRITES } from './menuIcons';
@@ -19,10 +21,17 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...MENU_ICON_SPRITES,
   ...PLACEHOLDER_SPRITES,
   ...SLEEP_SPRITES,
+  ...FOOD_SPRITES,
+  ...BATHING_SPRITES,
 ];
 export const LIBRARY = buildLibrary(ALL_SPRITES);
 
-export const ALL_ANIMATIONS: readonly Animation[] = [...GNOCCHI_ANIMATIONS, ...SLEEP_ANIMATIONS];
+export const ALL_ANIMATIONS: readonly Animation[] = [
+  ...GNOCCHI_ANIMATIONS,
+  ...SLEEP_ANIMATIONS,
+  ...FOOD_ANIMATIONS,
+  ...BATHING_ANIMATIONS,
+];
 export const ANIMATIONS: ReadonlyMap<string, Animation> = new Map(ALL_ANIMATIONS.map((a) => [a.name, a]));
 
 /** Sceneries (park, busking spot, supermarket), named by `Animation.scenery`. */
