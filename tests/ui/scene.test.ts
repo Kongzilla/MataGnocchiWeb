@@ -5,12 +5,12 @@ import type { Scenery } from '../../src/render/scenery';
 import { buildLibrary, defineSprite } from '../../src/render/sprite';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
 import { IDLE } from '../../src/render/sprites/gnocchi';
-import { createGame, goToBed } from '../../src/sim';
+import { createGame, goToBed, wakeUp } from '../../src/sim';
 import type { GameState } from '../../src/sim';
-import { DEPARTURE_STEP_PX, MAIN_BARS, PIE_STEPS } from '../../src/ui/constants';
+import { DEPARTURE_STEP_PX, MAIN_BARS, NIGHT_BG, NIGHT_FILTER, PIE_STEPS, SCREEN_BG } from '../../src/ui/constants';
 import { noEffects } from '../../src/ui/effects';
 import type { Effects } from '../../src/ui/effects';
-import { hitGhost, sceneCommands } from '../../src/ui/scene';
+import { hitGhost, isNight, sceneCommands, sceneLayers } from '../../src/ui/scene';
 import type { ScreenCommand } from '../../src/ui/scene';
 import { T0, begin, pet } from '../helpers';
 import { deadPet, departedPet } from './helpers';
@@ -55,6 +55,40 @@ describe('main screen (9.1)', () => {
     const n = names(scene(s));
     expect(n).toContain('icon.moon');
     expect(n.some((x) => x.startsWith('ui.pie.'))).toBe(false);
+  });
+
+  it('night in bed (5.4): night-blue background, the world filtered, the bars and the moon on top', () => {
+    const s = pet('regular', { energy: 2 });
+    const layers = () => sceneLayers({ state: s, gameNow: s.lastSeenAt, realNow: 0, effects: noEffects() });
+    const day = layers();
+    expect([day.background, day.filter]).toEqual([SCREEN_BG, null]);
+
+    goToBed(s, s.lastSeenAt);
+    const night = layers();
+    expect([night.background, night.filter]).toEqual([NIGHT_BG, NIGHT_FILTER]);
+    // The filter covers the world (pet, bed, Zzz), not the overlay drawn after it.
+    expect(names(night.world)).toEqual(expect.arrayContaining(['gnocchi.trunk', 'prop.sleep.bed', 'prop.zzz.1']));
+    expect(names(night.overlay)).toEqual(expect.arrayContaining(['icon.health', 'icon.energy', 'icon.moon']));
+    expect(names(night.world).some((n) => n.startsWith('icon.') || n.startsWith('bar.'))).toBe(false);
+    // sceneCommands is the same sprites in one list.
+    expect(names(scene(s))).toEqual([...names(night.world), ...names(night.overlay)]);
+
+    wakeUp(s, s.lastSeenAt);
+    expect(layers().filter).toBeNull();
+  });
+
+  it('a power nap is a daytime nap: no night (5.4)', () => {
+    const s = pet('regular', { energy: 2 });
+    begin(s, s.lastSeenAt, 'powerNap');
+    const { background, filter } = sceneLayers({ state: s, gameNow: s.lastSeenAt, realNow: 0, effects: noEffects() });
+    expect([background, filter]).toEqual([SCREEN_BG, null]);
+  });
+
+  it('only a living pet in bed gets the night', () => {
+    for (const s of [createGame(1, T0), deadPet(), departedPet()]) {
+      s.inBed = true;
+      expect(isNight(s), s.phase).toBe(false);
+    }
   });
 
   it('busy: the pie clock, for every timed action, power nap and bath included (9.4)', () => {

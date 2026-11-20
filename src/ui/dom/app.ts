@@ -181,9 +181,10 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
 
   // ----- game screen -----
   function draw(): void {
-    const { background, world, overlay } = controller.sceneLayers();
+    const { background, world, filter, overlay } = controller.sceneLayers();
     screen.clear(background);
     screen.draw(world);
+    if (filter) screen.multiply(filter);
     screen.draw(overlay);
   }
 

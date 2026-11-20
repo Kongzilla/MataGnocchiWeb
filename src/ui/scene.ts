@@ -19,6 +19,8 @@ import {
   HATCH_JUMP_PX,
   MAIN_BARS,
   MOON_POSITION,
+  NIGHT_BG,
+  NIGHT_FILTER,
   PIE_POSITION,
   SCREEN_BG,
 } from './constants';
@@ -107,22 +109,35 @@ function petMoment(a: Appearance, input: SceneInput, animations: ReadonlyMap<str
   return { animation, frame: frameAt(animation, start, now), elapsedMs: now - start };
 }
 
-/** The game screen in drawing order: background, world, overlay. */
+/** The game screen in drawing order: background, world, night filter, overlay. */
 export interface Scene {
-  /** The screen's background color. */
+  /** The screen's background color: night blue while sleeping in bed (5.4), else the day color. */
   background: string;
   /** The scenery behind the pet, the pet with its props, the scenery in front of it. */
   world: ScreenCommand[];
-  /** Drawn last: the bars, the moon, the busy clock. */
+  /** At night, the background and the world are multiplied by this color; null by day. */
+  filter: string | null;
+  /** Drawn last and never filtered: the bars, the moon, the busy clock. */
   overlay: ScreenCommand[];
+}
+
+/** Night (5.4): only while sleeping in bed. A power nap is a daytime nap and stays lit. */
+export function isNight(s: GameState): boolean {
+  return s.phase === 'alive' && s.inBed;
 }
 
 /**
  * Everything to draw on the game screen, back to front: the background, the scenery behind the
- * pet, the pet with its props, the scenery in front of it, then the bars, moon and busy clock on top.
+ * pet, the pet with its props, the scenery in front of it, the night filter, then the bars, moon
+ * and busy clock on top.
  */
 export function sceneLayers(input: SceneInput): Scene {
-  return { background: SCREEN_BG, ...worldAndOverlay(input) };
+  const night = isNight(input.state);
+  return {
+    background: night ? NIGHT_BG : SCREEN_BG,
+    filter: night ? NIGHT_FILTER : null,
+    ...worldAndOverlay(input),
+  };
 }
 
 /** The scene's sprites as one list, back to front (the world, then the overlay). */

@@ -7,6 +7,14 @@ import { FRAME_MS, SCREEN_WIDTH } from '../render/constants';
 /** Background of the game screen. */
 export const SCREEN_BG = '#eef3e2';
 
+/**
+ * Night (5.4, agreed with the user): while sleeping in bed, the background turns night blue and
+ * the background and the world (pet, props, scenery) are multiplied by NIGHT_FILTER. The bars, the
+ * moon and the busy clock are drawn after it, at full brightness.
+ */
+export const NIGHT_BG = '#46548a';
+export const NIGHT_FILTER = '#bcc0e6';
+
 /** Every icon (stats, categories, items, coin, chart, moon) is a square of this size. */
 export const ICON_SIZE = 12;
 

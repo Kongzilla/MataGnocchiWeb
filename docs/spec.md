@@ -223,6 +223,7 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 
 **What they look like** (eyes closed, statuses and traits showing, the cane put aside):
 - **In bed:** a wooden bed seen from the side, headboard on the right. The pet lies on its side (7.1), head on a flat white pillow, under a blue blanket that rounds up over its body to a folded white sheet just under its cheeks. It breathes once every 2 s (the blanket rises 1 px), and three z's of growing size appear one by one above its head, then a 1 s pause (4 s loop).
+- **Night:** while the pet sleeps in bed, the screen turns to night: a night-blue background, and the whole scene (pet, bed, scenery) is dimmed and tinted blue by a filter. The bars and the moon stay at full brightness on top. It switches back as soon as the pet wakes up. The power nap is a daytime nap: no night.
 - **Power nap:** the pet sits in a red armchair, front view, hands on the armrests, feet dangling in front of the cushion. Its head nods off: it sinks 1 px, then 2 px, then snaps back up (4 s loop), with only two small z's.
 
 ### 5.5 Bathing
@@ -312,7 +313,7 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 - The game screen is **160×144** logical pixels, drawn at the largest integer scale that fits.
 - Every pet layer is drawn in a **32×32** cell. The pet's origin is the ground point under its feet.
 - Props (bed, pot, desk, armchair...) may be bigger than the pet cell, up to **64×48**. Scenery may fill the whole screen.
-- One shared palette of 23 flat colors (Paint-like hues, plus the gnocchi's own body, shade and highlight, a dark brown shade for wood, a dark red shade for red, and a beige for paper and light wood). At most one shade and one highlight per material, and black (`#1a1a1a`) outlines.
+- One shared palette of 23 flat colors (Paint-like hues, plus the gnocchi's own body, shade and highlight, a dark brown shade for wood, a dark red shade for red, and a beige for paper and light wood). At most one shade and one highlight per material, and black (`#1a1a1a`) outlines. The one exception is the night filter (5.4), which multiplies the scene by a single blue, so its pixels fall between palette colors.
 - Color variants are palette swaps, not new sprites: the depressive type's "slightly paler" look swaps the body colors for paler ones. Props, scenery, the egg and the grave never use the gnocchi body colors, so the swap can't give the type away.
 
 **The base gnocchi**
@@ -391,7 +392,7 @@ What the main screen shows in each phase:
 |---|---|---|
 | Egg (8.1) | The wobbling bag only | None |
 | Hatching (8.1) | The bag jumps, then pops (1 s). The pet appears after it | Chart, Actions |
-| Alive | The pet and the Health and Energy bars. In bed: the moon in the top corner. Busy: the busy clock (9.4) | Chart, Actions (or Cancel) |
+| Alive | The pet and the Health and Energy bars. In bed: night (5.4) and the moon in the top corner. Busy: the busy clock (9.4) | Chart, Actions (or Cancel) |
 | Departed (8.2) | The farewell animation, then the next egg | Chart, Actions greyed out |
 | Dead (8.3) | The grave and the ghost. Clicking or tapping the ghost sends it to heaven | Chart (frozen stats), Actions greyed out |
 
