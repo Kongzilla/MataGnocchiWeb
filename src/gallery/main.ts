@@ -1,24 +1,35 @@
-import { PET_TYPES } from '../sim/types';
-import type { PetType } from '../sim/types';
+import { ACTION_IDS, PET_TYPES } from '../sim/types';
+import type { ActionId, PetType } from '../sim/types';
 import { frameAt, frameIndex } from '../render/animation';
 import type { Animation, PoseFrame } from '../render/animation';
 import { ageTraits, petRecolor } from '../render/appearance';
 import type { AgeStage, Appearance, VisualStatuses } from '../render/appearance';
 import { PixelScreen } from '../render/canvas';
-import { LAYERS, composeAppearance, petParts, resolvePart } from '../render/compose';
+import { LAYERS, composeAppearance, petParts, pickAnimation, resolvePart } from '../render/compose';
 import type { LayerName } from '../render/compose';
-import { FRAME_MS, PET_CELL, PET_ORIGIN, PET_SCREEN_ORIGIN, SCREEN_HEIGHT, SCREEN_WIDTH } from '../render/constants';
+import { FRAME_MS, PET_SCREEN_ORIGIN, PROP_MAX, SCREEN_HEIGHT, SCREEN_WIDTH } from '../render/constants';
 import { fitScale } from '../render/layout';
 import { PALETTE, PALETTE_KEYS, RECOLORS } from '../render/palette';
 import type { RecolorName } from '../render/palette';
-import type { Sprite } from '../render/sprite';
-import { ALL_ANIMATIONS, ALL_SPRITES, LIBRARY } from '../render/sprites';
+import { sceneryCommands } from '../render/scenery';
+import type { Scenery } from '../render/scenery';
+import type { Point, Sprite } from '../render/sprite';
+import { ALL_ANIMATIONS, ALL_SCENERIES, ALL_SPRITES, ANIMATIONS, LIBRARY, SCENERIES } from '../render/sprites';
+import { headShakeOffset } from '../ui/effects';
 import { pieSprite } from '../ui/pie';
 
 // Sprite gallery (spec 7.1): development only. Not part of the production build.
 
 type Background = 'light' | 'dark' | 'checker';
 const AUTO_SCALE = 6;
+
+/** Pose previews (animation cards, matrix): room for the biggest prop around the pet. */
+const PREVIEW_W = PROP_MAX[0];
+const PREVIEW_H = PROP_MAX[1] + 4;
+const PREVIEW_ORIGIN: Point = [PROP_MAX[0] / 2, PROP_MAX[1]];
+/** Long poses (sub-sequences) only show their first frames in the filmstrip. */
+const MAX_FILMSTRIP = 24;
+const NO_STATUS: VisualStatuses = { depressed: false, happy: false, fit: false, dirty: false, tired: false };
 
 const view = {
   scale: 'auto' as 'auto' | number,
@@ -31,9 +42,46 @@ const composer = {
   petType: 'regular' as PetType,
   ageStage: 'young' as AgeStage,
   statuses: { depressed: false, happy: false, fit: false, dirty: false, tired: false } as VisualStatuses,
-  inBed: false,
   hidden: new Set<LayerName>(),
 };
+
+/**
+ * The pose player shared by the composer and the matrix: which pose, and the time in it.
+ * Playing: the time runs from `anchor` (real time). Paused: it stays at `pausedAt`.
+ */
+const player = {
+  pose: 'pose.idle',
+  playing: true,
+  anchor: 0,
+  pausedAt: 0,
+  /** Real time of the last head shake (9.3), or null. */
+  shakeAt: null as number | null,
+};
+
+function playerTime(now: number): number {
+  return player.playing ? now - player.anchor : player.pausedAt;
+}
+
+/** What the pet is doing in each pose: the pose list of the picker. */
+interface PoseChoice {
+  name: string;
+  label: string;
+  action: ActionId | null;
+  inBed: boolean;
+}
+const POSE_CHOICES: PoseChoice[] = [
+  { name: 'pose.idle', label: 'idle', action: null, inBed: false },
+  { name: 'pose.sleep', label: 'asleep in bed', action: null, inBed: true },
+  ...ACTION_IDS.map((id) => ({ name: `pose.${id}`, label: id, action: id, inBed: false })),
+];
+
+/** The situation fields of an appearance for a pose name (any pose not in the list: idle). */
+function situation(poseName: string): Pick<Appearance, 'action' | 'actionStartedAt' | 'inBed' | 'asleep'> {
+  const choice = POSE_CHOICES.find((c) => c.name === poseName);
+  const action = choice?.action ?? null;
+  const inBed = choice?.inBed ?? false;
+  return { action, actionStartedAt: action ? 0 : null, inBed, asleep: inBed || action === 'powerNap' };
+}
 
 // ---------- DOM helpers ----------
 
@@ -118,8 +166,8 @@ function baseAppearance(): Appearance {
   };
 }
 
-function composerAppearance(): Appearance {
-  const { petType, ageStage, statuses, inBed } = composer;
+/** A pet of this type, age and statuses, doing what `poseName` shows. */
+function petAppearance(petType: PetType, ageStage: AgeStage, statuses: VisualStatuses, poseName: string): Appearance {
   return {
     ...baseAppearance(),
     petType,
@@ -127,20 +175,46 @@ function composerAppearance(): Appearance {
     ageStage,
     ...ageTraits(ageStage, statuses.fit),
     statuses: { ...statuses },
-    asleep: inBed,
-    inBed,
+    ...situation(poseName),
   };
+}
+
+function composerAppearance(): Appearance {
+  return petAppearance(composer.petType, composer.ageStage, composer.statuses, player.pose);
+}
+
+/** The pose actually played for an appearance (idle when its pose isn't drawn yet). */
+function playedAnimation(a: Appearance): Animation {
+  return pickAnimation(a, ANIMATIONS).animation;
 }
 
 function drawPet(
   st: Stage,
   a: Appearance,
   frame: PoseFrame,
-  origin: readonly [number, number],
-  hidden?: Set<LayerName>,
+  origin: Point,
+  options: { hidden?: Set<LayerName>; shift?: Point } = {},
 ): void {
   st.screen.clear();
-  st.screen.draw(composeAppearance(a, frame, LIBRARY, origin, { hidden }));
+  st.screen.draw(composeAppearance(a, frame, LIBRARY, origin, options));
+}
+
+/**
+ * Everything the game screen shows for a pose at `elapsedMs`: its scenery behind, the pet with
+ * its props, its scenery in front (src/ui/scene.ts draws the same, plus the bars on top).
+ */
+function drawScene(
+  st: Stage,
+  a: Appearance,
+  anim: Animation,
+  elapsedMs: number,
+  options: { hidden?: Set<LayerName>; shift?: Point } = {},
+): void {
+  const scenery: Scenery | undefined = anim.scenery ? SCENERIES.get(anim.scenery) : undefined;
+  st.screen.clear();
+  if (scenery) st.screen.draw(sceneryCommands(scenery, 'back', elapsedMs, LIBRARY));
+  st.screen.draw(composeAppearance(a, frameAt(anim, 0, elapsedMs), LIBRARY, PET_SCREEN_ORIGIN, options));
+  if (scenery) st.screen.draw(sceneryCommands(scenery, 'front', elapsedMs, LIBRARY));
 }
 
 // ---------- sections ----------
@@ -204,6 +278,8 @@ const SPRITE_GROUPS: [string, (name: string) => boolean][] = [
     'Placeholders (egg, pop, grave, ghost: redrawn in milestone 5)',
     (n) => ['egg', 'fx.pop', 'grave', 'ghost'].includes(n),
   ],
+  ['Props (never palette-swapped)', (n) => n.startsWith('prop.')],
+  ['Scenery (never palette-swapped)', (n) => n.startsWith('scenery.')],
   ['Pet', () => true],
 ];
 
@@ -231,33 +307,98 @@ function spritesSection(): HTMLElement {
 
 const animationTicks: ((now: number) => void)[] = [];
 
+/** A pose with its props, the regular pet, playing on its own; a filmstrip of every frame below. */
 function animationCard(anim: Animation): HTMLElement {
-  const a = baseAppearance();
-  const live = stage(PET_CELL, PET_CELL);
+  const a = petAppearance('regular', 'young', { ...NO_STATUS }, anim.name);
+  const live = stage(PREVIEW_W, PREVIEW_H);
   const counter = el('div', { className: 'caption' });
-  const strip = anim.frames.map((frame, i) => {
-    const st = stage(PET_CELL, PET_CELL, () => 3);
-    spriteRedraws.push(() => drawPet(st, a, frame, PET_ORIGIN));
-    drawPet(st, a, frame, PET_ORIGIN);
+  const long = anim.frames.length > MAX_FILMSTRIP;
+  const strip = anim.frames.slice(0, MAX_FILMSTRIP).map((frame, i) => {
+    const st = stage(PREVIEW_W, PREVIEW_H, () => 2);
+    spriteRedraws.push(() => drawPet(st, a, frame, PREVIEW_ORIGIN));
+    drawPet(st, a, frame, PREVIEW_ORIGIN);
     return el('div', {}, [st.box, el('div', { className: 'caption', textContent: `frame ${i}` })]);
   });
   animationTicks.push((now) => {
-    drawPet(live, a, frameAt(anim, 0, now), PET_ORIGIN);
+    drawPet(live, a, frameAt(anim, 0, now), PREVIEW_ORIGIN);
     counter.textContent = `frame ${frameIndex(anim.frames.length, now)} / ${anim.frames.length}, ${FRAME_MS} ms each`;
   });
   return el('div', { className: 'card' }, [
-    el('div', { className: 'title', textContent: anim.name }),
+    el('div', { className: 'title', textContent: `${anim.name}${anim.scenery ? ` (scenery: ${anim.scenery})` : ''}` }),
     live.box,
     counter,
     el('div', { className: 'filmstrip' }, strip),
+    ...(long ? [el('div', { className: 'caption', textContent: `first ${MAX_FILMSTRIP} frames only` })] : []),
   ]);
 }
 
 function animationsSection(): HTMLElement {
   return el('section', {}, [
     el('h2', { textContent: `Animations (${ALL_ANIMATIONS.length})` }),
+    el('p', {
+      className: 'muted',
+      textContent: 'Each pose with its props, on the regular pet. The composer plays them with any look and scenery.',
+    }),
     el('div', { className: 'grid' }, ALL_ANIMATIONS.map(animationCard)),
   ]);
+}
+
+/** The pose player's controls: pose picker, play/pause, time scrubber, head shake. */
+function playerControls(onChange: () => void): { box: HTMLElement; tick: (now: number) => void } {
+  const scrub = el('input', { type: 'range', min: '0', step: String(FRAME_MS), value: '0' });
+  const time = el('span', { className: 'muted' });
+  const note = el('div', { className: 'muted' });
+  const playButton = el('button', { textContent: 'pause' });
+
+  const setTime = (t: number, now: number) => {
+    if (player.playing) player.anchor = now - t;
+    else player.pausedAt = t;
+  };
+  playButton.onclick = () => {
+    const now = Date.now();
+    const t = playerTime(now);
+    player.playing = !player.playing;
+    setTime(t, now);
+    playButton.textContent = player.playing ? 'pause' : 'play';
+  };
+  // Scrubbing pauses the player on the chosen frame.
+  scrub.oninput = () => {
+    player.playing = false;
+    player.pausedAt = Number(scrub.value);
+    playButton.textContent = 'play';
+  };
+  const shake = el('button', { textContent: 'head shake' });
+  shake.onclick = () => (player.shakeAt = Date.now());
+
+  const picker = select<string>(
+    POSE_CHOICES.map((c) => [c.name, `${c.label}${ANIMATIONS.has(c.name) ? '' : ' (not drawn yet)'}`]),
+    player.pose,
+    (v) => {
+      player.pose = v;
+      setTime(0, Date.now());
+      onChange();
+    },
+  );
+
+  const tick = (now: number) => {
+    const anim = playedAnimation(composerAppearance());
+    const cycle = anim.frames.length * FRAME_MS;
+    const t = playerTime(now);
+    scrub.max = String(cycle - FRAME_MS);
+    scrub.value = String(Math.max(0, t) % cycle);
+    time.textContent = `${(t / 1000).toFixed(1)} s · frame ${frameIndex(anim.frames.length, t)} / ${anim.frames.length}`;
+    note.textContent =
+      anim.name === player.pose ? '' : `${player.pose} isn't drawn yet: showing ${anim.name} (as the game does).`;
+  };
+  const box = el('fieldset', {}, [
+    el('legend', { textContent: 'Pose player (time from the pose start, ×1)' }),
+    el('label', {}, ['pose', picker]),
+    playButton,
+    shake,
+    el('div', {}, [scrub, ' ', time]),
+    note,
+  ]);
+  return { box, tick };
 }
 
 function composerSection(): HTMLElement {
@@ -267,7 +408,6 @@ function composerSection(): HTMLElement {
   );
   screenBox.append(st.box);
   const partsTable = el('table');
-  const idle = ALL_ANIMATIONS.find((a) => a.name === 'pose.idle')!;
 
   function renderParts(frame: PoseFrame): void {
     const a = composerAppearance();
@@ -276,33 +416,49 @@ function composerSection(): HTMLElement {
       const hidden = composer.hidden.has(req.layer);
       const result = hidden ? 'hidden' : sprite ? `drawn: ${sprite.name}` : 'not drawn yet';
       return el('tr', {}, [
-        el('td', { textContent: req.layer }),
+        el('td', { textContent: req.slot ? `${req.layer} (${req.slot})` : req.layer }),
         el('td', { textContent: req.ids.join(' | ') }),
         el('td', { textContent: req.anchor }),
         el('td', { className: sprite && !hidden ? 'drawn' : 'missing', textContent: result }),
       ]);
     });
+    const hides = frame.hides?.length
+      ? [
+          el('tr', {}, [
+            el('td', {
+              colSpan: 4,
+              className: 'missing',
+              textContent: `hidden by this frame: ${frame.hides.join(', ')}`,
+            }),
+          ]),
+        ]
+      : [];
     partsTable.replaceChildren(
       el(
         'tr',
         {},
-        ['Layer', 'Sprite ids (best first)', 'Anchor', 'Result'].map((t) => el('th', { textContent: t })),
+        ['Layer (slot)', 'Sprite ids (best first)', 'Anchor', 'Result'].map((t) => el('th', { textContent: t })),
       ),
       ...rows,
+      ...hides,
     );
   }
 
-  let lastIndex = -1;
+  let lastKey = '';
+  const refreshParts = () => (lastKey = '');
+  const playerUi = playerControls(refreshParts);
   animationTicks.push((now) => {
-    const frame = frameAt(idle, 0, now);
-    drawPet(st, composerAppearance(), frame, PET_SCREEN_ORIGIN, composer.hidden);
-    const i = frameIndex(idle.frames.length, now);
-    if (i !== lastIndex) {
-      lastIndex = i;
-      renderParts(frame);
+    const a = composerAppearance();
+    const anim = playedAnimation(a);
+    const t = playerTime(now);
+    drawScene(st, a, anim, t, { hidden: composer.hidden, shift: [headShakeOffset(player.shakeAt, now), 0] });
+    playerUi.tick(now);
+    const key = `${anim.name}:${frameIndex(anim.frames.length, t)}`;
+    if (key !== lastKey) {
+      lastKey = key;
+      renderParts(frameAt(anim, 0, t));
     }
   });
-  const refreshParts = () => (lastIndex = -1);
 
   const statusBoxes = (Object.keys(composer.statuses) as (keyof VisualStatuses)[]).map((k) =>
     checkbox(k, composer.statuses[k], (v) => {
@@ -347,11 +503,8 @@ function composerSection(): HTMLElement {
           },
         ),
       ]),
-      checkbox('in bed', composer.inBed, (v) => {
-        composer.inBed = v;
-        refreshParts();
-      }),
     ]),
+    playerUi.box,
     el('fieldset', {}, [el('legend', { textContent: 'Visual statuses (7.2)' }), ...statusBoxes]),
     el('fieldset', {}, [el('legend', { textContent: 'Layers (draw order)' }), ...layerBoxes]),
     partsTable,
@@ -361,9 +514,100 @@ function composerSection(): HTMLElement {
     el('h2', { textContent: 'Composer' }),
     el('p', {
       className: 'muted',
-      textContent: `The game screen (${SCREEN_WIDTH}×${SCREEN_HEIGHT}) with the composed pet. Layers whose sprites don't exist yet are skipped (milestone 5).`,
+      textContent: `The game screen (${SCREEN_WIDTH}×${SCREEN_HEIGHT}) with the composed pet, its props and its scenery. Sprites that don't exist yet are skipped, as in the game. The head shake moves the pet and what it holds, not the furniture.`,
     }),
     el('div', { className: 'composer' }, [screenBox, controls]),
+  ]);
+}
+
+/** Looks the matrix compares, one column each (the pet type is the row). */
+const MATRIX_PRESETS: { label: string; ageStage: AgeStage; statuses: Partial<VisualStatuses> }[] = [
+  { label: 'plain', ageStage: 'young', statuses: {} },
+  {
+    label: 'all statuses',
+    ageStage: 'young',
+    statuses: { depressed: true, happy: true, fit: true, dirty: true, tired: true },
+  },
+  { label: 'happy, adult (mustache)', ageStage: 'adult', statuses: { happy: true } },
+  { label: 'depressed, dirty, tired', ageStage: 'young', statuses: { depressed: true, dirty: true, tired: true } },
+  { label: 'old (cane)', ageStage: 'old', statuses: {} },
+  { label: 'old, fit (no cane)', ageStage: 'old', statuses: { fit: true } },
+];
+
+/**
+ * Every pet type × a few looks, at the pose and time of the pose player, to check trait and
+ * status combinations (glasses + dark circles + reading, curly hair + bath towel...).
+ */
+function matrixSection(): HTMLElement {
+  const cells: { st: Stage; type: PetType; preset: (typeof MATRIX_PRESETS)[number] }[] = [];
+  const header = el('tr', {}, [el('th'), ...MATRIX_PRESETS.map((p) => el('th', { textContent: p.label }))]);
+  const rows = PET_TYPES.map((type) =>
+    el('tr', {}, [
+      el('th', { textContent: type }),
+      ...MATRIX_PRESETS.map((preset) => {
+        const st = stage(PREVIEW_W, PREVIEW_H, () => 2);
+        cells.push({ st, type, preset });
+        return el('td', {}, [st.box]);
+      }),
+    ]),
+  );
+  let lastKey = '';
+  spriteRedraws.push(() => (lastKey = ''));
+  animationTicks.push((now) => {
+    const t = playerTime(now);
+    const shift: Point = [headShakeOffset(player.shakeAt, now), 0];
+    const key = `${player.pose}:${Math.floor(t / FRAME_MS)}:${shift[0]}`;
+    if (key === lastKey) return;
+    lastKey = key;
+    for (const { st, type, preset } of cells) {
+      const a = petAppearance(type, preset.ageStage, { ...NO_STATUS, ...preset.statuses }, player.pose);
+      const anim = playedAnimation(a);
+      drawPet(st, a, frameAt(anim, 0, t), PREVIEW_ORIGIN, { shift });
+    }
+  });
+  return el('section', {}, [
+    el('h2', { textContent: 'Combinations' }),
+    el('p', {
+      className: 'muted',
+      textContent:
+        'Every type (depressive: pale swap) × a few looks, at the pose and time of the pose player above. Props are drawn, scenery is not.',
+    }),
+    el('div', { className: 'stage-table' }, [el('table', { className: 'matrix' }, [header, ...rows])]),
+  ]);
+}
+
+/** Each scenery playing on the game screen, with the idle pet between its back and front. */
+function scenerySection(): HTMLElement {
+  const idle = ANIMATIONS.get('pose.idle')!;
+  const cards = ALL_SCENERIES.map((scenery) => {
+    const st = stage(SCREEN_WIDTH, SCREEN_HEIGHT, () => 3);
+    const a = baseAppearance();
+    animationTicks.push((now) => {
+      st.screen.clear();
+      st.screen.draw(sceneryCommands(scenery, 'back', now, LIBRARY));
+      st.screen.draw(composeAppearance(a, frameAt(idle, 0, now), LIBRARY, PET_SCREEN_ORIGIN));
+      st.screen.draw(sceneryCommands(scenery, 'front', now, LIBRARY));
+    });
+    const scrolling = scenery.layers.filter((l) => (l.pxPerFrame ?? 0) > 0);
+    return el('div', { className: 'card' }, [
+      el('div', { className: 'title', textContent: scenery.name }),
+      st.box,
+      el('div', {
+        className: 'caption',
+        textContent: `${scenery.layers.length} layers, ${scrolling.length} scrolling (${scrolling
+          .map((l) => `${l.depth} ${l.pxPerFrame} px / frame, loop ${l.loopWidth} px`)
+          .join('; ')})`,
+      }),
+    ]);
+  });
+  return el('section', {}, [
+    el('h2', { textContent: `Scenery (${ALL_SCENERIES.length})` }),
+    cards.length
+      ? el('div', { className: 'grid' }, cards)
+      : el('p', {
+          className: 'muted',
+          textContent: 'No scenery yet (milestone 5: park in 5e, busking in 5f, supermarket in 5g).',
+        }),
   ]);
 }
 
@@ -420,11 +664,14 @@ function start(root: HTMLElement): void {
     el('div', { className: 'muted' }, ['Development only. ', el('a', { href: './', textContent: 'Back to the game' })]),
     toolbar,
     composerSection(),
+    matrixSection(),
     animationsSection(),
+    scenerySection(),
     spritesSection(),
     paletteSection(),
   );
 
+  player.anchor = Date.now();
   window.addEventListener('resize', redrawAll);
   const loop = () => {
     const now = Date.now();
