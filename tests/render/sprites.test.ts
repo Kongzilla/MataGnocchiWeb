@@ -172,11 +172,22 @@ describe('animations', () => {
     }
   });
 
-  it('every frame’s body parts provide every anchor', () => {
+  it('every idle frame provides every anchor; every frame provides the face and what its props and the cane need', () => {
+    const anchorsOf = (frame: (typeof ALL_ANIMATIONS)[number]['frames'][number]) =>
+      new Set(frame.body.flatMap((p) => Object.keys(LIBRARY.get(p.id)!.anchors)));
+    for (const frame of ALL_ANIMATIONS.find((a) => a.name === 'pose.idle')!.frames) {
+      expect([...anchorsOf(frame)].sort()).toEqual([...ANCHOR_NAMES].sort());
+    }
+    // Other poses may leave limbs out (in bed they are under the blanket).
     for (const anim of ALL_ANIMATIONS) {
       for (const frame of anim.frames) {
-        const provided = new Set(frame.body.flatMap((p) => Object.keys(LIBRARY.get(p.id)!.anchors)));
-        expect([...provided].sort(), anim.name).toEqual([...ANCHOR_NAMES].sort());
+        const provided = anchorsOf(frame);
+        for (const a of ['headTop', 'eyes', 'mouth', 'cheeks']) expect(provided.has(a), `${anim.name} ${a}`).toBe(true);
+        if (!provided.has('handR')) expect(frame.hides ?? [], `${anim.name} hides the cane`).toContain('cane');
+        for (const p of frame.props ?? []) {
+          if (p.anchor !== 'origin' && p.anchor !== 'ground')
+            expect(provided.has(p.anchor), `${anim.name} ${p.id}`).toBe(true);
+        }
       }
     }
   });

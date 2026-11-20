@@ -221,6 +221,10 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 | Sleep in bed | None (until woken or auto-wake) | None | Only if Energy < 3. The pet lies in a small bed with "Zzz" above it, and a small moon shows in the top corner of the screen. The button becomes **Wake up**, which follows the wake rules in 4.5 (including the Happiness cost at Energy ≤ 2) |
 | Power nap | 15 min | 3 h | Refused if Energy ≥ 4. +1 Energy at the end. Counts as asleep for passive rules. Cancelling follows the wake rules in 4.5 (including the Happiness cost at Energy ≤ 2) and gives no effect |
 
+**What they look like** (eyes closed, statuses and traits showing, the cane put aside):
+- **In bed:** a wooden bed seen from the side, headboard on the right. The pet lies on its side (7.1), head on a flat white pillow, under a blue blanket that rounds up over its body to a folded white sheet just under its cheeks. It breathes once every 2 s (the blanket rises 1 px), and three z's of growing size appear one by one above its head, then a 1 s pause (4 s loop).
+- **Power nap:** the pet sits in a red armchair, front view, hands on the armrests, feet dangling in front of the cushion. Its head nods off: it sinks 1 px, then 2 px, then snaps back up (4 s loop), with only two small z's.
+
 ### 5.5 Bathing
 **Bath**
 - The pet bathes in a boiling metal pot, with a small towel on its forehead.

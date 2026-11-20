@@ -29,9 +29,6 @@ const FALLBACKS: Record<string, string> = {
  * Empty at the end of milestone 5.
  */
 const NOT_DRAWN_YET: Record<string, string> = {
-  // 5c: sleep (5.4).
-  'pose.sleep': '5c',
-  'pose.powerNap': '5c',
   // 5d: food (5.3), bathing (5.5).
   'pose.burger': '5d',
   'pose.cake': '5d',

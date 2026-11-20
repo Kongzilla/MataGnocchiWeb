@@ -8,6 +8,7 @@ import { buildLibrary, defineSprite, turnAround } from '../../src/render/sprite'
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
 import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
 import { IDLE } from '../../src/render/sprites/gnocchi';
+import { POWER_NAP, SLEEP } from '../../src/render/sprites/sleep';
 
 const UP = IDLE.frames[0]!;
 const DOWN = IDLE.frames[1]!;
@@ -355,15 +356,29 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
     ...HAIR_STYLES.flatMap((hair) => [{ hair }, { hair, mustache: true, cane: true }]),
   ];
 
-  /** Every combination of type, look, age, awake or asleep, at every idle frame. */
+  /** The different frames of a loop (a loop repeats frames: each is checked once). */
+  const distinct = (frames: readonly PoseFrame[]) => [
+    ...new Map(frames.map((f) => [JSON.stringify(f), f] as const)).values(),
+  ];
+
+  /**
+   * Every combination of type, look and age: awake or asleep at every idle frame, and at every
+   * frame of the sleeping poses (lying in bed, power nap in the armchair).
+   */
   function eachCombination(check: (cmds: ReturnType<typeof composeAppearance>, label: string) => void): void {
     for (const petType of PET_TYPES) {
       for (const preset of presets) {
         for (const age of ages) {
-          for (const asleep of [false, true]) {
-            const a = look({ petType, ...preset, ...age, asleep });
-            const label = `${petType} ${JSON.stringify({ ...preset, ...age, asleep })}`;
-            for (const frame of IDLE.frames) check(composeAppearance(a, frame, LIBRARY, [80, 120]), label);
+          const situations = [
+            { asleep: false, inBed: false, frames: IDLE.frames, pose: IDLE.name },
+            { asleep: true, inBed: false, frames: IDLE.frames, pose: IDLE.name },
+            { asleep: true, inBed: true, frames: SLEEP.frames, pose: SLEEP.name },
+            { asleep: true, inBed: false, frames: POWER_NAP.frames, pose: POWER_NAP.name },
+          ];
+          for (const { asleep, inBed, frames, pose } of situations) {
+            const a = look({ petType, ...preset, ...age, asleep, inBed });
+            const label = `${petType} ${pose} ${JSON.stringify({ ...preset, ...age, asleep })}`;
+            for (const frame of distinct(frames)) check(composeAppearance(a, frame, LIBRARY, [80, 120]), label);
           }
         }
       }
@@ -543,15 +558,104 @@ describe('lying down: a quarter turn (7.1)', () => {
   });
 });
 
+describe('sleeping (5.4): in bed and the power nap', () => {
+  const old = look({
+    ageStage: 'old',
+    hair: 'sideSweep',
+    mustache: true,
+    cane: true,
+    statuses: { ...look().statuses, depressed: true, tired: true },
+  });
+  const poses = [
+    { anim: SLEEP, a: { ...old, asleep: true, inBed: true }, furniture: ['prop.sleep.bed', 'prop.sleep.blanket'] },
+    {
+      anim: POWER_NAP,
+      a: { ...old, asleep: true, action: 'powerNap' as const },
+      furniture: ['prop.powerNap.armchair'],
+    },
+  ];
+  const byName = (cmds: ReturnType<typeof composeAppearance>, prefix: string) =>
+    cmds.filter((c) => c.sprite.name === prefix || c.sprite.name.startsWith(`${prefix}.`));
+
+  it('pickAnimation plays them: the sleeping pose in bed, the nap timed from its start', () => {
+    expect(pickAnimation(poses[0]!.a, ANIMATIONS)).toEqual({ animation: SLEEP, startedAt: 0 });
+    expect(pickAnimation({ ...poses[1]!.a, actionStartedAt: 7 }, ANIMATIONS)).toEqual({
+      animation: POWER_NAP,
+      startedAt: 7,
+    });
+  });
+
+  it.each(poses)('$anim.name: the eyes are closed and drawn, and the cane is put aside', ({ anim, a }) => {
+    for (const frame of anim.frames) {
+      const cmds = composeAppearance(a, frame, LIBRARY, [80, 120]);
+      expect(cmds.filter((c) => c.layer === 'eyes').map((c) => c.sprite.name)).toEqual(['eyes.closed']);
+      expect(byName(cmds, 'trait.cane')).toEqual([]);
+      expect(byName(cmds, 'trait.hair')).toHaveLength(1);
+    }
+  });
+
+  it.each(poses)(
+    '$anim.name: in the head shake the pet and the Zzz move, the furniture stays',
+    ({ anim, a, furniture }) => {
+      for (const frame of anim.frames) {
+        const still = composeAppearance(a, frame, LIBRARY, [80, 120]);
+        const shaken = composeAppearance(a, frame, LIBRARY, [80, 120], { shift: [1, 0] });
+        for (const name of furniture) {
+          const s = byName(still, name);
+          expect(
+            byName(shaken, name).map((c) => [c.x, c.y]),
+            name,
+          ).toEqual(s.map((c) => [c.x, c.y]));
+        }
+        for (const name of ['gnocchi.trunk', 'eyes.closed', 'status.sulk', 'trait.hair', 'prop.zzz']) {
+          const s = byName(still, name);
+          expect(
+            byName(shaken, name).map((c) => [c.x, c.y]),
+            name,
+          ).toEqual(s.map((c) => [c.x + 1, c.y]));
+        }
+      }
+      // Every frame has its furniture, and most have a Zzz.
+      const frames = anim.frames.map((f) => composeAppearance(a, f, LIBRARY, [80, 120]));
+      for (const cmds of frames) for (const name of furniture) expect(byName(cmds, name).length, name).toBe(1);
+      expect(frames.filter((cmds) => byName(cmds, 'prop.zzz').length > 0).length).toBeGreaterThanOrEqual(4);
+    },
+  );
+
+  it('in bed the pet lies on its side: turned a quarter, the head on the pillow side (right)', () => {
+    const cmds = composeAppearance(poses[0]!.a, SLEEP.frames[0]!, LIBRARY, [80, 120]);
+    /** Screen bounds of the drawn pixels: [left, top, right, bottom]. */
+    const bounds = (c: (typeof cmds)[number]): [number, number, number, number] => {
+      const xs: number[] = [];
+      const ys: number[] = [];
+      c.sprite.rows.forEach((row, y) => {
+        [...row].forEach((ch, x) => {
+          if (ch === '.') return;
+          xs.push(c.x + x);
+          ys.push(c.y + y);
+        });
+      });
+      return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    };
+    const [left, top, right, bottom] = bounds(byName(cmds, 'gnocchi.trunk')[0]!);
+    expect([right - left + 1, bottom - top + 1]).toEqual([18, 22]); // the 22×18 pillow shape, on its side
+    expect(bounds(byName(cmds, 'trait.hair')[0]!)[2]).toBeGreaterThan(right); // the top of the head points right
+    const bed = bounds(byName(cmds, 'prop.sleep.bed')[0]!);
+    expect(left).toBeGreaterThan(bed[0]);
+    expect(right).toBeLessThan(bed[2]);
+  });
+});
+
 describe('pickAnimation', () => {
   const reading: Animation = { name: 'pose.reading', frames: [UP] };
   const sleep: Animation = { name: 'pose.sleep', frames: [UP] };
   const all = new Map([...ANIMATIONS, ['pose.reading', reading], ['pose.sleep', sleep]]);
 
   it('idle by default, and when the pose is not drawn yet', () => {
+    const idleOnly = new Map([['pose.idle', IDLE]]);
     expect(pickAnimation(look(), ANIMATIONS).animation.name).toBe('pose.idle');
-    expect(pickAnimation(look({ action: 'reading', actionStartedAt: 5 }), ANIMATIONS).animation.name).toBe('pose.idle');
-    expect(pickAnimation(look({ inBed: true }), ANIMATIONS).animation.name).toBe('pose.idle');
+    expect(pickAnimation(look({ action: 'reading', actionStartedAt: 5 }), idleOnly).animation.name).toBe('pose.idle');
+    expect(pickAnimation(look({ inBed: true }), idleOnly).animation.name).toBe('pose.idle');
   });
 
   it('the action’s pose, timed from the action start; the sleeping pose in bed', () => {

@@ -6,6 +6,7 @@ import { GNOCCHI_ANIMATIONS, GNOCCHI_SPRITES } from './gnocchi';
 import { ICON_SPRITES } from './icons';
 import { MENU_ICON_SPRITES } from './menuIcons';
 import { PLACEHOLDER_SPRITES } from './placeholders';
+import { SLEEP_ANIMATIONS, SLEEP_SPRITES } from './sleep';
 import { TRAIT_SPRITES } from './traits';
 
 // Every sprite, animation and scenery of the game. To add a sprite: define it with defineSprite
@@ -17,10 +18,11 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...ICON_SPRITES,
   ...MENU_ICON_SPRITES,
   ...PLACEHOLDER_SPRITES,
+  ...SLEEP_SPRITES,
 ];
 export const LIBRARY = buildLibrary(ALL_SPRITES);
 
-export const ALL_ANIMATIONS: readonly Animation[] = [...GNOCCHI_ANIMATIONS];
+export const ALL_ANIMATIONS: readonly Animation[] = [...GNOCCHI_ANIMATIONS, ...SLEEP_ANIMATIONS];
 export const ANIMATIONS: ReadonlyMap<string, Animation> = new Map(ALL_ANIMATIONS.map((a) => [a.name, a]));
 
 /** Sceneries (park, busking spot, supermarket), named by `Animation.scenery`. */
