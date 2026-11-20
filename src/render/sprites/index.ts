@@ -8,8 +8,10 @@ import { GNOCCHI_ANIMATIONS, GNOCCHI_SPRITES } from './gnocchi';
 import { ICON_SPRITES } from './icons';
 import { MENU_ICON_SPRITES } from './menuIcons';
 import { PLACEHOLDER_SPRITES } from './placeholders';
+import { SIDE_SPRITES } from './side';
 import { SLEEP_ANIMATIONS, SLEEP_SPRITES } from './sleep';
 import { TRAIT_SPRITES } from './traits';
+import { PARK, PARK_SPRITES, WALK_ANIMATIONS } from './walk';
 
 // Every sprite, animation and scenery of the game. To add a sprite: define it with defineSprite
 // in a module of this folder and add it to ALL_SPRITES (the gallery and the tests pick it up).
@@ -23,6 +25,8 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...SLEEP_SPRITES,
   ...FOOD_SPRITES,
   ...BATHING_SPRITES,
+  ...SIDE_SPRITES,
+  ...PARK_SPRITES,
 ];
 export const LIBRARY = buildLibrary(ALL_SPRITES);
 
@@ -31,9 +35,10 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   ...SLEEP_ANIMATIONS,
   ...FOOD_ANIMATIONS,
   ...BATHING_ANIMATIONS,
+  ...WALK_ANIMATIONS,
 ];
 export const ANIMATIONS: ReadonlyMap<string, Animation> = new Map(ALL_ANIMATIONS.map((a) => [a.name, a]));
 
 /** Sceneries (park, busking spot, supermarket), named by `Animation.scenery`. */
-export const ALL_SCENERIES: readonly Scenery[] = [];
+export const ALL_SCENERIES: readonly Scenery[] = [PARK];
 export const SCENERIES: ReadonlyMap<string, Scenery> = new Map(ALL_SCENERIES.map((s) => [s.name, s]));

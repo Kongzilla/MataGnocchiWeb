@@ -21,6 +21,12 @@ const FALLBACKS: Record<string, string> = {
   // Fit (7.2) only thickens the arms: the trunk and the legs use their normal sprite.
   'gnocchi.trunk.fit': 'fit changes the arms only',
   'gnocchi.legs.fit': 'fit changes the arms only',
+  // The same in side view.
+  'gnocchi.side.trunk.fit': 'fit changes the arms only',
+  'gnocchi.side.legs.walk.1.fit': 'fit changes the arms only',
+  'gnocchi.side.legs.walk.2.fit': 'fit changes the arms only',
+  'gnocchi.side.legs.walk.3.fit': 'fit changes the arms only',
+  'gnocchi.side.legs.walk.4.fit': 'fit changes the arms only',
 };
 
 /**
@@ -34,7 +40,6 @@ const NOT_DRAWN_YET: Record<string, string> = {
   'pose.videoGames': '5e',
   'pose.workout': '5e',
   'pose.arts': '5e',
-  'pose.walk': '5e',
   // 5f: healing (5.7), work (5.8).
   'pose.doctor': '5f',
   'pose.therapy': '5f',

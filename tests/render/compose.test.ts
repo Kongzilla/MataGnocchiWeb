@@ -392,8 +392,8 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
     ...new Map(frames.map((f) => [JSON.stringify(f), f] as const)).values(),
   ];
 
-  /** The action poses checked like idle and sleep (5d: food and bathing). */
-  const ACTION_POSES = ['burger', 'cake', 'salad', 'ketchup', 'coffee', 'water', 'bath', 'washHands'] as const;
+  /** The action poses checked like idle and sleep (5d: food and bathing; 5e: the walk, in side view). */
+  const ACTION_POSES = ['burger', 'cake', 'salad', 'ketchup', 'coffee', 'water', 'bath', 'washHands', 'walk'] as const;
 
   /**
    * Every combination of type, look and age: awake or asleep at every idle frame, at every frame of
@@ -430,7 +430,7 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
         const allowed = sulk
           ? ['status.sulk.lines']
           : c.layer === 'mouth'
-            ? [c.sprite.name, 'trait.mustache', 'cheeks.round']
+            ? [c.sprite.name, 'trait.mustache', 'cheeks.round', 'trait.mustache.side', 'cheeks.round.side']
             : [c.sprite.name];
         c.sprite.rows.forEach((row, y) => {
           for (let x = 0; x < row.length; x++) {
