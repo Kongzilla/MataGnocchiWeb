@@ -39,7 +39,7 @@ export const SLOTS = [
   'cane',
   'glasses',
   'headband',
-  'curlyHair',
+  'beret',
   'sulk',
   'dust',
   'darkCircles',

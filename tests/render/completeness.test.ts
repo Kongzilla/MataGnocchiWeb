@@ -39,7 +39,7 @@ const NOT_DRAWN_YET: Record<string, string> = {
   'cheeks.hollow': '5b',
   'trait.glasses': '5b',
   'trait.headband': '5b',
-  'trait.curlyHair': '5b',
+  'trait.beret': '5b',
   'trait.mustache': '5b',
   'trait.cane': '5b',
   // 5c: sleep (5.4).
@@ -151,7 +151,7 @@ describe('completeness (milestone 5)', () => {
     expect(requested.has('gnocchi.trunk')).toBe(true);
     expect(requested.has('egg')).toBe(true);
     expect(requested.has('ghost')).toBe(true);
-    expect(requested.has('trait.curlyHair')).toBe(true);
+    expect(requested.has('trait.beret')).toBe(true);
     expect(requested.has('pose.manualLabor')).toBe(true);
   });
 });

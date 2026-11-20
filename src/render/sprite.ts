@@ -6,7 +6,7 @@ export type Point = readonly [number, number];
 
 /**
  * Named attachment points. Body parts provide them, every other layer attaches to one:
- * - headTop: top of the head (headband, curly hair, sulking lines, Zzz)
+ * - headTop: top of the head (headband, béret, sulking lines, Zzz)
  * - eyes: between the eyes, on the top row of the eyes (eyes, glasses, dark circles)
  * - mouth: the mouth (mouth, mustache)
  * - cheeks: the cheek row (blush, round or hollow cheeks, dust spots)

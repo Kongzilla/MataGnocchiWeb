@@ -97,7 +97,7 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   // Type trait (6). The depressive type is a palette swap, not a sprite.
   if (a.petType === 'nerd') slot('glasses', 'typeTrait', 'trait.glasses', 'eyes');
   if (a.petType === 'active') slot('headband', 'typeTrait', 'trait.headband', 'headTop');
-  if (a.petType === 'artistic') slot('curlyHair', 'typeTrait', 'trait.curlyHair', 'headTop');
+  if (a.petType === 'artistic') slot('beret', 'typeTrait', 'trait.beret', 'headTop');
 
   // Status overlays (7.2). Happy and fit are drawn by the mouth and body variants above.
   if (st.depressed) slot('sulk', 'status', 'status.sulk', 'headTop');

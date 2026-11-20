@@ -536,7 +536,7 @@ const MATRIX_PRESETS: { label: string; ageStage: AgeStage; statuses: Partial<Vis
 
 /**
  * Every pet type × a few looks, at the pose and time of the pose player, to check trait and
- * status combinations (glasses + dark circles + reading, curly hair + bath towel...).
+ * status combinations (glasses + dark circles + reading, béret + bath towel...).
  */
 function matrixSection(): HTMLElement {
   const cells: { st: Stage; type: PetType; preset: (typeof MATRIX_PRESETS)[number] }[] = [];
