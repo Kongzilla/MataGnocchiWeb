@@ -2,7 +2,7 @@
 name: commit
 description: Split the uncommitted changes into atomic, buildable Conventional Commits on a branch (never main, never pushes).
 disable-model-invocation: true
-allowed-tools: Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git add *) Bash(git commit *) Bash(git switch *) Bash(git apply *) Bash(git branch *) Bash(git rev-parse *) Bash(git rebase *) Bash(npm run typecheck) Bash(npm test)
+allowed-tools: Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git add *) Bash(git commit *) Bash(git switch *) Bash(git apply *) Bash(git branch *) Bash(git rev-parse *) Bash(git rebase *) Bash(npm run typecheck) Bash(npm test) Bash(npm run lint)
 ---
 
 # Commit workflow
@@ -35,12 +35,12 @@ If the plan is more than 4 commits or the grouping is unclear, show the list and
 - Message: `type(scope): imperative summary` (max 72 chars, lower-case start, no period).
   Types: feat, fix, refactor, test, docs, chore, build, perf. Scopes (optional): sim, render, ui, app, gallery, spec, build, deps.
   Add a body when the why is not obvious (cite the spec section, e.g. "spec 5.3"). Keep the attribution trailers required by the session.
-- The hooks run commitlint, typecheck and tests. If one fails, fix the cause and commit again. Never use `--no-verify`, `-n` or `LEFTHOOK=0`.
+- The hooks run commitlint, typecheck, tests and lint (Biome). If lint fails on formatting, run `npm run format` and stage the result. If one fails, fix the cause and commit again. Never use `--no-verify`, `-n` or `LEFTHOOK=0`.
 - The pre-commit hook checks the working tree, not only the staged files. While some changes are still unstaged, a passing hook does not prove the commit builds alone: step 4 checks that.
 
 ## 4. Verify
 With 2 or more new commits, check that each one builds on its own (N = number of commits you just made):
-`git rebase --autostash -x "npm run typecheck && npm test" HEAD~N`
+`git rebase --autostash -x "npm run typecheck && npm test && npm run lint" HEAD~N`
 The commits are not rewritten (the base is unchanged). If a commit fails, `git rebase --abort` and report which one.
 
 ## 5. Report

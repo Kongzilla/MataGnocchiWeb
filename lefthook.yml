@@ -19,6 +19,9 @@ pre-commit:
       run: npm run typecheck
     test:
       run: npm test
+    lint:
+      # Biome: formatting + lint rules, no writes. Fix with `npm run format`.
+      run: npm run lint
 
 pre-push:
   commands:
