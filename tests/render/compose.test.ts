@@ -45,7 +45,7 @@ const dot = (name: string) => defineSprite({ name, origin: [0, 0], rows: ['k'] }
 const lib = buildLibrary([body, dot('eye'), dot('hat'), dot('bed'), dot('a'), dot('b')]);
 
 describe('layer order (7.1)', () => {
-  it('is body, eyes, mouth, cheeks, age traits, type trait, status overlays, action props', () => {
+  it('is body, eyes, mouth, cheeks, age traits, type trait, front, status overlays, action props', () => {
     expect(LAYERS).toEqual([
       'propBack',
       'body',
@@ -54,6 +54,7 @@ describe('layer order (7.1)', () => {
       'cheeks',
       'ageTrait',
       'typeTrait',
+      'front',
       'status',
       'propFront',
     ]);
@@ -116,6 +117,21 @@ describe('composePet', () => {
     expect(caneless.map((c) => c.sprite.name)).toEqual(['body']);
   });
 
+  it('front layer: a body part there still provides the anchors and is swapped; a prop worn there is not', () => {
+    const frame: PoseFrame = {
+      body: [{ id: 'body', front: true }],
+      eyes: 'open',
+      props: [{ layer: 'front', id: 'hat', anchor: 'headTop' }],
+    };
+    const reqs = petParts(look(), frame);
+    expect(reqs[0]).toMatchObject({ layer: 'front', ids: ['body'], anchor: 'origin' });
+    const cmds = composePet(reqs, lib, [10, 10], RECOLORS.pale);
+    expect(cmds.map((c) => [c.sprite.name, c.layer, c.recolor, c.x, c.y])).toEqual([
+      ['body', 'front', RECOLORS.pale, 9, 8],
+      ['hat', 'front', null, 10, 8],
+    ]);
+  });
+
   it('applies the pet palette swap to pet layers only, not to props', () => {
     const out = composePet(
       [
@@ -146,6 +162,16 @@ describe('petParts: what each appearance asks for', () => {
   it('closed eyes on a blink frame and while asleep', () => {
     expect(ids(look(), IDLE.frames[6])).toContain('eyes:eyes.closed@eyes');
     expect(ids(look({ asleep: true }))).toContain('eyes:eyes.closed@eyes');
+  });
+
+  it('a frame can open the mouth (biting, sipping), over the smile, and screw the eyes shut', () => {
+    const happy = look({ statuses: { depressed: false, happy: true, fit: false, dirty: false, tired: false } });
+    expect(ids(happy, { ...UP, mouth: 'open' })).toContain('mouth:mouth.open@mouth');
+    expect(ids(happy, { ...UP, mouth: 'open' }).filter((i) => i.startsWith('mouth:'))).toHaveLength(1);
+    expect(ids(happy)).toContain('mouth:mouth.smile|mouth.neutral@mouth');
+    expect(ids(look(), { ...UP, eyes: 'squint' })).toContain('eyes:eyes.squint@eyes');
+    expect(ids(look({ asleep: true }), { ...UP, eyes: 'squint' })).toContain('eyes:eyes.closed@eyes');
+    expect(ids(look({ mustache: true }), { ...UP, mouth: 'open' })).toContain('ageTrait:trait.mustache@mouth');
   });
 
   it('statuses (7.2): sulk lines, dust, dark circles, smile, fit body variants', () => {
@@ -196,8 +222,8 @@ describe('petParts: what each appearance asks for', () => {
       ],
     };
     expect(petParts(look(), frame).filter((r) => r.layer.startsWith('prop'))).toEqual([
-      { layer: 'propBack', ids: ['prop.bed.back'], anchor: 'ground', offset: undefined },
-      { layer: 'propFront', ids: ['prop.zzz.1'], anchor: 'headTop', offset: [2, -3] },
+      { layer: 'propBack', ids: ['prop.bed.back'], anchor: 'ground', offset: undefined, prop: true },
+      { layer: 'propFront', ids: ['prop.zzz.1'], anchor: 'headTop', offset: [2, -3], prop: true },
     ]);
   });
 

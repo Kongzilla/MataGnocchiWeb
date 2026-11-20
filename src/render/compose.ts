@@ -8,6 +8,8 @@ import type { AnchorName, Point, Sprite, SpriteLibrary, Turn } from './sprite';
 /**
  * Layers, in draw order (spec 7.1). Action props are split in two: propBack is drawn behind the
  * pet (bed, gaming chair, back of the pot), propFront in front of it (Zzz, front of the pot).
+ * `front` goes over the face, haircut and type traits but under the statuses, so the sulk lines
+ * stay on top: arms raised in front of the head, and props worn on it (the bath towel).
  */
 export const LAYERS = [
   'propBack',
@@ -17,6 +19,7 @@ export const LAYERS = [
   'cheeks',
   'ageTrait',
   'typeTrait',
+  'front',
   'status',
   'propFront',
 ] as const;
@@ -24,6 +27,10 @@ export type LayerName = (typeof LAYERS)[number];
 
 /** Layers that belong to the pet itself: the pet's palette swap applies to them, not to props. */
 const PET_LAYERS: ReadonlySet<LayerName> = new Set(LAYERS.filter((l) => l !== 'propBack' && l !== 'propFront'));
+/** A pet part (palette-swapped, turned when lying down), not a prop, whatever its layer. */
+const isPetPart = (req: PartRequest) => !req.prop && PET_LAYERS.has(req.layer);
+/** A body part: it provides the anchors. */
+const isBodyPart = (req: PartRequest) => !req.prop && (req.layer === 'body' || req.layer === 'front') && !req.slot;
 
 /** A sprite the pet wants drawn: the first id found in the library, attached to an anchor. */
 export interface PartRequest {
@@ -38,6 +45,8 @@ export interface PartRequest {
   offset?: Point;
   /** The part this request draws, so a pose can hide it (`PoseFrame.hides`). Body and props have none. */
   slot?: Slot;
+  /** A prop: never palette-swapped, and stays upright when the pet lies down, whatever its layer. */
+  prop?: boolean;
 }
 
 export interface DrawCommand {
@@ -74,7 +83,8 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
 
   // Body: the pose's parts, with a fit variant first when fit (7.2: thicker arms).
   for (const p of frame.body) {
-    parts.push({ layer: 'body', ids: st.fit ? [`${p.id}.fit`, p.id] : [p.id], anchor: 'origin', offset: p.offset });
+    const layer = p.front ? 'front' : 'body';
+    parts.push({ layer, ids: st.fit ? [`${p.id}.fit`, p.id] : [p.id], anchor: 'origin', offset: p.offset });
   }
 
   const side = frame.view === 'side';
@@ -86,8 +96,9 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   };
 
   // Face.
-  slot('eyes', 'eyes', a.asleep || frame.eyes === 'closed' ? 'eyes.closed' : 'eyes.open', 'eyes');
-  slot('mouth', 'mouth', st.happy ? ['mouth.smile', 'mouth.neutral'] : 'mouth.neutral', 'mouth');
+  slot('eyes', 'eyes', a.asleep || frame.eyes === 'closed' ? 'eyes.closed' : `eyes.${frame.eyes}`, 'eyes');
+  const mouth = frame.mouth ? `mouth.${frame.mouth}` : st.happy ? ['mouth.smile', 'mouth.neutral'] : 'mouth.neutral';
+  slot('mouth', 'mouth', mouth, 'mouth');
   const cheeks = a.petType === 'hyperphagic' ? 'cheeks.round' : a.petType === 'anorexic' ? 'cheeks.hollow' : null;
   slot('cheeks', 'cheeks', cheeks ? [cheeks, 'cheeks.blush'] : 'cheeks.blush', 'cheeks');
 
@@ -112,7 +123,7 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   // Props: the frame's own (they can change from frame to frame).
   for (const p of frame.props ?? []) {
     if (p.skipFor?.includes(a.petType)) continue;
-    parts.push({ layer: p.layer, ids: [p.id], anchor: p.anchor, offset: p.offset });
+    parts.push({ layer: p.layer, ids: [p.id], anchor: p.anchor, offset: p.offset, prop: true });
   }
   return parts;
 }
@@ -152,13 +163,13 @@ export function composePet(
     sprite,
     x: base[0] + (req.offset?.[0] ?? 0) - sprite.origin[0],
     y: base[1] + (req.offset?.[1] ?? 0) - sprite.origin[1],
-    recolor: PET_LAYERS.has(req.layer) ? recolor : null,
+    recolor: isPetPart(req) ? recolor : null,
   });
 
   // First pass: body parts, which define the anchors (a later part overrides an earlier one).
   const anchors: Partial<Record<AnchorName, Point>> = {};
   for (const req of sorted) {
-    if (req.layer !== 'body' || req.anchor !== 'origin') continue;
+    if (!isBodyPart(req) || req.anchor !== 'origin') continue;
     const sprite = resolvePart(req, library);
     if (!sprite) continue;
     const cmd = place(req, sprite, origin);
@@ -175,7 +186,7 @@ export function composePet(
     if (!sprite || !base) continue;
     if (!turn || req.anchor === 'ground') {
       commands.push(place(req, sprite, base));
-    } else if (PET_LAYERS.has(req.layer)) {
+    } else if (isPetPart(req)) {
       // The sprite's origin lands where it would standing, turned around the pet origin.
       const at = turnAround(origin, [base[0] + (req.offset?.[0] ?? 0), base[1] + (req.offset?.[1] ?? 0)], turn);
       const turned = turnSprite(sprite, turn);

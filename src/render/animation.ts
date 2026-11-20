@@ -7,6 +7,11 @@ export interface BodyPart {
   /** Sprite id. When the pet is fit, `<id>.fit` is drawn instead if it exists (7.2). */
   id: string;
   offset?: Point;
+  /**
+   * Drawn on the `front` layer, over the face, the haircut and the type traits but under the
+   * statuses: arms raised in front of the head. It still provides its anchors.
+   */
+  front?: boolean;
 }
 
 /**
@@ -19,7 +24,11 @@ export type PropAnchor = AnchorName | 'origin' | 'ground';
 
 /** A prop of one pose frame (bed, book, page, steam...). Props are never palette-swapped. */
 export interface PropPart {
-  layer: 'propBack' | 'propFront';
+  /**
+   * `propBack` behind the pet, `propFront` in front of everything, `front` worn on the pet: over
+   * the face, haircut and type traits, under the statuses (the bath towel).
+   */
+  layer: 'propBack' | 'front' | 'propFront';
   id: string;
   anchor: PropAnchor;
   offset?: Point;
@@ -54,7 +63,13 @@ export type Slot = (typeof SLOTS)[number];
  */
 export interface PoseFrame {
   body: readonly BodyPart[];
-  eyes: 'open' | 'closed';
+  /** Asleep, the eyes are always closed. `squint`: screwed shut (`eyes.squint`, a grimace). */
+  eyes: 'open' | 'closed' | 'squint';
+  /**
+   * Overrides the mouth (`mouth.open` while biting or sipping). Without it, the pet's own mouth:
+   * the smile when happy, else neutral.
+   */
+  mouth?: 'open';
   /** Moves the whole pet (for example walking across the screen). Furniture stays. */
   offset?: Point;
   /** Seen from the side (the walk): face, trait and status layers use their `.side` sprites. */
