@@ -27,7 +27,7 @@ Vite + TypeScript (strict) + Vitest + Biome (format and lint). No runtime depend
   - `controller.ts` (`GameController`: owns the state, nav and effects; `update()`, `press()`, `clickScreen()`, the save policy, the lifecycle hooks; `subscribe` / `mutate` / `replaceState` for the debug panel)
   - `dom/`: the DOM glue: `app.ts` (canvas, HTML controls, loop, save triggers, layout), `icons.ts` (icon and bar canvases), `debug/panel.ts` (the debug tools: speed, skip hours, set stat/money/age, type, new egg, wipe, state dump, event and stat log, gallery link)
 - `src/render/`: sprites and drawing (spec 7). Reads sim state, never imported by `src/sim/`.
-  - `constants.ts` (`FRAME_MS` 500, screen 160×144, pet cell 32×32 and origin, visual-status and age thresholds), `palette.ts` (`PALETTE`, `RECOLORS`, `resolveColor`)
+  - `constants.ts` (`FRAME_MS` 500, screen 160×144, pet cell 32×32 and origin, visual-status and age thresholds), `palette.ts` (`PALETTE`, 23 colors, `RECOLORS`, `resolveColor`)
   - `sprite.ts` (`defineSprite`, `validateSprite`, anchors, `buildLibrary`), `animation.ts` (`PoseFrame`, `frameIndex` / `frameAt` from elapsed time)
   - `appearance.ts` (`appearanceFromState`: type, recolor, age stage, mustache/cane, visual statuses, asleep, action), `compose.ts` (`LAYERS`, `petParts`, `composePet`, `composeAppearance`, `pickAnimation`), `layout.ts` (`fitScale`)
   - `canvas.ts` (`PixelScreen`, `spriteCanvas` cache): the only render file that touches the DOM
@@ -97,7 +97,7 @@ Vite + TypeScript (strict) + Vitest + Biome (format and lint). No runtime depend
 - Tests for actions: `tests/sim/actions-*.test.ts`, `pet-types-actions.test.ts`, `overflow.test.ts`. Helpers `pet`, `begin`, `perform`, `completedChanges`, `performWithRoll`.
 
 ## Sprites (`src/render/`)
-- **Format:** `defineSprite({ name, rows, origin, anchors })`. `rows` is one string per row, one character per pixel: a palette key from `PALETTE` (`k` outline, `w` white, `b`/`s`/`h` gnocchi body/shade/highlight, `B`/`S`/`H` their pale versions, `p` blush, then Paint-like colors) or `.` for transparent. `origin` is the pixel placed on the point the sprite attaches to. `defineSprite` throws on uneven rows, unknown colors, or an origin or anchor outside the sprite.
+- **Format:** `defineSprite({ name, rows, origin, anchors })`. `rows` is one string per row, one character per pixel: a palette key from `PALETTE` (`k` outline, `w` white, `b`/`s`/`h` gnocchi body/shade/highlight, `B`/`S`/`H` their pale versions, `p` blush, then Paint-like colors, including `N` dark brown (wood shade), `R` dark red (red shade) and `e` beige (paper, light wood)) or `.` for transparent. `origin` is the pixel placed on the point the sprite attaches to. `defineSprite` throws on uneven rows, unknown colors, or an origin or anchor outside the sprite.
 - **Anchors:** `headTop`, `eyes`, `mouth`, `cheeks`, `handL`, `handR`, `footL`, `footR`. Body parts provide them (trunk: head and face, arms: hands, legs: feet); every other layer attaches its origin to one. Every idle frame provides all of them (tested).
 - **Body parts** are 32×32 cells with origin `[16, 31]` (`PET_ORIGIN`), drawn in the frame's order: legs, trunk, arms. Moving the trunk down 1 px hides the top of the legs under its outline (that's the idle bob).
 - **Layer order** (`LAYERS`): `propBack`, `body`, `eyes`, `mouth`, `cheeks`, `ageTrait`, `typeTrait`, `status`, `propFront`. The pet's palette swap applies to every layer except the two prop layers.

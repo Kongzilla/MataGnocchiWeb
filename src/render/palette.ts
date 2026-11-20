@@ -20,6 +20,7 @@ export const PALETTE = {
   g: { name: 'grey', hex: '#9a9a9a' },
   G: { name: 'dark grey', hex: '#555555' },
   r: { name: 'red', hex: '#e03c31' },
+  R: { name: 'dark red', hex: '#a32820' },
   o: { name: 'orange', hex: '#f28c28' },
   y: { name: 'yellow', hex: '#ffd93d' },
   l: { name: 'green', hex: '#4caf50' },
@@ -27,6 +28,8 @@ export const PALETTE = {
   u: { name: 'blue', hex: '#3d6fd8' },
   c: { name: 'light blue', hex: '#8fc8f0' },
   n: { name: 'brown', hex: '#8b5a2b' },
+  N: { name: 'dark brown', hex: '#5c3a1a' },
+  e: { name: 'beige', hex: '#e8d3a8' },
   m: { name: 'purple', hex: '#8e44ad' },
 } as const satisfies Record<string, PaletteColor>;
 

@@ -302,7 +302,7 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 **Screen and palette**
 - The game screen is **160×144** logical pixels, drawn at the largest integer scale that fits.
 - Every pet layer is drawn in a **32×32** cell. The pet's origin is the ground point under its feet.
-- One shared palette of about 20 flat colors (Paint-like hues, plus the gnocchi's own body, shade and highlight). At most one shade and one highlight per material, and black (`#1a1a1a`) outlines.
+- One shared palette of 23 flat colors (Paint-like hues, plus the gnocchi's own body, shade and highlight, a dark brown shade for wood, a dark red shade for red, and a beige for paper and light wood). At most one shade and one highlight per material, and black (`#1a1a1a`) outlines.
 - Color variants are palette swaps, not new sprites: the depressive type's "slightly paler" look swaps the body colors for paler ones.
 
 **The base gnocchi**
