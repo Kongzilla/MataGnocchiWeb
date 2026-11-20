@@ -450,7 +450,10 @@ function activityTypeRoll(s: GameState): void {
 }
 
 function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEvent[]): void {
-  if (isFood(a.id)) return eat(s, a.id, at, events);
+  if (isFood(a.id)) {
+    eat(s, a.id, at, events);
+    return;
+  }
   applyActionEffects(s, a);
   if (isActivity(a.id)) activityTypeRoll(s);
 }

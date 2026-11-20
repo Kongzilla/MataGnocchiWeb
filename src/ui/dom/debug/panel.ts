@@ -83,7 +83,9 @@ function fmtDuration(totalMin: number): string {
   const d = Math.floor(m / 1440);
   const h = Math.floor((m % 1440) / 60);
   const mm = m % 60;
-  return sign + (d ? `${d}d ` : '') + (d || h ? `${h}h ` : '') + `${String(mm).padStart(d || h ? 2 : 1, '0')}m`;
+  const days = d ? `${d}d ` : '';
+  const hours = d || h ? `${h}h ` : '';
+  return `${sign}${days}${hours}${String(mm).padStart(d || h ? 2 : 1, '0')}m`;
 }
 
 /** Duration with seconds, for actions and cooldowns. */

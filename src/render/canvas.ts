@@ -21,7 +21,10 @@ function hexToRgb(hex: string): [number, number, number] {
 /** The sprite drawn at 1 pixel per pixel into a small canvas, cached per palette swap. */
 export function spriteCanvas(sprite: Sprite, recolor: Recolor | null = null): HTMLCanvasElement {
   let byRecolor = cache.get(sprite);
-  if (!byRecolor) cache.set(sprite, (byRecolor = new Map()));
+  if (!byRecolor) {
+    byRecolor = new Map();
+    cache.set(sprite, byRecolor);
+  }
   const key = recolorKey(recolor);
   const hit = byRecolor.get(key);
   if (hit) return hit;

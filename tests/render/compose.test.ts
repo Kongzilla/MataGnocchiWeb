@@ -250,7 +250,9 @@ describe('composeAppearance with the real sprites', () => {
   it('a frame offset moves the whole pet', () => {
     const moved = composeAppearance(look(), { ...UP, offset: [5, -2] }, LIBRARY, [80, 120]);
     const still = composeAppearance(look(), UP, LIBRARY, [80, 120]);
-    moved.forEach((c, i) => expect([c.x, c.y]).toEqual([still[i]!.x + 5, still[i]!.y - 2]));
+    moved.forEach((c, i) => {
+      expect([c.x, c.y]).toEqual([still[i]!.x + 5, still[i]!.y - 2]);
+    });
   });
 });
 

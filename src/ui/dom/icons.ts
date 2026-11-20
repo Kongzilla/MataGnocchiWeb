@@ -29,6 +29,8 @@ export function barCanvas(
   const width = (segments.length - 1) * BAR_SEGMENT_STEP + BAR_SEGMENT_WIDTH;
   const screen = new PixelScreen(canvas, width, BAR_SEGMENT_HEIGHT);
   screen.setScale(scale);
-  segments.forEach((seg, i) => screen.drawSprite(uiSprite(SEGMENT_SPRITES[seg]), i * BAR_SEGMENT_STEP, 0, recolor));
+  segments.forEach((seg, i) => {
+    screen.drawSprite(uiSprite(SEGMENT_SPRITES[seg]), i * BAR_SEGMENT_STEP, 0, recolor);
+  });
   return canvas;
 }

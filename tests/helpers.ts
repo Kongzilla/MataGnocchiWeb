@@ -84,7 +84,7 @@ export function perform(s: GameState, now: number, id: ActionId): SimEvent[] {
 export function completedChanges(events: SimEvent[]): Record<string, number> {
   const done = events.filter((e) => e.type === 'actionCompleted');
   const last = done[done.length - 1];
-  if (!last || last.type !== 'actionCompleted') throw new Error('no action completed');
+  if (last?.type !== 'actionCompleted') throw new Error('no action completed');
   return last.changes;
 }
 
@@ -108,7 +108,10 @@ export function rigNextRoll(s: GameState, value: number): void {
  * (e.g. an action's own roll, then the type's extra activity roll). At most 2 values (search cost).
  */
 export function rigNextRolls(s: GameState, values: number[]): void {
-  if (values.length === 1) return rigNextRoll(s, values[0]!);
+  if (values.length === 1) {
+    rigNextRoll(s, values[0]!);
+    return;
+  }
   if (values.length !== 2) throw new Error('rigNextRolls supports 1 or 2 rolls');
   const [a, b] = values as [number, number];
   for (let r = 0; r < 2 ** 32; r++) {

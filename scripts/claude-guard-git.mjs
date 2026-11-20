@@ -46,7 +46,7 @@ if (/\bLEFTHOOK\s*=\s*['"]?(?:0|false)\b/i.test(text) || /\bLEFTHOOK_EXCLUDE\s*=
 // Split into segments of words, honoring quotes. Quoted text stays one word, so a
 // commit message like "fix -n flag on main" is a single argument.
 function segments(src) {
-  const escape = powershell ? '`' : '\\';
+  const escapeChar = powershell ? '`' : '\\';
   const out = [];
   let words = [];
   let word = null;
@@ -70,13 +70,13 @@ function segments(src) {
       let s = '';
       let j = i + 1;
       for (; j < src.length && src[j] !== '"'; j++) {
-        if (src[j] === escape && j + 1 < src.length) j++;
+        if (src[j] === escapeChar && j + 1 < src.length) j++;
         s += src[j];
       }
       if (j >= src.length) return null;
       word = (word ?? '') + s;
       i = j;
-    } else if (c === escape && i + 1 < src.length && src[i + 1] !== '\n') {
+    } else if (c === escapeChar && i + 1 < src.length && src[i + 1] !== '\n') {
       word = (word ?? '') + src[++i];
     } else if (';&|()\n'.includes(c)) {
       endSegment();
