@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { PET_CELL, PET_ORIGIN, TRANSPARENT } from '../../src/render/constants';
+import { PET_CELL, PET_ORIGIN, PROP_MAX, SCREEN_HEIGHT, SCREEN_WIDTH, TRANSPARENT } from '../../src/render/constants';
 import { PALETTE, PALETTE_KEYS, RECOLORS, isPaletteKey, resolveColor } from '../../src/render/palette';
 import { ANCHOR_NAMES, buildLibrary, defineSprite, validateSprite } from '../../src/render/sprite';
 import type { AnchorName, SpriteDef } from '../../src/render/sprite';
-import { ALL_ANIMATIONS, ALL_SPRITES, LIBRARY } from '../../src/render/sprites';
+import { ALL_ANIMATIONS, ALL_SCENERIES, ALL_SPRITES, LIBRARY } from '../../src/render/sprites';
 
 describe('palette', () => {
   it('has single-character keys, never the transparent one, and plain hex colors', () => {
@@ -76,6 +76,40 @@ describe('sprite validation', () => {
   it('defineSprite throws, and buildLibrary rejects duplicate names', () => {
     expect(() => defineSprite({ ...ok, rows: ['kk', 'k'] })).toThrow(/Sprite t/);
     expect(() => buildLibrary([defineSprite(ok), defineSprite(ok)])).toThrow(/Duplicate/);
+  });
+});
+
+describe('props and scenery', () => {
+  const frameProps = new Set(ALL_ANIMATIONS.flatMap((a) => a.frames.flatMap((f) => (f.props ?? []).map((p) => p.id))));
+  const sceneryItems = new Set(ALL_SCENERIES.flatMap((s) => s.layers.flatMap((l) => l.items.map((i) => i.id))));
+  const isProp = (name: string) => name.startsWith('prop.') || frameProps.has(name);
+  const isScenery = (name: string) => name.startsWith('scenery.') || sceneryItems.has(name);
+
+  it('every frame prop and scenery item names a sprite that exists', () => {
+    for (const id of [...frameProps, ...sceneryItems]) expect(LIBRARY.has(id), id).toBe(true);
+  });
+
+  it('props fit in PROP_MAX, scenery sprites in the screen', () => {
+    for (const s of ALL_SPRITES.filter((x) => isProp(x.name))) {
+      expect(s.width, s.name).toBeLessThanOrEqual(PROP_MAX[0]);
+      expect(s.height, s.name).toBeLessThanOrEqual(PROP_MAX[1]);
+    }
+    for (const s of ALL_SPRITES.filter((x) => isScenery(x.name))) {
+      expect(s.width, s.name).toBeLessThanOrEqual(SCREEN_WIDTH);
+      expect(s.height, s.name).toBeLessThanOrEqual(SCREEN_HEIGHT);
+    }
+  });
+
+  it('props, scenery, the egg, the pop and the grave never use the gnocchi body colors', () => {
+    // The pale swap only recolors the pet: a prop using a body color would look different
+    // from a pale (depressive) pet, and the egg is swapped too, so either could reveal the type.
+    const bodyKeys = /[bshBSH]/;
+    const lifecycle = ['egg', 'grave'];
+    const checked = ALL_SPRITES.filter(
+      (s) => isProp(s.name) || isScenery(s.name) || lifecycle.includes(s.name) || s.name.startsWith('fx.'),
+    );
+    expect(checked.map((s) => s.name)).toEqual(expect.arrayContaining(['egg', 'grave', 'fx.pop']));
+    for (const s of checked) for (const row of s.rows) expect(row, s.name).not.toMatch(bodyKeys);
   });
 });
 

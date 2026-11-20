@@ -16,6 +16,12 @@ export const PET_ORIGIN = [16, 31] as const;
 /** Where the pet's origin sits on the game screen. */
 export const PET_SCREEN_ORIGIN = [80, 120] as const;
 
+/**
+ * Props (bed, pot, desk...) may be bigger than the pet cell, up to this size [width, height].
+ * Scenery may fill the whole screen.
+ */
+export const PROP_MAX = [64, 48] as const;
+
 /** The transparent pixel in sprite rows. */
 export const TRANSPARENT = '.';
 

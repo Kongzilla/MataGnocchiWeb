@@ -296,17 +296,19 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 - All animations run at **1 frame per 500 ms**.
 - The MataGnocchi has a round body shaped like a gnocchi, with short arms and legs drawn as a single black line, and plain white hands and feet with black outlines.
 - **All artwork is drawn by Claude in code.** Sprites are small palette-indexed pixel grids stored as TypeScript data and rendered to the canvas at an integer scale with `image-rendering: pixelated`.
-- Sprites are **layered** (body, eyes, mouth, cheeks, age traits, type trait, status overlays, action props), so combinations are composed automatically. Action props are split in two: props behind the pet (bed, gaming chair, back of the pot) are drawn first, props in front of it (Zzz, front of the pot) last. Props belong to each frame of a pose, so they can change from frame to frame (a page turning, steam, music notes). Furniture stands on the ground and doesn't move with the pet; held props (a book, a controller) and the Zzz follow it. Scenery (park, supermarket) is a background, not a pet layer.
+- Sprites are **layered** (body, eyes, mouth, cheeks, age traits, type trait, status overlays, action props), so combinations are composed automatically. Action props are split in two: props behind the pet (bed, gaming chair, back of the pot) are drawn first, props in front of it (Zzz, front of the pot) last. Props belong to each frame of a pose, so they can change from frame to frame (a page turning, steam, music notes). Furniture stands on the ground and doesn't move with the pet; held props (a book, a controller) and the Zzz follow it.
 - A pose can hide single parts it covers or doesn't need (the cane while both hands are busy, the hair under the bath towel).
 - Long actions can loop between **sub-sequences** (workout: pull-ups, bench press, treadmill), each with its own props. The current one comes from the time elapsed since the action started.
 - **Side view** (the walk, the farewell): the pet has a side-view body, and every face, trait and status part has a side version. It faces right.
+- **Scenery** (park, busking spot, supermarket) is not a pet layer and never palette-swapped. It has a background, drawn behind the pet and its props, and an optional foreground drawn in front of them. A scrolling scenery moves one step per 500 ms frame, from elapsed time. The bars, the moon and the busy clock are always drawn on top.
 - A **sprite gallery** page (development only) shows every sprite, layer combination and animation for review. It is never part of the production site (Netlify branch deploys and deploy previews include it).
 
 **Screen and palette**
 - The game screen is **160×144** logical pixels, drawn at the largest integer scale that fits.
 - Every pet layer is drawn in a **32×32** cell. The pet's origin is the ground point under its feet.
+- Props (bed, pot, desk, armchair...) may be bigger than the pet cell, up to **64×48**. Scenery may fill the whole screen.
 - One shared palette of 23 flat colors (Paint-like hues, plus the gnocchi's own body, shade and highlight, a dark brown shade for wood, a dark red shade for red, and a beige for paper and light wood). At most one shade and one highlight per material, and black (`#1a1a1a`) outlines.
-- Color variants are palette swaps, not new sprites: the depressive type's "slightly paler" look swaps the body colors for paler ones.
+- Color variants are palette swaps, not new sprites: the depressive type's "slightly paler" look swaps the body colors for paler ones. Props, scenery, the egg and the grave never use the gnocchi body colors, so the swap can't give the type away.
 
 **The base gnocchi**
 - A pasta-yellow pillow shape (22×18 px) with a black outline, a small highlight spot at the top left, and a darker shade line along the bottom.
@@ -403,7 +405,7 @@ What the main screen shows in each phase:
 - Two levels: the six category icons, then the items of the chosen category, with **Back** and **Close** buttons.
 - Each item shows its icon, its name and its price in coins (when it costs something). An item on cooldown is greyed out with its countdown (5.2): hours and minutes from one hour on ("2h 05m"), minutes and seconds below ("4:59").
 - Selecting an item that starts (or going to bed, or waking up) closes the menu. A refusal plays the head shake and leaves the menu open.
-- **Head shake** (5.2): the whole pet moves 1 px left, right, left, right, one step per 500 ms frame (2 s). It plays over whatever the pet is doing (idle, asleep, power nap), and a new refusal restarts it.
+- **Head shake** (5.2): the whole pet moves 1 px left, right, left, right, one step per 500 ms frame (2 s). It plays over whatever the pet is doing (idle, asleep, power nap), and a new refusal restarts it. What the pet holds (and the Zzz) moves with it; furniture (bed, armchair) and scenery stay still.
 
 ### 9.4 Busy indicator
 - While the pet is busy with a timed action, a **clock symbol** is shown in the top corner of the screen. The clock starts full and disappears in a circular sweep, proportionally to the remaining time, like a pie countdown: the emptied part grows clockwise from 12 o'clock.

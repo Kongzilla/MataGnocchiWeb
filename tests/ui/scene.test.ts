@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { Animation } from '../../src/render/animation';
 import { PET_SCREEN_ORIGIN, SCREEN_WIDTH } from '../../src/render/constants';
+import type { Scenery } from '../../src/render/scenery';
+import { buildLibrary, defineSprite } from '../../src/render/sprite';
+import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
+import { IDLE } from '../../src/render/sprites/gnocchi';
 import { createGame, goToBed } from '../../src/sim';
 import type { GameState } from '../../src/sim';
 import { DEPARTURE_STEP_PX, MAIN_BARS, PIE_STEPS } from '../../src/ui/constants';
@@ -83,6 +88,74 @@ describe('main screen (9.1)', () => {
     expect(hitGhost(cmds, 5, 5)).toBe(false);
     expect(hitGhost(cmds, PET_SCREEN_ORIGIN[0], PET_SCREEN_ORIGIN[1] - 2)).toBe(false); // the grave
     expect(hitGhost(scene(pet()), ghost.x + 8, ghost.y + 9)).toBe(false);
+  });
+
+  describe('scenery, props and the HUD (7.1, 9.3)', () => {
+    // Test art: a walk pose with a ground prop (furniture), and a scrolling scenery.
+    const tile = (name: string) => defineSprite({ name, origin: [0, 0], rows: ['ll', 'll'] });
+    const library = buildLibrary([...LIBRARY.values(), tile('t.sky'), tile('t.tree'), tile('t.bush'), tile('t.bench')]);
+    const walk: Animation = {
+      name: 'pose.walk',
+      scenery: 'testPark',
+      frames: [
+        { ...IDLE.frames[0]!, props: [{ layer: 'propBack', id: 't.bench', anchor: 'ground', offset: [-30, 0] }] },
+      ],
+    };
+    const testPark: Scenery = {
+      name: 'testPark',
+      layers: [
+        { depth: 'back', items: [{ id: 't.sky', x: 0, y: 0 }] },
+        { depth: 'back', items: [{ id: 't.tree', x: 50, y: 60 }], pxPerFrame: 1, loopWidth: 200 },
+        { depth: 'front', items: [{ id: 't.bush', x: 100, y: 130 }] },
+      ],
+    };
+    const assets = {
+      library,
+      animations: new Map([...ANIMATIONS, ['pose.walk', walk]]),
+      sceneries: new Map([['testPark', testPark]]),
+    };
+    const walking = () => {
+      const s = pet('regular', { energy: 4 });
+      begin(s, s.lastSeenAt, 'walk');
+      return s;
+    };
+    const at = (s: GameState, gameNow: number, effects: Partial<Effects> = {}, realNow = 0) =>
+      sceneCommands({ state: s, gameNow, realNow, effects: { ...noEffects(), ...effects }, assets });
+
+    it('draws the scenery behind, the pet and its props, the scenery in front, then the HUD', () => {
+      const s = walking();
+      const n = names(at(s, s.lastSeenAt));
+      const i = (name: string) => n.indexOf(name);
+      expect(i('t.sky')).toBe(0);
+      expect(i('t.tree')).toBe(1);
+      expect(i('t.bench')).toBe(2);
+      expect(i('t.bench')).toBeLessThan(i('gnocchi.trunk'));
+      expect(i('t.bush')).toBeGreaterThan(i('cheeks.blush'));
+      expect(i('icon.health')).toBeGreaterThan(i('t.bush'));
+      expect(n.at(-1)).toMatch(/^ui\.pie\./);
+    });
+
+    it('the scenery is timed from the action’s start, in game time', () => {
+      const s = walking();
+      const tree = (gameNow: number, realNow: number) =>
+        sceneCommands({ state: s, gameNow, realNow, effects: noEffects(), assets }).find(
+          (c) => c.sprite.name === 't.tree',
+        )!.x;
+      const start = s.action!.startedAt;
+      expect(tree(start, 0)).toBe(50);
+      expect(tree(start + 10 * 500, 0)).toBe(40);
+      expect(tree(start + 10 * 500, 99_999)).toBe(40); // real time doesn't move it
+    });
+
+    it('the head shake moves the pet, not the furniture or the scenery', () => {
+      const s = walking();
+      const still = at(s, s.lastSeenAt);
+      const shaking = at(s, s.lastSeenAt, { headShakeAt: 0 }, 0); // first shake frame: −1 px
+      const x = (cmds: ScreenCommand[], name: string) => cmds.find((c) => c.sprite.name === name)!.x;
+      expect(x(shaking, 'gnocchi.trunk')).toBe(x(still, 'gnocchi.trunk') - 1);
+      expect(x(shaking, 'eyes.open')).toBe(x(still, 'eyes.open') - 1);
+      for (const name of ['t.bench', 't.sky', 't.tree', 't.bush']) expect(x(shaking, name), name).toBe(x(still, name));
+    });
   });
 
   it('natural death: the pet walks off to the right, without bars (8.2)', () => {

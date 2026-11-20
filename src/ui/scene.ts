@@ -1,11 +1,14 @@
 import { frameAt } from '../render/animation';
-import type { PoseFrame } from '../render/animation';
+import type { Animation, PoseFrame } from '../render/animation';
 import { appearanceFromState } from '../render/appearance';
+import type { Appearance } from '../render/appearance';
 import { composeAppearance, pickAnimation } from '../render/compose';
 import { PET_SCREEN_ORIGIN, TRANSPARENT } from '../render/constants';
 import type { Recolor } from '../render/palette';
-import type { Point, Sprite } from '../render/sprite';
-import { ANIMATIONS, LIBRARY } from '../render/sprites';
+import { sceneryCommands } from '../render/scenery';
+import type { Scenery } from '../render/scenery';
+import type { Point, Sprite, SpriteLibrary } from '../render/sprite';
+import { ANIMATIONS, LIBRARY, SCENERIES } from '../render/sprites';
 import { busyInfo } from '../sim';
 import type { BarStat, GameState } from '../sim';
 import { SEGMENT_SPRITES, barRecolor, barSegments } from './bars';
@@ -40,7 +43,18 @@ export interface SceneInput {
   /** Real elapsed time: cosmetic animations (idle, head shake, egg wobble, pop, departure). */
   realNow: number;
   effects: Effects;
+  /** The art to draw with. Defaults to the game's; tests pass their own. */
+  assets?: SceneAssets;
 }
+
+/** Sprites, pet animations and sceneries the scene draws with. */
+export interface SceneAssets {
+  library: SpriteLibrary;
+  animations: ReadonlyMap<string, Animation>;
+  sceneries: ReadonlyMap<string, Scenery>;
+}
+
+export const GAME_ASSETS: SceneAssets = { library: LIBRARY, animations: ANIMATIONS, sceneries: SCENERIES };
 
 /** A sprite of the library. The tests check every id the UI uses exists. */
 export function uiSprite(id: string): Sprite {
@@ -54,8 +68,8 @@ function topLeft(id: string, x: number, y: number, recolor: Recolor | null = nul
 }
 
 /** A sprite whose origin sits on `point` (the egg, the pop). Skipped if it isn't drawn yet. */
-function atOrigin(id: string, [x, y]: Point): ScreenCommand[] {
-  const sprite = LIBRARY.get(id);
+function atOrigin(library: SpriteLibrary, id: string, [x, y]: Point): ScreenCommand[] {
+  const sprite = library.get(id);
   return sprite ? [{ sprite, x: x - sprite.origin[0], y: y - sprite.origin[1], recolor: null }] : [];
 }
 
@@ -73,39 +87,59 @@ function statIcon(stat: BarStat): string {
   return `icon.${stat}`;
 }
 
-/**
- * The pet's frame. Action poses (milestone 5) are timed from the action's start in game time;
- * idle and sleeping loop on real time, so they stay watchable at any debug speed.
- */
-function petFrame(input: SceneInput): PoseFrame {
-  const a = appearanceFromState(input.state);
-  const { animation, startedAt } = pickAnimation(a, ANIMATIONS);
-  if (a.action && animation.name !== 'pose.idle') return frameAt(animation, startedAt, input.gameNow);
-  return frameAt(animation, 0, input.realNow);
+/** The pet's animation right now: its frame, and how long it has been playing. */
+interface PetMoment {
+  animation: Animation;
+  frame: PoseFrame;
+  elapsedMs: number;
 }
 
-/** Everything to draw on the game screen, back to front. */
+/**
+ * Action poses are timed from the action's start in game time; idle and sleeping loop on real
+ * time, so they stay watchable at any debug speed. A pose's scenery follows the same clock.
+ */
+function petMoment(a: Appearance, input: SceneInput, animations: ReadonlyMap<string, Animation>): PetMoment {
+  const { animation, startedAt } = pickAnimation(a, animations);
+  const actionPose = a.action !== null && animation.name !== 'pose.idle';
+  const now = actionPose ? input.gameNow : input.realNow;
+  const start = actionPose ? startedAt : 0;
+  return { animation, frame: frameAt(animation, start, now), elapsedMs: now - start };
+}
+
+/**
+ * Everything to draw on the game screen, back to front: the scenery behind the pet, the pet
+ * with its props, the scenery in front of it, then the bars, moon and busy clock on top.
+ */
 export function sceneCommands(input: SceneInput): ScreenCommand[] {
   const { state: s, realNow, effects } = input;
+  const { library, animations, sceneries } = input.assets ?? GAME_ASSETS;
   const a = appearanceFromState(s);
   const [ox, oy] = PET_SCREEN_ORIGIN;
-  const pet = (origin: Point, frame: PoseFrame): ScreenCommand[] => composeAppearance(a, frame, LIBRARY, origin);
-  const frame = petFrame(input);
+  const { animation, frame, elapsedMs } = petMoment(a, input, animations);
+  const pet = (origin: Point, shift: Point = [0, 0]): ScreenCommand[] =>
+    composeAppearance(a, frame, library, origin, { shift });
 
   // Egg (8.1): the wobbling bag. No bars, no information.
-  if (s.phase === 'egg') return pet([ox + eggWobbleOffset(realNow), oy], frame);
+  if (s.phase === 'egg') return pet([ox + eggWobbleOffset(realNow), oy]);
 
   // Health death (8.3): grave and ghost.
-  if (s.phase === 'dead') return pet([ox, oy], frame);
+  if (s.phase === 'dead') return pet([ox, oy]);
 
   // Hatching (8.1): the bag jumps, then pops. The pet appears once it's done.
   const pop = s.phase === 'alive' ? hatchPopFrame(effects.popStartedAt, realNow) : null;
-  if (pop !== null) return pop === 0 ? atOrigin('egg', [ox, oy - HATCH_JUMP_PX]) : atOrigin('fx.pop', [ox, oy]);
+  if (pop !== null)
+    return pop === 0 ? atOrigin(library, 'egg', [ox, oy - HATCH_JUMP_PX]) : atOrigin(library, 'fx.pop', [ox, oy]);
 
+  // The head shake moves the pet and what it holds, not the furniture or the scenery (9.3).
   const shake = headShakeOffset(effects.headShakeAt, realNow);
   // Natural death (8.2): the pet leaves to the right.
   const leave = s.phase === 'departed' ? departureOffset(effects.departureStartedAt, realNow) : 0;
-  const out = pet([ox + shake + leave, oy], frame);
+  const scenery = animation.scenery ? sceneries.get(animation.scenery) : undefined;
+  const out: ScreenCommand[] = [
+    ...(scenery ? sceneryCommands(scenery, 'back', elapsedMs, library) : []),
+    ...pet([ox + leave, oy], [shake, 0]),
+    ...(scenery ? sceneryCommands(scenery, 'front', elapsedMs, library) : []),
+  ];
   if (s.phase !== 'alive') return out;
 
   for (const bar of MAIN_BARS) out.push(...barCommands(bar.stat, s.stats[bar.stat], bar.x, bar.y));
