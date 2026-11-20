@@ -2,7 +2,8 @@ import type { Animation, PoseFrame, PropAnchor, Slot } from './animation';
 import type { Appearance } from './appearance';
 import { RECOLORS } from './palette';
 import type { Recolor } from './palette';
-import type { AnchorName, Point, Sprite, SpriteLibrary } from './sprite';
+import { turnAround, turnSprite } from './sprite';
+import type { AnchorName, Point, Sprite, SpriteLibrary, Turn } from './sprite';
 
 /**
  * Layers, in draw order (spec 7.1). Action props are split in two: propBack is drawn behind the
@@ -130,6 +131,10 @@ export function resolvePart(req: PartRequest, library: SpriteLibrary): Sprite | 
  * order). Body parts attach to `origin` and provide the anchors; the other layers attach to those,
  * or to `ground` (furniture: where the pet stands, before any frame offset or head shake).
  * A request with no sprite in the library, or whose anchor no body part provides, is skipped.
+ *
+ * With a `turn` (lying down), the pet is laid out standing, then turned a quarter around `origin`:
+ * pet-layer sprites turn with it; props attached to the pet go to its turned anchor but stay
+ * upright, offset included; `ground` props don't move.
  */
 export function composePet(
   requests: readonly PartRequest[],
@@ -137,6 +142,7 @@ export function composePet(
   origin: Point,
   recolor: Recolor | null = null,
   ground: Point = origin,
+  turn: Turn | null = null,
 ): DrawCommand[] {
   const order = (r: PartRequest) => LAYERS.indexOf(r.layer);
   const sorted = [...requests].sort((a, b) => order(a) - order(b));
@@ -166,7 +172,23 @@ export function composePet(
   for (const req of sorted) {
     const sprite = resolvePart(req, library);
     const base = req.anchor === 'origin' ? origin : req.anchor === 'ground' ? ground : anchors[req.anchor];
-    if (sprite && base) commands.push(place(req, sprite, base));
+    if (!sprite || !base) continue;
+    if (!turn || req.anchor === 'ground') {
+      commands.push(place(req, sprite, base));
+    } else if (PET_LAYERS.has(req.layer)) {
+      // The sprite's origin lands where it would standing, turned around the pet origin.
+      const at = turnAround(origin, [base[0] + (req.offset?.[0] ?? 0), base[1] + (req.offset?.[1] ?? 0)], turn);
+      const turned = turnSprite(sprite, turn);
+      commands.push({
+        layer: req.layer,
+        sprite: turned,
+        x: at[0] - turned.origin[0],
+        y: at[1] - turned.origin[1],
+        recolor,
+      });
+    } else {
+      commands.push(place(req, sprite, turnAround(origin, base, turn)));
+    }
   }
   return commands;
 }
@@ -194,7 +216,7 @@ export function composeAppearance(
     origin[0] + (frame.offset?.[0] ?? 0) + (shift?.[0] ?? 0),
     origin[1] + (frame.offset?.[1] ?? 0) + (shift?.[1] ?? 0),
   ];
-  return composePet(requests, library, o, a.recolor ? RECOLORS[a.recolor] : null, origin);
+  return composePet(requests, library, o, a.recolor ? RECOLORS[a.recolor] : null, origin, frame.turn ?? null);
 }
 
 /**

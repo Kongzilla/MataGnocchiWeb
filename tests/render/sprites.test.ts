@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { PET_CELL, PET_ORIGIN, PROP_MAX, SCREEN_HEIGHT, SCREEN_WIDTH, TRANSPARENT } from '../../src/render/constants';
 import { PALETTE, PALETTE_KEYS, RECOLORS, isPaletteKey, resolveColor } from '../../src/render/palette';
-import { ANCHOR_NAMES, buildLibrary, defineSprite, validateSprite } from '../../src/render/sprite';
+import {
+  ANCHOR_NAMES,
+  buildLibrary,
+  defineSprite,
+  turnAround,
+  turnSprite,
+  validateSprite,
+} from '../../src/render/sprite';
 import type { AnchorName, SpriteDef } from '../../src/render/sprite';
 import { ALL_ANIMATIONS, ALL_SCENERIES, ALL_SPRITES, LIBRARY } from '../../src/render/sprites';
 
@@ -51,6 +58,43 @@ describe('every sprite', () => {
 
   it('has a unique name', () => {
     expect(LIBRARY.size).toBe(ALL_SPRITES.length);
+  });
+});
+
+describe('quarter turn (lying poses)', () => {
+  // 3 wide, 2 tall, every pixel different, so any misplaced pixel shows.
+  const s = defineSprite({
+    name: 't',
+    origin: [2, 1],
+    anchors: { eyes: [0, 0], headTop: [1, 1] },
+    rows: ['kwb', 'rgu'],
+  });
+
+  it('turns the pixels, the origin and the anchors, keeping the name', () => {
+    const cw = turnSprite(s, 'cw');
+    expect(cw.rows).toEqual(['rk', 'gw', 'ub']);
+    expect([cw.width, cw.height, cw.name]).toEqual([2, 3, 't']);
+    expect(cw.origin).toEqual([0, 2]); // the 'u' pixel
+    expect(cw.anchors).toEqual({ eyes: [1, 0], headTop: [0, 1] }); // the 'k' and 'g' pixels
+    const ccw = turnSprite(s, 'ccw');
+    expect(ccw.rows).toEqual(['bu', 'wg', 'kr']);
+    expect(ccw.origin).toEqual([1, 0]);
+    expect(ccw.anchors).toEqual({ eyes: [0, 2], headTop: [1, 1] });
+    expect(validateSprite(cw)).toEqual([]);
+  });
+
+  it('four turns, or a turn and its opposite, give the sprite back; turned copies are cached', () => {
+    const four = [1, 2, 3, 4].reduce((x) => turnSprite(x, 'cw'), s);
+    expect([four.rows, four.origin, four.anchors]).toEqual([s.rows, s.origin, s.anchors]);
+    const back = turnSprite(turnSprite(s, 'cw'), 'ccw');
+    expect([back.rows, back.origin, back.anchors]).toEqual([s.rows, s.origin, s.anchors]);
+    expect(turnSprite(s, 'cw')).toBe(turnSprite(s, 'cw'));
+  });
+
+  it('turnAround turns a point around a pivot (screen y points down)', () => {
+    expect(turnAround([10, 10], [10, 5], 'cw')).toEqual([15, 10]); // above → right
+    expect(turnAround([10, 10], [10, 5], 'ccw')).toEqual([5, 10]); // above → left
+    expect(turnAround([10, 10], [10, 10], 'cw')).toEqual([10, 10]);
   });
 });
 

@@ -4,7 +4,7 @@ import type { Appearance } from '../../src/render/appearance';
 import { LAYERS, composeAppearance, composePet, petParts, pickAnimation } from '../../src/render/compose';
 import type { PartRequest } from '../../src/render/compose';
 import { RECOLORS } from '../../src/render/palette';
-import { buildLibrary, defineSprite } from '../../src/render/sprite';
+import { buildLibrary, defineSprite, turnAround } from '../../src/render/sprite';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
 import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
 import { IDLE } from '../../src/render/sprites/gnocchi';
@@ -483,6 +483,63 @@ describe('props: furniture stays, held props follow the pet', () => {
     expect(out[0]!.sprite.name).toBe('test.bed');
     expect(out.slice(-2).map((c) => c.sprite.name)).toEqual(['test.book', 'test.cup']);
     for (const c of out) expect(c.recolor, c.sprite.name).toBe(c.layer.startsWith('prop') ? null : RECOLORS.pale);
+  });
+});
+
+describe('lying down: a quarter turn (7.1)', () => {
+  const prop = (name: string) => defineSprite({ name, origin: [0, 1], rows: ['rr', 'rR'] });
+  const propLib = buildLibrary([...LIBRARY.values(), prop('test.bed'), prop('test.zzz')]);
+  const busy = look({
+    petType: 'artistic',
+    hair: 'sidePonytail',
+    mustache: true,
+    statuses: { depressed: true, happy: true, fit: true, dirty: true, tired: true },
+  });
+  const props: PoseFrame['props'] = [
+    { layer: 'propBack', id: 'test.bed', anchor: 'ground', offset: [-3, 1] },
+    { layer: 'propFront', id: 'test.zzz', anchor: 'headTop', offset: [2, -5] },
+  ];
+  /** Screen pixel → palette key of the pet layers (props left out). */
+  function petPixels(cmds: ReturnType<typeof composeAppearance>): Map<string, string> {
+    const out = new Map<string, string>();
+    for (const c of cmds.filter((x) => !x.layer.startsWith('prop'))) {
+      c.sprite.rows.forEach((row, y) => {
+        [...row].forEach((ch, x) => {
+          if (ch !== '.') out.set(`${c.x + x},${c.y + y}`, ch);
+        });
+      });
+    }
+    return out;
+  }
+
+  it.each(['cw', 'ccw'] as const)('draws the standing pet turned %s around its origin, pixel for pixel', (turn) => {
+    const o = [80, 120] as const;
+    const standing = petPixels(composeAppearance(busy, DOWN, LIBRARY, o));
+    const lying = petPixels(composeAppearance(busy, { ...DOWN, turn }, LIBRARY, o));
+    const expected = new Map(
+      [...standing].map(([p, ch]) => {
+        const [x, y] = p.split(',').map(Number) as [number, number];
+        return [turnAround(o, [x, y], turn).join(','), ch];
+      }),
+    );
+    expect(lying).toEqual(expected);
+  });
+
+  it('props on the pet go to its turned anchor and stay upright; furniture and the palette swap are unchanged', () => {
+    const o = [80, 120] as const;
+    const pale = { ...busy, petType: 'depressive' as const, recolor: 'pale' as const };
+    const standing = composeAppearance(pale, { ...UP, props }, propLib, o);
+    const lying = composeAppearance(pale, { ...UP, props, turn: 'cw', offset: [-9, -27] }, propLib, o);
+    const find = (cmds: typeof standing, name: string) => cmds.find((c) => c.sprite.name === name)!;
+    expect(find(lying, 'test.bed')).toEqual(find(standing, 'test.bed'));
+    // The pet origin moves to (71, 93). Standing, the trunk's headTop would be 23 px above it, at
+    // (71, 70); turned clockwise it lands 23 px to the right, at (94, 93). The prop's origin [0, 1]
+    // goes there, plus its offset [2, -5], in screen directions.
+    const zzz = find(lying, 'test.zzz');
+    expect(zzz.sprite.rows).toEqual(['rr', 'rR']); // upright
+    expect([zzz.x, zzz.y]).toEqual([96, 87]);
+    expect(find(lying, 'gnocchi.trunk').recolor).toBe(RECOLORS.pale);
+    expect(zzz.recolor).toBeNull();
   });
 });
 

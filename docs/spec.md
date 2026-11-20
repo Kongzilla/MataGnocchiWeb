@@ -300,6 +300,7 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 - A pose can hide single parts it covers or doesn't need (the cane while both hands are busy, the hair, the béret or the headband under the bath towel).
 - Long actions can loop between **sub-sequences** (workout: pull-ups, bench press, treadmill), each with its own props. The current one comes from the time elapsed since the action started.
 - **Side view** (the walk, the farewell): the pet has a side-view body, and every face, trait and status part has a side version. It faces right.
+- **Lying down** (sleeping in bed): the whole pet, face, traits and statuses included, is turned a quarter around its origin, so no part needs a lying version. What it holds and the Zzz follow it but stay upright; furniture doesn't move.
 - **Scenery** (park, busking spot, supermarket) is not a pet layer and never palette-swapped. It has a background, drawn behind the pet and its props, and an optional foreground drawn in front of them. A scrolling scenery moves one step per 500 ms frame, from elapsed time. The bars, the moon and the busy clock are always drawn on top.
 - A **sprite gallery** page (development only) shows every sprite, layer combination and animation for review. It is never part of the production site (Netlify branch deploys and deploy previews include it).
 

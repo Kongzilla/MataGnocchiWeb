@@ -1,6 +1,6 @@
 import type { PetType } from '../sim/types';
 import { FRAME_MS } from './constants';
-import type { AnchorName, Point } from './sprite';
+import type { AnchorName, Point, Turn } from './sprite';
 
 /** One body part of a pose frame, attached to the pet origin. */
 export interface BodyPart {
@@ -59,6 +59,12 @@ export interface PoseFrame {
   offset?: Point;
   /** Seen from the side (the walk): face, trait and status layers use their `.side` sprites. */
   view?: 'front' | 'side';
+  /**
+   * Lying down (sleeping in bed): the whole pet, face, traits and statuses included, turned a
+   * quarter around its origin. Props attached to the pet follow its turned anchors but stay upright
+   * (the Zzz still rises); `ground` props don't move. The frame offset moves the turned pet.
+   */
+  turn?: Turn;
   /** This frame's props, so they can change from frame to frame (a page turning, steam). */
   props?: readonly PropPart[];
   /** Parts this frame doesn't draw. */
