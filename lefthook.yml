@@ -5,7 +5,8 @@
 # No `glob` filters on purpose: typecheck + tests take ~4 s, and a glob would skip
 # them on commits that only delete or rename files, or change config they depend on.
 # If the pair grows past ~15 s, move `test` to pre-push.
-# Note: the hooks check the working tree, not only what is staged.
+# Note: the hooks check the working tree, not only what is staged, except that lefthook hides the
+# unstaged part of a partially staged file while it runs (see /commit step 3).
 
 commit-msg:
   commands:
