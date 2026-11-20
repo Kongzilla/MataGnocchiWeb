@@ -20,6 +20,7 @@ import {
   MAIN_BARS,
   MOON_POSITION,
   PIE_POSITION,
+  SCREEN_BG,
 } from './constants';
 import { departureOffset, eggWobbleOffset, hatchPopFrame, headShakeOffset } from './effects';
 import type { Effects } from './effects';
@@ -106,11 +107,31 @@ function petMoment(a: Appearance, input: SceneInput, animations: ReadonlyMap<str
   return { animation, frame: frameAt(animation, start, now), elapsedMs: now - start };
 }
 
+/** The game screen in drawing order: background, world, overlay. */
+export interface Scene {
+  /** The screen's background color. */
+  background: string;
+  /** The scenery behind the pet, the pet with its props, the scenery in front of it. */
+  world: ScreenCommand[];
+  /** Drawn last: the bars, the moon, the busy clock. */
+  overlay: ScreenCommand[];
+}
+
 /**
- * Everything to draw on the game screen, back to front: the scenery behind the pet, the pet
- * with its props, the scenery in front of it, then the bars, moon and busy clock on top.
+ * Everything to draw on the game screen, back to front: the background, the scenery behind the
+ * pet, the pet with its props, the scenery in front of it, then the bars, moon and busy clock on top.
  */
+export function sceneLayers(input: SceneInput): Scene {
+  return { background: SCREEN_BG, ...worldAndOverlay(input) };
+}
+
+/** The scene's sprites as one list, back to front (the world, then the overlay). */
 export function sceneCommands(input: SceneInput): ScreenCommand[] {
+  const { world, overlay } = sceneLayers(input);
+  return [...world, ...overlay];
+}
+
+function worldAndOverlay(input: SceneInput): Pick<Scene, 'world' | 'overlay'> {
   const { state: s, realNow, effects } = input;
   const { library, animations, sceneries } = input.assets ?? GAME_ASSETS;
   const a = appearanceFromState(s);
@@ -120,36 +141,40 @@ export function sceneCommands(input: SceneInput): ScreenCommand[] {
     composeAppearance(a, frame, library, origin, { shift });
 
   // Egg (8.1): the wobbling bag. No bars, no information.
-  if (s.phase === 'egg') return pet([ox + eggWobbleOffset(realNow), oy]);
+  if (s.phase === 'egg') return { world: pet([ox + eggWobbleOffset(realNow), oy]), overlay: [] };
 
   // Health death (8.3): grave and ghost.
-  if (s.phase === 'dead') return pet([ox, oy]);
+  if (s.phase === 'dead') return { world: pet([ox, oy]), overlay: [] };
 
   // Hatching (8.1): the bag jumps, then pops. The pet appears once it's done.
   const pop = s.phase === 'alive' ? hatchPopFrame(effects.popStartedAt, realNow) : null;
   if (pop !== null)
-    return pop === 0 ? atOrigin(library, 'egg', [ox, oy - HATCH_JUMP_PX]) : atOrigin(library, 'fx.pop', [ox, oy]);
+    return {
+      world: pop === 0 ? atOrigin(library, 'egg', [ox, oy - HATCH_JUMP_PX]) : atOrigin(library, 'fx.pop', [ox, oy]),
+      overlay: [],
+    };
 
   // The head shake moves the pet and what it holds, not the furniture or the scenery (9.3).
   const shake = headShakeOffset(effects.headShakeAt, realNow);
   // Natural death (8.2): the pet leaves to the right.
   const leave = s.phase === 'departed' ? departureOffset(effects.departureStartedAt, realNow) : 0;
   const scenery = animation.scenery ? sceneries.get(animation.scenery) : undefined;
-  const out: ScreenCommand[] = [
+  const world: ScreenCommand[] = [
     ...(scenery ? sceneryCommands(scenery, 'back', elapsedMs, library) : []),
     ...pet([ox + leave, oy], [shake, 0]),
     ...(scenery ? sceneryCommands(scenery, 'front', elapsedMs, library) : []),
   ];
-  if (s.phase !== 'alive') return out;
+  if (s.phase !== 'alive') return { world, overlay: [] };
 
-  for (const bar of MAIN_BARS) out.push(...barCommands(bar.stat, s.stats[bar.stat], bar.x, bar.y));
+  const overlay: ScreenCommand[] = [];
+  for (const bar of MAIN_BARS) overlay.push(...barCommands(bar.stat, s.stats[bar.stat], bar.x, bar.y));
   // Sleeping in bed (5.4): the moon. Busy (9.4): the pie clock, for every timed action
   // (power nap and bath included). Sleeping in bed is not an action, so never both.
-  if (s.inBed) out.push(topLeft('icon.moon', ...MOON_POSITION));
+  if (s.inBed) overlay.push(topLeft('icon.moon', ...MOON_POSITION));
   const busy = busyInfo(s, input.gameNow);
   if (busy)
-    out.push({ sprite: pieSprite(busy.fractionRemaining), x: PIE_POSITION[0], y: PIE_POSITION[1], recolor: null });
-  return out;
+    overlay.push({ sprite: pieSprite(busy.fractionRemaining), x: PIE_POSITION[0], y: PIE_POSITION[1], recolor: null });
+  return { world, overlay };
 }
 
 /** True when (x, y) (screen pixels) is on the ghost, or close to its drawn pixels. */

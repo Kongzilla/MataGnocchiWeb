@@ -16,8 +16,8 @@ import { ACTION_LABELS, BED_LABELS } from './menu';
 import type { MenuItemId } from './menu';
 import { MAIN, back, mainButtons, normalizeNav, openCategory, toggleMenu, toggleStats } from './nav';
 import type { CategoryId, Nav } from './nav';
-import { hitGhost, sceneCommands } from './scene';
-import type { ScreenCommand } from './scene';
+import { hitGhost, sceneLayers } from './scene';
+import type { Scene, ScreenCommand } from './scene';
 import { controlsView } from './view';
 import type { ControlsView } from './view';
 
@@ -196,14 +196,20 @@ export class GameController {
     return this.state.inBed ? this.command(BED_LABELS.wake, wakeUp) : this.command(BED_LABELS.sleep, goToBed);
   }
 
-  /** Everything to draw on the game screen right now. */
-  scene(): ScreenCommand[] {
-    return sceneCommands({
+  /** The game screen right now, layer by layer: background, world, night filter, overlay. */
+  sceneLayers(): Scene {
+    return sceneLayers({
       state: this.state,
       gameNow: this.now(),
       realNow: this.deps.realNow(),
       effects: this.effects,
     });
+  }
+
+  /** Every sprite on the game screen right now, back to front. */
+  scene(): ScreenCommand[] {
+    const { world, overlay } = this.sceneLayers();
+    return [...world, ...overlay];
   }
 
   /** True when (x, y) (screen pixels) is on the ghost: the DOM shows a pointer there. */
