@@ -29,19 +29,6 @@ const FALLBACKS: Record<string, string> = {
  * Empty at the end of milestone 5.
  */
 const NOT_DRAWN_YET: Record<string, string> = {
-  // 5b: visual statuses (7.2), type traits (6), age traits (7.3).
-  'mouth.smile': '5b',
-  'status.sulk': '5b',
-  'status.dust': '5b',
-  'status.darkCircles': '5b',
-  'gnocchi.arms.fit': '5b',
-  'cheeks.round': '5b',
-  'cheeks.hollow': '5b',
-  'trait.glasses': '5b',
-  'trait.headband': '5b',
-  'trait.beret': '5b',
-  'trait.mustache': '5b',
-  'trait.cane': '5b',
   // 5c: sleep (5.4).
   'pose.sleep': '5c',
   'pose.powerNap': '5c',

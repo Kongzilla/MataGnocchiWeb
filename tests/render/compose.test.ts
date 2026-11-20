@@ -6,6 +6,7 @@ import type { PartRequest } from '../../src/render/compose';
 import { RECOLORS } from '../../src/render/palette';
 import { buildLibrary, defineSprite } from '../../src/render/sprite';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
+import { PET_TYPES } from '../../src/sim/types';
 import { IDLE } from '../../src/render/sprites/gnocchi';
 
 const UP = IDLE.frames[0]!;
@@ -275,16 +276,28 @@ describe('composeAppearance with the real sprites', () => {
     expect([legs(down).x, legs(down).y]).toEqual([legs(up).x, legs(up).y]);
   });
 
-  it('skips every layer that is not drawn yet, and the layers hidden by the gallery', () => {
-    const busy = look({
+  it('draws every status and trait in layer order, falls back where no variant exists, skips hidden layers', () => {
+    const everything = look({
       petType: 'nerd',
       mustache: true,
       cane: true,
       statuses: { depressed: true, happy: true, fit: true, dirty: true, tired: true },
-      action: 'reading',
-      actionStartedAt: 0,
     });
-    expect(composeAppearance(busy, UP, LIBRARY, [0, 0])).toHaveLength(6);
+    // Fit: only the arms have a fit variant (7.2), the trunk and legs fall back to their own.
+    expect(composeAppearance(everything, UP, LIBRARY, [0, 0]).map((c) => c.sprite.name)).toEqual([
+      'gnocchi.legs',
+      'gnocchi.trunk',
+      'gnocchi.arms.fit',
+      'eyes.open',
+      'mouth.smile',
+      'cheeks.blush',
+      'trait.mustache',
+      'trait.cane',
+      'trait.glasses',
+      'status.sulk',
+      'status.dust',
+      'status.darkCircles',
+    ]);
     const hidden = new Set(['eyes', 'cheeks'] as const);
     expect(composeAppearance(look(), UP, LIBRARY, [0, 0], { hidden }).map((c) => c.layer)).toEqual([
       'body',
@@ -305,6 +318,109 @@ describe('composeAppearance with the real sprites', () => {
     moved.forEach((c, i) => {
       expect([c.x, c.y]).toEqual([still[i]!.x + 5, still[i]!.y - 2]);
     });
+  });
+});
+
+describe('statuses and traits combine (6, 7.2, 7.3)', () => {
+  /** Which sprite ends up on each screen pixel (later commands paint over earlier ones). */
+  function topmost(cmds: ReturnType<typeof composeAppearance>): Map<string, string> {
+    const grid = new Map<string, string>();
+    for (const c of cmds) {
+      c.sprite.rows.forEach((row, y) => {
+        [...row].forEach((ch, x) => {
+          if (ch !== '.') grid.set(`${c.x + x},${c.y + y}`, c.sprite.name);
+        });
+      });
+    }
+    return grid;
+  }
+  const pixels = (c: ReturnType<typeof composeAppearance>[number]) =>
+    c.sprite.rows.flatMap((row, y) => [...row].flatMap((ch, x) => (ch === '.' ? [] : [`${c.x + x},${c.y + y}`])));
+
+  const presets: Partial<Appearance>[] = [
+    {},
+    { statuses: { depressed: true, happy: true, fit: true, dirty: true, tired: true } },
+    { statuses: { depressed: true, happy: false, fit: false, dirty: true, tired: true } },
+  ];
+  const ages: Partial<Appearance>[] = [{}, { mustache: true }, { mustache: true, cane: true }];
+
+  /** Every combination of type, look, age, awake or asleep, at every idle frame. */
+  function eachCombination(check: (cmds: ReturnType<typeof composeAppearance>, label: string) => void): void {
+    for (const petType of PET_TYPES) {
+      for (const preset of presets) {
+        for (const age of ages) {
+          for (const asleep of [false, true]) {
+            const a = look({ petType, ...preset, ...age, asleep });
+            const label = `${petType} ${JSON.stringify({ ...preset, ...age, asleep })}`;
+            for (const frame of IDLE.frames) check(composeAppearance(a, frame, LIBRARY, [80, 120]), label);
+          }
+        }
+      }
+    }
+  }
+
+  it('nothing covers the eyes; only the mustache (and the puffed cheek’s longer mouth line) covers the mouth', () => {
+    eachCombination((cmds, label) => {
+      const top = topmost(cmds);
+      for (const part of cmds.filter((c) => c.layer === 'eyes' || c.layer === 'mouth')) {
+        const allowed =
+          part.layer === 'mouth' ? [part.sprite.name, 'trait.mustache', 'cheeks.round'] : [part.sprite.name];
+        for (const p of pixels(part)) expect(allowed, `${label} ${p}`).toContain(top.get(p));
+      }
+    });
+  });
+
+  it('the sulk lines and eyebrows are drawn over every accessory', () => {
+    eachCombination((cmds, label) => {
+      const top = topmost(cmds);
+      for (const sulk of cmds.filter((c) => c.sprite.name === 'status.sulk')) {
+        for (const p of pixels(sulk)) expect(top.get(p), `${label} ${p}`).toBe('status.sulk');
+      }
+    });
+  });
+
+  it('the sulk lines float at the upper left, the béret leans to the right', () => {
+    const sulky = look({ petType: 'artistic', statuses: { ...look().statuses, depressed: true } });
+    const cmds = composeAppearance(sulky, UP, LIBRARY, [16, 31]); // pet cell coordinates
+    const xs = (name: string) => pixels(cmds.find((c) => c.sprite.name === name)!).map((p) => Number(p.split(',')[0]));
+    const lines = pixels(cmds.find((c) => c.sprite.name === 'status.sulk')!).filter(
+      (p) => Number(p.split(',')[1]) < 12,
+    );
+    const lineXs = lines.map((p) => Number(p.split(',')[0]));
+    expect(Math.max(...lineXs)).toBeLessThan(16); // left half of the head
+    expect(lines.some((p) => Number(p.split(',')[1]) < 8)).toBe(true); // some start in the air
+    const beret = xs('trait.beret');
+    expect(Math.min(...beret)).toBeGreaterThan(Math.max(...lineXs)); // no overlap with the lines
+    // A small béret on top of the head, its center slightly right of the head's (15.5).
+    expect(Math.max(...beret) - Math.min(...beret) + 1).toBeLessThanOrEqual(12);
+    expect((Math.min(...beret) + Math.max(...beret)) / 2).toBeGreaterThan(15.5);
+  });
+
+  it('the dark circles sit right under the eyes, inside the nerd’s lenses', () => {
+    const a = look({ petType: 'nerd', statuses: { ...look().statuses, tired: true } });
+    const cmds = composeAppearance(a, UP, LIBRARY, [16, 31]); // pet cell coordinates
+    const top = topmost(cmds);
+    for (const x of [10, 11, 12, 19, 20, 21]) expect(top.get(`${x},17`), `${x},17`).toBe('status.darkCircles');
+    // The lens frame closes below them, on row 18.
+    expect(top.get('11,18')).toBe('trait.glasses');
+    expect(top.get('20,18')).toBe('trait.glasses');
+  });
+
+  it('the cane never goes below the feet, and its handle never covers the hand', () => {
+    for (const frame of IDLE.frames) {
+      const cmds = composeAppearance(look({ cane: true }), frame, LIBRARY, [16, 31]); // pet cell coordinates
+      const lowest = (name: string) =>
+        Math.max(...pixels(cmds.find((c) => c.sprite.name === name)!).map((p) => Number(p.split(',')[1])));
+      expect(lowest('trait.cane')).toBeLessThanOrEqual(lowest('gnocchi.legs'));
+      const top = topmost(cmds);
+      for (const p of pixels(cmds.find((c) => c.sprite.name === 'gnocchi.arms')!)) {
+        expect(top.get(p), p).toBe('gnocchi.arms');
+      }
+    }
+    // It touches the feet's ground row when the body sinks (the tap of the idle bob).
+    const down = composeAppearance(look({ cane: true }), IDLE.frames[1]!, LIBRARY, [16, 31]);
+    const caneDown = down.find((c) => c.sprite.name === 'trait.cane')!;
+    expect(caneDown.y + caneDown.sprite.height - 1).toBe(30);
   });
 });
 

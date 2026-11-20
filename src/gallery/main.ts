@@ -278,6 +278,11 @@ const SPRITE_GROUPS: [string, (name: string) => boolean][] = [
     'Placeholders (egg, pop, grave, ghost: redrawn in milestone 5)',
     (n) => ['egg', 'fx.pop', 'grave', 'ghost'].includes(n),
   ],
+  [
+    'Statuses (7.2), type traits (6), age traits (7.3)',
+    (n) =>
+      n.startsWith('status.') || n.startsWith('trait.') || ['mouth.smile', 'cheeks.round', 'cheeks.hollow'].includes(n),
+  ],
   ['Props (never palette-swapped)', (n) => n.startsWith('prop.')],
   ['Scenery (never palette-swapped)', (n) => n.startsWith('scenery.')],
   ['Pet', () => true],
