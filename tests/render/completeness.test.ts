@@ -139,6 +139,7 @@ describe('completeness (milestone 5)', () => {
     expect(requested.has('egg')).toBe(true);
     expect(requested.has('ghost')).toBe(true);
     expect(requested.has('trait.beret')).toBe(true);
+    expect(requested.has('trait.eyebrowRing')).toBe(true);
     expect(requested.has('pose.manualLabor')).toBe(true);
   });
 });

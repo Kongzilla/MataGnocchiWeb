@@ -40,6 +40,7 @@ export const SLOTS = [
   'glasses',
   'headband',
   'beret',
+  'eyebrowRing',
   'sulk',
   'dust',
   'darkCircles',

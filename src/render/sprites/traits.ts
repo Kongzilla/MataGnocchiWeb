@@ -10,6 +10,7 @@ import type { Sprite } from '../sprite';
 // They are planned to combine: the glasses' lenses are tall enough to hold the dark circles
 // (row 17), the sulk lines float on the left while the béret leans right, the status overlays
 // are drawn over every accessory, and nothing covers the eyes (only the mustache covers the mouth).
+// The haircuts (age trait) are drawn under the type traits, so the béret and the headband sit on the hair.
 // Pet layers: the pale swap applies, so shade pixels ('s') turn pale on a depressive pet.
 
 // ---------- visual statuses (7.2) ----------
@@ -161,7 +162,244 @@ export const TRAIT_BERET = defineSprite({
   ],
 });
 
+/**
+ * Artistic, with the béret: a small silver ring through the pet's left eyebrow (screen right),
+ * above the eye (columns 20-22, rows 12-14). The sulk eyebrow runs through it.
+ */
+export const TRAIT_EYEBROW_RING = defineSprite({
+  name: 'trait.eyebrowRing',
+  origin: [0, 3],
+  rows: [
+    '.....g.', // 12
+    '....g.g',
+    '.....G.',
+    '.......', // 15: eyes
+  ],
+});
+
 // ---------- age traits (7.3) ----------
+
+// Haircuts (7.3), for the pets from 30 on. Dark brown hair
+// with a brown sheen (never palette-swapped colors, so the depressive pet keeps its hair color),
+// a black outline where the hair stands out from the head. Clear of the eyes, mouth and blush.
+
+/** Crew cut: very short, a dark cap that follows the head, a stippled edge for the fade. Columns 7-23, rows 8-11. */
+export const HAIR_CREW = defineSprite({
+  name: 'trait.hair.crew',
+  origin: [9, 0],
+  rows: [
+    '.................', // 8: head top
+    '...NNNNNNNNNNNN..',
+    '.NNNnnNNNNNNNNNNN', // 10
+    'N.N.N.N.N.N.N.N.N',
+  ],
+});
+
+/** Side part: parted on the left, the fringe swept down to the right. Columns 5-26, rows 7-12. */
+export const HAIR_SIDE_PART = defineSprite({
+  name: 'trait.hair.sidePart',
+  origin: [11, 1],
+  rows: [
+    '.....kkkk.kkkkkkkk....', // 7
+    '....kNNNNkNNNnnNNNkk..', // 8: head top
+    '...kNNNN.NNNNNNNNNNNk.',
+    '..kNN....NNNNNNNNNNNk.', // 10
+    '.kN..........NNNNNNNk.',
+    'kN................NNNk',
+  ],
+});
+
+/** Short spikes: gelled-up little spikes. Columns 7-24, rows 5-10. */
+export const HAIR_SPIKES = defineSprite({
+  name: 'trait.hair.spikes',
+  origin: [9, 3],
+  rows: [
+    '....k..k..k..k....', // 5
+    '...kNkkNkkNkkNk...',
+    '..kNNNNNNNNNNNNk..',
+    '..kNNNnnNNNNNNNNk.', // 8: head top
+    '.kNNNNNNNNNNNNNNk.',
+    'kN.N.N.N.N.N.N.N.k', // 10
+  ],
+});
+
+/** Short curls: round bumps on top, brown with darker curl marks. Columns 7-24, rows 6-10. */
+export const HAIR_CURLS = defineSprite({
+  name: 'trait.hair.curls',
+  origin: [9, 2],
+  rows: [
+    '....kkk.kkk.kkk...', // 6
+    '...knnnknnnknnnk..',
+    '..knNnnnNnnnNnnnk.', // 8: head top
+    '.knnnNnnnNnnnNnnk.',
+    'kNnnnnNnnnnNnnnnNk', // 10
+  ],
+});
+
+/** Spring curl: one thin hair springing up from the top of the head and rolling into a spiral. Columns 14-18, rows 3-8. */
+export const HAIR_SPRING_CURL = defineSprite({
+  name: 'trait.hair.springCurl',
+  origin: [2, 5],
+  rows: [
+    '.NNN.', // 3
+    'N...N',
+    'N.N.N', // 5
+    '.NN.N',
+    '...N.',
+    '.....', // 8: head top
+  ],
+});
+
+/** Kiss curl: one thin hair falling over the outline and curling on the forehead. Columns 14-17, rows 7-11. */
+export const HAIR_KISS_CURL = defineSprite({
+  name: 'trait.hair.kissCurl',
+  origin: [2, 1],
+  rows: [
+    '..NN', // 7
+    '.N..', // 8: head top
+    'N.N.',
+    'N..N', // 10
+    '.NN.',
+  ],
+});
+
+/** Flame tuft: a single thick lock standing up in the middle, leaning a little, outlined like the body. Columns 13-18, rows 3-8. */
+export const HAIR_TUFT = defineSprite({
+  name: 'trait.hair.tuft',
+  origin: [3, 5],
+  rows: [
+    '....kk', // 3
+    '...kNk',
+    '..kNNk', // 5
+    '.kNnk.',
+    'kNNNNk',
+    '.NNNN.', // 8: head top
+  ],
+});
+
+/** Bob with bangs: straight bangs, the sides falling just past the head down to the first ridge. Columns 4-27, rows 6-15. */
+export const HAIR_BOB = defineSprite({
+  name: 'trait.hair.bob',
+  origin: [12, 2],
+  rows: [
+    '.......kkkkkkkkkk.......', // 6
+    '.....kkNNNNNNNNNNkk.....',
+    '....kNNNnnNNNNNNNNNk....', // 8: head top
+    '...kNNNNNNNNNNNNNNNNk...',
+    '..kNNNNNNNNNNNNNNNNNNk..', // 10
+    '.kNNNNNNNNNNNNNNNNNNNNk.',
+    'kNNNN.N.N.N.N.N.N.N.NNNk',
+    'kNNNk..............kNNNk',
+    'kNNNk..............kNNNk',
+    '.kkk................kkk.', // 15: eyes
+  ],
+});
+
+/** Top bun: a middle part pulled up into one small bun, with a red tie. Columns 6-25, rows 3-11. */
+export const HAIR_TOP_BUN = defineSprite({
+  name: 'trait.hair.topBun',
+  origin: [10, 5],
+  rows: [
+    '........kkkk........', // 3
+    '.......kNNnNk.......',
+    '.......kNNNNk.......', // 5
+    '........krrk........',
+    '.....kkkNNNNkkk.....',
+    '...kkNNNNNNNNNNkk...', // 8: head top
+    '..kNNNNNNNNNNNNNNk..',
+    '.kNNNNN......NNNNNk.', // 10
+    'kNN..............NNk',
+  ],
+});
+
+/** Two buns: the same middle part, with two little buns on the sides of the top, tied in red. Columns 6-25, rows 4-11. */
+export const HAIR_BUNS = defineSprite({
+  name: 'trait.hair.buns',
+  origin: [10, 4],
+  rows: [
+    '.kkk............kkk.', // 4
+    'kNNNk..........kNNNk', // 5
+    'kNnNk..........kNnNk',
+    '.krrkkkkkkkkkkkkrrk.',
+    '..kNNNNNNNNNNNNNNk..', // 8: head top
+    '..kNNNNNNNNNNNNNNk..',
+    '.kNNNNN......NNNNNk.', // 10
+    'kNN..............NNk',
+  ],
+});
+
+/** Side part and flower: the side part, with a small pink flower clipped on the left. Columns 5-26, rows 7-12. */
+export const HAIR_SIDE_PART_FLOWER = defineSprite({
+  name: 'trait.hair.sidePartFlower',
+  origin: [11, 1],
+  rows: [
+    '.....kkkk.kkkkkkkk....', // 7
+    '....kpNNNkNNNnnNNNkk..', // 8: head top
+    '...pppNN.NNNNNNNNNNNk.',
+    '..ppypp..NNNNNNNNNNNk.', // 10
+    '.kNppp.......NNNNNNNk.',
+    'kN..p.............NNNk',
+  ],
+});
+
+/** Long side sweep: parted on the right, swept across the forehead and down the left side to the shoulder, flipping out at the end (clear of the eyes, the blush and the glasses). Columns 2-24, rows 6-20. */
+export const HAIR_SIDE_SWEEP = defineSprite({
+  name: 'trait.hair.sideSweep',
+  origin: [14, 2],
+  rows: [
+    '........kkkkkkkkkk.k...', // 6
+    '......kkNNNNNNnnNNkNk..',
+    '.....kNNNNNNNNNNNNNkNk.', // 8: head top
+    '....kNNNNNnnNNNNNNN..Nk',
+    '...kNNNNNNNNNNNN.......', // 10
+    '..kNNnnNNNNNN..........',
+    '..kNNNNNNNN............',
+    '.kNNNNNN...............',
+    '.kNnNNN................',
+    '.kNNNN.................', // 15: eyes
+    '.kNNNN.................',
+    '.kNnNN.................',
+    '.kNNNN.................',
+    'kNNNNk.................',
+    '.kkkk..................', // 20
+  ],
+});
+
+/** Side ponytail: a middle part, and a ponytail tied in red on the right that hangs beside the head, above the arm. Columns 6-29, rows 7-17. */
+export const HAIR_SIDE_PONYTAIL = defineSprite({
+  name: 'trait.hair.sidePonytail',
+  origin: [10, 1],
+  rows: [
+    '.....kkkkkkkkkk.........', // 7
+    '...kkNNNNNNNNNNkk.kk....', // 8: head top
+    '..kNNNNNNNNNNNNNNkrrk...',
+    '.kNNNNN......NNNNNkNNk..', // 10
+    'kNN..............NNkNNk.',
+    '....................kNNk',
+    '....................kNnk',
+    '....................kNNk',
+    '....................kNNk', // 15: eyes
+    '.....................kNk',
+    '.....................kk.',
+  ],
+});
+
+export const HAIR_SPRITES: readonly Sprite[] = [
+  HAIR_CREW,
+  HAIR_SIDE_PART,
+  HAIR_SPIKES,
+  HAIR_CURLS,
+  HAIR_SPRING_CURL,
+  HAIR_KISS_CURL,
+  HAIR_TUFT,
+  HAIR_BOB,
+  HAIR_TOP_BUN,
+  HAIR_BUNS,
+  HAIR_SIDE_PART_FLOWER,
+  HAIR_SIDE_SWEEP,
+  HAIR_SIDE_PONYTAIL,
+];
+
 
 /**
  * 30 and over: a cartoon fake mustache with curled-up tips and two lobes, covering the mouth
@@ -208,6 +446,8 @@ export const TRAIT_SPRITES: readonly Sprite[] = [
   TRAIT_GLASSES,
   TRAIT_HEADBAND,
   TRAIT_BERET,
+  TRAIT_EYEBROW_RING,
+  ...HAIR_SPRITES,
   TRAIT_MUSTACHE,
   TRAIT_CANE,
 ];

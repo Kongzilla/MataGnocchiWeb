@@ -167,10 +167,12 @@ describe('petParts: what each appearance asks for', () => {
     expect(ids(look()).some((i) => i.startsWith('ageTrait'))).toBe(false);
   });
 
-  it('type traits (6): glasses, headband, béret, cheeks; depressive is a palette swap only', () => {
+  it('type traits (6): glasses, headband, béret and eyebrow ring, cheeks; depressive is a palette swap only', () => {
     expect(ids(look({ petType: 'nerd' }))).toContain('typeTrait:trait.glasses@eyes');
     expect(ids(look({ petType: 'active' }))).toContain('typeTrait:trait.headband@headTop');
-    expect(ids(look({ petType: 'artistic' }))).toContain('typeTrait:trait.beret@headTop');
+    expect(ids(look({ petType: 'artistic' }))).toEqual(
+      expect.arrayContaining(['typeTrait:trait.beret@headTop', 'typeTrait:trait.eyebrowRing@eyes']),
+    );
     expect(ids(look({ petType: 'hyperphagic' }))).toContain('cheeks:cheeks.round|cheeks.blush@cheeks');
     expect(ids(look({ petType: 'anorexic' }))).toContain('cheeks:cheeks.hollow|cheeks.blush@cheeks');
     expect(ids(look({ petType: 'depressive', recolor: 'pale' }))).toEqual(ids(look()));
