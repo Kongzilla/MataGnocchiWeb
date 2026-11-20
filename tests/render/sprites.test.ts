@@ -158,13 +158,19 @@ describe('props and scenery', () => {
 });
 
 describe('animations', () => {
-  it('only use sprites that exist, in pet cells sharing the pet origin', () => {
+  it('only use sprites that exist, in pet cells sharing the pet origin (a prop among the body parts is a prop)', () => {
     for (const anim of ALL_ANIMATIONS) {
       expect(anim.frames.length, anim.name).toBeGreaterThan(0);
       for (const frame of anim.frames) {
         for (const part of frame.body) {
           const sprite = LIBRARY.get(part.id);
           expect(sprite, part.id).toBeDefined();
+          if (part.prop) {
+            // The book, the controller, the guitar: attached to the pet origin, no anchors.
+            expect(part.id, anim.name).toMatch(/^prop\./);
+            expect(sprite!.anchors, part.id).toEqual({});
+            continue;
+          }
           expect([sprite!.width, sprite!.height]).toEqual([PET_CELL, PET_CELL]);
           expect(sprite!.origin).toEqual(PET_ORIGIN);
         }

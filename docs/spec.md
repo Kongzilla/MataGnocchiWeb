@@ -252,7 +252,7 @@ All-or-nothing: cancelling has no effect.
 
 | Activity | Duration | Cooldown | Effects | Animation |
 |---|---|---|---|---|
-| Reading | 12 min | 4 h | +0.5 Intelligence, +0.5 Happiness | Wears glasses, turns a page every 2 s |
+| Reading | 12 min | 4 h | +0.5 Intelligence, +0.5 Happiness | Reads an open book, turning a page every 2 s |
 | Video games | 6 min | 3 h | +0.5 Happiness | Sits in a gaming chair with a controller, in front of a slowly flashing screen |
 | Working out | 10 min | 6 h | +0.5 Fitness (see 4.6), −0.5 Energy, −1 Hunger, −2 Hygiene. Resets the fitness decay timer | Loops between pull-ups, bench press and treadmill |
 | Arts | 8 min | 2 h | −0.5 Energy, and a 40% chance of +0.5 Art (one roll at completion). No Happiness, no Intelligence, no coins (except the type rolls of 6) | Loops between playing the guitar and painting |
@@ -263,6 +263,15 @@ All-or-nothing: cancelling has no effect.
 Random rolls use the seeded RNG. A roll is always made, even when it can't change anything (for example Art already 5). An action's own roll (arts, walk) is drawn first, then the type's extra activity roll (depressive or nerd, see 6).
 
 **What they look like** (nothing covers the eyes or the mouth; furniture stays still in the head shake):
+- **Reading:** an open book lying flat, wider than the body, held low by its outer edges, the hands over it. It is slim: one row of pages at the edges, three near the spine, a grey crease in the middle. Every 2 s a page turns: it peels up at the right edge, arches over the spine to the right, then to the left, then a rest. The page is 2 px thick, white with a grey underside, no outline, and never rises above the mouth. No reading glasses (the nerd keeps its own). The cane is put aside.
+- **Video games:** the pet sits in a black racing chair with red stripes (the headrest above its head, a star base on wheels), a controller seen from above in both hands, grips toward it, a button lit every other frame. A flat TV on a low wooden cabinet stands at the right, its right side nearer and taller. The screen changes color every 1 s (blue, green, purple, light blue) with a little game on it, and a dotted patch of the same light sits on the floor. The pet leans 1 px left once and blinks once per 4 s loop.
+- **Working out** (12 s loop, 4 s each):
+  - **Pull-ups** (front view): a bar on two posts, in front of the pet and of everything on it (only the sulk lines go over it). The pet hangs, pulls up halfway, then gets its chin over the bar, where only its screwed-shut eyes show; its mouth is behind the bar. The hands stay on the same spot of the bar and the pet goes straight up.
+  - **Bench press** (side view, lying on its back, head on the left): on a red padded bench, pushing a barbell seen end-on (a plate in its hand) up and down.
+  - **Treadmill** (side view): the walk cycle on a dark belt whose marks move, a console in front. The cane shows, since the hand is free.
+- **Arts** (12 s loop, 6 s each):
+  - **Guitar:** an orange acoustic guitar across the body, neck to the left. The fretting arm comes from under the neck with the hand over it; the strumming forearm crosses the guitar to the sound hole, moving 2 px. Two music notes rise on the right, the pet sings (its mouth opens every other second) and blinks.
+  - **Painting:** an easel at the right, a palette over the left hand, a brush in the right one dabbing at the canvas, its tip in the color being painted. The blank canvas fills in every 1.5 s: sky and grass, the sun, a flower.
 - **Walk:** side view (7.1), the pet centered on the screen, walking right: 4 steps every 2 s, the body bobbing 1 px on the first and third step, a blink every 4 s. The cane goes along in the near hand. The park scrolls past: a still ground (lawn, a beige path the pet walks on, lawn in front), trees, bushes, a bench and a lamp post behind it at 4 px per frame, and flowers, rocks and grass tufts on the near lawn at 8 px per frame, below its feet (never over the pet). Both scrolling layers repeat every 320 px.
 
 ### 5.7 Healing

@@ -2,6 +2,7 @@ import type { Animation } from '../animation';
 import type { Scenery } from '../scenery';
 import { buildLibrary } from '../sprite';
 import type { Sprite } from '../sprite';
+import { ACTIVITY_ANIMATIONS, ACTIVITY_SPRITES } from './activities';
 import { BATHING_ANIMATIONS, BATHING_SPRITES } from './bathing';
 import { FOOD_ANIMATIONS, FOOD_SPRITES } from './food';
 import { GNOCCHI_ANIMATIONS, GNOCCHI_SPRITES } from './gnocchi';
@@ -27,6 +28,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...BATHING_SPRITES,
   ...SIDE_SPRITES,
   ...PARK_SPRITES,
+  ...ACTIVITY_SPRITES,
 ];
 export const LIBRARY = buildLibrary(ALL_SPRITES);
 
@@ -36,6 +38,7 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   ...FOOD_ANIMATIONS,
   ...BATHING_ANIMATIONS,
   ...WALK_ANIMATIONS,
+  ...ACTIVITY_ANIMATIONS,
 ];
 export const ANIMATIONS: ReadonlyMap<string, Animation> = new Map(ALL_ANIMATIONS.map((a) => [a.name, a]));
 

@@ -392,8 +392,22 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
     ...new Map(frames.map((f) => [JSON.stringify(f), f] as const)).values(),
   ];
 
-  /** The action poses checked like idle and sleep (5d: food and bathing; 5e: the walk, in side view). */
-  const ACTION_POSES = ['burger', 'cake', 'salad', 'ketchup', 'coffee', 'water', 'bath', 'washHands', 'walk'] as const;
+  /** The action poses checked like idle and sleep (5d: food and bathing; 5e: the activities, side and turned frames included). */
+  const ACTION_POSES = [
+    'burger',
+    'cake',
+    'salad',
+    'ketchup',
+    'coffee',
+    'water',
+    'bath',
+    'washHands',
+    'reading',
+    'videoGames',
+    'workout',
+    'arts',
+    'walk',
+  ] as const;
 
   /**
    * Every combination of type, look and age: awake or asleep at every idle frame, at every frame of

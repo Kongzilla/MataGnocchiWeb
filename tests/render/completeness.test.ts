@@ -23,6 +23,7 @@ const FALLBACKS: Record<string, string> = {
   'gnocchi.legs.fit': 'fit changes the arms only',
   // The same in side view.
   'gnocchi.side.trunk.fit': 'fit changes the arms only',
+  'gnocchi.side.legs.fit': 'fit changes the arms only',
   'gnocchi.side.legs.walk.1.fit': 'fit changes the arms only',
   'gnocchi.side.legs.walk.2.fit': 'fit changes the arms only',
   'gnocchi.side.legs.walk.3.fit': 'fit changes the arms only',
@@ -35,11 +36,6 @@ const FALLBACKS: Record<string, string> = {
  * Empty at the end of milestone 5.
  */
 const NOT_DRAWN_YET: Record<string, string> = {
-  // 5e: activities (5.6).
-  'pose.reading': '5e',
-  'pose.videoGames': '5e',
-  'pose.workout': '5e',
-  'pose.arts': '5e',
   // 5f: healing (5.7), work (5.8).
   'pose.doctor': '5f',
   'pose.therapy': '5f',
