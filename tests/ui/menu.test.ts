@@ -34,7 +34,11 @@ describe('actions menu contents (9.3)', () => {
 describe('menu buttons follow actionStatus (5.2)', () => {
   it('available: enabled, with its price when it costs something', () => {
     const s = pet();
-    expect(itemView(s, s.lastSeenAt, 'burger')).toMatchObject({ label: 'Burger', price: 3, state: { kind: 'enabled' } });
+    expect(itemView(s, s.lastSeenAt, 'burger')).toMatchObject({
+      label: 'Burger',
+      price: 3,
+      state: { kind: 'enabled' },
+    });
     expect(itemView(s, s.lastSeenAt, 'ketchup').price).toBeNull();
     for (const id of ACTION_IDS) expect(itemView(s, s.lastSeenAt, id).price ?? 0).toBe(actionCost(id));
   });
@@ -49,7 +53,11 @@ describe('menu buttons follow actionStatus (5.2)', () => {
     const end = begin(s, s.lastSeenAt, 'washHands');
     const now = end + 1000;
     advanceTo(s, now);
-    expect(itemView(s, now, 'washHands').state).toEqual({ kind: 'cooldown', readyAt: end + 3 * HOUR_MS, countdown: '2h 59m' });
+    expect(itemView(s, now, 'washHands').state).toEqual({
+      kind: 'cooldown',
+      readyAt: end + 3 * HOUR_MS,
+      countdown: '2h 59m',
+    });
   });
 
   it('busy, or not alive: disabled', () => {
@@ -63,11 +71,23 @@ describe('menu buttons follow actionStatus (5.2)', () => {
 
   it('Sleep in bed switches to Wake up in bed; asleep, only Wake up is offered', () => {
     const s = pet('regular', { energy: 2 });
-    expect(itemView(s, s.lastSeenAt, 'bed')).toMatchObject({ label: 'Sleep in bed', icon: 'icon.item.bed', state: { kind: 'enabled' } });
+    expect(itemView(s, s.lastSeenAt, 'bed')).toMatchObject({
+      label: 'Sleep in bed',
+      icon: 'icon.item.bed',
+      state: { kind: 'enabled' },
+    });
     s.inBed = true;
-    expect(itemView(s, s.lastSeenAt, 'bed')).toMatchObject({ label: 'Wake up', icon: 'icon.item.wakeUp', state: { kind: 'enabled' } });
+    expect(itemView(s, s.lastSeenAt, 'bed')).toMatchObject({
+      label: 'Wake up',
+      icon: 'icon.item.wakeUp',
+      state: { kind: 'enabled' },
+    });
     expect(itemViews(s, s.lastSeenAt, 'sleeping').map((i) => i.state.kind)).toEqual(['enabled', 'disabled']);
-    expect(categoryViews(s, s.lastSeenAt).filter((c) => c.enabled).map((c) => c.id)).toEqual(['sleeping']);
+    expect(
+      categoryViews(s, s.lastSeenAt)
+        .filter((c) => c.enabled)
+        .map((c) => c.id),
+    ).toEqual(['sleeping']);
   });
 
   it('Sleep in bed at Energy ≥ 3 is still offered: the command refuses it with a head shake', () => {

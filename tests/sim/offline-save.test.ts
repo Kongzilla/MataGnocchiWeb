@@ -29,10 +29,7 @@ const born = T0 + 30_000;
  * (completed, cancelled, spanning minute boundaries and random-sleep rolls).
  */
 type Command = [number, (s: GameState, now: number) => { events: SimEvent[] } | SimEvent[]];
-const act =
-  (id: ActionId) =>
-  (s: GameState, now: number) =>
-    startAction(s, now, id);
+const act = (id: ActionId) => (s: GameState, now: number) => startAction(s, now, id);
 const COMMANDS: Command[] = (
   [
     [born + 5 * MINUTE_MS + 7_000, (s, now) => debugSetField(s, now, 'happiness', 0.5)],
@@ -265,7 +262,9 @@ describe('Save / load', () => {
     // and the cooldown stored under the old rules is kept as is.
     expect(s.action!.endsAt - s.action!.startedAt).toBe(8 * MINUTE_MS);
     const events = advanceTo(s, old.action.endsAt);
-    expect(events).toContainEqual(expect.objectContaining({ type: 'actionCompleted', action: 'reading', at: old.action.endsAt }));
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'actionCompleted', action: 'reading', at: old.action.endsAt }),
+    );
     expect(s.cooldownUntil.workout).toBe(old.cooldownUntil.workout);
     // The new cooldown applies from now on: reading 4 h.
     expect(s.cooldownUntil.reading).toBe(old.action.endsAt + 4 * H);
@@ -343,7 +342,17 @@ const V4_SAVE = JSON.stringify({
     lastTickAt: born + 300 * MINUTE_MS,
     lastSeenAt: born + 300 * MINUTE_MS + 20_000,
     minutesAlive: 300,
-    stats: { health: 4, hunger: 4, happiness: 3, hygiene: 3, energy: 3, fitness: 1.5, intelligence: 2, art: 1, money: 40 },
+    stats: {
+      health: 4,
+      hunger: 4,
+      happiness: 3,
+      hygiene: 3,
+      energy: 3,
+      fitness: 1.5,
+      intelligence: 2,
+      art: 1,
+      money: 40,
+    },
     inBed: false,
     timers: {
       hungerDecay: 3600,
@@ -401,7 +410,17 @@ const V3_SAVE = JSON.stringify({
     lastTickAt: born + 900 * MINUTE_MS,
     lastSeenAt: born + 900 * MINUTE_MS + 5_000,
     minutesAlive: 900,
-    stats: { health: 4, hunger: 0, happiness: 2, hygiene: 0, energy: 4, fitness: 1, intelligence: 1, art: 0.5, money: 7 },
+    stats: {
+      health: 4,
+      hunger: 0,
+      happiness: 2,
+      hygiene: 0,
+      energy: 4,
+      fitness: 1,
+      intelligence: 1,
+      art: 0.5,
+      money: 7,
+    },
     inBed: false,
     timers: {
       hungerDecay: 1200,
@@ -441,7 +460,16 @@ const V2_SAVE = JSON.stringify({
     lastTickAt: born + 600 * MINUTE_MS,
     lastSeenAt: born + 600 * MINUTE_MS + 12_000,
     minutesAlive: 600,
-    stats: { health: 3.5, hunger: 3, happiness: 2.5, hygiene: 1.5, energy: 3, fitness: 2.5, intelligence: 1, money: 11 },
+    stats: {
+      health: 3.5,
+      hunger: 3,
+      happiness: 2.5,
+      hygiene: 1.5,
+      energy: 3,
+      fitness: 2.5,
+      intelligence: 1,
+      money: 11,
+    },
     inBed: false,
     timers: {
       hungerDecay: 3600,

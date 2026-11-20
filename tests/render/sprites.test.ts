@@ -62,7 +62,9 @@ describe('sprite validation', () => {
     expect(validateSprite({ ...ok, rows: ['kz', 'kk'] })).toEqual(["unknown color 'z' at 1,0"]);
     expect(validateSprite({ ...ok, origin: [2, 0] })).toHaveLength(1);
     expect(validateSprite({ ...ok, anchors: { eyes: [0, 2] } })).toHaveLength(1);
-    expect(validateSprite({ ...ok, anchors: { nose: [0, 0] } as Partial<Record<AnchorName, [number, number]>> })).toHaveLength(1);
+    expect(
+      validateSprite({ ...ok, anchors: { nose: [0, 0] } as Partial<Record<AnchorName, [number, number]>> }),
+    ).toHaveLength(1);
     expect(validateSprite({ ...ok, rows: [] })).toContain('empty sprite');
   });
 

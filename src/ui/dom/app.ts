@@ -63,8 +63,16 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     refresh();
   };
 
-  function button(label: Child[], onClick: () => void, opts: { disabled?: boolean; pressed?: boolean; className?: string } = {}) {
-    const b = el('button', { type: 'button', onclick: onClick, disabled: opts.disabled ?? false, className: opts.className ?? '' }, label);
+  function button(
+    label: Child[],
+    onClick: () => void,
+    opts: { disabled?: boolean; pressed?: boolean; className?: string } = {},
+  ) {
+    const b = el(
+      'button',
+      { type: 'button', onclick: onClick, disabled: opts.disabled ?? false, className: opts.className ?? '' },
+      label,
+    );
     if (opts.pressed !== undefined) b.setAttribute('aria-pressed', String(opts.pressed));
     return b;
   }
@@ -72,9 +80,14 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
   function renderButtons(view: ControlsView): Node[] {
     const out: Node[] = [];
     const { chart, primary } = view.buttons;
-    if (chart) out.push(button([iconCanvas('icon.chart'), 'Stats'], press({ kind: 'chart' }), { pressed: view.open === 'stats' }));
+    if (chart)
+      out.push(
+        button([iconCanvas('icon.chart'), 'Stats'], press({ kind: 'chart' }), { pressed: view.open === 'stats' }),
+      );
     if (primary?.kind === 'actions') {
-      out.push(button(['Actions'], press({ kind: 'actions' }), { disabled: !primary.enabled, pressed: view.open === 'menu' }));
+      out.push(
+        button(['Actions'], press({ kind: 'actions' }), { disabled: !primary.enabled, pressed: view.open === 'menu' }),
+      );
     }
     if (primary?.kind === 'cancel') {
       const what = view.busy ? [iconCanvas(view.busy.icon), `Cancel ${view.busy.label}`] : ['Cancel'];
@@ -88,8 +101,16 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     for (const r of stats.rows) {
       cells.push(iconCanvas(r.icon), el('span', { textContent: r.label }), barCanvas(r.segments, barRecolor(r.stat)));
     }
-    cells.push(el('span'), el('span', { textContent: 'Age' }), el('span', { className: 'value', textContent: `${stats.ageYears} years` }));
-    cells.push(iconCanvas('icon.coin'), el('span', { textContent: 'Money' }), el('span', { className: 'value', textContent: `${stats.money} coins` }));
+    cells.push(
+      el('span'),
+      el('span', { textContent: 'Age' }),
+      el('span', { className: 'value', textContent: `${stats.ageYears} years` }),
+    );
+    cells.push(
+      iconCanvas('icon.coin'),
+      el('span', { textContent: 'Money' }),
+      el('span', { className: 'value', textContent: `${stats.money} coins` }),
+    );
     return [el('div', { className: 'stats-grid' }, cells)];
   }
 
@@ -112,7 +133,8 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
         parts.push(el('span', { className: 'countdown', textContent: `⏳ ${item.state.countdown}` }));
         countdowns.set(item.id, parts.at(-1) as HTMLElement);
       }
-      if (item.price !== null) parts.push(el('span', { className: 'price' }, [String(item.price), iconCanvas('icon.coin', 2)]));
+      if (item.price !== null)
+        parts.push(el('span', { className: 'price' }, [String(item.price), iconCanvas('icon.coin', 2)]));
       return button(parts, press({ kind: 'item', id: item.id }), { disabled: item.state.kind !== 'enabled' });
     });
     return [

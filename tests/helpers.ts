@@ -1,11 +1,4 @@
-import {
-  EGG_DURATION_MS,
-  MINUTE_MS,
-  advanceTo,
-  createGame,
-  debugSetField,
-  startAction,
-} from '../src/sim';
+import { EGG_DURATION_MS, MINUTE_MS, advanceTo, createGame, debugSetField, startAction } from '../src/sim';
 import type { ActionId, DebugField, GameState, PetType, SimEvent } from '../src/sim';
 import { randomFloat } from '../src/sim/rng';
 

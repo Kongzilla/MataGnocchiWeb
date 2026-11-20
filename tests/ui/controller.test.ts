@@ -172,7 +172,11 @@ describe('actions menu and head shake (5.1, 5.2)', () => {
     const nap = harness(pet('regular', { energy: 0.5 }));
     nap.controller.press({ kind: 'item', id: 'powerNap' });
     nap.controller.state.stats.energy = 0;
-    expect(nap.controller.press({ kind: 'cancel' })).toMatchObject({ ok: false, reason: 'energy-too-low', headShake: true });
+    expect(nap.controller.press({ kind: 'cancel' })).toMatchObject({
+      ok: false,
+      reason: 'energy-too-low',
+      headShake: true,
+    });
     expect(nap.controller.effects.headShakeAt).not.toBeNull();
   });
 
@@ -181,7 +185,7 @@ describe('actions menu and head shake (5.1, 5.2)', () => {
     h.controller.press({ kind: 'item', id: 'powerNap' });
     const pie = () => h.controller.scene().find((c) => c.sprite.name.startsWith('ui.pie.'))?.sprite.name;
     expect(pie()).toBe('ui.pie.60');
-    h.advance(5 * MINUTE_MS, 5 * MINUTE_MS / 60); // 60×: 5 game minutes in 5 real seconds
+    h.advance(5 * MINUTE_MS, (5 * MINUTE_MS) / 60); // 60×: 5 game minutes in 5 real seconds
     expect(pie()).toBe('ui.pie.40');
   });
 

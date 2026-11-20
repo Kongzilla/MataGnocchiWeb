@@ -57,7 +57,10 @@ describe('main screen (9.1)', () => {
       const s = pet('regular', { energy: 2, money: 10 });
       const end = begin(s, s.lastSeenAt, id);
       const start = s.lastSeenAt;
-      const pie = (now: number) => sceneCommands({ state: s, gameNow: now, realNow: 0, effects: noEffects() }).find((c) => c.sprite.name.startsWith('ui.pie.'));
+      const pie = (now: number) =>
+        sceneCommands({ state: s, gameNow: now, realNow: 0, effects: noEffects() }).find((c) =>
+          c.sprite.name.startsWith('ui.pie.'),
+        );
       expect(pie(start)?.sprite.name, id).toBe(`ui.pie.${PIE_STEPS}`);
       expect(pie((start + end) / 2)?.sprite.name, id).toBe(`ui.pie.${PIE_STEPS / 2}`);
       expect(names(scene(s))).not.toContain('icon.moon');

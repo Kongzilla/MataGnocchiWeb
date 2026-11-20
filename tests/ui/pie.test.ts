@@ -21,7 +21,7 @@ describe('busy clock pie (9.4)', () => {
     }
   });
 
-  it('half time: the elapsed half (swept clockwise from 12 o\'clock, so the right one) is empty', () => {
+  it("half time: the elapsed half (swept clockwise from 12 o'clock, so the right one) is empty", () => {
     const rows = pieSprite(0.5).rows;
     const mid = (PIE_SIZE - 1) / 2;
     expect(rows[mid + 2]![2]).toBe('u');

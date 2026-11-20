@@ -137,7 +137,6 @@ describe('4.0 Overflow from passive decay', () => {
     expect(s.inBed).toBe(true);
     expect(events.filter((e) => e.type === 'collapsed')).toHaveLength(1);
   });
-
 });
 
 describe('4.0 Hygiene does not overflow', () => {

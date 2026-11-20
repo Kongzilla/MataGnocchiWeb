@@ -51,7 +51,8 @@ export function validateSprite(def: SpriteDef): string[] {
       if (c !== TRANSPARENT && !isPaletteKey(c)) problems.push(`unknown color '${c}' at ${x},${y}`);
     });
   });
-  if (!inBounds(def.origin, width, height)) problems.push(`origin ${def.origin.join(',')} is outside ${width}×${height}`);
+  if (!inBounds(def.origin, width, height))
+    problems.push(`origin ${def.origin.join(',')} is outside ${width}×${height}`);
   for (const [name, p] of Object.entries(def.anchors ?? {})) {
     if (!(ANCHOR_NAMES as readonly string[]).includes(name)) problems.push(`unknown anchor ${name}`);
     if (p && !inBounds(p, width, height)) problems.push(`anchor ${name} ${p.join(',')} is outside ${width}×${height}`);

@@ -187,7 +187,12 @@ describe('5.1 Death during an action', () => {
     begin(s, at(s, 355), 'reading');
     const events = runTo(s, 370);
     expect(s.phase).toBe('dead');
-    expect(events).toContainEqual({ type: 'actionInterrupted', at: at(s, 360), action: 'reading', cause: 'diedOfHealth' });
+    expect(events).toContainEqual({
+      type: 'actionInterrupted',
+      at: at(s, 360),
+      action: 'reading',
+      cause: 'diedOfHealth',
+    });
     expect(s.action).toBeNull();
     expect(s.stats.intelligence).toBe(0);
     expect(s.cooldownUntil).toEqual({});

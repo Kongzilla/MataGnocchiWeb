@@ -94,7 +94,12 @@ describe('appearanceFromState: type, sleep, action, phase', () => {
     const s = newborn();
     const now = at(s, 1);
     begin(s, now, 'powerNap');
-    expect(appearanceFromState(s)).toMatchObject({ asleep: true, inBed: false, action: 'powerNap', actionStartedAt: now });
+    expect(appearanceFromState(s)).toMatchObject({
+      asleep: true,
+      inBed: false,
+      action: 'powerNap',
+      actionStartedAt: now,
+    });
   });
 
   it('awake and busy with an action', () => {
@@ -102,7 +107,12 @@ describe('appearanceFromState: type, sleep, action, phase', () => {
     setStats(s, { energy: 2 });
     const now = at(s, 1);
     begin(s, now, 'reading');
-    expect(appearanceFromState(s)).toMatchObject({ asleep: false, inBed: false, action: 'reading', actionStartedAt: now });
+    expect(appearanceFromState(s)).toMatchObject({
+      asleep: false,
+      inBed: false,
+      action: 'reading',
+      actionStartedAt: now,
+    });
   });
 
   it('phases: egg, alive, dead', () => {

@@ -30,7 +30,8 @@ async function start(): Promise<void> {
   if (import.meta.env.DEV || import.meta.env.VITE_GALLERY === '1') {
     const { mountDebugPanel } = await import('./ui/dom/debug/panel');
     const root = document.getElementById('debug');
-    if (root && debugClock) mountDebugPanel(root, { controller, clock: debugClock, store, loaded: loaded !== null, refresh: app.refresh });
+    if (root && debugClock)
+      mountDebugPanel(root, { controller, clock: debugClock, store, loaded: loaded !== null, refresh: app.refresh });
   }
   app.start();
 }

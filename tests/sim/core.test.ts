@@ -61,7 +61,8 @@ describe('seeded RNG', () => {
 describe('simulation core purity', () => {
   it('src/sim never touches the DOM, the real clock, or Math.random', () => {
     const dir = join(__dirname, '../../src/sim');
-    const forbidden = /\b(Math\.random|Date\.now|new Date|window|document|localStorage|sessionStorage|performance|setTimeout|setInterval)\b/;
+    const forbidden =
+      /\b(Math\.random|Date\.now|new Date|window|document|localStorage|sessionStorage|performance|setTimeout|setInterval)\b/;
     for (const file of readdirSync(dir)) {
       const code = readFileSync(join(dir, file), 'utf8')
         .replace(/\/\*[\s\S]*?\*\//g, '')

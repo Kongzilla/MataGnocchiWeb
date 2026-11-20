@@ -152,7 +152,9 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
 
   L.push('CLOCK');
   L.push(`  real time   ${fmtTime(realNow)}`);
-  L.push(`  game time   ${fmtTime(now)}   (offset ${fmtDuration(clock.offsetMs / MINUTE_MS)}, speed ${clock.multiplier}×)`);
+  L.push(
+    `  game time   ${fmtTime(now)}   (offset ${fmtDuration(clock.offsetMs / MINUTE_MS)}, speed ${clock.multiplier}×)`,
+  );
   L.push('');
   L.push('PET');
   L.push(`  generation ${s.generation}   type ${s.petType}   phase ${s.phase}`);
@@ -208,13 +210,20 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
       L.push('  not busy');
     }
     const cooling = ACTION_IDS.filter((id: ActionId) => (s.cooldownUntil[id] ?? -Infinity) > now);
-    L.push(`  cooldowns: ${cooling.length ? cooling.map((id) => `${id} ${fmtMs(s.cooldownUntil[id]! - now)}`).join(', ') : 'none'}`);
+    L.push(
+      `  cooldowns: ${cooling.length ? cooling.map((id) => `${id} ${fmtMs(s.cooldownUntil[id]! - now)}`).join(', ') : 'none'}`,
+    );
     const bonus = (lastAt: number | null) =>
-      lastAt === null || now >= lastAt + FOOD_BONUS_WINDOW_MS ? 'available' : `in ${fmtMs(lastAt + FOOD_BONUS_WINDOW_MS - now)}`;
-    L.push(`  cake bonus (+0.5 Happiness) ${bonus(s.cakeBonusAt)}   salad bonus (+0.5 Health) ${bonus(s.saladBonusAt)}`);
+      lastAt === null || now >= lastAt + FOOD_BONUS_WINDOW_MS
+        ? 'available'
+        : `in ${fmtMs(lastAt + FOOD_BONUS_WINDOW_MS - now)}`;
+    L.push(
+      `  cake bonus (+0.5 Happiness) ${bonus(s.cakeBonusAt)}   salad bonus (+0.5 Health) ${bonus(s.saladBonusAt)}`,
+    );
     const coffees = recentCoffees(s, now);
     L.push(
-      `  coffees in the last 24 h: ${coffees}` + (coffees >= COFFEE_OVERDOSE.freeCount ? '   (the next one costs 0.5 Health)' : ''),
+      `  coffees in the last 24 h: ${coffees}` +
+        (coffees >= COFFEE_OVERDOSE.freeCount ? '   (the next one costs 0.5 Health)' : ''),
     );
   }
 
@@ -316,7 +325,8 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
   }
 
   const s0 = controller.state;
-  if (opts.loaded) note(`Loaded save (last seen ${fmtDuration((clock.now() - s0.lastSeenAt) / MINUTE_MS)} ago): catching up`);
+  if (opts.loaded)
+    note(`Loaded save (last seen ${fmtDuration((clock.now() - s0.lastSeenAt) / MINUTE_MS)} ago): catching up`);
   else note(`New game: egg appeared (generation ${s0.generation}, type ${s0.petType})`, s0.eggStartedAt);
   logStatChanges();
   controller.subscribe(onNotice);
@@ -362,7 +372,9 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
       statusLine.textContent = 'Set: enter a number';
       return;
     }
-    debugChange(`set ${field} to ${value}${field === 'age' ? ' years' : ''}`, (s, now) => debugSetField(s, now, field, value));
+    debugChange(`set ${field} to ${value}${field === 'age' ? ' years' : ''}`, (s, now) =>
+      debugSetField(s, now, field, value),
+    );
   });
 
   const typeSelect = el(
@@ -407,7 +419,10 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
       el('section', {}, [el('h2', { textContent: 'Event log (newest first)' }), logPre]),
     ]),
   ]);
-  const details = el('details', { className: 'debug', open: true }, [el('summary', { textContent: DEBUG_PANEL_TITLE }), body]);
+  const details = el('details', { className: 'debug', open: true }, [
+    el('summary', { textContent: DEBUG_PANEL_TITLE }),
+    body,
+  ]);
   root.append(details);
 
   setInterval(() => {

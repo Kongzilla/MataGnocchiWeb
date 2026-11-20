@@ -113,9 +113,25 @@ function currentBranch(dir) {
 const shortFlags = (w) => (/^-[a-zA-Z]+$/.test(w) ? w.slice(1) : null);
 
 // Options whose value is the next word (so the value isn't read as a flag).
-const COMMIT_VALUE_OPTS = new Set(['-m', '-F', '-C', '-c', '-t', '--message', '--file', '--author',
-  '--date', '--template', '--reuse-message', '--reedit-message', '--fixup', '--squash',
-  '--cleanup', '--trailer', '--pathspec-from-file']);
+const COMMIT_VALUE_OPTS = new Set([
+  '-m',
+  '-F',
+  '-C',
+  '-c',
+  '-t',
+  '--message',
+  '--file',
+  '--author',
+  '--date',
+  '--template',
+  '--reuse-message',
+  '--reedit-message',
+  '--fixup',
+  '--squash',
+  '--cleanup',
+  '--trailer',
+  '--pathspec-from-file',
+]);
 const PUSH_VALUE_OPTS = new Set(['-o', '--push-option', '--repo', '--receive-pack', '--exec']);
 
 function checkCommit(args, dir) {
@@ -205,14 +221,18 @@ for (const words of segs) {
   else if (sub === 'push') checkPush(args, gitDir);
   else if (sub === 'reset' && args.includes('--hard')) {
     block('git reset --hard discards work. Ask the user first.');
-  } else if (sub === 'clean' && !args.some((a) => a === '--dry-run' || shortFlags(a)?.includes('n'))
-    && args.some((a) => a === '--force' || shortFlags(a)?.includes('f'))) {
+  } else if (
+    sub === 'clean' &&
+    !args.some((a) => a === '--dry-run' || shortFlags(a)?.includes('n')) &&
+    args.some((a) => a === '--force' || shortFlags(a)?.includes('f'))
+  ) {
     block('git clean -f deletes untracked files. Ask the user first.');
   } else if (sub === 'config') {
     // Reading core.hooksPath is fine; setting or unsetting it is not.
     const k = args.findIndex((a) => /^core\.hookspath$/i.test(a));
-    const writes = args.slice(k + 1).some((a) => !a.startsWith('-'))
-      || args.some((a) => /^(--unset|--unset-all|--replace-all|--add|set|unset)$/.test(a));
+    const writes =
+      args.slice(k + 1).some((a) => !a.startsWith('-')) ||
+      args.some((a) => /^(--unset|--unset-all|--replace-all|--add|set|unset)$/.test(a));
     if (k >= 0 && writes) block('changing core.hooksPath disables the lefthook hooks.');
   }
 }

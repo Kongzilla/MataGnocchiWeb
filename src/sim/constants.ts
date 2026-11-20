@@ -116,7 +116,12 @@ export const BATH = { stepMs: 5 * SECOND_MS, durationMs: 50 * SECOND_MS, hygiene
 export const WASH_HANDS = { durationMs: 3 * SECOND_MS, cooldownMs: 3 * HOUR_MS, hygiene: 1 } as const;
 
 /** Activities (5.6). */
-export const READING = { durationMs: 12 * MINUTE_MS, cooldownMs: 4 * HOUR_MS, intelligence: 0.5, happiness: 0.5 } as const;
+export const READING = {
+  durationMs: 12 * MINUTE_MS,
+  cooldownMs: 4 * HOUR_MS,
+  intelligence: 0.5,
+  happiness: 0.5,
+} as const;
 export const VIDEO_GAMES = { durationMs: 6 * MINUTE_MS, cooldownMs: 3 * HOUR_MS, happiness: 0.5 } as const;
 export const VIDEO_GAMES_NERD = { happiness: 1 } as const;
 export const WORKOUT = {
@@ -131,8 +136,19 @@ export const WORKOUT = {
 } as const;
 export const WORKOUT_ACTIVE = { durationMs: 3 * MINUTE_MS, energy: 0, happiness: 0.5 } as const;
 /** Arts: one roll at completion. Success gives `art` (and `happiness` for the artistic type). */
-export const ARTS = { durationMs: 8 * MINUTE_MS, cooldownMs: 2 * HOUR_MS, energy: -0.5, art: 0.5, chance: 0.4 } as const;
-export const ARTS_ARTISTIC = { durationMs: 15 * MINUTE_MS, cooldownMs: 90 * MINUTE_MS, chance: 0.6, happiness: 0.5 } as const;
+export const ARTS = {
+  durationMs: 8 * MINUTE_MS,
+  cooldownMs: 2 * HOUR_MS,
+  energy: -0.5,
+  art: 0.5,
+  chance: 0.4,
+} as const;
+export const ARTS_ARTISTIC = {
+  durationMs: 15 * MINUTE_MS,
+  cooldownMs: 90 * MINUTE_MS,
+  chance: 0.6,
+  happiness: 0.5,
+} as const;
 export const ARTS_NERD_ENERGY = 0;
 /**
  * Go for a walk (5.6): one roll at completion. Chance = baseChance + chancePerStat for each of

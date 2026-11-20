@@ -1,10 +1,5 @@
 import { isAsleep, isBusy } from './conditions';
-import {
-  AUTO_WAKE_DELAY_MIN,
-  H5_EXHAUSTED_LOSS,
-  RANDOM_SLEEP_CHANCE,
-  STAT_MAX,
-} from './constants';
+import { AUTO_WAKE_DELAY_MIN, H5_EXHAUSTED_LOSS, RANDOM_SLEEP_CHANCE, STAT_MAX } from './constants';
 import { randomFloat, randomInt } from './rng';
 import { changeStat } from './stats';
 import { stepTimer } from './timers';
@@ -45,8 +40,7 @@ export function checkAutoWake(s: GameState, at: number, events: SimEvent[]): voi
     return;
   }
   if (s.autoWakeAtMinute === null) {
-    s.autoWakeAtMinute =
-      s.minutesAlive + randomInt(s, AUTO_WAKE_DELAY_MIN.min, AUTO_WAKE_DELAY_MIN.max);
+    s.autoWakeAtMinute = s.minutesAlive + randomInt(s, AUTO_WAKE_DELAY_MIN.min, AUTO_WAKE_DELAY_MIN.max);
   }
   if (s.minutesAlive >= s.autoWakeAtMinute) leaveBed(s, 'auto', at, events);
 }

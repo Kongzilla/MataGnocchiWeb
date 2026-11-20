@@ -1,24 +1,8 @@
-export const PET_TYPES = [
-  'regular',
-  'depressive',
-  'anorexic',
-  'hyperphagic',
-  'nerd',
-  'active',
-  'artistic',
-] as const;
+export const PET_TYPES = ['regular', 'depressive', 'anorexic', 'hyperphagic', 'nerd', 'active', 'artistic'] as const;
 export type PetType = (typeof PET_TYPES)[number];
 
 /** Stats shown as 0–5 bars, in steps of 0.5. */
-export type BarStat =
-  | 'health'
-  | 'hunger'
-  | 'happiness'
-  | 'hygiene'
-  | 'energy'
-  | 'fitness'
-  | 'intelligence'
-  | 'art';
+export type BarStat = 'health' | 'hunger' | 'happiness' | 'hygiene' | 'energy' | 'fitness' | 'intelligence' | 'art';
 
 export const BAR_STATS: readonly BarStat[] = [
   'health',

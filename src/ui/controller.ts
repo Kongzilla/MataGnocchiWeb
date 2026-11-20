@@ -82,7 +82,9 @@ export class GameController {
 
   private changedSinceSave(): boolean {
     const s = this.state;
-    return s.lastTickAt !== this.saved.lastTickAt || s.phase !== this.saved.phase || s.generation !== this.saved.generation;
+    return (
+      s.lastTickAt !== this.saved.lastTickAt || s.phase !== this.saved.phase || s.generation !== this.saved.generation
+    );
   }
 
   /**
@@ -196,7 +198,12 @@ export class GameController {
 
   /** Everything to draw on the game screen right now. */
   scene(): ScreenCommand[] {
-    return sceneCommands({ state: this.state, gameNow: this.now(), realNow: this.deps.realNow(), effects: this.effects });
+    return sceneCommands({
+      state: this.state,
+      gameNow: this.now(),
+      realNow: this.deps.realNow(),
+      effects: this.effects,
+    });
   }
 
   /** True when (x, y) (screen pixels) is on the ghost: the DOM shows a pointer there. */

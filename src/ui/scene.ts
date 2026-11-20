@@ -113,7 +113,8 @@ export function sceneCommands(input: SceneInput): ScreenCommand[] {
   // (power nap and bath included). Sleeping in bed is not an action, so never both.
   if (s.inBed) out.push(topLeft('icon.moon', ...MOON_POSITION));
   const busy = busyInfo(s, input.gameNow);
-  if (busy) out.push({ sprite: pieSprite(busy.fractionRemaining), x: PIE_POSITION[0], y: PIE_POSITION[1], recolor: null });
+  if (busy)
+    out.push({ sprite: pieSprite(busy.fractionRemaining), x: PIE_POSITION[0], y: PIE_POSITION[1], recolor: null });
   return out;
 }
 
