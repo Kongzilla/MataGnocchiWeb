@@ -6,7 +6,7 @@ import type { PartRequest } from '../../src/render/compose';
 import { RECOLORS } from '../../src/render/palette';
 import { buildLibrary, defineSprite } from '../../src/render/sprite';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
-import { PET_TYPES } from '../../src/sim/types';
+import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
 import { IDLE } from '../../src/render/sprites/gnocchi';
 
 const UP = IDLE.frames[0]!;
@@ -18,6 +18,7 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
     petType: 'regular',
     recolor: null,
     ageStage: 'young',
+    hair: null,
     mustache: false,
     cane: false,
     statuses: { depressed: false, happy: false, fit: false, dirty: false, tired: false },
@@ -160,9 +161,13 @@ describe('petParts: what each appearance asks for', () => {
     );
   });
 
-  it('age traits (7.3): mustache on the mouth, cane in the right hand', () => {
-    expect(ids(look({ mustache: true, cane: true }))).toEqual(
-      expect.arrayContaining(['ageTrait:trait.mustache@mouth', 'ageTrait:trait.cane@handR']),
+  it('age traits (7.3): the haircut on the head, mustache on the mouth, cane in the right hand', () => {
+    expect(ids(look({ hair: 'bob', mustache: true, cane: true }))).toEqual(
+      expect.arrayContaining([
+        'ageTrait:trait.hair.bob@headTop',
+        'ageTrait:trait.mustache@mouth',
+        'ageTrait:trait.cane@handR',
+      ]),
     );
     expect(ids(look()).some((i) => i.startsWith('ageTrait'))).toBe(false);
   });
@@ -344,7 +349,11 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
     { statuses: { depressed: true, happy: true, fit: true, dirty: true, tired: true } },
     { statuses: { depressed: true, happy: false, fit: false, dirty: true, tired: true } },
   ];
-  const ages: Partial<Appearance>[] = [{}, { mustache: true }, { mustache: true, cane: true }];
+  // Young, then every haircut from 30 on, without and with the rare mustache and the cane.
+  const ages: Partial<Appearance>[] = [
+    {},
+    ...HAIR_STYLES.flatMap((hair) => [{ hair }, { hair, mustache: true, cane: true }]),
+  ];
 
   /** Every combination of type, look, age, awake or asleep, at every idle frame. */
   function eachCombination(check: (cmds: ReturnType<typeof composeAppearance>, label: string) => void): void {
@@ -379,6 +388,18 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
         for (const p of pixels(sulk)) expect(top.get(p), `${label} ${p}`).toBe('status.sulk');
       }
     });
+  });
+
+  it('the type traits (béret, eyebrow ring, headband, glasses) sit on every haircut, and no haircut covers the cheeks', () => {
+    for (const hair of HAIR_STYLES) {
+      for (const petType of PET_TYPES) {
+        const cmds = composeAppearance(look({ petType, hair }), UP, LIBRARY, [80, 120]);
+        const top = topmost(cmds);
+        for (const part of cmds.filter((c) => c.layer === 'typeTrait' || c.layer === 'cheeks')) {
+          for (const p of pixels(part)) expect(top.get(p), `${hair} ${petType} ${p}`).not.toMatch(/^trait\.hair\./);
+        }
+      }
+    }
   });
 
   it('the sulk lines float at the upper left, the béret leans to the right', () => {

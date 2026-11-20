@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ageTraits, petRecolor } from '../../src/render/appearance';
-import type { AgeStage, Appearance, VisualStatuses } from '../../src/render/appearance';
+import type { AgeStage, Look, Appearance, VisualStatuses } from '../../src/render/appearance';
 import { petParts, pickAnimation } from '../../src/render/compose';
 import { ANIMATIONS, LIBRARY, SCENERIES } from '../../src/render/sprites';
-import { ACTION_IDS, PET_TYPES } from '../../src/sim/types';
+import { ACTION_IDS, HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
 import type { ActionId, Phase, PetType } from '../../src/sim/types';
 
 // Milestone 5: every sprite, pose and scenery the game can ask for exists. The test walks every
-// pet type × status preset × age stage × situation (idle, asleep in bed, each action) through
+// pet type × status preset × age stage × haircut × situation (idle, asleep in bed, each action) through
 // every frame of the animation it would play, and collects each id asked for.
 //
 // For a request with several candidates (`mouth.smile | mouth.neutral`), the first one must
@@ -71,13 +71,23 @@ const SITUATIONS: Situation[] = [
   ...ACTION_IDS.map((action) => ({ phase: 'alive' as const, action, inBed: false, asleep: action === 'powerNap' })),
 ];
 
-function appearance(petType: PetType, statuses: VisualStatuses, stage: AgeStage, sit: Situation): Appearance {
+/** The looks to walk at each age: none shows before 30, then every haircut (with the mustache). */
+const looksFor = (stage: AgeStage): Look[] =>
+  stage === 'young' ? [{ hair: 'crew', mustache: false }] : HAIR_STYLES.map((hair) => ({ hair, mustache: true }));
+
+function appearance(
+  petType: PetType,
+  statuses: VisualStatuses,
+  stage: AgeStage,
+  sit: Situation,
+  look: Look,
+): Appearance {
   return {
     phase: sit.phase,
     petType,
     recolor: petRecolor(petType),
     ageStage: stage,
-    ...ageTraits(stage, statuses.fit),
+    ...ageTraits(stage, statuses.fit, look),
     statuses,
     asleep: sit.asleep,
     inBed: sit.inBed,
@@ -95,11 +105,13 @@ function requestedIds(): Set<string> {
     for (const statuses of STATUS_PRESETS) {
       for (const stage of AGE_STAGES) {
         for (const sit of SITUATIONS) {
-          const a = appearance(type, statuses, stage, sit);
-          const { animation } = pickAnimation(a, ANIMATIONS);
-          if (animation.scenery) ids.add(`scenery:${animation.scenery}`);
-          for (const frame of animation.frames) {
-            for (const req of petParts(a, frame)) ids.add(req.ids[0]!);
+          for (const look of looksFor(stage)) {
+            const a = appearance(type, statuses, stage, sit, look);
+            const { animation } = pickAnimation(a, ANIMATIONS);
+            if (animation.scenery) ids.add(`scenery:${animation.scenery}`);
+            for (const frame of animation.frames) {
+              for (const req of petParts(a, frame)) ids.add(req.ids[0]!);
+            }
           }
         }
       }
@@ -140,6 +152,8 @@ describe('completeness (milestone 5)', () => {
     expect(requested.has('ghost')).toBe(true);
     expect(requested.has('trait.beret')).toBe(true);
     expect(requested.has('trait.eyebrowRing')).toBe(true);
+    for (const hair of HAIR_STYLES) expect(requested.has(`trait.hair.${hair}`), hair).toBe(true);
+    expect(requested.has('trait.mustache')).toBe(true);
     expect(requested.has('pose.manualLabor')).toBe(true);
   });
 });

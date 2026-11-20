@@ -35,6 +35,7 @@ export const SLOTS = [
   'eyes',
   'mouth',
   'cheeks',
+  'hair',
   'mustache',
   'cane',
   'glasses',

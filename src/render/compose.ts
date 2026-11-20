@@ -91,6 +91,7 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   slot('cheeks', 'cheeks', cheeks ? [cheeks, 'cheeks.blush'] : 'cheeks.blush', 'cheeks');
 
   // Age traits (7.3).
+  if (a.hair) slot('hair', 'ageTrait', `trait.hair.${a.hair}`, 'headTop');
   if (a.mustache) slot('mustache', 'ageTrait', 'trait.mustache', 'mouth');
   if (a.cane) slot('cane', 'ageTrait', 'trait.cane', 'handR');
 

@@ -4,12 +4,14 @@ import {
   FIRST_PET_TYPE,
   LIFESPAN_BONUS_YEARS,
   MINUTES_PER_YEAR,
+  MUSTACHE_CHANCE,
   NATURAL_DEATH_WINDOW_MIN,
   startingStats,
 } from './constants';
-import { randomInt } from './rng';
+import { randomFloat, randomInt } from './rng';
+import type { RngHolder } from './rng';
 import { freshTimers, syncConditionalTimers } from './timers';
-import { PET_TYPES } from './types';
+import { HAIR_STYLES, PET_TYPES } from './types';
 import type { GameState, PetType, SimEvent } from './types';
 
 // ---------- Age and lifespan (4.8) ----------
@@ -50,10 +52,20 @@ export function updateFitnessBonus(s: GameState): void {
 
 type LifeFields = Omit<GameState, 'rng' | 'generation' | 'lastSeenAt'>;
 
+/** A new pet's look (7.3): one of the haircuts with equal chance, then the rare mustache. */
+export type Look = Pick<GameState, 'hair' | 'mustache'>;
+
+/** Rolls the look of a new pet: the haircut first, then the mustache. */
+export function rollLook(s: RngHolder): Look {
+  const hair = HAIR_STYLES[randomInt(s, 0, HAIR_STYLES.length - 1)]!;
+  return { hair, mustache: randomFloat(s) < MUSTACHE_CHANCE };
+}
+
 /** Everything a new life starts with: starting stats, no timers, no bonuses, egg phase. */
-function freshLife(petType: PetType, now: number): LifeFields {
+function freshLife(petType: PetType, look: Look, now: number): LifeFields {
   return {
     petType,
+    ...look,
     phase: 'egg',
     eggStartedAt: now,
     bornAt: null,
@@ -77,12 +89,14 @@ function freshLife(petType: PetType, now: number): LifeFields {
 }
 
 /**
- * A brand-new game: generation 1, always Regular, egg appearing at `now`.
+ * A brand-new game: generation 1, always Regular, egg appearing at `now`, with a rolled look.
  * `seed` comes from outside the simulation (the only non-seeded randomness).
  * `petType` exists for tests and debug tools only.
  */
 export function createGame(seed: number, now: number, petType: PetType = FIRST_PET_TYPE): GameState {
-  return { rng: seed >>> 0, generation: 1, lastSeenAt: now, ...freshLife(petType, now) };
+  const holder: RngHolder = { rng: seed >>> 0 };
+  const look = rollLook(holder);
+  return { rng: holder.rng, generation: 1, lastSeenAt: now, ...freshLife(petType, look, now) };
 }
 
 /** Every pet after the first is drawn from all 7 types with equal chance. */
@@ -90,10 +104,11 @@ export function rollPetType(s: GameState): PetType {
   return PET_TYPES[randomInt(s, 0, PET_TYPES.length - 1)]!;
 }
 
-/** Reset (8.4): starting values, cleared timers and bonuses, generation + 1, new type, new egg. */
+/** Reset (8.4): starting values, cleared timers and bonuses, generation + 1, new type and look, new egg. */
 export function startNextGeneration(s: GameState, now: number, events: SimEvent[], forcedType?: PetType): void {
   const petType = forcedType ?? rollPetType(s);
-  Object.assign(s, freshLife(petType, now));
+  const look = rollLook(s);
+  Object.assign(s, freshLife(petType, look, now));
   s.generation += 1;
   events.push({ type: 'eggAppeared', at: now, generation: s.generation, petType });
 }

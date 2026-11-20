@@ -3,7 +3,7 @@ import { startNextGeneration, updateFitnessBonus } from './lifecycle';
 import { advanceTo } from './simulate';
 import { setStat } from './stats';
 import { syncConditionalTimers } from './timers';
-import type { BarStat, GameState, PetType, SimEvent } from './types';
+import type { BarStat, GameState, HairStyle, PetType, SimEvent } from './types';
 
 // Debug tools (spec 1: "a way to set stats and force a pet type"). Development builds only.
 
@@ -25,6 +25,14 @@ export function debugSetPetType(s: GameState, now: number, petType: PetType): Si
   const events = advanceTo(s, now);
   s.petType = petType;
   if (s.phase === 'alive') syncConditionalTimers(s);
+  return events;
+}
+
+/** Change the current pet's haircut and mustache (7.3), shown from 30 years. */
+export function debugSetLook(s: GameState, now: number, hair: HairStyle, mustache: boolean): SimEvent[] {
+  const events = advanceTo(s, now);
+  s.hair = hair;
+  s.mustache = mustache;
   return events;
 }
 

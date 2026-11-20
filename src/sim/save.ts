@@ -1,12 +1,12 @@
 import { ALL_TIMERS, UNCONDITIONAL_TIMERS } from './timers';
-import { ACTION_IDS, BAR_STATS, PET_TYPES } from './types';
+import { ACTION_IDS, BAR_STATS, HAIR_STYLES, PET_TYPES } from './types';
 import type { GameState } from './types';
 
 /**
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -32,6 +32,12 @@ const MIGRATIONS: Record<number, Migration> = {
   // a running action stores its absolute `endsAt`, and cooldowns are absolute `cooldownUntil` times.
   4: (state) => {
     state.coffeeLog = [];
+  },
+  // v5 → v6 (haircuts): the look is rolled when the egg appears, so a pet from an older save
+  // never got one. It gets the crew cut and no mustache, without drawing from the RNG.
+  5: (state) => {
+    state.hair = 'crew';
+    state.mustache = false;
   },
 };
 
@@ -95,6 +101,8 @@ function isGameState(v: unknown): v is GameState {
     isNum(v.rng) &&
     isNum(v.generation) &&
     (PET_TYPES as readonly unknown[]).includes(v.petType) &&
+    (HAIR_STYLES as readonly unknown[]).includes(v.hair) &&
+    typeof v.mustache === 'boolean' &&
     ['egg', 'alive', 'dead', 'departed'].includes(v.phase as string) &&
     isNum(v.eggStartedAt) &&
     isNumOrNull(v.bornAt) &&

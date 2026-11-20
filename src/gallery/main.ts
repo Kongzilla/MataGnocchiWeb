@@ -1,9 +1,9 @@
-import { ACTION_IDS, PET_TYPES } from '../sim/types';
-import type { ActionId, PetType } from '../sim/types';
+import { ACTION_IDS, HAIR_STYLES, PET_TYPES } from '../sim/types';
+import type { ActionId, HairStyle, PetType } from '../sim/types';
 import { frameAt, frameIndex } from '../render/animation';
 import type { Animation, PoseFrame } from '../render/animation';
 import { ageTraits, petRecolor } from '../render/appearance';
-import type { AgeStage, Appearance, VisualStatuses } from '../render/appearance';
+import type { AgeStage, Appearance, Look, VisualStatuses } from '../render/appearance';
 import { PixelScreen } from '../render/canvas';
 import { LAYERS, composeAppearance, petParts, pickAnimation, resolvePart } from '../render/compose';
 import type { LayerName } from '../render/compose';
@@ -30,6 +30,7 @@ const PREVIEW_ORIGIN: Point = [PROP_MAX[0] / 2, PROP_MAX[1]];
 /** Long poses (sub-sequences) only show their first frames in the filmstrip. */
 const MAX_FILMSTRIP = 24;
 const NO_STATUS: VisualStatuses = { depressed: false, happy: false, fit: false, dirty: false, tired: false };
+const DEFAULT_LOOK: Look = { hair: 'crew', mustache: false };
 
 const view = {
   scale: 'auto' as 'auto' | number,
@@ -41,6 +42,9 @@ const view = {
 const composer = {
   petType: 'regular' as PetType,
   ageStage: 'young' as AgeStage,
+  /** The look rolled for the pet (7.3), shown from the adult stage. */
+  hair: DEFAULT_LOOK.hair as HairStyle,
+  mustache: DEFAULT_LOOK.mustache,
   statuses: { depressed: false, happy: false, fit: false, dirty: false, tired: false } as VisualStatuses,
   hidden: new Set<LayerName>(),
 };
@@ -156,6 +160,7 @@ function baseAppearance(): Appearance {
     petType: 'regular',
     recolor: null,
     ageStage: 'young',
+    hair: null,
     mustache: false,
     cane: false,
     statuses: { depressed: false, happy: false, fit: false, dirty: false, tired: false },
@@ -166,21 +171,28 @@ function baseAppearance(): Appearance {
   };
 }
 
-/** A pet of this type, age and statuses, doing what `poseName` shows. */
-function petAppearance(petType: PetType, ageStage: AgeStage, statuses: VisualStatuses, poseName: string): Appearance {
+/** A pet of this type, age, statuses and look, doing what `poseName` shows. */
+function petAppearance(
+  petType: PetType,
+  ageStage: AgeStage,
+  statuses: VisualStatuses,
+  poseName: string,
+  look: Look = DEFAULT_LOOK,
+): Appearance {
   return {
     ...baseAppearance(),
     petType,
     recolor: petRecolor(petType),
     ageStage,
-    ...ageTraits(ageStage, statuses.fit),
+    ...ageTraits(ageStage, statuses.fit, look),
     statuses: { ...statuses },
     ...situation(poseName),
   };
 }
 
 function composerAppearance(): Appearance {
-  return petAppearance(composer.petType, composer.ageStage, composer.statuses, player.pose);
+  const look = { hair: composer.hair, mustache: composer.mustache };
+  return petAppearance(composer.petType, composer.ageStage, composer.statuses, player.pose, look);
 }
 
 /** The pose actually played for an appearance (idle when its pose isn't drawn yet). */
@@ -508,6 +520,21 @@ function composerSection(): HTMLElement {
           },
         ),
       ]),
+      el('label', {}, [
+        'haircut (from 30)',
+        select(
+          HAIR_STYLES.map((h) => [h, h]),
+          composer.hair,
+          (v) => {
+            composer.hair = v;
+            refreshParts();
+          },
+        ),
+      ]),
+      checkbox('rare mustache (from 30)', composer.mustache, (v) => {
+        composer.mustache = v;
+        refreshParts();
+      }),
     ]),
     playerUi.box,
     el('fieldset', {}, [el('legend', { textContent: 'Visual statuses (7.2)' }), ...statusBoxes]),
@@ -526,17 +553,33 @@ function composerSection(): HTMLElement {
 }
 
 /** Looks the matrix compares, one column each (the pet type is the row). */
-const MATRIX_PRESETS: { label: string; ageStage: AgeStage; statuses: Partial<VisualStatuses> }[] = [
+const MATRIX_PRESETS: { label: string; ageStage: AgeStage; statuses: Partial<VisualStatuses>; look?: Look }[] = [
   { label: 'plain', ageStage: 'young', statuses: {} },
   {
     label: 'all statuses',
     ageStage: 'young',
     statuses: { depressed: true, happy: true, fit: true, dirty: true, tired: true },
   },
-  { label: 'happy, adult (mustache)', ageStage: 'adult', statuses: { happy: true } },
+  {
+    label: 'happy, adult (side sweep)',
+    ageStage: 'adult',
+    statuses: { happy: true },
+    look: { hair: 'sideSweep', mustache: false },
+  },
+  {
+    label: 'adult (side ponytail, mustache)',
+    ageStage: 'adult',
+    statuses: {},
+    look: { hair: 'sidePonytail', mustache: true },
+  },
   { label: 'depressed, dirty, tired', ageStage: 'young', statuses: { depressed: true, dirty: true, tired: true } },
-  { label: 'old (cane)', ageStage: 'old', statuses: {} },
-  { label: 'old, fit (no cane)', ageStage: 'old', statuses: { fit: true } },
+  { label: 'old (spikes, cane)', ageStage: 'old', statuses: {}, look: { hair: 'spikes', mustache: false } },
+  {
+    label: 'old, fit (top bun, no cane)',
+    ageStage: 'old',
+    statuses: { fit: true },
+    look: { hair: 'topBun', mustache: false },
+  },
 ];
 
 /**
@@ -565,7 +608,7 @@ function matrixSection(): HTMLElement {
     if (key === lastKey) return;
     lastKey = key;
     for (const { st, type, preset } of cells) {
-      const a = petAppearance(type, preset.ageStage, { ...NO_STATUS, ...preset.statuses }, player.pose);
+      const a = petAppearance(type, preset.ageStage, { ...NO_STATUS, ...preset.statuses }, player.pose, preset.look);
       const anim = playedAnimation(a);
       drawPet(st, a, frameAt(anim, 0, t), PREVIEW_ORIGIN, { shift });
     }

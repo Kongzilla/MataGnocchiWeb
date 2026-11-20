@@ -179,7 +179,7 @@ export const TRAIT_EYEBROW_RING = defineSprite({
 
 // ---------- age traits (7.3) ----------
 
-// Haircuts (7.3), for the pets from 30 on. Dark brown hair
+// Haircuts: from 30 on, each pet has one of these, rolled when its egg appears. Dark brown hair
 // with a brown sheen (never palette-swapped colors, so the depressive pet keeps its hair color),
 // a black outline where the hair stands out from the head. Clear of the eyes, mouth and blush.
 
@@ -402,8 +402,8 @@ export const HAIR_SPRITES: readonly Sprite[] = [
 
 
 /**
- * 30 and over: a cartoon fake mustache with curled-up tips and two lobes, covering the mouth
- * (columns 11-20, rows 18-20).
+ * From 30 on, for one pet in ten: a cartoon fake mustache with curled-up tips and two lobes,
+ * covering the mouth (columns 11-20, rows 18-20). Worn with any haircut.
  */
 export const TRAIT_MUSTACHE = defineSprite({
   name: 'trait.mustache',

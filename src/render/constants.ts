@@ -39,8 +39,8 @@ export const VISUAL_STATUS = {
   tiredBelowEnergy: 2,
 } as const;
 
-/** Age traits (7.3): mustache from 30 years, cane above 50 (so at 51), none at Fitness ≥ 4. */
+/** Age traits (7.3): the haircut (and the rare mustache) from 30 years, cane above 50 (so at 51), none at Fitness ≥ 4. */
 export const AGE_TRAITS = {
-  mustacheFromAge: 30,
+  adultFromAge: 30,
   caneFromAge: 51,
 } as const;

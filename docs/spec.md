@@ -23,7 +23,7 @@ The player raises one pet at a time, a **MataGnocchi**: a cute gnocchi with smal
 - The same simulation code runs both the live game and the offline catch-up.
 - All randomness goes through a **seeded RNG** stored in the save, so a reload replays the same random events.
 - Rendering and UI (`src/ui/`, `src/render/`) only read state and send player commands to the simulation.
-- A **debug mode** (development builds only) provides a time multiplier (for example 1 real minute = 1 game hour), a "skip time" button, a way to set stats and force a pet type, and a log of events and stat changes. It is a collapsible panel under the game, working on the same game as the UI. It exists in development and in Netlify branch deploys and deploy previews, never in the production site, which uses the real clock.
+- A **debug mode** (development builds only) provides a time multiplier (for example 1 real minute = 1 game hour), a "skip time" button, a way to set stats, force a pet type and set the pet's look, and a log of events and stat changes. It is a collapsible panel under the game, working on the same game as the UI. It exists in development and in Netlify branch deploys and deploy previews, never in the production site, which uses the real clock.
 
 ---
 
@@ -297,7 +297,7 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 - The MataGnocchi has a round body shaped like a gnocchi, with short arms and legs drawn as a single black line, and plain white hands and feet with black outlines.
 - **All artwork is drawn by Claude in code.** Sprites are small palette-indexed pixel grids stored as TypeScript data and rendered to the canvas at an integer scale with `image-rendering: pixelated`.
 - Sprites are **layered** (body, eyes, mouth, cheeks, age traits, type trait, status overlays, action props), so combinations are composed automatically. Action props are split in two: props behind the pet (bed, gaming chair, back of the pot) are drawn first, props in front of it (Zzz, front of the pot) last. Props belong to each frame of a pose, so they can change from frame to frame (a page turning, steam, music notes). Furniture stands on the ground and doesn't move with the pet; held props (a book, a controller) and the Zzz follow it.
-- A pose can hide single parts it covers or doesn't need (the cane while both hands are busy, the béret or the headband under the bath towel).
+- A pose can hide single parts it covers or doesn't need (the cane while both hands are busy, the hair, the béret or the headband under the bath towel).
 - Long actions can loop between **sub-sequences** (workout: pull-ups, bench press, treadmill), each with its own props. The current one comes from the time elapsed since the action started.
 - **Side view** (the walk, the farewell): the pet has a side-view body, and every face, trait and status part has a side version. It faces right.
 - **Scenery** (park, busking spot, supermarket) is not a pet layer and never palette-swapped. It has a background, drawn behind the pet and its props, and an optional foreground drawn in front of them. A scrolling scenery moves one step per 500 ms frame, from elapsed time. The bars, the moon and the busy clock are always drawn on top.
@@ -332,17 +332,21 @@ These can combine. They also show while asleep (in bed or during a power nap), w
 | Age | Look |
 |---|---|
 | Under 30 | Regular |
-| 30 to 50 | Mustache: a cartoon fake mustache with curled-up tips, over the mouth |
-| Over 50 | Mustache and a wooden cane held behind the right hand (no cane if Fitness ≥ 4) |
+| 30 to 50 | Its haircut, and for one pet in ten a cartoon fake mustache with curled-up tips, over the mouth |
+| Over 50 | The same, plus a wooden cane held behind the right hand (no cane if Fitness ≥ 4) |
 
 Age is in whole years: 30 to 50 includes both 30 and 50, and the cane appears at 51. The cane is put aside while asleep and while an action needs both hands.
+
+- **Haircut:** every pet has one of 13 short haircuts, all with the same chance, whatever its type: crew cut, side part, short spikes, short curls, spring curl (one hair rolling up into a spiral), kiss curl (one hair curling on the forehead), flame tuft, bob with bangs, top bun, two buns, side part with a flower, long side sweep, side ponytail. Dark brown hair; the type traits (béret, headband, glasses) sit on it.
+- **Mustache:** a rare extra, 10% of pets, worn with any haircut.
+- Both are rolled when the egg appears (8.1), right after the type, and never change during the pet's life. They only show from 30 years.
 
 ---
 
 ## 8. Lifecycle
 
 ### 8.1 Egg phase
-- A new game, or a new generation, starts with a wobbling plastic bag of gnocchi pasta. No information or stats are shown.
+- A new game, or a new generation, starts with a wobbling plastic bag of gnocchi pasta. No information or stats are shown. The pet's look (haircut and rare mustache, 7.3) is rolled now, even for the first pet.
 - After 30 seconds the bag pops and the pet is born. Birth time = egg start + 30 seconds. All timers and aging start at birth.
 - If the player is away at hatching time and returns **within 10 minutes after birth**, the hatching animation plays as if it just happened. Aging and stats still count from the real birth time.
 - If the player returns more than 10 minutes after birth, the animation is skipped.
@@ -360,7 +364,7 @@ Age is in whole years: 30 to 50 includes both 30 and 50, and the cane appears at
 ### 8.4 Reset
 - All stats return to their starting values, including Money (5 coins).
 - All cooldowns, timers and bonuses are cleared.
-- The generation counter increases by 1, and a new type is rolled (see 6).
+- The generation counter increases by 1, and a new type is rolled (see 6), then a new look (7.3).
 
 ---
 

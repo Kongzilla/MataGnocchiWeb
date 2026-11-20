@@ -1,6 +1,6 @@
 import { ageYears } from '../sim/lifecycle';
 import { isAsleep } from '../sim/conditions';
-import type { ActionId, GameState, PetType, Phase } from '../sim/types';
+import type { ActionId, GameState, HairStyle, PetType, Phase } from '../sim/types';
 import { AGE_TRAITS, VISUAL_STATUS } from './constants';
 import type { RecolorName } from './palette';
 
@@ -23,6 +23,9 @@ export interface Appearance {
   /** Palette swap for the whole pet (the depressive type is paler), or null. */
   recolor: RecolorName | null;
   ageStage: AgeStage;
+  /** The pet's haircut, from 30 years (null before). */
+  hair: HairStyle | null;
+  /** The rare mustache, from 30 years, only for pets that rolled it. */
   mustache: boolean;
   cane: boolean;
   statuses: VisualStatuses;
@@ -36,14 +39,22 @@ export interface Appearance {
 }
 
 export function ageStage(years: number): AgeStage {
-  if (years < AGE_TRAITS.mustacheFromAge) return 'young';
+  if (years < AGE_TRAITS.adultFromAge) return 'young';
   if (years < AGE_TRAITS.caneFromAge) return 'adult';
   return 'old';
 }
 
-/** Mustache from the adult stage on; cane when old, unless fit (7.3). */
-export function ageTraits(stage: AgeStage, fit: boolean): { mustache: boolean; cane: boolean } {
-  return { mustache: stage !== 'young', cane: stage === 'old' && !fit };
+/** The look rolled when the egg appeared (7.3). */
+export type Look = Pick<GameState, 'hair' | 'mustache'>;
+
+/** The pet's haircut and its rare mustache from the adult stage on; the cane when old, unless fit (7.3). */
+export function ageTraits(
+  stage: AgeStage,
+  fit: boolean,
+  look: Look,
+): { hair: HairStyle | null; mustache: boolean; cane: boolean } {
+  const grown = stage !== 'young';
+  return { hair: grown ? look.hair : null, mustache: grown && look.mustache, cane: stage === 'old' && !fit };
 }
 
 export function petRecolor(type: PetType): RecolorName | null {
@@ -69,7 +80,7 @@ export function appearanceFromState(s: GameState): Appearance {
     petType: s.petType,
     recolor: petRecolor(s.petType),
     ageStage: stage,
-    ...ageTraits(stage, statuses.fit),
+    ...ageTraits(stage, statuses.fit, s),
     statuses,
     asleep: isAsleep(s),
     inBed: s.inBed,

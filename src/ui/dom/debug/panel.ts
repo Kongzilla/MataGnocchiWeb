@@ -5,6 +5,7 @@ import {
   COFFEE_OVERDOSE,
   FOOD_BONUS_WINDOW_MS,
   H5_EXHAUSTED_LOSS,
+  HAIR_STYLES,
   HATCH_ANIMATION_WINDOW_MS,
   MINUTE_MS,
   PET_TYPES,
@@ -13,6 +14,7 @@ import {
   createGame,
   debugNewEgg,
   debugSetField,
+  debugSetLook,
   debugSetPetType,
   hatchAt,
   lifespanBonuses,
@@ -20,7 +22,7 @@ import {
   recentCoffees,
   timerInfo,
 } from '../../../sim';
-import type { ActionId, DebugField, GameState, PetType, RefusalReason, SimEvent, Stats } from '../../../sim';
+import type { ActionId, DebugField, GameState, HairStyle, PetType, RefusalReason, SimEvent, Stats } from '../../../sim';
 import type { DebugClock } from '../../../app/clock';
 import { randomSeed } from '../../../app/seed';
 import { clearGame } from '../../../app/storage';
@@ -160,6 +162,7 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
   L.push('');
   L.push('PET');
   L.push(`  generation ${s.generation}   type ${s.petType}   phase ${s.phase}`);
+  L.push(`  look           ${s.hair}${s.mustache ? ' + mustache' : ''} (shown from 30 years)`);
   L.push(`  egg appeared   ${fmtTime(s.eggStartedAt)}`);
   if (s.phase === 'egg') L.push(`  hatches in     ${Math.max(0, Math.ceil((hatchAt(s) - now) / 1000))} s`);
   if (s.bornAt !== null) {
@@ -393,6 +396,20 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     debugChange(`new egg (${t})`, (s, now) => debugNewEgg(s, now, t));
   });
 
+  const hairSelect = el(
+    'select',
+    {},
+    HAIR_STYLES.map((h) => el('option', { value: h, textContent: h })),
+  );
+  const mustacheInput = el('input', { type: 'checkbox' });
+  const setLookButton = button("Set current pet's look", () => {
+    const hair = hairSelect.value as HairStyle;
+    const mustache = mustacheInput.checked;
+    debugChange(`look set to ${hair}${mustache ? ' + mustache' : ''}`, (s, now) =>
+      debugSetLook(s, now, hair, mustache),
+    );
+  });
+
   const wipeButton = button('Wipe save and clock, new game', () => {
     if (!confirm('Delete the save and start a new game?')) return;
     clearGame(store);
@@ -413,6 +430,7 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     row('Time', speedSelect, skipInput, skipButton),
     row('Set stat', fieldSelect, fieldInput, setFieldButton),
     row('Pet type', typeSelect, setTypeButton, newEggButton),
+    row('Look (30+)', hairSelect, el('label', {}, [mustacheInput, 'mustache']), setLookButton),
     row('Save', wipeButton),
     row('Pages', el('a', { href: './gallery.html', textContent: 'Sprite gallery →' })),
     statusLine,

@@ -38,4 +38,4 @@ export {
 export { isAsleep, isBusy, healthRegenAmount, currentPeriod } from './conditions';
 export { timerInfo, ALL_TIMERS, type TimerInfo } from './timers';
 export { serialize, deserialize, SAVE_VERSION } from './save';
-export { debugSetField, debugSetPetType, debugNewEgg, type DebugField } from './debug';
+export { debugSetField, debugSetPetType, debugSetLook, debugNewEgg, type DebugField } from './debug';

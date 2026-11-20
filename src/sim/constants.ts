@@ -58,6 +58,9 @@ export const NATURAL_DEATH_WINDOW_MIN = 24 * 60;
 
 export const FIRST_PET_TYPE: PetType = 'regular';
 
+/** Chance that a new pet gets the rare mustache (7.3), rolled when its egg appears. */
+export const MUSTACHE_CHANCE = 0.1;
+
 /** Starting values (section 2 and section 6). */
 export function startingStats(type: PetType): Stats {
   return {
