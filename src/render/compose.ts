@@ -68,8 +68,7 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   // Face.
   parts.push(at('eyes', a.asleep || frame.eyes === 'closed' ? 'eyes.closed' : 'eyes.open', 'eyes'));
   parts.push(at('mouth', st.happy ? ['mouth.smile', 'mouth.neutral'] : 'mouth.neutral', 'mouth'));
-  const cheeks =
-    a.petType === 'hyperphagic' ? 'cheeks.round' : a.petType === 'anorexic' ? 'cheeks.hollow' : null;
+  const cheeks = a.petType === 'hyperphagic' ? 'cheeks.round' : a.petType === 'anorexic' ? 'cheeks.hollow' : null;
   parts.push(at('cheeks', cheeks ? [cheeks, 'cheeks.blush'] : 'cheeks.blush', 'cheeks'));
 
   // Age traits (7.3).

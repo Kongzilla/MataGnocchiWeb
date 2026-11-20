@@ -32,7 +32,8 @@ describe('6 Happiness caps', () => {
     for (const src of ['therapy', 'hungerOverflow'] as const) expect(happinessCap('hyperphagic', src)).toBe(5);
     expect(happinessCap('hyperphagic', 'walk')).toBe(4);
     expect(happinessCap('hyperphagic', 'depressiveRoll')).toBe(4);
-    for (const type of ['regular', 'anorexic', 'nerd', 'active', 'artistic'] as const) expect(happinessCap(type)).toBe(5);
+    for (const type of ['regular', 'anorexic', 'nerd', 'active', 'artistic'] as const)
+      expect(happinessCap(type)).toBe(5);
   });
 });
 
@@ -262,15 +263,12 @@ describe('6 Nerd', () => {
     });
   }
 
-  it.each(['deskJob', 'manualLabor', 'busking', 'doctor', 'powerNap'] as ActionId[])(
-    '%s: duration unchanged',
-    (id) => {
-      const s = pet('nerd', { energy: 2 });
-      const n = begin(s, at(s, 1), id) - at(s, 1);
-      const r = pet('regular', { energy: 2 });
-      expect(n).toBe(begin(r, at(r, 1), id) - at(r, 1));
-    },
-  );
+  it.each(['deskJob', 'manualLabor', 'busking', 'doctor', 'powerNap'] as ActionId[])('%s: duration unchanged', (id) => {
+    const s = pet('nerd', { energy: 2 });
+    const n = begin(s, at(s, 1), id) - at(s, 1);
+    const r = pet('regular', { energy: 2 });
+    expect(n).toBe(begin(r, at(r, 1), id) - at(r, 1));
+  });
 
   it('video games: +1 Happiness, no Intelligence of their own', () => {
     const s = pet('nerd');
@@ -371,13 +369,10 @@ describe('6 Active', () => {
     expect(startAction(calm, at(calm, 1), id).ok).toBe(true);
   });
 
-  it.each(['workout', 'walk', 'deskJob', 'manualLabor', 'busking'] as ActionId[])(
-    '%s is allowed at Energy 5',
-    (id) => {
-      const s = pet('active', { energy: 5, hunger: 3, hygiene: 3 });
-      expect(startAction(s, at(s, 1), id).ok).toBe(true);
-    },
-  );
+  it.each(['workout', 'walk', 'deskJob', 'manualLabor', 'busking'] as ActionId[])('%s is allowed at Energy 5', (id) => {
+    const s = pet('active', { energy: 5, hunger: 3, hygiene: 3 });
+    expect(startAction(s, at(s, 1), id).ok).toBe(true);
+  });
 
   it('the energy is checked at the start only', () => {
     const s = pet('active', { energy: 3 });

@@ -91,12 +91,7 @@ export function rollPetType(s: GameState): PetType {
 }
 
 /** Reset (8.4): starting values, cleared timers and bonuses, generation + 1, new type, new egg. */
-export function startNextGeneration(
-  s: GameState,
-  now: number,
-  events: SimEvent[],
-  forcedType?: PetType,
-): void {
+export function startNextGeneration(s: GameState, now: number, events: SimEvent[], forcedType?: PetType): void {
   const petType = forcedType ?? rollPetType(s);
   Object.assign(s, freshLife(petType, now));
   s.generation += 1;

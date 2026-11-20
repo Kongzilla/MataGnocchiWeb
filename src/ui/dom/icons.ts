@@ -19,12 +19,18 @@ export function iconCanvas(id: string, scale = HTML_ICON_SCALE, recolor: Recolor
 }
 
 /** A 5-segment stat bar (spec 2) on one canvas. */
-export function barCanvas(segments: readonly Segment[], recolor: Recolor | null, scale = HTML_ICON_SCALE): HTMLCanvasElement {
+export function barCanvas(
+  segments: readonly Segment[],
+  recolor: Recolor | null,
+  scale = HTML_ICON_SCALE,
+): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.className = 'bar';
   const width = (segments.length - 1) * BAR_SEGMENT_STEP + BAR_SEGMENT_WIDTH;
   const screen = new PixelScreen(canvas, width, BAR_SEGMENT_HEIGHT);
   screen.setScale(scale);
-  segments.forEach((seg, i) => screen.drawSprite(uiSprite(SEGMENT_SPRITES[seg]), i * BAR_SEGMENT_STEP, 0, recolor));
+  segments.forEach((seg, i) => {
+    screen.drawSprite(uiSprite(SEGMENT_SPRITES[seg]), i * BAR_SEGMENT_STEP, 0, recolor);
+  });
   return canvas;
 }

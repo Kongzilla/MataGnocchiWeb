@@ -20,7 +20,12 @@ export const CATEGORIES: readonly Category[] = [
   { id: 'food', label: 'Food', icon: 'icon.food', items: ['burger', 'cake', 'salad', 'ketchup', 'coffee', 'water'] },
   { id: 'sleeping', label: 'Sleeping', icon: 'icon.sleeping', items: ['bed', 'powerNap'] },
   { id: 'bathing', label: 'Bathing', icon: 'icon.bathing', items: ['bath', 'washHands'] },
-  { id: 'activities', label: 'Activities', icon: 'icon.activities', items: ['reading', 'videoGames', 'workout', 'arts', 'walk'] },
+  {
+    id: 'activities',
+    label: 'Activities',
+    icon: 'icon.activities',
+    items: ['reading', 'videoGames', 'workout', 'arts', 'walk'],
+  },
   { id: 'healing', label: 'Healing', icon: 'icon.healing', items: ['doctor', 'therapy'] },
   { id: 'work', label: 'Work', icon: 'icon.coin', items: ['deskJob', 'manualLabor', 'busking'] },
 ];
@@ -83,7 +88,10 @@ export const BED_ICONS = { sleep: 'icon.item.bed', wake: 'icon.item.wakeUp' } as
  * - cooldown: greyed out, with a countdown to `readyAt`.
  * - disabled: not offered right now (asleep, busy, not alive).
  */
-export type ItemState = { kind: 'enabled' } | { kind: 'cooldown'; readyAt: number; countdown: string } | { kind: 'disabled' };
+export type ItemState =
+  | { kind: 'enabled' }
+  | { kind: 'cooldown'; readyAt: number; countdown: string }
+  | { kind: 'disabled' };
 
 export interface MenuItemView {
   id: MenuItemId;
@@ -99,7 +107,13 @@ export function itemView(s: GameState, now: number, id: MenuItemId): MenuItemVie
     // Sleep in bed / Wake up has no status of its own: any refusal comes back from the command.
     const which = s.inBed ? 'wake' : 'sleep';
     const offered = s.phase === 'alive' && !isBusy(s);
-    return { id, label: BED_LABELS[which], icon: BED_ICONS[which], price: null, state: { kind: offered ? 'enabled' : 'disabled' } };
+    return {
+      id,
+      label: BED_LABELS[which],
+      icon: BED_ICONS[which],
+      price: null,
+      state: { kind: offered ? 'enabled' : 'disabled' },
+    };
   }
   const st = actionStatus(s, now, id);
   const state: ItemState =

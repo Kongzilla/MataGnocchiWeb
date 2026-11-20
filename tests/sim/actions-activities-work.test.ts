@@ -164,7 +164,17 @@ describe('5.6 Go for a walk', () => {
   });
 
   it('chance: 20% + 10% for each of Hunger, Energy, Happiness, Hygiene at 4 or more', () => {
-    const base = { health: 2, hunger: 2, energy: 2, happiness: 2, hygiene: 2, fitness: 0, intelligence: 0, art: 0, money: 0 };
+    const base = {
+      health: 2,
+      hunger: 2,
+      energy: 2,
+      happiness: 2,
+      hygiene: 2,
+      fitness: 0,
+      intelligence: 0,
+      art: 0,
+      money: 0,
+    };
     expect(walkChance(base)).toBeCloseTo(0.2);
     expect(walkChance({ ...base, hunger: 4 })).toBeCloseTo(0.3);
     expect(walkChance({ ...base, hunger: 4, energy: 5 })).toBeCloseTo(0.4);
@@ -442,15 +452,22 @@ describe('Hygiene 0: no activities nor work (artistic: arts and busking still al
 
   it('artistic: arts and busking still work at Hygiene 0, with their usual effects', () => {
     const s = pet('artistic', { hygiene: 0, energy: 3, happiness: 2 });
-    expect(completedChanges(performWithRoll(s, at(s, 1), 'arts', 0))).toEqual({ energy: -0.5, art: 0.5, happiness: 0.5 });
+    expect(completedChanges(performWithRoll(s, at(s, 1), 'arts', 0))).toEqual({
+      energy: -0.5,
+      art: 0.5,
+      happiness: 0.5,
+    });
     expect(completedChanges(performWithRoll(s, at(s, 20), 'busking', 0))).toEqual({ money: 1 });
     expect(s.stats.hygiene).toBe(0);
   });
 
-  it.each(['reading', 'workout', 'walk', 'deskJob', 'manualLabor'] as ActionId[])('artistic: %s is still refused at Hygiene 0', (id) => {
-    const s = pet('artistic', { hygiene: 0, hunger: 3, energy: 3 });
-    expect(startAction(s, at(s, 1), id)).toMatchObject({ ok: false, reason: 'too-dirty', headShake: true });
-  });
+  it.each(['reading', 'workout', 'walk', 'deskJob', 'manualLabor'] as ActionId[])(
+    'artistic: %s is still refused at Hygiene 0',
+    (id) => {
+      const s = pet('artistic', { hygiene: 0, hunger: 3, energy: 3 });
+      expect(startAction(s, at(s, 1), id)).toMatchObject({ ok: false, reason: 'too-dirty', headShake: true });
+    },
+  );
 
   it('artistic video games keep their own refusal reason', () => {
     const s = pet('artistic', { hygiene: 0 });

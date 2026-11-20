@@ -28,7 +28,8 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
   };
 }
 
-const ids = (a: Appearance, frame: PoseFrame = UP) => petParts(a, frame).map((r) => `${r.layer}:${r.ids.join('|')}@${r.anchor}`);
+const ids = (a: Appearance, frame: PoseFrame = UP) =>
+  petParts(a, frame).map((r) => `${r.layer}:${r.ids.join('|')}@${r.anchor}`);
 
 // A tiny test library: a 3×3 body with anchors, and 1×1 parts.
 const body = defineSprite({
@@ -42,7 +43,17 @@ const lib = buildLibrary([body, dot('eye'), dot('hat'), dot('bed'), dot('a'), do
 
 describe('layer order (7.1)', () => {
   it('is body, eyes, mouth, cheeks, age traits, type trait, status overlays, action props', () => {
-    expect(LAYERS).toEqual(['propBack', 'body', 'eyes', 'mouth', 'cheeks', 'ageTrait', 'typeTrait', 'status', 'propFront']);
+    expect(LAYERS).toEqual([
+      'propBack',
+      'body',
+      'eyes',
+      'mouth',
+      'cheeks',
+      'ageTrait',
+      'typeTrait',
+      'status',
+      'propFront',
+    ]);
   });
 
   it('composePet draws in layer order, whatever the request order, keeping same-layer order', () => {
@@ -167,7 +178,11 @@ describe('petParts: what each appearance asks for', () => {
 
   it('props: the bed and Zzz in bed, the action’s own props otherwise', () => {
     expect(ids(look({ inBed: true, asleep: true }))).toEqual(
-      expect.arrayContaining(['propBack:prop.bed.back@origin', 'propFront:prop.bed.front@origin', 'propFront:prop.zzz@headTop']),
+      expect.arrayContaining([
+        'propBack:prop.bed.back@origin',
+        'propFront:prop.bed.front@origin',
+        'propFront:prop.zzz@headTop',
+      ]),
     );
     expect(ids(look({ action: 'reading', actionStartedAt: 0 }))).toEqual(
       expect.arrayContaining(['propBack:prop.reading.back@origin', 'propFront:prop.reading.front@origin']),
@@ -219,7 +234,12 @@ describe('composeAppearance with the real sprites', () => {
     });
     expect(composeAppearance(busy, UP, LIBRARY, [0, 0])).toHaveLength(6);
     const hidden = new Set(['eyes', 'cheeks'] as const);
-    expect(composeAppearance(look(), UP, LIBRARY, [0, 0], hidden).map((c) => c.layer)).toEqual(['body', 'body', 'body', 'mouth']);
+    expect(composeAppearance(look(), UP, LIBRARY, [0, 0], hidden).map((c) => c.layer)).toEqual([
+      'body',
+      'body',
+      'body',
+      'mouth',
+    ]);
   });
 
   it('the depressive pet is drawn with the pale palette swap', () => {
@@ -230,7 +250,9 @@ describe('composeAppearance with the real sprites', () => {
   it('a frame offset moves the whole pet', () => {
     const moved = composeAppearance(look(), { ...UP, offset: [5, -2] }, LIBRARY, [80, 120]);
     const still = composeAppearance(look(), UP, LIBRARY, [80, 120]);
-    moved.forEach((c, i) => expect([c.x, c.y]).toEqual([still[i]!.x + 5, still[i]!.y - 2]));
+    moved.forEach((c, i) => {
+      expect([c.x, c.y]).toEqual([still[i]!.x + 5, still[i]!.y - 2]);
+    });
   });
 });
 
@@ -246,7 +268,10 @@ describe('pickAnimation', () => {
   });
 
   it('the action’s pose, timed from the action start; the sleeping pose in bed', () => {
-    expect(pickAnimation(look({ action: 'reading', actionStartedAt: 5 }), all)).toEqual({ animation: reading, startedAt: 5 });
+    expect(pickAnimation(look({ action: 'reading', actionStartedAt: 5 }), all)).toEqual({
+      animation: reading,
+      startedAt: 5,
+    });
     expect(pickAnimation(look({ inBed: true }), all)).toEqual({ animation: sleep, startedAt: 0 });
   });
 });

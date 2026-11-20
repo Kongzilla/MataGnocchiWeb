@@ -5,7 +5,12 @@ import { T0, pet, runTo, setStats, surviveTo } from '../helpers';
 
 /** A controller with a fake game clock, a fake real clock and a recorded save. */
 export function harness(state: GameState = createGame(1, T0)) {
-  const clock = { t: state.lastSeenAt, now() { return this.t; } };
+  const clock = {
+    t: state.lastSeenAt,
+    now() {
+      return this.t;
+    },
+  };
   const real = { t: 1_000_000 };
   const saves: GameState[] = [];
   const controller = new GameController(state, {

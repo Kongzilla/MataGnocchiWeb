@@ -132,7 +132,13 @@ function composerAppearance(): Appearance {
   };
 }
 
-function drawPet(st: Stage, a: Appearance, frame: PoseFrame, origin: readonly [number, number], hidden?: Set<LayerName>): void {
+function drawPet(
+  st: Stage,
+  a: Appearance,
+  frame: PoseFrame,
+  origin: readonly [number, number],
+  hidden?: Set<LayerName>,
+): void {
   st.screen.clear();
   st.screen.draw(composeAppearance(a, frame, LIBRARY, origin, hidden));
 }
@@ -151,7 +157,9 @@ function paletteSection(): HTMLElement {
   const recolors = Object.entries(RECOLORS).map(([name, map]) =>
     el('div', {
       className: 'caption',
-      textContent: `${name}: ${Object.entries(map).map(([from, to]) => `${from} → ${to}`).join(', ')}`,
+      textContent: `${name}: ${Object.entries(map)
+        .map(([from, to]) => `${from} → ${to}`)
+        .join(', ')}`,
     }),
   );
   return el('section', {}, [
@@ -192,7 +200,10 @@ function spriteCard(sprite: Sprite): HTMLElement {
 /** Sprite groups, by id. Every sprite lands in exactly one group (the last one catches the rest). */
 const SPRITE_GROUPS: [string, (name: string) => boolean][] = [
   ['UI icons and bar segments (9)', (n) => n.startsWith('icon.') || n.startsWith('bar.')],
-  ['Placeholders (egg, pop, grave, ghost: redrawn in milestone 5)', (n) => ['egg', 'fx.pop', 'grave', 'ghost'].includes(n)],
+  [
+    'Placeholders (egg, pop, grave, ghost: redrawn in milestone 5)',
+    (n) => ['egg', 'fx.pop', 'grave', 'ghost'].includes(n),
+  ],
   ['Pet', () => true],
 ];
 
@@ -210,7 +221,11 @@ function spritesSection(): HTMLElement {
       el('div', { className: 'grid' }, sprites.map(spriteCard)),
     ]),
     el('h3', { textContent: 'Busy clock (9.4), generated: remaining time 100%, 75%, 50%, 25%, 5%, 0%' }),
-    el('div', { className: 'grid' }, [1, 0.75, 0.5, 0.25, 0.05, 0].map((f) => spriteCard(pieSprite(f)))),
+    el(
+      'div',
+      { className: 'grid' },
+      [1, 0.75, 0.5, 0.25, 0.05, 0].map((f) => spriteCard(pieSprite(f))),
+    ),
   ]);
 }
 
@@ -268,7 +283,11 @@ function composerSection(): HTMLElement {
       ]);
     });
     partsTable.replaceChildren(
-      el('tr', {}, ['Layer', 'Sprite ids (best first)', 'Anchor', 'Result'].map((t) => el('th', { textContent: t }))),
+      el(
+        'tr',
+        {},
+        ['Layer', 'Sprite ids (best first)', 'Anchor', 'Result'].map((t) => el('th', { textContent: t })),
+      ),
       ...rows,
     );
   }
@@ -304,10 +323,14 @@ function composerSection(): HTMLElement {
       el('legend', { textContent: 'Pet' }),
       el('label', {}, [
         'type',
-        select(PET_TYPES.map((t) => [t, t]), composer.petType, (v) => {
-          composer.petType = v;
-          refreshParts();
-        }),
+        select(
+          PET_TYPES.map((t) => [t, t]),
+          composer.petType,
+          (v) => {
+            composer.petType = v;
+            refreshParts();
+          },
+        ),
       ]),
       el('label', {}, [
         'age',

@@ -49,6 +49,9 @@ function buildPie(step: number): Sprite {
 export function pieSprite(fractionRemaining: number): Sprite {
   const step = pieStep(fractionRemaining);
   let sprite = cache.get(step);
-  if (!sprite) cache.set(step, (sprite = buildPie(step)));
+  if (!sprite) {
+    sprite = buildPie(step);
+    cache.set(step, sprite);
+  }
   return sprite;
 }

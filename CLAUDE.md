@@ -6,7 +6,7 @@ Browser virtual pet (Tamagotchi-like). **`docs/spec.md` is the source of truth.*
 Milestones 1 (simulation core + plain-text debug page) and 2 (action logic) are done, plus balance update 1 (overflow rule, Art stat, new actions, save migration) and balance update 2 (Hunger-0 and Hygiene-0 rules, save migration) and balance update 3 (new durations and cooldowns, walk, coffee limit, type changes, save migration), milestone 3 (sprite system: pixel-grid format, layered rendering, the base gnocchi, the sprite gallery), and milestone 4 (main UI: main screen, stats screen, actions menu, cooldowns and head shake, busy clock, game loop, lifecycle placeholders, debug panel out of production). Next: milestone 5 (art and animations). See spec section 10.
 
 ## Stack
-Vite + TypeScript (strict) + Vitest. No runtime dependencies. Plain HTML canvas (no game engine), no image files: every sprite is TypeScript data.
+Vite + TypeScript (strict) + Vitest + Biome (format and lint). No runtime dependencies. Plain HTML canvas (no game engine), no image files: every sprite is TypeScript data.
 
 ## Layout
 - `docs/spec.md`: game specification
@@ -37,7 +37,8 @@ Vite + TypeScript (strict) + Vitest. No runtime dependencies. Plain HTML canvas 
 - `scripts/check-build.mjs`: runs after `vite build`; fails unless the gallery, the debug panel and the debug clock are all in `dist` when `VITE_GALLERY=1`, and all absent otherwise
 - `vite.config.ts` (build inputs: `index.html`, plus `gallery.html` only when `VITE_GALLERY=1`; Vitest config), `tsconfig.json`, `tsconfig.sim.json` (sim core without DOM types), `tsconfig.render.json` (render without DOM types, except `canvas.ts`), `tsconfig.ui.json` (`src/ui` without DOM types, except `src/ui/dom`)
 - `tests/`: Vitest. `tests/helpers.ts` has shared helpers (`newborn`, `runTo`, `setStats`, `surviveTo`, `rigNextRoll` / `rigNextRolls` / `performWithRoll` to force the next one or two RNG rolls, and `rollsAtCompletion` / `drawsBetween` to count rolls drawn). `tests/sim/*.test.ts` cover each spec section. `tests/render/*.test.ts` cover sprites and palette, frame timing, composition and `appearanceFromState`. `tests/ui/*.test.ts` cover the UI's pure modules and the controller (`tests/ui/helpers.ts`: `harness` with a fake game clock, a fake real clock and recorded saves; `deadPet`, `departedPet`), plus the ui purity and import-direction rules (`purity.test.ts`).
-- `lefthook.yml` (Git hooks: commitlint on commit-msg, typecheck + tests on pre-commit, `npm run build` on pre-push), `commitlint.config.js` (Conventional Commits: allowed types and scopes, header ≤ 72 chars)
+- `lefthook.yml` (Git hooks: commitlint on commit-msg, typecheck + tests + lint on pre-commit, `npm run build` on pre-push), `commitlint.config.js` (Conventional Commits: allowed types and scopes, header ≤ 72 chars)
+- `biome.json` (Biome: TS/JS/JSON only, never Markdown; single quotes, semicolons, trailing commas, width 120; recommended lint rules minus `noNonNullAssertion`; `src/render/sprites/` is not formatted, so pixel grids keep one row per line; elsewhere protect a grid with `// biome-ignore format: pixel grid`), `.editorconfig` (indent and LF, also read by Biome), `.vscode/` (format on save with the Biome extension), `.git-blame-ignore-revs` (the one-off reformat)
 - `.claude/`: Claude Code project config. `settings.json` runs `scripts/claude-guard-git.mjs` before every Bash and PowerShell command; `skills/commit/SKILL.md` is the `/commit` skill (split the changes into atomic, buildable commits)
 - `scripts/claude-guard-git.mjs`: the guard hook. Blocks skipping Git hooks (`--no-verify`, `commit -n`, `LEFTHOOK=0`, `core.hooksPath`), force pushes, pushing to or committing on `main`, `git reset --hard` and `git clean -f` (exit code 2). Test it by piping a hook payload (see the comment at the top)
 
@@ -45,6 +46,7 @@ Vite + TypeScript (strict) + Vitest. No runtime dependencies. Plain HTML canvas 
 - `npm run dev`: dev server (http://localhost:5173/: the game with the debug panel under it; gallery at `/gallery.html`)
 - `npm test`: run all tests once (`npm run test:watch` to watch)
 - `npm run typecheck`: type-check everything, plus `src/sim` and the pure parts of `src/render` and `src/ui` without DOM types
+- `npm run lint`: Biome check (formatting + lint, no writes); `npm run format` applies the formatting and the safe lint fixes
 - `npm run build`: typecheck + production build + `check-build.mjs` (no gallery, no debug tools; `VITE_GALLERY=1 npm run build` includes both)
 
 ## Rules
@@ -57,14 +59,14 @@ Vite + TypeScript (strict) + Vitest. No runtime dependencies. Plain HTML canvas 
 
 ## Git
 - `main` is production (Netlify). Work on a branch (`milestone-N-name`, `fix-name`, `balance-N`, `chore/name` for tooling) and merge by pull request. Never commit or push to `main`. Never push unless the user asks.
-- Commit only when the user asks (or runs `/commit`), or when an agreed plan says so.
+- Commit only when the user asks (or runs `/commit`), or when an agreed plan says so. Commits go through the `/commit` skill, which only the user can run (Claude can't invoke it): when changes are ready, Claude says so and asks the user to run `/commit` instead of running `git commit` by hand.
 - Conventional Commits: `type(scope): summary`. Types: feat, fix, refactor, test, docs, chore, build, perf. Scopes (optional): sim, render, ui, app, gallery, spec, build, deps. Imperative, lower-case start, max 72 chars, no period. The body explains the why and cites the spec section. commitlint enforces the format.
 - One logical change per commit, with its own tests. A rule change is spec + code + tests in one commit. A save-format change is `SAVE_VERSION` + migration + old-save test in one commit.
 - Refactors go in their own commit, before the feature that needs them. No behavior change, tests green before and after.
-- Every commit must pass `npm run typecheck` and `npm test` (the pre-commit hook runs both, ~4 s); every push must pass `npm run build` (pre-push hook). The hooks check the working tree, not only the staged files, so after committing part of the changes, check each new commit on its own (`/commit` step 4).
+- Every commit must pass `npm run typecheck`, `npm test` and `npm run lint` (the pre-commit hook runs all three, ~4 s); every push must pass `npm run build` (pre-push hook). The hooks check the working tree, not only the staged files, so after committing part of the changes, check each new commit on its own (`/commit` step 4).
 - Never skip the hooks (`--no-verify`, `-n`, `LEFTHOOK=0`): fix the failure instead. `scripts/claude-guard-git.mjs` blocks these, plus plain force pushes (`--force-with-lease` is allowed, never on `main`), `git reset --hard` and `git clean -f`: ask the user instead of working around it.
 - Hooks are installed per clone: `npx lefthook install` (npm may skip lefthook's postinstall).
-- No unrelated formatting or drive-by edits. Do not commit `dist/` or `node_modules/`.
+- No unrelated formatting or drive-by edits (formatting is Biome's output: run `npm run format` before committing, don't hand-format). Do not commit `dist/` or `node_modules/`.
 - Line endings: `.gitattributes` stores text files with LF.
 
 ## State shape (`GameState`, `src/sim/types.ts`)

@@ -17,7 +17,8 @@ const found = {
 };
 
 const wrong = Object.entries(found).filter(([, present]) => present !== expected);
-for (const [name, present] of Object.entries(found)) console.log(`check-build: ${name}: ${present ? 'included' : 'left out'}`);
+for (const [name, present] of Object.entries(found))
+  console.log(`check-build: ${name}: ${present ? 'included' : 'left out'}`);
 if (wrong.length) {
   console.error(
     `check-build: expected the debug pages and tools to be ${expected ? 'included' : 'left out'} ` +

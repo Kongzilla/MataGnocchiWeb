@@ -5,10 +5,7 @@ import type { GameState } from '../sim';
 export type CategoryId = 'food' | 'sleeping' | 'bathing' | 'activities' | 'healing' | 'work';
 
 /** main: just the pet. stats: the stats screen. menu: the actions menu (categories, or one category's items). */
-export type Nav =
-  | { screen: 'main' }
-  | { screen: 'stats' }
-  | { screen: 'menu'; category: CategoryId | null };
+export type Nav = { screen: 'main' } | { screen: 'stats' } | { screen: 'menu'; category: CategoryId | null };
 
 export const MAIN: Nav = { screen: 'main' };
 export const STATS: Nav = { screen: 'stats' };

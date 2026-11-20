@@ -35,7 +35,8 @@ describe('ui purity', () => {
 
   it('src/sim and src/render never import src/ui', () => {
     for (const dir of ['sim', 'render']) {
-      for (const file of tsFiles(dir)) expect(read(dir, file), `${dir}/${file}`).not.toMatch(/from\s+['"][^'"]*\/ui(\/|['"])/);
+      for (const file of tsFiles(dir))
+        expect(read(dir, file), `${dir}/${file}`).not.toMatch(/from\s+['"][^'"]*\/ui(\/|['"])/);
     }
   });
 });
@@ -43,7 +44,8 @@ describe('ui purity', () => {
 describe('debug tools stay out of production (spec 1)', () => {
   it('no module imports the debug panel statically', () => {
     for (const dir of ['app', 'gallery', 'render', 'sim', 'ui']) {
-      for (const file of tsFiles(dir)) expect(read(dir, file), `${dir}/${file}`).not.toMatch(/from\s+['"][^'"]*debug\/panel['"]/);
+      for (const file of tsFiles(dir))
+        expect(read(dir, file), `${dir}/${file}`).not.toMatch(/from\s+['"][^'"]*debug\/panel['"]/);
     }
     expect(readFileSync(join(src, 'main.ts'), 'utf8')).not.toMatch(/from\s+['"][^'"]*debug\/panel['"]/);
   });
