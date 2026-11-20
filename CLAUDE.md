@@ -59,7 +59,7 @@ Vite + TypeScript (strict) + Vitest + Biome (format and lint). No runtime depend
 
 ## Git
 - `main` is production (Netlify). Work on a branch (`milestone-N-name`, `fix-name`, `balance-N`, `chore/name` for tooling) and merge by pull request. Never commit or push to `main`. Never push unless the user asks.
-- Commit only when the user asks (or runs `/commit`), or when an agreed plan says so.
+- Commit only when the user asks (or runs `/commit`), or when an agreed plan says so. Commits go through the `/commit` skill, which only the user can run (Claude can't invoke it): when changes are ready, Claude says so and asks the user to run `/commit` instead of running `git commit` by hand.
 - Conventional Commits: `type(scope): summary`. Types: feat, fix, refactor, test, docs, chore, build, perf. Scopes (optional): sim, render, ui, app, gallery, spec, build, deps. Imperative, lower-case start, max 72 chars, no period. The body explains the why and cites the spec section. commitlint enforces the format.
 - One logical change per commit, with its own tests. A rule change is spec + code + tests in one commit. A save-format change is `SAVE_VERSION` + migration + old-save test in one commit.
 - Refactors go in their own commit, before the feature that needs them. No behavior change, tests green before and after.
