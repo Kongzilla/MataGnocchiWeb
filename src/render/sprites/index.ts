@@ -14,6 +14,7 @@ import { SIDE_SPRITES } from './side';
 import { SLEEP_ANIMATIONS, SLEEP_SPRITES } from './sleep';
 import { TRAIT_SPRITES } from './traits';
 import { PARK, PARK_SPRITES, WALK_ANIMATIONS } from './walk';
+import { BUSKING, WORK_ANIMATIONS, WORK_SPRITES } from './work';
 
 // Every sprite, animation and scenery of the game. To add a sprite: define it with defineSprite
 // in a module of this folder and add it to ALL_SPRITES (the gallery and the tests pick it up).
@@ -31,6 +32,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...PARK_SPRITES,
   ...ACTIVITY_SPRITES,
   ...HEALING_SPRITES,
+  ...WORK_SPRITES,
 ];
 export const LIBRARY = buildLibrary(ALL_SPRITES);
 
@@ -42,9 +44,10 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   ...WALK_ANIMATIONS,
   ...ACTIVITY_ANIMATIONS,
   ...HEALING_ANIMATIONS,
+  ...WORK_ANIMATIONS,
 ];
 export const ANIMATIONS: ReadonlyMap<string, Animation> = new Map(ALL_ANIMATIONS.map((a) => [a.name, a]));
 
 /** Sceneries (park, busking spot, supermarket), named by `Animation.scenery`. */
-export const ALL_SCENERIES: readonly Scenery[] = [PARK];
+export const ALL_SCENERIES: readonly Scenery[] = [PARK, BUSKING];
 export const SCENERIES: ReadonlyMap<string, Scenery> = new Map(ALL_SCENERIES.map((s) => [s.name, s]));

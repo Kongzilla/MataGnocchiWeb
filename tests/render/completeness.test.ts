@@ -35,14 +35,10 @@ const FALLBACKS: Record<string, string> = {
 /**
  * Not drawn yet, with the milestone 5 sub-step that draws them. Must match the missing ids
  * exactly: the test fails when one of them gets drawn (remove it here) or a new one is missing.
- * Empty at the end of milestone 5.
+ * Empty since 5f: every pose is drawn. (5g redraws the egg, pop, grave and ghost placeholders
+ * under the same ids, so they never show up here.)
  */
-const NOT_DRAWN_YET: Record<string, string> = {
-  // 5f: work (5.8).
-  'pose.deskJob': '5f',
-  'pose.manualLabor': '5f',
-  'pose.busking': '5f',
-};
+const NOT_DRAWN_YET: Record<string, string> = {};
 
 const NO_STATUS: VisualStatuses = { depressed: false, happy: false, fit: false, dirty: false, tired: false };
 const STATUS_PRESETS: VisualStatuses[] = [

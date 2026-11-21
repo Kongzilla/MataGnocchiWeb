@@ -4,13 +4,27 @@ import type { Animation, PoseFrame } from '../../src/render/animation';
 import type { Appearance } from '../../src/render/appearance';
 import { composeAppearance } from '../../src/render/compose';
 import type { DrawCommand } from '../../src/render/compose';
-import { FRAME_MS, PET_SCREEN_ORIGIN, PROP_MAX } from '../../src/render/constants';
-import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
+import { FRAME_MS, PET_SCREEN_ORIGIN, PROP_MAX, SCREEN_HEIGHT, SCREEN_WIDTH } from '../../src/render/constants';
+import { ANIMATIONS, LIBRARY, SCENERIES } from '../../src/render/sprites';
 import { BENCH_PRESS } from '../../src/render/sprites/activities';
 import { DOCTOR_PART_MS, DOCTOR_POSE, REFLEX, STETHOSCOPE, THERAPY_POSE } from '../../src/render/sprites/healing';
+import {
+  BUSKING,
+  BUSKING_POSE,
+  COFFEE,
+  DESK_JOB_PART_MS,
+  DESK_JOB_POSE,
+  JACKHAMMERING,
+  MANUAL_LABOR_PART_MS,
+  MANUAL_LABOR_POSE,
+  MINING,
+  TYPING,
+  WHITEBOARD,
+} from '../../src/render/sprites/work';
+import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
 import type { ActionId } from '../../src/sim/types';
 
-// 5f: healing (5.7). The eye, mouth and sulk rules over every type, look and status
+// 5f: healing (5.7) and work (5.8). The eye, mouth and sulk rules over every type, look and status
 // are checked with the other poses in compose.test.ts.
 
 const NO_STATUS: Appearance['statuses'] = { depressed: false, happy: false, fit: false, dirty: false, tired: false };
@@ -33,28 +47,32 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
   };
 }
 
-const ACTIONS = ['doctor', 'therapy'] as const;
+const ACTIONS = ['doctor', 'therapy', 'deskJob', 'manualLabor', 'busking'] as const;
 const pose = (action: ActionId): Animation => ANIMATIONS.get(`pose.${action}`)!;
 const pixels = (c: DrawCommand) =>
   c.sprite.rows.flatMap((row, y) => [...row].flatMap((ch, x) => (ch === '.' ? [] : [`${c.x + x},${c.y + y}`])));
 const draw = (a: Appearance, f: PoseFrame, shift?: readonly [number, number]) =>
   composeAppearance(a, f, LIBRARY, PET_SCREEN_ORIGIN, shift ? { shift } : {});
 const named = (cmds: DrawCommand[], name: string) => cmds.find((c) => c.sprite.name === name);
+const names = (cmds: DrawCommand[]) => cmds.map((c) => c.sprite.name);
 const old = look({ ageStage: 'old', cane: true, mustache: true, hair: 'crew' });
 const distinct = (frames: readonly PoseFrame[]) => [
   ...new Map(frames.map((f) => [JSON.stringify(f), f] as const)).values(),
 ];
 const hasCane = (cmds: DrawCommand[]) => cmds.some((c) => c.sprite.name.startsWith('trait.cane'));
 
-describe('healing (5.7)', () => {
-  it('every one is drawn: the doctor and therapy 8 s loops', () => {
+describe('healing and work (5.7, 5.8)', () => {
+  it('every one is drawn: the doctor and therapy 8 s, the desk job and manual labor 12 s, busking 24 s', () => {
     expect(pose('doctor')).toBe(DOCTOR_POSE);
     expect(pose('therapy')).toBe(THERAPY_POSE);
-    expect(ACTIONS.map((a) => pose(a).frames.length * FRAME_MS)).toEqual([8000, 8000]);
-    expect(ACTIONS.map((a) => pose(a).scenery)).toEqual([undefined, undefined]);
+    expect(pose('deskJob')).toBe(DESK_JOB_POSE);
+    expect(pose('manualLabor')).toBe(MANUAL_LABOR_POSE);
+    expect(pose('busking')).toBe(BUSKING_POSE);
+    expect(ACTIONS.map((a) => pose(a).frames.length * FRAME_MS)).toEqual([8000, 8000, 12_000, 12_000, 24_000]);
+    expect(ACTIONS.map((a) => pose(a).scenery)).toEqual([undefined, undefined, undefined, undefined, 'busking']);
   });
 
-  it('the head shake moves the pet and what it holds, not the furniture or the other characters', () => {
+  it('the head shake moves the pet and what it holds, not the furniture, the other characters or the ground', () => {
     const x = (cmds: DrawCommand[], name: string) => named(cmds, name)!.x;
     for (const action of ACTIONS) {
       const a = look({ action });
@@ -84,15 +102,55 @@ describe('healing (5.7)', () => {
       'prop.therapy.armchair',
       'prop.therapy.clipboard.1',
       'prop.therapy.forearm.1',
+      'prop.deskJob.desk',
+      'prop.deskJob.laptop',
+      'prop.deskJob.whiteboard.1',
+      'prop.deskJob.counter',
+      'prop.deskJob.espressoMachine',
+      'prop.coffee.mug',
+      'prop.manualLabor.cliff',
+      'prop.manualLabor.cart',
+      'prop.manualLabor.dirt',
+      'prop.manualLabor.road',
+      'prop.manualLabor.cone',
+      'prop.manualLabor.blocks',
+      'prop.manualLabor.bricks',
+      'prop.busking.micStand',
+      'prop.busking.case',
+      'prop.busking.passerby.ravioli',
+      'prop.busking.passerby.shell',
     ])
       expect(grounded.has(id), id).toBe(true);
-    for (const id of ['prop.therapy.thought.rain.1']) expect(held.has(id), id).toBe(true);
+    for (const id of [
+      'prop.therapy.thought.rain.1',
+      'prop.deskJob.marker',
+      'prop.coffee.mugRaised',
+      'prop.manualLabor.hardHat',
+      'prop.manualLabor.hardHat.side',
+      'prop.manualLabor.pickaxe.strike',
+      'prop.manualLabor.jackhammer',
+      'prop.arts.guitar',
+      'prop.arts.note.1',
+    ])
+      expect(held.has(id), id).toBe(true);
   });
 
-  it('the cane is put aside', () => {
-    for (const f of [...DOCTOR_POSE.frames, ...THERAPY_POSE.frames]) {
+  it('the cane is put aside, except at the coffee machine and after drawing on the whiteboard', () => {
+    const putAside = [
+      ...DOCTOR_POSE.frames,
+      ...THERAPY_POSE.frames,
+      ...TYPING,
+      ...WHITEBOARD.slice(0, 6),
+      ...MANUAL_LABOR_POSE.frames,
+      ...BUSKING_POSE.frames,
+    ];
+    for (const f of putAside) {
       expect(f.hides).toContain('cane');
       expect(hasCane(draw(old, f))).toBe(false);
+    }
+    for (const f of [...COFFEE, ...WHITEBOARD.slice(6)]) {
+      expect(f.hides ?? []).not.toContain('cane');
+      expect(hasCane(draw(old, f))).toBe(true);
     }
   });
 
@@ -194,6 +252,187 @@ describe('therapy', () => {
     // The clipboard, the forearm, then the armchair over both.
     for (const f of frames)
       expect(f.props!.map((p) => p.id.split('.')[2])).toEqual(['couch', 'clipboard', 'forearm', 'armchair', 'thought']);
+  });
+});
+
+describe('desk job', () => {
+  it('loops 4 s of typing, 4 s at the whiteboard, 4 s at the coffee machine, from elapsed time', () => {
+    const at = (ms: number) => frameAt(DESK_JOB_POSE, 0, ms);
+    expect(DESK_JOB_PART_MS).toBe(4000);
+    for (let ms = 0; ms < 12_000; ms += FRAME_MS) {
+      const part = ms < 4000 ? TYPING : ms < 8000 ? WHITEBOARD : COFFEE;
+      expect(at(ms), `${ms} ms`).toBe(part[(ms / FRAME_MS) % part.length]);
+    }
+    expect(at(12_000)).toBe(TYPING[0]);
+  });
+
+  it('no glasses: only the nerd keeps its own', () => {
+    for (const f of distinct(DESK_JOB_POSE.frames)) {
+      expect(names(draw(look({ action: 'deskJob' }), f)).some((n) => n.includes('glasses'))).toBe(false);
+      expect(names(draw(look({ action: 'deskJob', petType: 'nerd' }), f)).some((n) => n.includes('glasses'))).toBe(
+        true,
+      );
+    }
+  });
+
+  it('typing behind the desk, the hands in turn; the whiteboard filling in; the coffee from the machine', () => {
+    expect(TYPING.map((f) => f.body[2]!.id.slice('gnocchi.arms.'.length)).join(' ')).toBe(
+      'type type.2 type type.2 type type.2 type type.2',
+    );
+    for (const f of TYPING) expect(f.offset).toEqual([0, -6]);
+    const board = (f: PoseFrame) => f.props!.find((p) => p.id.startsWith('prop.deskJob.whiteboard'))!.id.slice(-1);
+    expect(WHITEBOARD.map(board).join('')).toBe('12345555');
+    expect(WHITEBOARD.map((f) => f.props!.some((p) => p.id === 'prop.deskJob.marker'))).toEqual([
+      ...[true, true, true, true, true, true],
+      ...[false, false],
+    ]);
+    expect(COFFEE.map((f) => f.body[2]!.id)).toEqual([
+      'gnocchi.arms.reachUp',
+      ...['gnocchi.arms', 'gnocchi.arms', 'gnocchi.arms'],
+      ...['gnocchi.arms.sip', 'gnocchi.arms.sip', 'gnocchi.arms.sip', 'gnocchi.arms.sip'],
+    ]);
+    expect(COFFEE.slice(0, 4).every((f) => f.props!.some((p) => p.id === 'prop.coffee.mug'))).toBe(true);
+    expect(COFFEE.slice(4).every((f) => f.props!.some((p) => p.id === 'prop.coffee.mugRaised'))).toBe(true);
+  });
+});
+
+describe('manual labor', () => {
+  it('loops 6 s of mining and 6 s with the jackhammer, from elapsed time', () => {
+    const at = (ms: number) => frameAt(MANUAL_LABOR_POSE, 0, ms);
+    expect(MANUAL_LABOR_PART_MS).toBe(6000);
+    for (let ms = 0; ms < 12_000; ms += FRAME_MS) {
+      const part = ms < 6000 ? MINING : JACKHAMMERING;
+      expect(at(ms), `${ms} ms`).toBe(part[(ms / FRAME_MS) % part.length]);
+    }
+    expect(at(12_000)).toBe(MINING[0]);
+  });
+
+  it('the hard hat: front and side versions, over the hair; the béret and the headband are put aside', () => {
+    for (const f of MANUAL_LABOR_POSE.frames) {
+      const hat = f.props!.find((p) => p.id.startsWith('prop.manualLabor.hardHat'))!;
+      expect([hat.layer, hat.anchor]).toEqual(['front', 'headTop']);
+      expect(hat.id).toBe(f.view === 'side' ? 'prop.manualLabor.hardHat.side' : 'prop.manualLabor.hardHat');
+      expect(f.hides).toEqual(expect.arrayContaining(['beret', 'headband']));
+    }
+    for (const f of distinct(MANUAL_LABOR_POSE.frames)) {
+      const artistic = names(draw(look({ action: 'manualLabor', petType: 'artistic' }), f));
+      expect(artistic.some((n) => n.startsWith('trait.beret'))).toBe(false);
+      expect(artistic.some((n) => n.startsWith('trait.eyebrowRing'))).toBe(true);
+      expect(
+        names(draw(look({ action: 'manualLabor', petType: 'active' }), f)).some((n) => n.startsWith('trait.headband')),
+      ).toBe(false);
+      expect(
+        names(draw(look({ action: 'manualLabor', petType: 'nerd' }), f)).some((n) => n.startsWith('trait.glasses')),
+      ).toBe(true);
+    }
+  });
+
+  it('the hard hat never covers the eyes, over every type and haircut', () => {
+    for (const f of distinct(MANUAL_LABOR_POSE.frames)) {
+      for (const petType of PET_TYPES) {
+        for (const hair of HAIR_STYLES) {
+          const cmds = draw(look({ action: 'manualLabor', petType, hair, ageStage: 'old', mustache: true }), f);
+          const hat = new Set(pixels(cmds.find((c) => c.sprite.name.startsWith('prop.manualLabor.hardHat'))!));
+          const eyes = pixels(cmds.find((c) => c.sprite.name.startsWith('eyes.'))!);
+          expect(
+            eyes.filter((p) => hat.has(p)),
+            `${petType} ${hair}`,
+          ).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it('mining: side view, three swings; on the strike the pet leans in and the eye closes; the cracks and the pile grow', () => {
+    for (const f of MINING) expect(f.view).toBe('side');
+    expect(MINING.map((f) => f.body[2]!.id.slice('gnocchi.side.arms.'.length)).join(' ')).toBe(
+      'pickUp pickMid pickStrike pickStrike '.repeat(3).trim(),
+    );
+    expect(MINING.map((f) => (f.eyes === 'closed' ? 1 : 0)).join('')).toBe('001000100010');
+    expect(MINING.map((f) => f.body[1]!.offset?.[0] ?? 0).join('')).toBe('001100110011');
+    const stage = (f: PoseFrame, part: string) => f.props!.find((p) => p.id.includes(`.${part}.`))?.id.slice(-1) ?? '0';
+    expect(MINING.map((f) => stage(f, 'crack')).join('')).toBe('001111222233');
+    expect(MINING.map((f) => stage(f, 'pile')).join('')).toBe('000111122223');
+  });
+
+  it('jackhammer: the trunk, the arms and the jackhammer shake, the legs stay; the slab cracks', () => {
+    for (const [i, f] of JACKHAMMERING.entries()) {
+      expect(f.view ?? 'front').toBe('front');
+      expect(f.body[0]).toEqual({ id: 'gnocchi.legs' });
+      expect(f.body[2]).toMatchObject({ id: 'prop.manualLabor.jackhammer', prop: true });
+      expect(f.body[1]!.offset).toEqual(f.body[3]!.offset);
+      expect(f.body[2]!.offset).toEqual([0, f.body[1]!.offset![1]]);
+      expect(f.props!.find((p) => p.id.includes('slabCrack'))!.id.slice(-1)).toBe(String(1 + Math.floor(i / 4)));
+    }
+    expect(JACKHAMMERING.map((f) => f.body[1]!.offset)).toEqual(
+      [0, 1, 2].flatMap(() => [
+        [0, 0],
+        [1, 1],
+        [0, 0],
+        [-1, 1],
+      ]),
+    );
+  });
+});
+
+describe('busking', () => {
+  const frames = BUSKING_POSE.frames;
+  const passersBy = (f: PoseFrame) => f.props!.filter((p) => p.id.startsWith('prop.busking.passerby'));
+
+  it('the guitar, eyes closed on every frame, singing on two frames of four', () => {
+    for (const f of frames) {
+      expect(f.eyes).toBe('closed');
+      expect(f.body.map((b) => b.id)).toEqual([
+        'gnocchi.legs',
+        'gnocchi.trunk',
+        'prop.arts.guitar',
+        expect.stringMatching(/^gnocchi\.arms\.guitar/),
+      ]);
+    }
+    expect(
+      frames
+        .slice(0, 8)
+        .map((f) => (f.mouth === 'open' ? 1 : 0))
+        .join(''),
+    ).toBe('11001100');
+  });
+
+  it('one passer-by at a time, a new one every 6 s, in turn from the left and from the right', () => {
+    for (const f of frames) expect(passersBy(f)).toHaveLength(1);
+    const at = (ms: number) => passersBy(frameAt(BUSKING_POSE, 0, ms))[0]!;
+    expect([0, 6000, 12_000, 18_000, 24_000].map((ms) => at(ms).id.split('.').at(-1))).toEqual([
+      'ravioli',
+      'penne',
+      'farfalle',
+      'shell',
+      'ravioli',
+    ]);
+    expect(at(5500).id).toBe(at(0).id);
+    // 16 px a frame, rightward then leftward.
+    expect(at(500).offset![0] - at(0).offset![0]).toBe(16);
+    expect(at(6500).offset![0] - at(6000).offset![0]).toBe(-16);
+  });
+
+  it('a coin flies into the case every 6 s and lands with a sparkle', () => {
+    const coin = frames.map((f) => (f.props!.some((p) => p.id === 'prop.busking.coin') ? 'c' : '.'));
+    const sparkle = frames.map((f) => (f.props!.some((p) => p.id === 'prop.busking.sparkle') ? 's' : '.'));
+    expect(coin.slice(0, 12).join('')).toBe('........ccc.');
+    expect(sparkle.slice(0, 12).join('')).toBe('...........s');
+    expect(coin.join('')).toBe(coin.slice(0, 12).join('').repeat(4));
+  });
+
+  it('the busking spot is still: no scrolling, no front layer, never the body colors', () => {
+    expect(SCENERIES.get('busking')).toBe(BUSKING);
+    for (const layer of BUSKING.layers) {
+      expect(layer.depth).toBe('back');
+      expect(layer.pxPerFrame).toBeUndefined();
+      for (const item of layer.items) {
+        const s = LIBRARY.get(item.id)!;
+        expect(s.width, item.id).toBeLessThanOrEqual(SCREEN_WIDTH);
+        expect(s.height, item.id).toBeLessThanOrEqual(SCREEN_HEIGHT);
+        for (const row of s.rows) expect(row, item.id).not.toMatch(/[bshBSH]/);
+      }
+    }
   });
 });
 

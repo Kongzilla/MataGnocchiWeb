@@ -392,7 +392,7 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
     ...new Map(frames.map((f) => [JSON.stringify(f), f] as const)).values(),
   ];
 
-  /** The action poses checked like idle and sleep (5d: food and bathing; 5e: the activities, side and turned frames included; 5f: healing). */
+  /** The action poses checked like idle and sleep (5d: food and bathing; 5e: the activities, side and turned frames included; 5f: healing and work). */
   const ACTION_POSES = [
     'burger',
     'cake',
@@ -409,6 +409,9 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
     'walk',
     'doctor',
     'therapy',
+    'deskJob',
+    'manualLabor',
+    'busking',
   ] as const;
 
   /**
