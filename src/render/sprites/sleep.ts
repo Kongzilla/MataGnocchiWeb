@@ -260,8 +260,11 @@ const LYING_OFFSET = [-9, -27] as const;
 const BED_ZZZ_OFFSET = [-6, -16] as const;
 /** The blanket's bottom row is the mattress's, 12 px above the ground. */
 const BLANKET_OFFSET = [0, -12] as const;
-/** The sulk lines stand upright at the top right, above the head and left of the Zzz. */
-const BED_SULK_LINES = [-6, -15] as const;
+/**
+ * The sulk lines stand upright, centered over the top of the head (the hair end, on the right),
+ * just touching it, under the Zzz. From the turned head top.
+ */
+const BED_SULK_LINES = [10, -11] as const;
 
 const lying = (breathIn: boolean, zzz: number): PoseFrame => ({
   body: [{ id: TRUNK.name }],

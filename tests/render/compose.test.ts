@@ -865,20 +865,31 @@ describe('the sulk: eyebrows on the skin, lines floating over everything (7.2)',
     expect([lines.x, lines.y]).toEqual([headTop[0] - 6 - 11, headTop[1] - 15 - 4]);
   });
 
-  it('in bed, the lines stand upright above the lying pet, left of the Zzz, drawn last', () => {
-    const a = sulky({ asleep: true, inBed: true, hair: 'spikes', mustache: true });
+  it('in bed, the lines stand upright over the top of the head, just touching it, under the Zzz, drawn last', () => {
+    const a = sulky({ asleep: true, inBed: true, hair: 'crew' });
     for (const frame of SLEEP.frames) {
       const cmds = composeAppearance(a, frame, LIBRARY, [80, 120]);
       const lines = cmds.find((c) => c.sprite.name === 'status.sulk.lines')!;
       const trunk = cmds.find((c) => c.sprite.name === 'gnocchi.trunk')!;
-      const linePx = [...pixelsOf([lines]).keys()].map((p) => p.split(',').map(Number) as [number, number]);
-      const trunkPx = [...pixelsOf([trunk]).keys()].map((p) => p.split(',').map(Number) as [number, number]);
-      const trunkTop = Math.min(...trunkPx.map(([, y]) => y));
-      expect(Math.max(...linePx.map(([, y]) => y))).toBeLessThan(trunkTop); // above the pet
-      expect(Math.min(...linePx.map(([x]) => x))).toBeGreaterThanOrEqual(Math.min(...trunkPx.map(([x]) => x)));
-      expect(Math.max(...linePx.map(([x]) => x))).toBeLessThanOrEqual(Math.max(...trunkPx.map(([x]) => x)));
+      const linePx = [...pixelsOf([lines]).keys()];
+      const trunkPx = pixelsOf([trunk]);
+      const xy = (p: string) => p.split(',').map(Number) as [number, number];
+      // Not on the head, but touching it (a line pixel next to a trunk pixel, diagonals included).
+      expect(linePx.filter((p) => trunkPx.has(p))).toEqual([]);
+      const touching = linePx.some((p) => {
+        const [x, y] = xy(p);
+        return [-1, 0, 1].some((dx) => [-1, 0, 1].some((dy) => trunkPx.has(`${x + dx},${y + dy}`)));
+      });
+      expect(touching).toBe(true);
+      // Centered over the head's end (the right edge of the turned trunk), within 2 px.
+      const xs = linePx.map((p) => xy(p)[0]);
+      const headEnd = Math.max(...[...trunkPx.keys()].map((p) => xy(p)[0]));
+      expect(Math.abs((Math.min(...xs) + Math.max(...xs)) / 2 - headEnd)).toBeLessThanOrEqual(2);
       const zzz = cmds.find((c) => c.sprite.name.startsWith('prop.zzz.'));
-      if (zzz) expect(Math.max(...linePx.map(([x]) => x))).toBeLessThan(zzz.x);
+      if (zzz) {
+        const zzzBottom = Math.max(...[...pixelsOf([zzz]).keys()].map((p) => xy(p)[1]));
+        expect(Math.min(...linePx.map((p) => xy(p)[1]))).toBeGreaterThan(zzzBottom);
+      }
       expect(cmds.at(-1)).toBe(lines);
     }
   });

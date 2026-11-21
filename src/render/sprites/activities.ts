@@ -1155,8 +1155,11 @@ export const PULL_UPS: PoseFrame[] = [pullUp('down'), pullUp('mid'), pullUp('up'
 // the bench, pushing the barbell (seen end-on: a plate in its hand) up and down.
 
 const ON_THE_BENCH: Point = [12, -23];
-/** The sulk lines, from the turned head top: upright, above the head (on the left). */
-const BENCH_SULK_LINES: Point = [12, -14];
+/**
+ * The sulk lines, from the turned head top: upright, centered over the top of the head (on the
+ * left), just touching it.
+ */
+const BENCH_SULK_LINES: Point = [6, -11];
 
 const benchPress = (up: boolean): PoseFrame => ({
   view: 'side',

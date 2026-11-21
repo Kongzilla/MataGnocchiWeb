@@ -245,7 +245,7 @@ describe('workout', () => {
 
   it('bench press: side view, lying on the back (turned counterclockwise), the plate in the near hand, on the bench', () => {
     for (const f of BENCH_PRESS) {
-      expect([f.view, f.turn, f.offset, f.sulkLines]).toEqual(['side', 'ccw', [12, -23], [12, -14]]);
+      expect([f.view, f.turn, f.offset, f.sulkLines]).toEqual(['side', 'ccw', [12, -23], [6, -11]]);
       expect(f.props).toEqual([
         { layer: 'propBack', id: 'prop.workout.bench', anchor: 'ground' },
         { layer: 'propFront', id: 'prop.workout.plate', anchor: 'handR' },
