@@ -153,9 +153,7 @@ describe('food and bathing poses (5.3, 5.5)', () => {
             expect(drawn.layer).toBe('front');
             for (const p of pixels(drawn)) {
               const over = top.get(p)!;
-              expect(['front', 'status', 'propFront', 'overlay'], `${petType} ${hair} ${over.sprite.name}`).toContain(
-                over.layer,
-              );
+              expect(['front', 'status', 'propFront'], `${petType} ${hair} ${over.sprite.name}`).toContain(over.layer);
             }
           }
         }

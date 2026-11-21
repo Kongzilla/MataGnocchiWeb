@@ -45,7 +45,7 @@ const dot = (name: string) => defineSprite({ name, origin: [0, 0], rows: ['k'] }
 const lib = buildLibrary([body, dot('eye'), dot('hat'), dot('bed'), dot('a'), dot('b')]);
 
 describe('layer order (7.1)', () => {
-  it('is body, eyes, mouth, cheeks, age traits, type trait, front, status overlays, action props, the sulk lines', () => {
+  it('is body, eyes, mouth, cheeks, age traits, type trait, front, status overlays (sulk lines included), action props', () => {
     expect(LAYERS).toEqual([
       'propBack',
       'body',
@@ -57,7 +57,6 @@ describe('layer order (7.1)', () => {
       'front',
       'status',
       'propFront',
-      'overlay',
     ]);
   });
 
@@ -180,7 +179,7 @@ describe('petParts: what each appearance asks for', () => {
     expect(ids(all)).toEqual(
       expect.arrayContaining([
         'status:status.sulk.brows@headTop',
-        'overlay:status.sulk.lines@headTop',
+        'status:status.sulk.lines@headTop',
         'status:status.dust@cheeks',
         'status:status.darkCircles@eyes',
         'mouth:mouth.smile|mouth.neutral@mouth',
@@ -253,7 +252,7 @@ describe('petParts: what each appearance asks for', () => {
     expect(towel).not.toContain('ageTrait:trait.cane@handR');
     expect(towel).toContain('ageTrait:trait.mustache@mouth');
     expect(towel).toContain('status:status.sulk.brows@headTop');
-    expect(towel).toContain('overlay:status.sulk.lines@headTop');
+    expect(towel).toContain('status:status.sulk.lines@headTop');
     expect(towel).toHaveLength(all.length - 2);
   });
 
@@ -273,9 +272,9 @@ describe('petParts: what each appearance asks for', () => {
       'ageTrait:trait.mustache.side@mouth',
       'ageTrait:trait.cane.side@handR',
       'status:status.sulk.brows.side@headTop',
-      'overlay:status.sulk.lines@headTop', // the lines are the same in every view
       'status:status.dust.side@cheeks',
       'status:status.darkCircles.side@eyes',
+      'status:status.sulk.lines@headTop', // the lines are the same in every view, last of the statuses
     ]);
     expect(ids(look({ petType: 'nerd' }), side)).toContain('typeTrait:trait.glasses.side@eyes');
   });
@@ -455,7 +454,10 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
           for (let x = 0; x < row.length; x++) {
             if (row[x] === '.') continue;
             const at = (c.y + y) * W + c.x + x;
-            const top = stamp[at] === pass ? cmds[onTop[at]!]!.sprite.name : 'nothing';
+            const topCmd = stamp[at] === pass ? cmds[onTop[at]!]! : null;
+            const top = topCmd ? topCmd.sprite.name : 'nothing';
+            // A prop in front (furniture, the Zzz) may cover the sulk lines, as it covers the pet.
+            if (sulk && topCmd?.layer === 'propFront') continue;
             if (!allowed.includes(top)) {
               const where = `${c.x + x},${c.y + y}`;
               record(sulk ? failures.sulk : failures.eyesMouth, `${label}: ${c.sprite.name} under ${top} at ${where}`);
@@ -491,7 +493,7 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
     expect(failures.eyesMouth).toEqual([]);
   });
 
-  it('the sulk lines and eyebrows are drawn over every accessory', () => {
+  it('the sulk lines are drawn over every accessory and body part; only a prop in front covers them', () => {
     expect(failures.sulk).toEqual([]);
   });
 
@@ -607,7 +609,7 @@ describe('lying down: a quarter turn (7.1)', () => {
   /** Screen pixel → palette key of the pet layers (props and the upright sulk lines left out). */
   function petPixels(cmds: ReturnType<typeof composeAppearance>): Map<string, string> {
     const out = new Map<string, string>();
-    for (const c of cmds.filter((x) => !x.layer.startsWith('prop') && x.layer !== 'overlay')) {
+    for (const c of cmds.filter((x) => !x.layer.startsWith('prop') && x.sprite.name !== 'status.sulk.lines')) {
       c.sprite.rows.forEach((row, y) => {
         [...row].forEach((ch, x) => {
           if (ch !== '.') out.set(`${c.x + x},${c.y + y}`, ch);
@@ -839,16 +841,22 @@ describe('the sulk: eyebrows on the skin, lines floating over everything (7.2)',
     }
   });
 
-  it('the lines are on the overlay layer, drawn last, over every prop', () => {
+  it('the lines are the last status, over the pet and its accessories; a prop in front covers them (agreed in 5g)', () => {
     const cover = defineSprite({ name: 'test.cover', origin: [0, 0], rows: ['kkkkkkkkkkkk'] });
     const coverLib = buildLibrary([...LIBRARY.values(), cover]);
     const frame: PoseFrame = {
       ...UP,
       props: [{ layer: 'propFront', id: 'test.cover', anchor: 'headTop', offset: [-11, -2] }],
     };
-    const cmds = composeAppearance(sulky(), frame, coverLib, [80, 120]);
-    expect(cmds.at(-1)!).toMatchObject({ layer: 'overlay' });
-    expect(cmds.at(-1)!.sprite.name).toBe('status.sulk.lines');
+    const a = sulky({
+      petType: 'artistic',
+      hair: 'spikes',
+      statuses: { ...sulky().statuses, dirty: true, tired: true },
+    });
+    const cmds = composeAppearance(a, frame, coverLib, [80, 120]);
+    const lines = cmds.findIndex((c) => c.sprite.name === 'status.sulk.lines');
+    expect(cmds[lines]!.layer).toBe('status');
+    expect(cmds.slice(lines + 1).map((c) => c.sprite.name)).toEqual(['test.cover']);
     expect(cmds.find((c) => c.sprite.name === 'status.sulk.brows')!.layer).toBe('status');
   });
 
@@ -870,7 +878,7 @@ describe('the sulk: eyebrows on the skin, lines floating over everything (7.2)',
     expect([lines.x, lines.y]).toEqual([headTop[0] - 6 - 11, headTop[1] - 15 - 4]);
   });
 
-  it('in bed, the lines stand upright over the top of the head, just touching it, under the Zzz, drawn last', () => {
+  it('in bed, the lines stand upright over the top of the head, just touching it, under the Zzz, the last pet part', () => {
     const a = sulky({ asleep: true, inBed: true, hair: 'crew' });
     for (const frame of SLEEP.frames) {
       const cmds = composeAppearance(a, frame, LIBRARY, [80, 120]);
@@ -895,7 +903,7 @@ describe('the sulk: eyebrows on the skin, lines floating over everything (7.2)',
         const zzzBottom = Math.max(...[...pixelsOf([zzz]).keys()].map((p) => xy(p)[1]));
         expect(Math.min(...linePx.map((p) => xy(p)[1]))).toBeGreaterThan(zzzBottom);
       }
-      expect(cmds.at(-1)).toBe(lines);
+      expect(cmds.slice(cmds.indexOf(lines) + 1).every((c) => c.layer === 'propFront')).toBe(true);
     }
   });
 });

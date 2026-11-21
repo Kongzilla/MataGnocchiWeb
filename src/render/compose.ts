@@ -9,8 +9,8 @@ import type { AnchorName, Point, Sprite, SpriteLibrary, Turn } from './sprite';
  * Layers, in draw order (spec 7.1). Action props are split in two: propBack is drawn behind the
  * pet (bed, gaming chair, back of the pot), propFront in front of it (Zzz, front of the pot).
  * `front` goes over the face, haircut and type traits but under the statuses: arms raised in front
- * of the head, and props worn on it (the bath towel). `overlay` is last: the sulk lines, which
- * float over everything, props included.
+ * of the head, and props worn on it (the bath towel). The statuses, the sulk lines included, are
+ * part of the pet: a prop in front of it (furniture, the Zzz) covers them like the rest of it.
  */
 export const LAYERS = [
   'propBack',
@@ -23,7 +23,6 @@ export const LAYERS = [
   'front',
   'status',
   'propFront',
-  'overlay',
 ] as const;
 export type LayerName = (typeof LAYERS)[number];
 
@@ -80,7 +79,7 @@ const at = (layer: LayerName, ids: string | readonly string[], anchor: PartReque
  * - Face, traits, statuses: one request per slot. In a side-view frame they ask for `<id>.side`
  *   only (a part with no side sprite is hidden, never drawn facing front). The frame's `hides`
  *   drop slots (the cane while both hands are busy). The sulk lines are the exception: one sprite
- *   for every view, on the `overlay` layer, upright when the pet lies down.
+ *   for every view, last on the status layer, upright when the pet lies down.
  * - Props: the frame's own props (the bed and Zzz belong to the sleeping pose).
  */
 export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
@@ -128,24 +127,24 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
     slot('eyebrowRing', 'typeTrait', 'trait.eyebrowRing', 'eyes');
   }
 
-  // Status overlays (7.2). Happy and fit are drawn by the mouth and body variants above.
-  if (st.depressed) {
-    // The sad eyebrows are on the skin (a prop in front, like the pull-up bar, covers them); the
-    // lines float over everything, props included, and stay upright when the pet lies down.
-    slot('sulk', 'status', 'status.sulk.brows', 'headTop');
-    if (!hidden.has('sulk')) {
-      parts.push({
-        layer: 'overlay',
-        ids: ['status.sulk.lines'],
-        anchor: 'headTop',
-        offset: frame.turn ? frame.sulkLines : undefined,
-        slot: 'sulk',
-        upright: true,
-      });
-    }
-  }
+  // Status overlays (7.2). Happy and fit are drawn by the mouth and body variants above. The sad
+  // eyebrows are on the skin.
+  if (st.depressed) slot('sulk', 'status', 'status.sulk.brows', 'headTop');
   if (st.dirty) slot('dust', 'status', 'status.dust', 'cheeks');
   if (st.tired) slot('darkCircles', 'status', 'status.darkCircles', 'eyes');
+  // The sulk lines, last of the statuses: they float over the head, over the accessories and the
+  // raised arms, and stay upright when the pet lies down. A prop in front covers them, as it
+  // covers the sad eyebrows and the rest of the pet.
+  if (st.depressed && !hidden.has('sulk')) {
+    parts.push({
+      layer: 'status',
+      ids: ['status.sulk.lines'],
+      anchor: 'headTop',
+      offset: frame.turn ? frame.sulkLines : undefined,
+      slot: 'sulk',
+      upright: true,
+    });
+  }
 
   // Props: the frame's own (they can change from frame to frame).
   for (const p of frame.props ?? []) {

@@ -28,8 +28,8 @@ export const MOUTH_SMILE = defineSprite({
 /**
  * Depressed: Japanese-style sulking lines floating at the upper left of the head (they start in
  * the air and some run into the head), blue fading to light blue (columns 5-11, rows 4-10). The
- * lines stay left of the béret. They float over everything, props included (the `overlay` layer),
- * and stay upright when the pet lies down. Padded on the right so the origin is the head top.
+ * lines stay left of the béret. They float over the pet and everything on it (the last of the
+ * statuses), a prop in front covers them, and they stay upright when the pet lies down. Padded on the right so the origin is the head top.
  */
 export const STATUS_SULK_LINES = defineSprite({
   name: 'status.sulk.lines',
