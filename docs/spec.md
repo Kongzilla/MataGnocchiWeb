@@ -282,6 +282,12 @@ All-or-nothing: cancelling has no effect.
 | Doctor | 13 min | 4 | 4 h | +1.5 Health. Refused at Health 5 |
 | Therapy | 8 min | 6 | 9 h | +1.5 Happiness (depressive: +2). Exempt from the depressive and hyperphagic Happiness caps (6). Refused at Happiness 5 |
 
+**What they look like** (nothing covers the eyes or the mouth; the furniture and the other characters stay still in the head shake; the cane is put aside):
+- **Doctor** (8 s loop): the pet sits on the edge of a blue exam table with a paper sheet, its feet dangling in front of the pad, its hands resting on the table. An eye chart hangs on the wall. The doctor is a ravioli (a square of pasta with a crimped edge) with a head mirror on a grey band, a white coat with lapels and a pen in its pocket, and light-blue gloves, standing on a wooden step stool just in front of the table's right end. It is another character, never a gnocchi, so it can't give a pet's tint away.
+  - **Stethoscope** (4 s): the chest piece on the belly at two spots. At each one the pet breathes in (its body rises 1 px, eyes closed), holds, then breathes out (mouth open). The doctor blinks once.
+  - **Reflex hammer** (2 s, twice): raised, a tap just below the right knee, then the right foot kicks out to the side, the hands coming up off the table and the mouth open in surprise.
+- **Therapy** (8 s loop): the pet lies on its back on a green chaise longue, turned like in bed (7.1), its head against the rolled end at the right, on three thick, rounded seat pads. The couch is seen a little from above: the seat's top, a tufted back sloping up to the head end, bun feet. The hands rest on the belly. The pet talks for the first 4 s (the mouth opens every other frame, one hand gesturing every other time) and blinks twice. A thought bubble floats above it, its small circles ending above the forehead: a rain cloud with falling drops, the sun peeking out, then the sun shining. The therapist sits at the left in a brown wingback armchair seen from behind: only a grey head with a bun peeks out of the dip in its top, and a forearm in a purple sleeve comes out from behind it, writing on a clipboard (half hidden behind the puffy rolled armrest) that fills with lines. A depressed pet's sulk lines stand upright over the top of its head, as in bed.
+
 ### 5.8 Work
 All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 
@@ -293,6 +299,7 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 
 - Desk job pay uses only Intelligence. Manual labor pay uses only Fitness.
 - **Manual labor malus:** −1 coin per full point of Energy below 2, measured when the job starts: Energy 1.5 → no malus, 1 or 0.5 → −1, 0 → −2.
+
 
 ---
 
@@ -327,7 +334,7 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 - A pose can hide single parts it covers or doesn't need (the cane while the right hand is busy, the béret under the bath towel), and can open the mouth (biting, sipping) or screw the eyes shut (the ketchup).
 - Long actions can loop between **sub-sequences** (workout: pull-ups, bench press, treadmill), each with its own props. The current one comes from the time elapsed since the action started.
 - **Side view** (the walk, the treadmill, the bench press, the farewell): the pet has a side-view body, and every face, trait and status part has a side version. It faces right. The ridges are only on its back (left); it has one eye, the mouth near the front edge (the smile touches it) and one cheek. Only the near arm shows, a short line with the hand on the belly. The crew cut covers the whole head as from the front, the flower sits on top of the head, the side sweep covers the upper back down to the shoulder and the ponytail hangs behind the head. The cane's handle peeks out in front of the hand and hooks down, the shaft going down from under the hand. The nerd's lens is one row shorter than from the front, so it closes above the mouth.
-- **Lying down** (sleeping in bed, the bench press): the whole pet, face, traits and statuses included, is turned a quarter around its origin, so no part needs a lying version. What it holds and the Zzz follow it but stay upright; furniture doesn't move. The sulk lines stay upright too, at their usual height, centered over the top of the head (the hair end, whichever side it is on) and just touching it (the sad eyebrows turn with the face).
+- **Lying down** (sleeping in bed, the bench press, therapy): the whole pet, face, traits and statuses included, is turned a quarter around its origin, so no part needs a lying version. What it holds and the Zzz follow it but stay upright; furniture doesn't move. The sulk lines stay upright too, at their usual height, centered over the top of the head (the hair end, whichever side it is on) and just touching it (the sad eyebrows turn with the face).
 - **Scenery** (park, busking spot, supermarket) is not a pet layer and never palette-swapped. It has a background, drawn behind the pet and its props, and an optional foreground drawn in front of them. A scrolling scenery moves one step per 500 ms frame, from elapsed time. The bars, the moon and the busy clock are always drawn on top.
 - A **sprite gallery** page (development only) shows every sprite, layer combination and animation for review. It is never part of the production site (Netlify branch deploys and deploy previews include it).
 

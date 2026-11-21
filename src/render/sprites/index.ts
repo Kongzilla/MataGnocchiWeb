@@ -6,6 +6,7 @@ import { ACTIVITY_ANIMATIONS, ACTIVITY_SPRITES } from './activities';
 import { BATHING_ANIMATIONS, BATHING_SPRITES } from './bathing';
 import { FOOD_ANIMATIONS, FOOD_SPRITES } from './food';
 import { GNOCCHI_ANIMATIONS, GNOCCHI_SPRITES } from './gnocchi';
+import { HEALING_ANIMATIONS, HEALING_SPRITES } from './healing';
 import { ICON_SPRITES } from './icons';
 import { MENU_ICON_SPRITES } from './menuIcons';
 import { PLACEHOLDER_SPRITES } from './placeholders';
@@ -29,6 +30,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...SIDE_SPRITES,
   ...PARK_SPRITES,
   ...ACTIVITY_SPRITES,
+  ...HEALING_SPRITES,
 ];
 export const LIBRARY = buildLibrary(ALL_SPRITES);
 
@@ -39,6 +41,7 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   ...BATHING_ANIMATIONS,
   ...WALK_ANIMATIONS,
   ...ACTIVITY_ANIMATIONS,
+  ...HEALING_ANIMATIONS,
 ];
 export const ANIMATIONS: ReadonlyMap<string, Animation> = new Map(ALL_ANIMATIONS.map((a) => [a.name, a]));
 

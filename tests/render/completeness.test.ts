@@ -21,6 +21,8 @@ const FALLBACKS: Record<string, string> = {
   // Fit (7.2) only thickens the arms: the trunk and the legs use their normal sprite.
   'gnocchi.trunk.fit': 'fit changes the arms only',
   'gnocchi.legs.fit': 'fit changes the arms only',
+  // The doctor's reflex kick (5.7) is a pair of legs too.
+  'gnocchi.legs.kick.fit': 'fit changes the arms only',
   // The same in side view.
   'gnocchi.side.trunk.fit': 'fit changes the arms only',
   'gnocchi.side.legs.fit': 'fit changes the arms only',
@@ -36,9 +38,7 @@ const FALLBACKS: Record<string, string> = {
  * Empty at the end of milestone 5.
  */
 const NOT_DRAWN_YET: Record<string, string> = {
-  // 5f: healing (5.7), work (5.8).
-  'pose.doctor': '5f',
-  'pose.therapy': '5f',
+  // 5f: work (5.8).
   'pose.deskJob': '5f',
   'pose.manualLabor': '5f',
   'pose.busking': '5f',
