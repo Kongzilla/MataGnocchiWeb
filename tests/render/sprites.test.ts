@@ -145,14 +145,14 @@ describe('props and scenery', () => {
   });
 
   it('props, scenery, the egg, the pop and the grave never use the gnocchi body colors', () => {
-    // The pale swap only recolors the pet: a prop using a body color would look different
-    // from a pale (depressive) pet, and the egg is swapped too, so either could reveal the type.
+    // The pale swap only recolors the pet: a prop using a body color would look different from a
+    // pale (depressive) pet, and could reveal the type (the egg before hatching, the carried bag).
     const bodyKeys = /[bshBSH]/;
-    const lifecycle = ['egg', 'grave'];
+    const lifecycle = ['egg', 'egg.squash', 'egg.stretch', 'grave', 'ghost'];
     const checked = ALL_SPRITES.filter(
       (s) => isProp(s.name) || isScenery(s.name) || lifecycle.includes(s.name) || s.name.startsWith('fx.'),
     );
-    expect(checked.map((s) => s.name)).toEqual(expect.arrayContaining(['egg', 'grave', 'fx.pop']));
+    expect(checked.map((s) => s.name)).toEqual(expect.arrayContaining([...lifecycle, 'fx.pop']));
     for (const s of checked) for (const row of s.rows) expect(row, s.name).not.toMatch(bodyKeys);
   });
 });
@@ -166,8 +166,9 @@ describe('animations', () => {
           const sprite = LIBRARY.get(part.id);
           expect(sprite, part.id).toBeDefined();
           if (part.prop) {
-            // The book, the controller, the guitar: attached to the pet origin, no anchors.
-            expect(part.id, anim.name).toMatch(/^prop\./);
+            // The book, the controller, the guitar: attached to the pet origin, no anchors. The
+            // farewell carries the egg itself (the bag becomes the next egg, 8.2).
+            expect(part.id, anim.name).toMatch(/^prop\.|^egg$/);
             expect(sprite!.anchors, part.id).toEqual({});
             continue;
           }
@@ -184,9 +185,15 @@ describe('animations', () => {
     for (const frame of ALL_ANIMATIONS.find((a) => a.name === 'pose.idle')!.frames) {
       expect([...anchorsOf(frame)].sort()).toEqual([...ANCHOR_NAMES].sort());
     }
-    // Other poses may leave limbs out (in bed they are under the blanket).
+    // Other poses may leave limbs out (in bed they are under the blanket). A frame with no body
+    // parts (the egg, the hatching, the grave and ghost) draws only props, on the pet origin or the ground.
     for (const anim of ALL_ANIMATIONS) {
       for (const frame of anim.frames) {
+        if (frame.body.length === 0) {
+          expect(frame.props?.length, anim.name).toBeGreaterThan(0);
+          for (const p of frame.props!) expect(['origin', 'ground'], `${anim.name} ${p.id}`).toContain(p.anchor);
+          continue;
+        }
         const provided = anchorsOf(frame);
         for (const a of ['headTop', 'eyes', 'mouth', 'cheeks']) expect(provided.has(a), `${anim.name} ${a}`).toBe(true);
         if (!provided.has('handR')) expect(frame.hides ?? [], `${anim.name} hides the cane`).toContain('cane');

@@ -342,12 +342,12 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 - All animations run at **1 frame per 500 ms**.
 - The MataGnocchi has a round body shaped like a gnocchi, with short arms and legs drawn as a single black line, and plain white hands and feet with black outlines.
 - **All artwork is drawn by Claude in code.** Sprites are small palette-indexed pixel grids stored as TypeScript data and rendered to the canvas at an integer scale with `image-rendering: pixelated`.
-- Sprites are **layered** (body, eyes, mouth, cheeks, age traits, type trait, front, status overlays with the sulk lines last, action props), so combinations are composed automatically. The front layer holds what goes over the face and the accessories but under the statuses: arms raised in front of the head (the ketchup bottle) and things worn on it (the bath towel). Action props are split in two: props behind the pet (bed, gaming chair, back of the pot) are drawn first, props in front of it (Zzz, front of the pot) last, over the whole pet, its statuses included. Props belong to each frame of a pose, so they can change from frame to frame (a page turning, steam, music notes). Furniture stands on the ground and doesn't move with the pet; held props (a book, a controller) and the Zzz follow it. A held prop can also be drawn between the body parts, so the hands that hold it go over it (the guitar under the strumming hand, the book under the hands holding its edges).
+- Sprites are **layered** (body, eyes, mouth, cheeks, age traits, type trait, front, status overlays with the sulk lines last, action props), so combinations are composed automatically. The front layer holds what goes over the face and the accessories but under the statuses: arms raised in front of the head (the ketchup bottle) and things worn on it (the bath towel). Action props are split in two: props behind the pet (bed, gaming chair, back of the pot) are drawn first, props in front of it (Zzz, front of the pot, the supermarket's doors) last, over the whole pet, its statuses included. Props belong to each frame of a pose, so they can change from frame to frame (a page turning, steam, music notes). Furniture stands on the ground and doesn't move with the pet; held props (a book, a controller) and the Zzz follow it. A held prop can also be drawn between the body parts, so the hands that hold it go over it (the guitar under the strumming hand, the book under the hands holding its edges).
 - A pose can hide single parts it covers or doesn't need (the cane while the right hand is busy, the béret under the bath towel), and can open the mouth (biting, sipping) or screw the eyes shut (the ketchup).
 - Long actions can loop between **sub-sequences** (workout: pull-ups, bench press, treadmill), each with its own props. The current one comes from the time elapsed since the action started.
 - **Side view** (the walk, the treadmill, the bench press, the farewell): the pet has a side-view body, and every face, trait and status part has a side version. It faces right. The ridges are only on its back (left); it has one eye, the mouth near the front edge (the smile touches it) and one cheek. Only the near arm shows, a short line with the hand on the belly. The crew cut covers the whole head as from the front, the flower sits on top of the head, the side sweep covers the upper back down to the shoulder and the ponytail hangs behind the head. The cane's handle peeks out in front of the hand and hooks down, the shaft going down from under the hand. The nerd's lens is one row shorter than from the front, so it closes above the mouth.
 - **Lying down** (sleeping in bed, the bench press, therapy): the whole pet, face, traits and statuses included, is turned a quarter around its origin, so no part needs a lying version. What it holds and the Zzz follow it but stay upright; furniture doesn't move. The sulk lines stay upright too, at their usual height, centered over the top of the head (the hair end, whichever side it is on) and just touching it (the sad eyebrows turn with the face).
-- **Scenery** (park, busking spot, supermarket) is not a pet layer and never palette-swapped. It has a background, drawn behind the pet and its props, and an optional foreground drawn in front of them. A scrolling scenery (the park) moves one step per 500 ms frame, from elapsed time; the busking spot is still. The bars, the moon and the busy clock are always drawn on top.
+- **Scenery** (park, busking spot, street, supermarket) is not a pet layer and never palette-swapped. It has a background, drawn behind the pet and its props, and an optional foreground drawn in front of them. A scrolling scenery (the park, the street) moves one step per 500 ms frame, from elapsed time; the busking spot and the supermarket are still. A pose can change scenery from frame to frame (the farewell: the street, the supermarket, then home with none). The bars, the moon and the busy clock are always drawn on top.
 - A **sprite gallery** page (development only) shows every sprite, layer combination and animation for review. It is never part of the production site (Netlify branch deploys and deploy previews include it).
 
 **Screen and palette**
@@ -355,7 +355,7 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 - Every pet layer is drawn in a **32×32** cell. The pet's origin is the ground point under its feet.
 - Props (bed, pot, desk, armchair...) may be bigger than the pet cell, up to **64×48**. Scenery may fill the whole screen.
 - One shared palette of 23 flat colors (Paint-like hues, plus the gnocchi's own body, shade and highlight, a dark brown shade for wood, a dark red shade for red, and a beige for paper and light wood). At most one shade and one highlight per material, and black (`#1a1a1a`) outlines. The one exception is the night filter (5.4), which multiplies the scene by a single blue, so its pixels fall between palette colors.
-- Color variants are palette swaps, not new sprites: the depressive type's "slightly paler" look swaps the body colors for paler ones. Props, scenery, the egg and the grave never use the gnocchi body colors, so the swap can't give the type away.
+- Color variants are palette swaps, not new sprites: the depressive type's "slightly paler" look swaps the body colors for paler ones. Props, scenery, the egg, the hatching pop, the grave and the ghost never use the gnocchi body colors, so the swap can't give the type away.
 
 **The base gnocchi**
 - A pasta-yellow pillow shape (22×18 px) with a black outline, a small highlight spot at the top left, and a darker shade line along the bottom.
@@ -394,19 +394,23 @@ Age is in whole years: 30 to 50 includes both 30 and 50, and the cane appears at
 
 ### 8.1 Egg phase
 - A new game, or a new generation, starts with a wobbling plastic bag of gnocchi pasta. No information or stats are shown. The pet's look (haircut and rare mustache, 7.3) is rolled now, even for the first pet.
+- **The bag:** clear plastic tied at the top, the gnocchi showing through it, a red label with a little gnocchi on it. It wobbles by squashing (wider, shorter) and stretching (narrower, taller) in place, its bottom on the ground: upright, squashed, upright, stretched (2 s loop). It stands on the pet's spot, where the departing pet put it down (8.2).
 - After 30 seconds the bag pops and the pet is born. Birth time = egg start + 30 seconds. All timers and aging start at birth.
+- **Hatching** (1 s): the bag jumps 2 px, stretched (500 ms), then bursts (500 ms): a yellow and white star, torn bits of plastic and gnocchi flying out. Then the pet appears.
 - If the player is away at hatching time and returns **within 10 minutes after birth**, the hatching animation plays as if it just happened. Aging and stats still count from the real birth time.
 - If the player returns more than 10 minutes after birth, the animation is skipped.
 
 ### 8.2 Natural death
 - Happens at the scheduled moment (see 4.8).
-- Animation: the pet (with its current appearance) walks to the supermarket, buys a bag of gnocchi pasta, puts it on the floor, and leaves.
-- Then the game resets (8.4) and a new egg phase begins.
+- Animation (the farewell, 17.5 s, in side view): the pet walks down a street of houses (3 s, the street scrolling past), buys a bag of gnocchi pasta at the supermarket (4 s: in the doorway, the sliding doors close over it, a coin pops up, the doors open on it holding the bag), then comes home (10.5 s: in from the left carrying the bag in front of it, puts it down on its own spot, blinks, and walks off to the right, behind the bag).
+- The pet looks as it does, its type traits, haircut, mustache and cane (if not fit) included, but shows no status (7.2), and it is awake even if it left from its bed.
+- Then the game resets (8.4) and a new egg phase begins: the bag on the floor is the new egg, on the same spot.
 
 ### 8.3 Death from health
 - When Health reaches 0, the pet becomes a small grave, with a cute ghost MataGnocchi (ghost-shaped, no arms or legs) with a halo above it.
+- **The grave:** a rounded grey headstone with a little gnocchi carved on it, on a mound of earth with grass and a flower. **The ghost:** the gnocchi's pillow shape in white with two ridges, a wavy hem instead of legs, the pet's own neutral face (eyes, mouth, blush) and a gold halo. It hovers over the headstone and bobs 1 px every 500 ms.
 - All stats and timers freeze.
-- Clicking or tapping the ghost sends it to heaven. Then the game resets (8.4) and a new egg phase begins.
+- Clicking or tapping the ghost sends it to heaven: it floats up off the screen, faster and faster (3 s), the grave staying behind. Then the game resets (8.4) and a new egg phase begins.
 
 ### 8.4 Reset
 - All stats return to their starting values, including Money (5 coins).
@@ -432,10 +436,10 @@ What the main screen shows in each phase:
 | Phase | Screen | Buttons |
 |---|---|---|
 | Egg (8.1) | The wobbling bag only | None |
-| Hatching (8.1) | The bag jumps, then pops (1 s). The pet appears after it | Chart, Actions |
+| Hatching (8.1) | The bag jumps, stretched, then bursts (1 s). The pet appears after it | Chart, Actions |
 | Alive | The pet and the Health and Energy bars. In bed: night (5.4) and the moon in the top corner. Busy: the busy clock (9.4) | Chart, Actions (or Cancel) |
-| Departed (8.2) | The farewell animation, then the next egg | Chart, Actions greyed out |
-| Dead (8.3) | The grave and the ghost. Clicking or tapping the ghost sends it to heaven | Chart (frozen stats), Actions greyed out |
+| Departed (8.2) | The farewell (17.5 s), then the next egg. No bars | Chart, Actions greyed out |
+| Dead (8.3) | The grave and the ghost, no bars. Clicking or tapping the ghost makes it float up off the screen (3 s), then sends it to heaven. A rising ghost can't be clicked again | Chart (frozen stats), Actions greyed out |
 
 - While asleep in bed, the actions menu still opens, but only **Wake up** can be selected.
 
@@ -464,7 +468,7 @@ What the main screen shows in each phase:
 
 ### 9.5 Animation clocks
 - Countdowns and the busy clock follow game time, so the debug time multiplier speeds them up too.
-- Purely visual animations (idle, sleeping, every action's animation and its scenery, the head shake, the egg's wobble, the hatching pop, the farewell) follow real time, so they keep their speed at any debug multiplier. An action's animation starts with the action and plays from there in real time; when the game is reloaded mid-action, it picks up as far in as the action has run. At a high multiplier the action may end before its animation has played through. Both come from elapsed time, never from counting frames (3.1).
+- Purely visual animations (idle, sleeping, every action's animation and its scenery, the head shake, the egg's wobble, the hatching, the farewell, the ghost's bob and rise) follow real time, so they keep their speed at any debug multiplier. An action's animation starts with the action and plays from there in real time; when the game is reloaded mid-action, it picks up as far in as the action has run. At a high multiplier the action may end before its animation has played through. Both come from elapsed time, never from counting frames (3.1).
 
 ---
 

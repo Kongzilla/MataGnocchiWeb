@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EGG_DURATION_MS, HATCH_ANIMATION_WINDOW_MS, HOUR_MS, MINUTE_MS, advanceTo, createGame } from '../../src/sim';
-import { DEPARTURE_MS, HATCH_POP_MS } from '../../src/ui/constants';
+import { DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS } from '../../src/ui/constants';
 import { T0, pet } from '../helpers';
 import { deadPet, departedPet, harness } from './helpers';
 
@@ -36,7 +36,7 @@ describe('lifecycle hooks (8.1–8.3)', () => {
     expect(late.controller.state.hatchAnimationPending).toBe(false);
   });
 
-  it('natural death: the pet leaves for 3 s, then finishDeparture starts the next egg', () => {
+  it('natural death: the farewell plays (17.5 s), then finishDeparture starts the next egg', () => {
     const h = harness(departedPet());
     const generation = h.controller.state.generation;
     h.controller.update();
@@ -51,15 +51,28 @@ describe('lifecycle hooks (8.1–8.3)', () => {
     expect(h.saves.at(-1)!.phase).toBe('egg');
   });
 
-  it('health death: clicking the ghost sends it to heaven; clicking elsewhere does nothing', () => {
+  it('health death: clicking the ghost makes it rise (3 s), then sends it to heaven; clicking elsewhere does nothing', () => {
     const h = harness(deadPet());
     h.controller.update();
     const ghost = h.controller.scene().find((c) => c.sprite.name === 'ghost')!;
-    expect(h.controller.clickScreen(2, 2)).toBeNull();
-    expect(h.controller.state.phase).toBe('dead');
+    expect(h.controller.clickScreen(2, 2)).toBe(false);
+    expect(h.controller.effects.ghostRiseAt).toBeNull();
     expect(h.controller.isGhostAt(ghost.x + 8, ghost.y + 9)).toBe(true);
-    expect(h.controller.clickScreen(ghost.x + 8, ghost.y + 9)?.ok).toBe(true);
+    expect(h.controller.clickScreen(ghost.x + 8, ghost.y + 9)).toBe(true);
+    const clickedAt = h.real.t;
+    expect(h.controller.effects.ghostRiseAt).toBe(clickedAt);
+    // Rising: it can't be clicked again, and the game waits for it.
+    expect(h.controller.isGhostAt(ghost.x + 8, ghost.y + 9)).toBe(false);
+    expect(h.controller.clickScreen(ghost.x + 8, ghost.y + 9)).toBe(false);
+    h.advance(1000, GHOST_RISE_MS - 1);
+    h.controller.update();
+    expect(h.controller.state.phase).toBe('dead');
+    expect(h.controller.effects.ghostRiseAt).toBe(clickedAt);
+    h.advance(1000, 1);
+    h.controller.update();
     expect(h.controller.state.phase).toBe('egg');
+    expect(h.controller.effects.ghostRiseAt).toBeNull();
+    expect(h.saves.at(-1)!.phase).toBe('egg');
     expect(h.controller.isGhostAt(ghost.x + 8, ghost.y + 9)).toBe(false);
   });
 

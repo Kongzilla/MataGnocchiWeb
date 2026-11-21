@@ -16,6 +16,15 @@ export interface VisualStatuses {
   tired: boolean;
 }
 
+/** No visual status at all: the farewell shows none (8.2). */
+export const NO_VISUAL_STATUS: VisualStatuses = {
+  depressed: false,
+  happy: false,
+  fit: false,
+  dirty: false,
+  tired: false,
+};
+
 /** Everything that decides what the pet looks like, derived from the game state. Plain data. */
 export interface Appearance {
   phase: Phase;
@@ -71,19 +80,30 @@ export function visualStatuses(stats: GameState['stats']): VisualStatuses {
   };
 }
 
-/** What to draw for this game state. Read-only. */
+/** The statuses drawn: all of them, except in the farewell, which shows none (8.2, agreed for 5g). */
+export function shownStatuses(phase: Phase, statuses: VisualStatuses): VisualStatuses {
+  return phase === 'departed' ? NO_VISUAL_STATUS : statuses;
+}
+
+/**
+ * What to draw for this game state. Read-only.
+ *
+ * A pet that left (8.2) plays the farewell: awake, out of bed, with no status showing (agreed with
+ * the user for 5g). Its traits, haircut and mustache stay, and the cane still follows its fitness.
+ */
 export function appearanceFromState(s: GameState): Appearance {
   const statuses = visualStatuses(s.stats);
   const stage = ageStage(ageYears(s));
+  const left = s.phase === 'departed';
   return {
     phase: s.phase,
     petType: s.petType,
     recolor: petRecolor(s.petType),
     ageStage: stage,
     ...ageTraits(stage, statuses.fit, s),
-    statuses,
-    asleep: isAsleep(s),
-    inBed: s.inBed,
+    statuses: shownStatuses(s.phase, statuses),
+    asleep: !left && isAsleep(s),
+    inBed: !left && s.inBed,
     action: s.action?.id ?? null,
     actionStartedAt: s.action?.startedAt ?? null,
   };

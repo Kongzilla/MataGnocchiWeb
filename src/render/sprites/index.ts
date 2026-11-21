@@ -4,12 +4,13 @@ import { buildLibrary } from '../sprite';
 import type { Sprite } from '../sprite';
 import { ACTIVITY_ANIMATIONS, ACTIVITY_SPRITES } from './activities';
 import { BATHING_ANIMATIONS, BATHING_SPRITES } from './bathing';
+import { FAREWELL_ANIMATIONS, FAREWELL_SCENERIES, FAREWELL_SPRITES } from './farewell';
 import { FOOD_ANIMATIONS, FOOD_SPRITES } from './food';
 import { GNOCCHI_ANIMATIONS, GNOCCHI_SPRITES } from './gnocchi';
 import { HEALING_ANIMATIONS, HEALING_SPRITES } from './healing';
 import { ICON_SPRITES } from './icons';
+import { LIFECYCLE_ANIMATIONS, LIFECYCLE_SPRITES } from './lifecycle';
 import { MENU_ICON_SPRITES } from './menuIcons';
-import { PLACEHOLDER_SPRITES } from './placeholders';
 import { SIDE_SPRITES } from './side';
 import { SLEEP_ANIMATIONS, SLEEP_SPRITES } from './sleep';
 import { TRAIT_SPRITES } from './traits';
@@ -24,7 +25,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...TRAIT_SPRITES,
   ...ICON_SPRITES,
   ...MENU_ICON_SPRITES,
-  ...PLACEHOLDER_SPRITES,
+  ...LIFECYCLE_SPRITES,
   ...SLEEP_SPRITES,
   ...FOOD_SPRITES,
   ...BATHING_SPRITES,
@@ -33,6 +34,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...ACTIVITY_SPRITES,
   ...HEALING_SPRITES,
   ...WORK_SPRITES,
+  ...FAREWELL_SPRITES,
 ];
 export const LIBRARY = buildLibrary(ALL_SPRITES);
 
@@ -45,9 +47,11 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   ...ACTIVITY_ANIMATIONS,
   ...HEALING_ANIMATIONS,
   ...WORK_ANIMATIONS,
+  ...LIFECYCLE_ANIMATIONS,
+  ...FAREWELL_ANIMATIONS,
 ];
 export const ANIMATIONS: ReadonlyMap<string, Animation> = new Map(ALL_ANIMATIONS.map((a) => [a.name, a]));
 
-/** Sceneries (park, busking spot, supermarket), named by `Animation.scenery`. */
-export const ALL_SCENERIES: readonly Scenery[] = [PARK, BUSKING];
+/** Sceneries (park, busking spot, street, supermarket), named by `Animation.scenery` or `PoseFrame.scenery`. */
+export const ALL_SCENERIES: readonly Scenery[] = [PARK, BUSKING, ...FAREWELL_SCENERIES];
 export const SCENERIES: ReadonlyMap<string, Scenery> = new Map(ALL_SCENERIES.map((s) => [s.name, s]));

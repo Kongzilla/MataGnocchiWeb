@@ -1,8 +1,8 @@
 import { ACTION_IDS, HAIR_STYLES, PET_TYPES } from '../sim/types';
-import type { ActionId, HairStyle, PetType } from '../sim/types';
-import { frameAt, frameIndex } from '../render/animation';
+import type { ActionId, HairStyle, PetType, Phase } from '../sim/types';
+import { frameAt, frameIndex, sceneryOf } from '../render/animation';
 import type { Animation, PoseFrame } from '../render/animation';
-import { ageTraits, petRecolor } from '../render/appearance';
+import { ageTraits, petRecolor, shownStatuses } from '../render/appearance';
 import type { AgeStage, Appearance, Look, VisualStatuses } from '../render/appearance';
 import { PixelScreen } from '../render/canvas';
 import { LAYERS, composeAppearance, petParts, pickAnimation, resolvePart } from '../render/compose';
@@ -70,21 +70,29 @@ function playerTime(now: number): number {
 interface PoseChoice {
   name: string;
   label: string;
+  phase: Phase;
   action: ActionId | null;
   inBed: boolean;
+  /** Played as it is: the game picks it from an effect, not from the state (the hatching). */
+  direct?: boolean;
 }
 const POSE_CHOICES: PoseChoice[] = [
-  { name: 'pose.idle', label: 'idle', action: null, inBed: false },
-  { name: 'pose.sleep', label: 'asleep in bed', action: null, inBed: true },
-  ...ACTION_IDS.map((id) => ({ name: `pose.${id}`, label: id, action: id, inBed: false })),
+  { name: 'pose.idle', label: 'idle', phase: 'alive', action: null, inBed: false },
+  { name: 'pose.sleep', label: 'asleep in bed', phase: 'alive', action: null, inBed: true },
+  ...ACTION_IDS.map((id) => ({ name: `pose.${id}`, label: id, phase: 'alive' as const, action: id, inBed: false })),
+  { name: 'pose.egg', label: 'egg (8.1)', phase: 'egg', action: null, inBed: false },
+  { name: 'pose.hatch', label: 'hatching (8.1)', phase: 'alive', action: null, inBed: false, direct: true },
+  { name: 'pose.farewell', label: 'farewell (8.2)', phase: 'departed', action: null, inBed: false },
+  { name: 'pose.ghost', label: 'grave and ghost (8.3)', phase: 'dead', action: null, inBed: false },
 ];
 
 /** The situation fields of an appearance for a pose name (any pose not in the list: idle). */
-function situation(poseName: string): Pick<Appearance, 'action' | 'actionStartedAt' | 'inBed' | 'asleep'> {
+function situation(poseName: string): Pick<Appearance, 'phase' | 'action' | 'actionStartedAt' | 'inBed' | 'asleep'> {
   const choice = POSE_CHOICES.find((c) => c.name === poseName);
   const action = choice?.action ?? null;
   const inBed = choice?.inBed ?? false;
-  return { action, actionStartedAt: action ? 0 : null, inBed, asleep: inBed || action === 'powerNap' };
+  const phase = choice?.phase ?? 'alive';
+  return { phase, action, actionStartedAt: action ? 0 : null, inBed, asleep: inBed || action === 'powerNap' };
 }
 
 // ---------- DOM helpers ----------
@@ -185,8 +193,8 @@ function petAppearance(
     recolor: petRecolor(petType),
     ageStage,
     ...ageTraits(ageStage, statuses.fit, look),
-    statuses: { ...statuses },
     ...situation(poseName),
+    statuses: { ...shownStatuses(situation(poseName).phase, statuses) },
   };
 }
 
@@ -197,7 +205,8 @@ function composerAppearance(): Appearance {
 
 /** The pose actually played for an appearance (idle when its pose isn't drawn yet). */
 function playedAnimation(a: Appearance): Animation {
-  return pickAnimation(a, ANIMATIONS).animation;
+  const direct = POSE_CHOICES.find((c) => c.name === player.pose && c.direct);
+  return (direct && ANIMATIONS.get(direct.name)) || pickAnimation(a, ANIMATIONS).animation;
 }
 
 function drawPet(
@@ -222,10 +231,12 @@ function drawScene(
   elapsedMs: number,
   options: { hidden?: Set<LayerName>; shift?: Point } = {},
 ): void {
-  const scenery: Scenery | undefined = anim.scenery ? SCENERIES.get(anim.scenery) : undefined;
+  const frame = frameAt(anim, 0, elapsedMs);
+  const name = sceneryOf(anim, frame);
+  const scenery: Scenery | undefined = name ? SCENERIES.get(name) : undefined;
   st.screen.clear();
   if (scenery) st.screen.draw(sceneryCommands(scenery, 'back', elapsedMs, LIBRARY));
-  st.screen.draw(composeAppearance(a, frameAt(anim, 0, elapsedMs), LIBRARY, PET_SCREEN_ORIGIN, options));
+  st.screen.draw(composeAppearance(a, frame, LIBRARY, PET_SCREEN_ORIGIN, options));
   if (scenery) st.screen.draw(sceneryCommands(scenery, 'front', elapsedMs, LIBRARY));
 }
 
@@ -287,8 +298,8 @@ function spriteCard(sprite: Sprite): HTMLElement {
 const SPRITE_GROUPS: [string, (name: string) => boolean][] = [
   ['UI icons and bar segments (9)', (n) => n.startsWith('icon.') || n.startsWith('bar.')],
   [
-    'Placeholders (egg, pop, grave, ghost: redrawn in milestone 5)',
-    (n) => ['egg', 'fx.pop', 'grave', 'ghost'].includes(n),
+    'Egg, hatching, grave and ghost (8.1, 8.3; never palette-swapped)',
+    (n) => n === 'egg' || n.startsWith('egg.') || ['fx.pop', 'grave', 'ghost'].includes(n),
   ],
   [
     'Statuses (7.2), type traits (6), age traits (7.3)',
@@ -330,6 +341,8 @@ function animationCard(anim: Animation): HTMLElement {
   const live = stage(PREVIEW_W, PREVIEW_H);
   const counter = el('div', { className: 'caption' });
   const long = anim.frames.length > MAX_FILMSTRIP;
+  // Its sceneries: the animation's, or each frame's (the farewell changes place).
+  const sceneries = [...new Set(anim.frames.map((f) => sceneryOf(anim, f)).filter((n) => n !== undefined))];
   const strip = anim.frames.slice(0, MAX_FILMSTRIP).map((frame, i) => {
     const st = stage(PREVIEW_W, PREVIEW_H, () => 2);
     spriteRedraws.push(() => drawPet(st, a, frame, PREVIEW_ORIGIN));
@@ -341,7 +354,10 @@ function animationCard(anim: Animation): HTMLElement {
     counter.textContent = `frame ${frameIndex(anim.frames.length, now)} / ${anim.frames.length}, ${FRAME_MS} ms each`;
   });
   return el('div', { className: 'card' }, [
-    el('div', { className: 'title', textContent: `${anim.name}${anim.scenery ? ` (scenery: ${anim.scenery})` : ''}` }),
+    el('div', {
+      className: 'title',
+      textContent: `${anim.name}${sceneries.length ? ` (scenery: ${sceneries.join(', ')})` : ''}`,
+    }),
     live.box,
     counter,
     el('div', { className: 'filmstrip' }, strip),

@@ -1,4 +1,7 @@
+import type { Animation } from '../render/animation';
 import { FRAME_MS, SCREEN_WIDTH } from '../render/constants';
+import { FAREWELL_POSE } from '../render/sprites/farewell';
+import { HATCH_POSE } from '../render/sprites/lifecycle';
 
 // Every number of the main UI (spec 9 and the layout agreed for milestone 4). Sprite and pet
 // numbers of spec 7 stay in src/render/constants.ts. Positions are in game-screen pixels
@@ -47,18 +50,21 @@ export const PIE_STEPS = 60;
 export const HEAD_SHAKE_OFFSETS = [-1, 1, -1, 1] as const;
 export const HEAD_SHAKE_MS = HEAD_SHAKE_OFFSETS.length * FRAME_MS;
 
-/** Egg phase (8.1): the bag wobbles by these x offsets, one per frame, in a loop. */
-export const EGG_WOBBLE_OFFSETS = [0, -1, 0, 1] as const;
+/** How long a pose lasts when played once. */
+const playedOnce = (pose: Animation) => pose.frames.length * FRAME_MS;
 
-/** Hatching placeholder (8.1): the bag jumps by this many pixels, then pops. One frame each. */
-export const HATCH_JUMP_PX = 2;
-export const HATCH_POP_FRAMES = 2;
-export const HATCH_POP_MS = HATCH_POP_FRAMES * FRAME_MS;
+/** Hatching (8.1): the bag jumps and pops (`pose.hatch`), then `ackHatchAnimation`. */
+export const HATCH_POP_MS = playedOnce(HATCH_POSE);
 
-/** Natural death placeholder (8.2): the pet steps this far right on each frame until it is off screen. */
-export const DEPARTURE_STEP_PX = 16;
-export const DEPARTURE_FRAMES = 6;
-export const DEPARTURE_MS = DEPARTURE_FRAMES * FRAME_MS;
+/** Natural death (8.2): the farewell (`pose.farewell`, 17.5 s), then `finishDeparture`. */
+export const DEPARTURE_MS = playedOnce(FAREWELL_POSE);
+
+/**
+ * Death from health (8.3, agreed with the user for 5g): once clicked, the ghost floats up off the
+ * screen by these y offsets, one per frame (3 s), then `sendGhostToHeaven`. The grave stays.
+ */
+export const GHOST_RISE_OFFSETS = [-3, -9, -19, -34, -56, -90] as const;
+export const GHOST_RISE_MS = GHOST_RISE_OFFSETS.length * FRAME_MS;
 
 /** The ghost (8.3) can be clicked this many pixels around its drawn pixels. */
 export const GHOST_HIT_MARGIN = 2;

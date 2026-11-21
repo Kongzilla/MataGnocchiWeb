@@ -279,9 +279,22 @@ describe('petParts: what each appearance asks for', () => {
     expect(ids(look({ petType: 'nerd' }), side)).toContain('typeTrait:trait.glasses.side@eyes');
   });
 
-  it('egg and grave phases ask for their own sprites', () => {
-    expect(ids(look({ phase: 'egg' }))).toEqual(['body:egg@origin']);
-    expect(ids(look({ phase: 'dead' }))).toEqual(['propBack:grave@origin', 'body:ghost@origin']);
+  it('a frame with no body parts asks only for its props (the egg, the grave and ghost)', () => {
+    const egg: PoseFrame = { body: [], eyes: 'open', props: [{ layer: 'propFront', id: 'egg', anchor: 'origin' }] };
+    const all = { depressed: true, happy: true, fit: true, dirty: true, tired: true };
+    expect(ids(look({ phase: 'egg', statuses: all, cane: true, hair: 'bob' }), egg)).toEqual(['propFront:egg@origin']);
+  });
+
+  it('each phase but alive plays its own pose: the egg, the farewell, the ghost (8.1-8.3)', () => {
+    const pose = (a: Appearance) => pickAnimation(a, ANIMATIONS).animation.name;
+    expect(pose(look({ phase: 'egg' }))).toBe('pose.egg');
+    expect(pose(look({ phase: 'departed', inBed: true, action: 'reading' }))).toBe('pose.farewell');
+    expect(pose(look({ phase: 'dead' }))).toBe('pose.ghost');
+    expect(ids(look({ phase: 'egg' }), ANIMATIONS.get('pose.egg')!.frames[0]!)).toEqual(['propFront:egg@origin']);
+    expect(ids(look({ phase: 'dead' }), ANIMATIONS.get('pose.ghost')!.frames[0]!)).toEqual([
+      'propBack:grave@ground',
+      'propFront:ghost@origin',
+    ]);
   });
 });
 

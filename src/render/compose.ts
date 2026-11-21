@@ -10,7 +10,7 @@ import type { AnchorName, Point, Sprite, SpriteLibrary, Turn } from './sprite';
  * pet (bed, gaming chair, back of the pot), propFront in front of it (Zzz, front of the pot).
  * `front` goes over the face, haircut and type traits but under the statuses: arms raised in front
  * of the head, and props worn on it (the bath towel). The statuses, the sulk lines included, are
- * part of the pet: a prop in front of it (furniture, the Zzz) covers them like the rest of it.
+ * part of the pet: a prop in front of it (furniture, the doors) covers them like the rest of it.
  */
 export const LAYERS = [
   'propBack',
@@ -64,12 +64,6 @@ export interface DrawCommand {
   recolor: Recolor | null;
 }
 
-const at = (layer: LayerName, ids: string | readonly string[], anchor: PartRequest['anchor']): PartRequest => ({
-  layer,
-  ids: typeof ids === 'string' ? [ids] : ids,
-  anchor,
-});
-
 /**
  * Every sprite this appearance asks for at this pose frame, in any order. Missing sprites are
  * skipped by composePet, so adding a sprite with one of these ids is enough to make it appear.
@@ -81,10 +75,12 @@ const at = (layer: LayerName, ids: string | readonly string[], anchor: PartReque
  *   drop slots (the cane while both hands are busy). The sulk lines are the exception: one sprite
  *   for every view, last on the status layer, upright when the pet lies down.
  * - Props: the frame's own props (the bed and Zzz belong to the sleeping pose).
+ *
+ * A frame with no body parts draws only its props: the egg, the hatching pop, the grave and the
+ * ghost (8.1, 8.3), where the pet isn't there.
  */
 export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
-  if (a.phase === 'egg') return [at('body', 'egg', 'origin')];
-  if (a.phase === 'dead') return [at('propBack', 'grave', 'origin'), at('body', 'ghost', 'origin')];
+  if (frame.body.length === 0) return frameProps(a, frame);
 
   const { statuses: st } = a;
   const parts: PartRequest[] = [];
@@ -147,11 +143,15 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   }
 
   // Props: the frame's own (they can change from frame to frame).
-  for (const p of frame.props ?? []) {
-    if (p.skipFor?.includes(a.petType)) continue;
-    parts.push({ layer: p.layer, ids: [p.id], anchor: p.anchor, offset: p.offset, prop: true });
-  }
+  parts.push(...frameProps(a, frame));
   return parts;
+}
+
+/** The frame's own props, minus those this pet type doesn't get. */
+function frameProps(a: Appearance, frame: PoseFrame): PartRequest[] {
+  return (frame.props ?? [])
+    .filter((p) => !p.skipFor?.includes(a.petType))
+    .map((p) => ({ layer: p.layer, ids: [p.id], anchor: p.anchor, offset: p.offset, prop: true }));
 }
 
 /** The first candidate the library has, or null. */
@@ -256,9 +256,13 @@ export function composeAppearance(
   return composePet(requests, library, o, a.recolor ? RECOLORS[a.recolor] : null, origin, frame.turn ?? null);
 }
 
+/** The pose of each phase but `alive` (8.1-8.3): the egg's wobble, the farewell, the ghost. */
+const PHASE_POSES = { egg: 'pose.egg', departed: 'pose.farewell', dead: 'pose.ghost' } as const;
+
 /**
- * The animation for an appearance: the action's pose, else the sleeping pose in bed, else idle.
- * Falls back to idle when a pose isn't drawn yet. Returns the animation and when it started.
+ * The animation for an appearance: the phase's pose (egg, farewell, ghost), else the action's pose,
+ * else the sleeping pose in bed, else idle. Falls back to idle when a pose isn't drawn yet. Returns
+ * the animation and when it started.
  */
 export function pickAnimation(
   a: Appearance,
@@ -266,6 +270,10 @@ export function pickAnimation(
 ): { animation: Animation; startedAt: number } {
   const idle = animations.get('pose.idle');
   if (!idle) throw new Error('The idle animation is missing');
+  if (a.phase !== 'alive') {
+    const anim = animations.get(PHASE_POSES[a.phase]);
+    if (anim) return { animation: anim, startedAt: 0 };
+  }
   if (a.action) {
     const anim = animations.get(`pose.${a.action}`);
     if (anim) return { animation: anim, startedAt: a.actionStartedAt ?? 0 };

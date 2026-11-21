@@ -9,7 +9,7 @@ import {
   wakeUp,
 } from '../sim';
 import type { CommandResult, GameState, SimEvent } from '../sim';
-import { DEPARTURE_MS, HATCH_POP_MS } from './constants';
+import { DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS } from './constants';
 import { actionClock, noEffects } from './effects';
 import type { Effects } from './effects';
 import { ACTION_LABELS, BED_LABELS } from './menu';
@@ -99,7 +99,10 @@ export class GameController {
     this.nav = normalizeNav(this.nav, this.state);
   }
 
-  /** Hatching (8.1) and natural death (8.2): play the placeholder, then tell the sim. */
+  /**
+   * Hatching (8.1), natural death (8.2) and the ghost's rise (8.3): play the animation on real
+   * time, then tell the sim.
+   */
   private runLifecycleEffects(): void {
     const s = this.state;
     const real = this.deps.realNow();
@@ -120,6 +123,12 @@ export class GameController {
     else if (real - fx.departureStartedAt >= DEPARTURE_MS) {
       fx.departureStartedAt = null;
       this.command('Farewell finished', finishDeparture);
+    }
+
+    if (s.phase !== 'dead') fx.ghostRiseAt = null;
+    else if (fx.ghostRiseAt !== null && real - fx.ghostRiseAt >= GHOST_RISE_MS) {
+      fx.ghostRiseAt = null;
+      this.command('Ghost sent to heaven', sendGhostToHeaven);
     }
   }
 
@@ -223,14 +232,21 @@ export class GameController {
     return [...world, ...overlay];
   }
 
-  /** True when (x, y) (screen pixels) is on the ghost: the DOM shows a pointer there. */
+  /**
+   * True when (x, y) (screen pixels) is on the ghost, before it rises: the DOM shows a pointer
+   * there. A rising ghost can't be clicked again.
+   */
   isGhostAt(x: number, y: number): boolean {
-    return this.state.phase === 'dead' && hitGhost(this.scene(), x, y);
+    return this.state.phase === 'dead' && this.effects.ghostRiseAt === null && hitGhost(this.scene(), x, y);
   }
 
-  /** A click or tap on the game screen (screen pixels). Clicking the ghost sends it to heaven (8.3). */
-  clickScreen(x: number, y: number): CommandResult | null {
-    if (!this.isGhostAt(x, y)) return null;
-    return this.command('Ghost sent to heaven', sendGhostToHeaven);
+  /**
+   * A click or tap on the game screen (screen pixels). Clicking the ghost starts its rise (8.3);
+   * `update()` sends it to heaven once it is off the screen. True when the click did something.
+   */
+  clickScreen(x: number, y: number): boolean {
+    if (!this.isGhostAt(x, y)) return false;
+    this.effects.ghostRiseAt = this.deps.realNow();
+    return true;
   }
 }

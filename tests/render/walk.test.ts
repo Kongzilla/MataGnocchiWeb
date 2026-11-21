@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PoseFrame } from '../../src/render/animation';
+import { shownStatuses } from '../../src/render/appearance';
 import type { Appearance } from '../../src/render/appearance';
 import { composeAppearance, petParts } from '../../src/render/compose';
 import type { DrawCommand } from '../../src/render/compose';
@@ -61,8 +62,12 @@ describe('the side view (7.1)', () => {
     for (const petType of PET_TYPES) {
       for (const hair of HAIR_STYLES) {
         for (const statuses of [ALL, { ...ALL, happy: false }]) {
-          const a = look({ petType, hair, mustache: true, cane: true, statuses });
-          for (const [, frame] of sideFrames) for (const r of petParts(a, frame)) if (!r.prop) asked.add(r.ids[0]!);
+          for (const [name, frame] of sideFrames) {
+            // The farewell shows no status (8.2), so never the fit arms.
+            const shown = name === 'pose.farewell' ? shownStatuses('departed', statuses) : statuses;
+            const a = look({ petType, hair, mustache: true, cane: true, statuses: shown });
+            for (const r of petParts(a, frame)) if (!r.prop) asked.add(r.ids[0]!);
+          }
         }
       }
     }

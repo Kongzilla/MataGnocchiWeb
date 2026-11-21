@@ -95,6 +95,11 @@ export interface PoseFrame {
   props?: readonly PropPart[];
   /** Parts this frame doesn't draw. */
   hides?: readonly Slot[];
+  /**
+   * This frame's scenery (a name in SCENERIES), instead of the animation's: a pose that changes
+   * place (the farewell: the street, the supermarket, then home with none). Same clock as the pose.
+   */
+  scenery?: string;
 }
 
 export interface Animation {
@@ -102,6 +107,11 @@ export interface Animation {
   frames: readonly PoseFrame[];
   /** The scenery drawn under and over the pet while this animation plays (a name in SCENERIES). */
   scenery?: string;
+}
+
+/** The scenery drawn with this frame of the animation: the frame's own, else the animation's. */
+export function sceneryOf(anim: Animation, frame: PoseFrame): string | undefined {
+  return frame.scenery ?? anim.scenery;
 }
 
 /** Index of the frame showing `elapsedMs` after the animation started. Before the start: frame 0. */
