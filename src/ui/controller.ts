@@ -10,7 +10,7 @@ import {
 } from '../sim';
 import type { CommandResult, GameState, SimEvent } from '../sim';
 import { DEPARTURE_MS, HATCH_POP_MS } from './constants';
-import { noEffects } from './effects';
+import { actionClock, noEffects } from './effects';
 import type { Effects } from './effects';
 import { ACTION_LABELS, BED_LABELS } from './menu';
 import type { MenuItemId } from './menu';
@@ -127,6 +127,7 @@ export class GameController {
   command(label: string, run: (s: GameState, now: number) => CommandResult): CommandResult {
     const result = run(this.state, this.now());
     if (!result.ok && result.headShake) this.effects.headShakeAt = this.deps.realNow();
+    this.syncActionClock();
     this.nav = normalizeNav(this.nav, this.state);
     this.save();
     this.notify({ events: result.events, command: { label, result } });
@@ -196,8 +197,18 @@ export class GameController {
     return this.state.inBed ? this.command(BED_LABELS.wake, wakeUp) : this.command(BED_LABELS.sleep, goToBed);
   }
 
+  /**
+   * Start, keep or drop the clock of the running action's pose (9.5). Run right after every
+   * command, so a pose started by the player begins on its first frame, and before every draw.
+   */
+  private syncActionClock(): void {
+    const fx = this.effects;
+    fx.actionClock = actionClock(fx.actionClock, this.state.action?.startedAt ?? null, this.now(), this.deps.realNow());
+  }
+
   /** The game screen right now, layer by layer: background, world, night filter, overlay. */
   sceneLayers(): Scene {
+    this.syncActionClock();
     return sceneLayers({
       state: this.state,
       gameNow: this.now(),

@@ -464,7 +464,7 @@ What the main screen shows in each phase:
 
 ### 9.5 Animation clocks
 - Countdowns and the busy clock follow game time, so the debug time multiplier speeds them up too.
-- Purely visual animations (idle, head shake, the egg's wobble, the hatching pop, the farewell) follow real time, so they keep their speed at any debug multiplier. Both come from elapsed time, never from counting frames (3.1).
+- Purely visual animations (idle, sleeping, every action's animation and its scenery, the head shake, the egg's wobble, the hatching pop, the farewell) follow real time, so they keep their speed at any debug multiplier. An action's animation starts with the action and plays from there in real time; when the game is reloaded mid-action, it picks up as far in as the action has run. At a high multiplier the action may end before its animation has played through. Both come from elapsed time, never from counting frames (3.1).
 
 ---
 

@@ -24,7 +24,7 @@ import {
   PIE_POSITION,
   SCREEN_BG,
 } from './constants';
-import { departureOffset, eggWobbleOffset, hatchPopFrame, headShakeOffset } from './effects';
+import { actionClock, departureOffset, eggWobbleOffset, hatchPopFrame, headShakeOffset } from './effects';
 import type { Effects } from './effects';
 import { pieSprite } from './pie';
 
@@ -43,7 +43,7 @@ export interface SceneInput {
   state: GameState;
   /** Game time (the debug clock): the sim, countdowns and the busy clock. */
   gameNow: number;
-  /** Real elapsed time: cosmetic animations (idle, head shake, egg wobble, pop, departure). */
+  /** Real elapsed time: cosmetic animations (every pose and its scenery, head shake, egg wobble, pop, departure). */
   realNow: number;
   effects: Effects;
   /** The art to draw with. Defaults to the game's; tests pass their own. */
@@ -98,15 +98,16 @@ interface PetMoment {
 }
 
 /**
- * Action poses are timed from the action's start in game time; idle and sleeping loop on real
- * time, so they stay watchable at any debug speed. A pose's scenery follows the same clock.
+ * Every pose plays on real time, so it stays watchable at any debug speed (9.5). Idle and sleeping
+ * loop; an action pose is timed from the action's start, through its `actionClock`. A pose's
+ * scenery follows the same clock.
  */
 function petMoment(a: Appearance, input: SceneInput, animations: ReadonlyMap<string, Animation>): PetMoment {
   const { animation, startedAt } = pickAnimation(a, animations);
   const actionPose = a.action !== null && animation.name !== 'pose.idle';
-  const now = actionPose ? input.gameNow : input.realNow;
-  const start = actionPose ? startedAt : 0;
-  return { animation, frame: frameAt(animation, start, now), elapsedMs: now - start };
+  const clock = actionPose ? actionClock(input.effects.actionClock, startedAt, input.gameNow, input.realNow) : null;
+  const start = clock?.realStartedAt ?? 0;
+  return { animation, frame: frameAt(animation, start, input.realNow), elapsedMs: input.realNow - start };
 }
 
 /** The game screen in drawing order: background, world, night filter, overlay. */

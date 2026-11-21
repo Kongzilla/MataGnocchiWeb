@@ -8,8 +8,8 @@ import {
   HEAD_SHAKE_OFFSETS,
 } from './constants';
 
-// Cosmetic animations of the UI. They run on real elapsed time (not game time), so they stay
-// watchable at any debug speed. Every value comes from a `realNow` argument.
+// Cosmetic animations of the UI, action poses included. They run on real elapsed time (not game
+// time), so they stay watchable at any debug speed. Every value comes from a `realNow` argument.
 
 /** When each running effect started (real-time ms), or null. */
 export interface Effects {
@@ -19,10 +19,36 @@ export interface Effects {
   popStartedAt: number | null;
   /** The natural-death placeholder (8.2), played before `finishDeparture`. */
   departureStartedAt: number | null;
+  /** When the running action's pose started, in real time (9.5). */
+  actionClock: ActionClock | null;
 }
 
 export function noEffects(): Effects {
-  return { headShakeAt: null, popStartedAt: null, departureStartedAt: null };
+  return { headShakeAt: null, popStartedAt: null, departureStartedAt: null, actionClock: null };
+}
+
+/** The real-time start of an action's pose, for the action that started at `actionStartedAt`. */
+export interface ActionClock {
+  /** The action's start in game time: tells which action this clock belongs to. */
+  actionStartedAt: number;
+  /** Its pose plays from here, in real time. */
+  realStartedAt: number;
+}
+
+/**
+ * The clock of the running action's pose (9.5): kept while the same action runs, so the pose plays
+ * on real time at any debug speed. A new action starts its clock as far back as the action has
+ * already run in game time (zero right after the command; a reload resumes mid-pose).
+ */
+export function actionClock(
+  current: ActionClock | null,
+  actionStartedAt: number | null,
+  gameNow: number,
+  realNow: number,
+): ActionClock | null {
+  if (actionStartedAt === null) return null;
+  if (current?.actionStartedAt === actionStartedAt) return current;
+  return { actionStartedAt, realStartedAt: realNow - Math.max(0, gameNow - actionStartedAt) };
 }
 
 /** Frame index `elapsed` ms into an effect, or null outside [0, durationMs). */

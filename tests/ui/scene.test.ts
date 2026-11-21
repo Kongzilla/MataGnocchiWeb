@@ -169,16 +169,26 @@ describe('main screen (9.1)', () => {
       expect(n.at(-1)).toMatch(/^ui\.pie\./);
     });
 
-    it('the scenery is timed from the action’s start, in game time', () => {
+    it('the scenery is timed from the action’s start, in real time (9.5)', () => {
       const s = walking();
+      const start = s.action!.startedAt;
+      const clock = { actionStartedAt: start, realStartedAt: 7000 };
       const tree = (gameNow: number, realNow: number) =>
-        sceneCommands({ state: s, gameNow, realNow, effects: noEffects(), assets }).find(
+        sceneCommands({ state: s, gameNow, realNow, effects: { ...noEffects(), actionClock: clock }, assets }).find(
           (c) => c.sprite.name === 't.tree',
         )!.x;
+      expect(tree(start, 7000)).toBe(50);
+      expect(tree(start, 7000 + 10 * 500)).toBe(40);
+      expect(tree(start + 60 * 10 * 500, 7000 + 10 * 500)).toBe(40); // game time doesn't move it
+    });
+
+    it('without a clock yet, the pose starts as far in as the action has run in game time', () => {
+      const s = walking();
       const start = s.action!.startedAt;
-      expect(tree(start, 0)).toBe(50);
-      expect(tree(start + 10 * 500, 0)).toBe(40);
-      expect(tree(start + 10 * 500, 99_999)).toBe(40); // real time doesn't move it
+      const tree = (gameNow: number, realNow: number) =>
+        at(s, gameNow, {}, realNow).find((c) => c.sprite.name === 't.tree')!.x;
+      expect(tree(start, 123_456)).toBe(50);
+      expect(tree(start + 10 * 500, 123_456)).toBe(40);
     });
 
     it('the head shake moves the pet, not the furniture or the scenery', () => {
