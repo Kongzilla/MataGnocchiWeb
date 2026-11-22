@@ -1,0 +1,32 @@
+# Dependabot: weekly pull requests for the npm dev dependencies and the GitHub Actions used by
+# .github/workflows. Each pull request runs CI (and gets a Netlify deploy preview) like any other.
+#
+# Commit messages start like commitlint.config.js asks ("chore(deps): bump ..."), but Dependabot
+# writes them, so their length can go past the 72-character limit (for example "bump
+# @commitlint/config-conventional from ... to ... in the minor-and-patch group"). The CI
+# commit-message check skips Dependabot's pull requests for that reason.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      # Minor and patch updates together; each major update gets its own pull request,
+      # since it may need code or config changes (TypeScript, Vite, Vitest, Biome...).
+      minor-and-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      actions:
+        patterns: ['*']

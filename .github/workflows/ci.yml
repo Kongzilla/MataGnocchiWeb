@@ -1,0 +1,152 @@
+# Continuous integration: the same checks as the Lefthook hooks (lefthook.yml), run on GitHub
+# for every pull request and every push to main, so they hold even where the hooks weren't
+# installed or were skipped. Netlify still does the deploys; this only reports pass or fail.
+#
+# For branch protection, require the single "CI passed" check: it fails if any job failed or
+# was cancelled, so the matrix job names can change without touching the repository settings.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # A new push to a pull request cancels its older run; runs on main always finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: Lint (Biome)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # `biome ci` is `biome check` without writes, with GitHub annotations on the diff.
+      # `--no`: never download a package from the registry if the local one is missing
+      # (`npx biome` would fetch an unrelated package named "biome").
+      - run: npx --no -- biome ci .
+
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # All four projects: everything, plus src/sim and the pure parts of src/render and
+      # src/ui without DOM types.
+      - run: npm run typecheck
+
+  test:
+    name: Tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # 22: the Node that Netlify builds with (netlify.toml). 26: the current release, used locally.
+        node: [22, 26]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Production (main): the game only.
+          - name: production
+            gallery: ''
+          # Netlify branch deploys and deploy previews: plus the gallery and the debug tools.
+          - name: gallery and debug
+            gallery: '1'
+    env:
+      VITE_GALLERY: ${{ matrix.gallery }}
+    steps:
+      - uses: actions/checkout@v7
+      # Build with the same Node as Netlify, read from netlify.toml so the two can't drift apart.
+      - name: Read the Netlify Node version
+        id: netlify
+        run: |
+          version=$(sed -n 's/^[[:space:]]*NODE_VERSION[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' netlify.toml)
+          if [ -z "$version" ]; then echo "::error file=netlify.toml::NODE_VERSION not found"; exit 1; fi
+          echo "Netlify builds with Node $version"
+          echo "node=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ steps.netlify.outputs.node }}
+          cache: npm
+      - run: npm ci
+      # typecheck + vite build + scripts/check-build.mjs (the gallery and debug tools are in dist
+      # if and only if VITE_GALLERY=1).
+      - run: npm run build
+      # Nothing tracked may change during install or build (and nothing new may appear outside
+      # .gitignore, such as a generated file that should have been committed or ignored).
+      - name: Check the working tree is unchanged
+        run: |
+          git status --porcelain
+          test -z "$(git status --porcelain)"
+
+  commits:
+    name: Commit messages
+    # Dependabot writes its own messages, which can go past the 72-character header limit
+    # (see .github/dependabot.yml).
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The whole history, so the pull request's commits can be listed from its base.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Every commit of the pull request, with the rules of commitlint.config.js (merge commits
+      # are ignored by commitlint's defaults). Older history on main is not checked.
+      - run: >-
+          npx --no -- commitlint --verbose
+          --from ${{ github.event.pull_request.base.sha }}
+          --to ${{ github.event.pull_request.head.sha }}
+
+  ci-passed:
+    name: CI passed
+    if: always()
+    needs: [lint, typecheck, test, build, commits]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # `commits` is skipped on pushes to main, which counts as passing.
+      - name: Check every job passed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "Some CI jobs failed or were cancelled: ${{ join(needs.*.result, ', ') }}"
+          exit 1
+      - run: echo "Every CI job passed."
