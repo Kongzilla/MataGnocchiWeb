@@ -186,7 +186,14 @@ export type WakeCause = 'player' | 'auto';
 
 /** Things that happened during simulation, with the wall-clock ms they happened at. */
 export type SimEvent =
-  | { type: 'eggAppeared'; at: number; generation: number; petType: PetType }
+  /** `inherited`: what the new pet got from the one that died of old age (8.4), empty otherwise. */
+  | {
+      type: 'eggAppeared';
+      at: number;
+      generation: number;
+      petType: PetType;
+      inherited: Partial<Record<'intelligence' | 'art' | 'fitness', number>>;
+    }
   | { type: 'hatched'; at: number }
   | { type: 'collapsed'; at: number }
   | { type: 'fellAsleep'; at: number; cause: SleepCause }

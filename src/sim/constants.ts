@@ -64,6 +64,19 @@ export const NATURAL_DEATH_WINDOW_MIN = 24 * 60;
 
 export const FIRST_PET_TYPE: PetType = 'regular';
 
+/**
+ * Stat inheritance (8.2, 8.4): after a natural death only, the new pet starts with `bonus` more in
+ * each of `stats` that was at least `from` in the previous pet, `fullBonus` if it was `fullFrom`.
+ */
+export const INHERITANCE = {
+  stats: ['intelligence', 'art', 'fitness'],
+  from: 4,
+  bonus: 0.5,
+  fullFrom: 5,
+  fullBonus: 1,
+} as const;
+export type InheritedStat = (typeof INHERITANCE.stats)[number];
+
 /** Chance that a new pet gets the rare mustache (7.3), rolled when its egg appears. */
 export const MUSTACHE_CHANCE = 0.1;
 

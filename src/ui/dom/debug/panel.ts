@@ -113,10 +113,15 @@ function bar(value: number): string {
   return out;
 }
 
+function inheritedText(inherited: Partial<Record<string, number>>): string {
+  const parts = Object.entries(inherited).map(([k, v]) => `+${v} ${k}`);
+  return parts.length ? `, inherits ${parts.join(', ')}` : '';
+}
+
 function describeEvent(e: SimEvent): string {
   switch (e.type) {
     case 'eggAppeared':
-      return `Egg appeared (generation ${e.generation}, type ${e.petType})`;
+      return `Egg appeared (generation ${e.generation}, type ${e.petType}${inheritedText(e.inherited)})`;
     case 'hatched':
       return 'Hatched: the pet is born';
     case 'collapsed':

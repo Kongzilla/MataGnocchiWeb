@@ -110,12 +110,13 @@ export function sendGhostToHeaven(s: GameState, now: number, forcedType?: PetTyp
 
 /**
  * Called by the UI once the natural-death farewell animation (8.2) has played:
- * reset and start a new egg. `forcedType` is a debug option.
+ * reset and start a new egg, which inherits the old pet's trained stats (8.4).
+ * `forcedType` is a debug option.
  */
 export function finishDeparture(s: GameState, now: number, forcedType?: PetType): CommandResult {
   const events = advanceTo(s, now);
   if (s.phase !== 'departed') return refuse('not-departed', events);
-  startNextGeneration(s, now, events, forcedType);
+  startNextGeneration(s, now, events, forcedType, true);
   return { ok: true, events };
 }
 

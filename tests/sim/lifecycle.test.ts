@@ -9,6 +9,7 @@ import {
   advanceTo,
   ageYears,
   createGame,
+  debugNewEgg,
   debugSetLook,
   finishDeparture,
   goToBed,
@@ -359,6 +360,66 @@ describe('4.8 / 8.2 Natural death', () => {
     expect(s.generation).toBe(2);
     expect(s.eggStartedAt).toBe(later);
   });
+
+  describe('stat inheritance (8.4)', () => {
+    /** A pet that died of old age, its frozen stats set to `values`. */
+    function departed(values: Parameters<typeof setStats>[1]): GameState {
+      const s = nearlyOld();
+      surviveTo(s, 120 + 24 * 60);
+      expect(s.phase).toBe('departed');
+      setStats(s, values);
+      return s;
+    }
+
+    it('+0.5 for Intelligence, Art or Fitness at 4 or 4.5, +1 at 5, nothing below 4', () => {
+      for (const [old, inherited] of [
+        [3.5, 0],
+        [4, 0.5],
+        [4.5, 0.5],
+        [5, 1],
+      ] as const) {
+        const s = departed({ intelligence: old, art: old, fitness: old });
+        const events = finishDeparture(s, s.lastSeenAt).events;
+        const start = startingStats(s.petType);
+        expect(s.stats).toEqual({
+          ...start,
+          intelligence: inherited,
+          art: inherited,
+          fitness: inherited,
+        });
+        const expected = inherited ? { intelligence: inherited, art: inherited, fitness: inherited } : {};
+        expect(events).toContainEqual(expect.objectContaining({ type: 'eggAppeared', inherited: expected }));
+      }
+    });
+
+    it('each stat on its own, from the frozen stats; the other stats start as usual', () => {
+      const s = departed({ intelligence: 5, art: 3, fitness: 4.5, money: 99, happiness: 5 });
+      finishDeparture(s, s.lastSeenAt);
+      expect(s.stats).toEqual({ ...startingStats(s.petType), intelligence: 1, fitness: 0.5 });
+    });
+
+    it('the new pet keeps it when it hatches', () => {
+      const s = departed({ art: 5 });
+      finishDeparture(s, s.lastSeenAt);
+      advanceTo(s, s.eggStartedAt + EGG_DURATION_MS);
+      expect(s.phase).toBe('alive');
+      expect(s.stats.art).toBe(1);
+    });
+
+    it('never after a health death or a debug new egg', () => {
+      const dead = newborn();
+      setStats(dead, { intelligence: 5, art: 5, fitness: 5 });
+      setStats(dead, { health: 0 });
+      runTo(dead, 1);
+      expect(dead.phase).toBe('dead');
+      sendGhostToHeaven(dead, dead.lastSeenAt);
+      expect(dead.stats).toEqual(startingStats(dead.petType));
+
+      const s = departed({ intelligence: 5, art: 5, fitness: 5 });
+      debugNewEgg(s, s.lastSeenAt);
+      expect(s.stats).toEqual(startingStats(s.petType));
+    });
+  });
 });
 
 describe('8.3 Death from health / 8.4 Reset', () => {
@@ -394,6 +455,7 @@ describe('8.3 Death from health / 8.4 Reset', () => {
       at: now,
       generation: 2,
       petType: s.petType,
+      inherited: {}, // a health death passes nothing on
     });
     expect(s).toMatchObject({
       generation: 2,
