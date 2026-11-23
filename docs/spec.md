@@ -78,8 +78,8 @@ Actions are timed to the exact millisecond, not rounded to minutes (a 5-second c
 ### 4.0 Overflow
 - Any decrease that would take **Hunger** below 0 sets Hunger to 0, and the remainder is subtracted from **Energy**.
 - Any decrease that would take **Energy** below 0 sets Energy to 0, and the remainder is subtracted from **Health**.
-- This applies to every decrease (action costs and passive decay), **except the passive hunger decay**, which just stops at 0: at Hunger 0, the starving fatigue rule takes over (4.2). For example, a workout (−1 Hunger) at Hunger 0.5 sets Hunger to 0 and costs 0.5 more Energy.
-- Energy reaching 0 this way still triggers the collapse (H5). Any overflow into Health is applied in addition to it.
+- This applies to every decrease from an action (food, activities, work) and to the other costs that go through Hunger or Energy, **except the passive Hunger and Energy decays**, which just stop at 0: no passive rule takes Energy or Health through an empty stat. For example, a workout (−1 Hunger) at Hunger 0.5 sets Hunger to 0 and costs 0.5 more Energy.
+- Energy reaching 0 (from an action or the passive decay) still triggers the collapse (H5). Any overflow into Health is applied in addition to it.
 - Other stats just stop at 0. For example, a meal at Hygiene 0 leaves Hygiene at 0 and costs nothing else. Setting a stat with the debug tools doesn't overflow.
 
 ### 4.1 Health
@@ -102,7 +102,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 there is no passive r
 | Starving fatigue | Hunger = 0, awake | −0.5 **Energy** | 3 h (all types) |
 
 - At Hunger 5, the pet refuses all meals. Drinks (coffee, water) are still allowed, and Hunger stays at 5.
-- At Hunger 0, the hunger decay has no effect (it doesn't overflow into Energy). Instead, starving fatigue takes 0.5 Energy every 3 h while awake, on top of the usual energy decay. Like any conditional rule, its timer starts when Hunger reaches 0 (or the pet wakes up at Hunger 0) and resets when Hunger goes above 0 or the pet falls asleep. At Energy 0, it overflows into Health (4.0).
+- At Hunger 0, the hunger decay has no effect (it doesn't overflow into Energy). Instead, starving fatigue takes 0.5 Energy every 3 h while awake, on top of the usual energy decay. Like any conditional rule, its timer starts when Hunger reaches 0 (or the pet wakes up at Hunger 0) and resets when Hunger goes above 0 or the pet falls asleep. Like the energy decay, it stops at Energy 0 (4.0).
 - At Hunger 0, H3 also costs 0.5 Health every 6 h, awake or asleep (4.1), and the pet loses 0.5 Happiness every 6 h awake, every 12 h asleep (4.3).
 - **Overeating:** if a meal would push Hunger at least 1 point above the maximum, Fitness drops by 0.5 (same for every type, hyperphagic included). Hunger is then clamped to the maximum. The maximum is 5, or the current Happiness for the anorexic type. For the anorexic type, the maximum is the Happiness **before** the meal's own effects (a cake's +0.5 Happiness doesn't raise it, and ketchup's −1 Happiness doesn't lower it).
 - **Hunger overflow (types):** when a **meal** would push Hunger above the maximum by any amount (more than 0), the hyperphagic type gains +0.5 Happiness (exempt from its Happiness cap), and the anorexic type loses 0.5 Happiness. Drinks never trigger it. This is applied after the meal's own effects (so a cake's capped +0.5 comes first), and it doesn't change the maximum used for that meal. The Fitness penalty above is separate and unchanged (at least 1 point over).
@@ -142,7 +142,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 there is no passive r
 
 - Energy does not decay while asleep.
 - At Hunger 0 and awake, starving fatigue takes another 0.5 Energy every 3 h (4.2).
-- **Collapse:** when Energy goes from above 0 to 0, the pet loses 1 Health (H5) and falls asleep in bed. If it's busy with an action, the action completes first, then it collapses at that same moment (or right after the action is cancelled). Energy that is already 0 doesn't collapse again: further decreases overflow into Health (4.0).
+- **Collapse:** when Energy goes from above 0 to 0, the pet loses 1 Health (H5) and falls asleep in bed. If it's busy with an action, the action completes first, then it collapses at that same moment (or right after the action is cancelled). Energy that is already 0 doesn't collapse again: further action costs overflow into Health (4.0), and the passive Energy decay has no effect.
 - **Going to bed** (by the player) is only allowed when Energy < 3. Collapse and random sleep put the pet in bed at any Energy.
 - **Waking up** (by the player) is only allowed when Energy ≥ 0.5 (not at Energy 0).
 - **Waking a tired pet:** when the player wakes the pet from bed, or cancels a power nap, with Energy ≤ 2, it loses 0.5 Happiness. Auto-wake and a power nap that completes don't count.

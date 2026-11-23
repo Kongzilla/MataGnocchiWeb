@@ -4,7 +4,7 @@ import { changeStat } from '../../src/sim/stats';
 import { at, begin, completedChanges, perform, pet, runTo, setStats } from '../helpers';
 
 // 4.0 Overflow: a decrease below 0 of Hunger passes the remainder to Energy, and of Energy to Health.
-// Passive hunger decay is the exception: it stops at 0, and the Hunger-0 Energy drain (4.2) takes over.
+// Passive decays are the exception: Hunger and Energy decays stop at 0.
 
 describe('4.0 Overflow: the rule itself', () => {
   it('Hunger below 0 → Energy, Energy below 0 → Health, all the way down', () => {
@@ -101,14 +101,12 @@ describe('4.2 Hunger 0: passive decay stops, the Energy drain takes over', () =>
     expect(s.stats.energy).toBe(1); // drain 3 h after waking
   });
 
-  it('at Energy 0, the drain overflows into Health without a new collapse', () => {
+  it('at Energy 0, the drain stops at 0: no Health, no new collapse', () => {
     const s = pet('regular', { hunger: 0, energy: 5, health: 4 });
     runTo(s, 170);
     s.stats.energy = 0; // as right after a collapse (no new collapse pending)
-    runTo(s, 179);
-    expect(s.stats.health).toBe(4);
     const events = runTo(s, 180);
-    expect(s.stats).toMatchObject({ hunger: 0, energy: 0, health: 3.5 });
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 0, health: 4 });
     expect(events.some((e) => e.type === 'collapsed')).toBe(false);
   });
 
@@ -119,21 +117,29 @@ describe('4.2 Hunger 0: passive decay stops, the Energy drain takes over', () =>
   });
 });
 
-describe('4.0 Overflow from passive decay', () => {
-  it('awake, Energy 0 during an action: the energy decay overflows into Health', () => {
+describe('4.0 Passive Energy decay does not overflow', () => {
+  it('awake, Energy 0 during an action: the energy decay stops at 0, the action cost still overflows', () => {
     // The collapse waits for the action, so the pet stays awake at Energy 0 until it ends.
     // Hunger 2: no H1 regen in the way.
     const s = pet('regular', { energy: 2, health: 4, hunger: 2 });
     const endsAt = begin(s, at(s, 70), 'deskJob'); // until minute 85
     setStats(s, { energy: 0 }); // collapse pending
-    runTo(s, 74);
-    expect(s.stats.health).toBe(4);
-    runTo(s, 75); // energy decay at Energy 0 → −0.5 Health
-    expect(s.stats.health).toBe(3.5);
+    runTo(s, 75); // energy decay fires at Energy 0: nothing happens
+    expect(s.stats).toMatchObject({ energy: 0, health: 4 });
     expect(s.inBed).toBe(false);
     const events = advanceTo(s, endsAt);
-    // The desk job's −0.5 Energy overflows too, then the single collapse: −1.
-    expect(s.stats.health).toBe(2);
+    // The desk job's −0.5 Energy overflows into Health, then the single collapse: −1.
+    expect(s.stats.health).toBe(2.5);
+    expect(s.inBed).toBe(true);
+    expect(events.filter((e) => e.type === 'collapsed')).toHaveLength(1);
+  });
+
+  it('the decay from 0.5 to 0 still collapses (−1 Health, into bed)', () => {
+    const s = pet('regular', { energy: 0.5, health: 4, hunger: 2 });
+    runTo(s, 74);
+    expect(s.stats.energy).toBe(0.5);
+    const events = runTo(s, 75);
+    expect(s.stats).toMatchObject({ energy: 0, health: 3 });
     expect(s.inBed).toBe(true);
     expect(events.filter((e) => e.type === 'collapsed')).toHaveLength(1);
   });
