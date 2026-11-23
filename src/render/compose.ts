@@ -1,5 +1,6 @@
 import type { Animation, PoseFrame, PropAnchor, Slot } from './animation';
 import type { Appearance } from './appearance';
+import { SHAKE_CROSS_BESIDE_SULK_LINES } from './constants';
 import { RECOLORS } from './palette';
 import type { Recolor } from './palette';
 import { mirrorAround, mirrorSprite, turnAround, turnSprite } from './sprite';
@@ -103,8 +104,9 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
     parts.push({ layer, ids: side ? list.map((id) => `${id}.side`) : list, anchor, slot: slotName });
   };
 
-  // Face.
-  slot('eyes', 'eyes', a.asleep || frame.eyes === 'closed' ? 'eyes.closed' : `eyes.${frame.eyes}`, 'eyes');
+  // Face. Shaking its head, the pet shuts its eyes (a squint stays a squint).
+  const closed = a.asleep || frame.eyes === 'closed' || (a.shaking && frame.eyes === 'open');
+  slot('eyes', 'eyes', closed ? 'eyes.closed' : `eyes.${frame.eyes}`, 'eyes');
   const mouth = frame.mouth ? `mouth.${frame.mouth}` : st.happy ? ['mouth.smile', 'mouth.neutral'] : 'mouth.neutral';
   slot('mouth', 'mouth', mouth, 'mouth');
   const cheeks = cheeksSprite(a.petType, st.blush);
@@ -124,8 +126,8 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   }
 
   // Status overlays (7.2). Happy and fit are drawn by the mouth and body variants above. The sad
-  // eyebrows are on the skin.
-  if (st.depressed) slot('sulk', 'status', 'status.sulk.brows', 'headTop');
+  // eyebrows are on the skin; the pet frowns with them while shaking its head too (5.2).
+  if (st.depressed || a.shaking) slot('sulk', 'status', 'status.sulk.brows', 'headTop');
   if (st.dirty) slot('dust', 'status', 'status.dust', 'cheeks');
   if (st.tired) slot('darkCircles', 'status', 'status.darkCircles', 'eyes');
   // The sulk lines, last of the statuses: they float over the head, over the accessories and the
@@ -141,10 +143,28 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
       upright: true,
     });
   }
+  // The head shake's red cross (5.2), at the upper right, opposite the sulk lines, after them.
+  // Upright like them; lying down, beside them on the head-end side.
+  if (a.shaking && !hidden.has('shakeCross')) {
+    parts.push({
+      layer: 'status',
+      ids: ['status.shake.cross'],
+      anchor: 'headTop',
+      offset: frame.turn ? besideSulkLines(frame.sulkLines ?? [0, 0], frame.turn) : undefined,
+      slot: 'shakeCross',
+      upright: true,
+    });
+  }
 
   // Props: the frame's own (they can change from frame to frame).
   parts.push(...frameProps(a, frame));
   return parts;
+}
+
+/** Lying down, the cross goes beside the sulk lines, on the head-end side (5.2). */
+function besideSulkLines(sulkLines: Point, turn: Turn): Point {
+  const [dx, dy] = SHAKE_CROSS_BESIDE_SULK_LINES[turn];
+  return [sulkLines[0] + dx, sulkLines[1] + dy];
 }
 
 /**

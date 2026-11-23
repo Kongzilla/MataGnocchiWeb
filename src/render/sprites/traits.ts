@@ -46,6 +46,30 @@ export const STATUS_SULK_LINES = defineSprite({
 });
 
 /**
+ * The head shake (5.2): a red cross floating at the upper right of the head, opposite the sulk
+ * lines and clear of every haircut and type trait, front or side (columns 26-34, rows 1-9). Two
+ * crossing bars 2 px wide, the '/' bar on top, lit from above: each bar's upper edge pink, its
+ * lower edge dark red, all outlined in black. Like the sulk lines: one sprite for every view, the
+ * last of the statuses, upright when the pet lies down, covered by a prop in front. Padded on the
+ * left so the origin is the head top.
+ */
+export const STATUS_SHAKE_CROSS = defineSprite({
+  name: 'status.shake.cross',
+  origin: [0, 7],
+  rows: [
+    '...........kk...kk.', // 1
+    '..........krpk.kprk',
+    '..........kRrpkprRk',
+    '...........kRrprRk.',
+    '............kprRk..', // 5
+    '...........kprRrpk.',
+    '..........kprRkRrpk',
+    '..........krRk.kRrk', // 8: head top
+    '...........kk...kk.',
+  ],
+});
+
+/**
  * Depressed: small sad eyebrows tilted down on the outside, inner ends up (columns 11-20, rows
  * 12-13). On the skin, with the other statuses: a prop in front (the pull-up bar) covers them.
  */
@@ -467,6 +491,7 @@ export const TRAIT_SPRITES: readonly Sprite[] = [
   MOUTH_SMILE,
   STATUS_SULK_LINES,
   STATUS_SULK_BROWS,
+  STATUS_SHAKE_CROSS,
   STATUS_DUST,
   STATUS_DARK_CIRCLES,
   CHEEKS_ROUND,

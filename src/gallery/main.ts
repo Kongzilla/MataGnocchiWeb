@@ -15,7 +15,7 @@ import { sceneryCommands } from '../render/scenery';
 import type { Scenery } from '../render/scenery';
 import type { Point, Sprite } from '../render/sprite';
 import { ALL_ANIMATIONS, ALL_SCENERIES, ALL_SPRITES, ANIMATIONS, LIBRARY, SCENERIES } from '../render/sprites';
-import { headShakeOffset } from '../ui/effects';
+import { headShakeOffset, isHeadShaking } from '../ui/effects';
 import { pieSprite } from '../ui/pie';
 
 // Sprite gallery (spec 7.1): development only. Not part of the production build.
@@ -183,6 +183,7 @@ function baseAppearance(): Appearance {
     inBed: false,
     action: null,
     actionStartedAt: null,
+    shaking: false,
   };
 }
 
@@ -193,6 +194,7 @@ function petAppearance(
   statuses: VisualStatuses,
   poseName: string,
   look: Look = DEFAULT_LOOK,
+  shaking = false,
 ): Appearance {
   return {
     ...baseAppearance(),
@@ -202,12 +204,14 @@ function petAppearance(
     ...ageTraits(ageStage, statuses.fit, look),
     ...situation(poseName),
     statuses: { ...shownStatuses(situation(poseName).phase, statuses) },
+    shaking,
   };
 }
 
-function composerAppearance(): Appearance {
+function composerAppearance(now: number): Appearance {
   const look = { hair: composer.hair, mustache: composer.mustache };
-  return petAppearance(composer.petType, composer.ageStage, composer.statuses, player.pose, look);
+  const shaking = isHeadShaking(player.shakeAt, now);
+  return petAppearance(composer.petType, composer.ageStage, composer.statuses, player.pose, look, shaking);
 }
 
 /** The pose actually played for an appearance (idle when its pose isn't drawn yet). */
@@ -421,7 +425,7 @@ function playerControls(onChange: () => void): { box: HTMLElement; tick: (now: n
   );
 
   const tick = (now: number) => {
-    const anim = playedAnimation(composerAppearance());
+    const anim = playedAnimation(composerAppearance(now));
     const cycle = anim.frames.length * FRAME_MS;
     const t = playerTime(now);
     scrub.max = String(cycle - FRAME_MS);
@@ -449,8 +453,7 @@ function composerSection(): HTMLElement {
   screenBox.append(st.box);
   const partsTable = el('table');
 
-  function renderParts(frame: PoseFrame): void {
-    const a = composerAppearance();
+  function renderParts(a: Appearance, frame: PoseFrame): void {
     const rows = petParts(a, frame).map((req) => {
       const sprite = resolvePart(req, LIBRARY);
       const hidden = composer.hidden.has(req.layer);
@@ -488,15 +491,15 @@ function composerSection(): HTMLElement {
   const refreshParts = () => (lastKey = '');
   const playerUi = playerControls(refreshParts);
   animationTicks.push((now) => {
-    const a = composerAppearance();
+    const a = composerAppearance(now);
     const anim = playedAnimation(a);
     const t = playerTime(now);
     drawScene(st, a, anim, t, { hidden: composer.hidden, shift: [headShakeOffset(player.shakeAt, now), 0] });
     playerUi.tick(now);
-    const key = `${anim.name}:${frameIndex(anim.frames.length, t)}`;
+    const key = `${anim.name}:${frameIndex(anim.frames.length, t)}:${a.shaking}`;
     if (key !== lastKey) {
       lastKey = key;
-      renderParts(frameAt(anim, 0, t));
+      renderParts(a, frameAt(anim, 0, t));
     }
   });
 
@@ -631,7 +634,15 @@ function matrixSection(): HTMLElement {
     if (key === lastKey) return;
     lastKey = key;
     for (const { st, type, preset } of cells) {
-      const a = petAppearance(type, preset.ageStage, { ...NO_STATUS, ...preset.statuses }, player.pose, preset.look);
+      const statuses = { ...NO_STATUS, ...preset.statuses };
+      const a = petAppearance(
+        type,
+        preset.ageStage,
+        statuses,
+        player.pose,
+        preset.look,
+        isHeadShaking(player.shakeAt, now),
+      );
       const anim = playedAnimation(a);
       drawPet(st, a, frameAt(anim, 0, t), PREVIEW_ORIGIN, { shift });
     }

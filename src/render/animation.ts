@@ -58,6 +58,7 @@ export const SLOTS = [
   'beret',
   'eyebrowRing',
   'sulk',
+  'shakeCross',
   'dust',
   'darkCircles',
 ] as const;

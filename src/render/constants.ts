@@ -41,6 +41,18 @@ export const VISUAL_STATUS = {
   tiredBelowEnergy: 2,
 } as const;
 
+/**
+ * The head shake's cross (5.2) on a lying pet: upright, beside the sulk lines on the head-end side
+ * (over the pillow in bed), 2 px from them, its bottom 2 px above theirs. The face side is taken by the Zzz in
+ * bed and by the thought bubble in therapy. Offset of the cross from the frame's `sulkLines`.
+ */
+export const SHAKE_CROSS_BESIDE_SULK_LINES = {
+  /** Turned clockwise (in bed, therapy): the head end is on the right. */
+  cw: [-12, -1],
+  /** Turned counterclockwise (the bench press): the head end is on the left. */
+  ccw: [-32, -1],
+} as const;
+
 /** Age traits (7.3): the haircut (and the rare mustache) from 30 years, cane above 50 (so at 51), none at Fitness ≥ 4. */
 export const AGE_TRAITS = {
   adultFromAge: 30,

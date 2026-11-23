@@ -48,6 +48,11 @@ export interface Appearance {
   action: ActionId | null;
   /** Wall-clock ms the action started, the start of its animation. */
   actionStartedAt: number | null;
+  /**
+   * Shaking its head after a refusal (5.2): eyes closed, sad eyebrows and a red cross. Set by the
+   * scene from the UI's head-shake effect; never from the game state.
+   */
+  shaking: boolean;
 }
 
 export function ageStage(years: number): AgeStage {
@@ -113,5 +118,6 @@ export function appearanceFromState(s: GameState): Appearance {
     inBed: !left && s.inBed,
     action: s.action?.id ?? null,
     actionStartedAt: s.action?.startedAt ?? null,
+    shaking: false,
   };
 }

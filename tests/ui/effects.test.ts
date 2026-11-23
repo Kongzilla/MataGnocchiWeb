@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEPARTURE_MS, GHOST_RISE_MS, GHOST_RISE_OFFSETS, HATCH_POP_MS } from '../../src/ui/constants';
-import { actionClock, ghostRiseOffset, hatchPopFrame, headShakeOffset } from '../../src/ui/effects';
+import { actionClock, ghostRiseOffset, hatchPopFrame, headShakeOffset, isHeadShaking } from '../../src/ui/effects';
 
 describe('actionClock (9.5)', () => {
   it('starts a new action’s pose now, or as far back as it has run in game time', () => {
@@ -24,6 +24,8 @@ describe('cosmetic effects (real time, 500 ms frames)', () => {
     expect(headShakeOffset(at, at + 2000)).toBe(0);
     expect(headShakeOffset(at, at - 1)).toBe(0);
     expect(headShakeOffset(null, at)).toBe(0);
+    expect([-1, 0, 1999, 2000].map((t) => isHeadShaking(at, at + t))).toEqual([false, true, true, false]);
+    expect(isHeadShaking(null, at)).toBe(false);
   });
 
   it('hatching (pose.hatch): jump, pop, done after 1 s', () => {

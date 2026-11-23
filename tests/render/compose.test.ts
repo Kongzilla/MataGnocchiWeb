@@ -28,6 +28,7 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
     inBed: false,
     action: null,
     actionStartedAt: null,
+    shaking: false,
     ...overrides,
   };
 }
@@ -758,6 +759,125 @@ describe('facing left: a mirror (7.1)', () => {
     for (const anim of ANIMATIONS.values()) {
       for (const f of anim.frames) expect(f.turn && f.flip, anim.name).toBeFalsy();
     }
+  });
+});
+
+describe('the head shake look (5.2)', () => {
+  const shaking = (overrides: Partial<Appearance> = {}) => look({ shaking: true, ...overrides });
+  const cross = 'status:status.shake.cross@headTop';
+
+  it('shuts the eyes (a squint stays a squint), adds the sad eyebrows and the cross, last of the statuses', () => {
+    const parts = ids(shaking());
+    expect(parts).toContain('eyes:eyes.closed@eyes');
+    expect(parts).toContain('status:status.sulk.brows@headTop');
+    expect(parts.at(-1)).toBe(cross);
+    expect(ids(shaking(), { ...UP, eyes: 'squint' })).toContain('eyes:eyes.squint@eyes');
+    expect(ids(look())).not.toContain(cross);
+    expect(ids(look()).some((i) => i.includes('sulk'))).toBe(false);
+  });
+
+  it('a depressed pet frowns once, the cross comes after the sulk lines', () => {
+    const parts = ids(shaking({ statuses: { ...look().statuses, depressed: true } }));
+    expect(parts.filter((i) => i.includes('status.sulk.brows'))).toHaveLength(1);
+    expect(parts.slice(-2)).toEqual(['status:status.sulk.lines@headTop', cross]);
+  });
+
+  it('side view: the side eyebrows and the same cross; a frame can hide the cross', () => {
+    const side: PoseFrame = { ...UP, body: [{ id: 'gnocchi.side.trunk' }], view: 'side' };
+    expect(ids(shaking(), side)).toEqual(
+      expect.arrayContaining(['eyes:eyes.closed.side@eyes', 'status:status.sulk.brows.side@headTop', cross]),
+    );
+    expect(ids(shaking(), { ...UP, hides: ['shakeCross'] })).not.toContain(cross);
+  });
+
+  /** Screen pixels of each command, by sprite name. */
+  const pixelSet = (c: ReturnType<typeof composeAppearance>[number]) => {
+    const out = new Set<string>();
+    c.sprite.rows.forEach((row, y) => {
+      [...row].forEach((ch, x) => {
+        if (ch !== '.') out.add(`${c.x + x},${c.y + y}`);
+      });
+    });
+    return out;
+  };
+  const bounds = (px: Set<string>) => {
+    const xs = [...px].map((p) => Number(p.split(',')[0]));
+    const ys = [...px].map((p) => Number(p.split(',')[1]));
+    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  };
+  const sulkyShaking = (petType: Appearance['petType'], hair: Appearance['hair']) =>
+    shaking({
+      petType,
+      hair,
+      mustache: true,
+      statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true },
+    });
+
+  it('floats at the upper right, clear of the pet and everything on it, front and side, every type and haircut', () => {
+    const frames = [...IDLE.frames, ...WALK_POSE.frames];
+    const overlaps: string[] = [];
+    for (const petType of PET_TYPES) {
+      for (const hair of [null, ...HAIR_STYLES]) {
+        for (const frame of frames) {
+          const cmds = composeAppearance(sulkyShaking(petType, hair), frame, LIBRARY, [16, 31]); // cell coordinates
+          const x = cmds.find((c) => c.sprite.name === 'status.shake.cross')!;
+          const mine = pixelSet(x);
+          const b = bounds(mine);
+          // Columns 26-34, rows 1-9 of the cell, moved with the bob.
+          expect([b.x0, b.x1], `${petType} ${hair}`).toEqual([26, 34]);
+          expect(b.y1 - b.y0).toBe(8);
+          for (const c of cmds.filter((other) => other !== x)) {
+            for (const p of pixelSet(c)) if (mine.has(p)) overlaps.push(`${petType} ${hair} ${c.sprite.name} ${p}`);
+          }
+        }
+      }
+    }
+    expect(overlaps.slice(0, 10)).toEqual([]);
+  });
+
+  it('lying down, it stays upright beside the sulk lines on the head-end side, clear of everything', () => {
+    // Each distinct lying frame once (the workout repeats its loops).
+    const lying = [...ANIMATIONS.values()].flatMap((anim) => [
+      ...new Map(anim.frames.filter((f) => f.turn).map((f) => [JSON.stringify(f), { anim, f }] as const)).values(),
+    ]);
+    expect(new Set(lying.map(({ anim }) => anim.name))).toEqual(
+      new Set(['pose.sleep', 'pose.therapy', 'pose.workout']),
+    );
+    const upright = LIBRARY.get('status.shake.cross')!.rows;
+    const overlaps: string[] = [];
+    for (const petType of PET_TYPES) {
+      for (const hair of [null, 'sidePonytail', 'topBun'] as const) {
+        for (const { anim, f } of lying) {
+          const inBed = anim.name === 'pose.sleep';
+          const action = inBed ? null : anim.name === 'pose.therapy' ? 'therapy' : 'workout';
+          const a = { ...sulkyShaking(petType, hair), asleep: inBed, inBed, action, actionStartedAt: 0 } as const;
+          const cmds = composeAppearance(a, f, LIBRARY, [80, 120]);
+          const x = cmds.find((c) => c.sprite.name === 'status.shake.cross')!;
+          expect(x.sprite.rows).toEqual(upright);
+          const mine = pixelSet(x);
+          const lines = bounds(pixelSet(cmds.find((c) => c.sprite.name === 'status.sulk.lines')!));
+          const b = bounds(mine);
+          // Beside the lines, 2 px away, on the head-end side; its bottom 2 px above theirs, on screen.
+          if (f.turn === 'cw') expect(b.x0 - lines.x1, anim.name).toBe(3);
+          else expect(lines.x0 - b.x1, anim.name).toBe(3);
+          expect(lines.y1 - b.y1, anim.name).toBe(2);
+          expect(b.y0, anim.name).toBeGreaterThanOrEqual(0);
+          for (const c of cmds.filter((other) => other !== x)) {
+            for (const p of pixelSet(c))
+              if (mine.has(p)) overlaps.push(`${anim.name} ${petType} ${c.sprite.name} ${p}`);
+          }
+        }
+      }
+    }
+    expect(overlaps.slice(0, 10)).toEqual([]);
+  });
+
+  it('a prop in front covers it, like the rest of the pet', () => {
+    const front = defineSprite({ name: 'test.front', origin: [0, 0], rows: ['r'] });
+    const lib = buildLibrary([...LIBRARY.values(), front]);
+    const frame: PoseFrame = { ...UP, props: [{ layer: 'propFront', id: 'test.front', anchor: 'ground' }] };
+    const order = composeAppearance(shaking(), frame, lib, [80, 120]).map((c) => c.sprite.name);
+    expect(order.indexOf('status.shake.cross')).toBeLessThan(order.indexOf('test.front'));
   });
 });
 

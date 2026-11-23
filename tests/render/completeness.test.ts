@@ -90,6 +90,7 @@ function appearance(
     inBed: sit.inBed,
     action: sit.action,
     actionStartedAt: sit.action ? 0 : null,
+    shaking: false,
   };
 }
 

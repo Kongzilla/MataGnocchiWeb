@@ -54,6 +54,11 @@ function effectFrame(startedAt: number | null, realNow: number, durationMs: numb
   return Math.floor(elapsed / FRAME_MS);
 }
 
+/** True while the head shake plays (the pet shuts its eyes and frowns, 5.2). */
+export function isHeadShaking(startedAt: number | null, realNow: number): boolean {
+  return effectFrame(startedAt, realNow, HEAD_SHAKE_MS) !== null;
+}
+
 /** x offset of the whole pet during the head shake, 0 when not shaking. */
 export function headShakeOffset(startedAt: number | null, realNow: number): number {
   const i = effectFrame(startedAt, realNow, HEAD_SHAKE_MS);

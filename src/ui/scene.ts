@@ -23,7 +23,7 @@ import {
   PIE_POSITION,
   SCREEN_BG,
 } from './constants';
-import { actionClock, ghostRiseOffset, hatchPopFrame, headShakeOffset } from './effects';
+import { actionClock, ghostRiseOffset, hatchPopFrame, headShakeOffset, isHeadShaking } from './effects';
 import type { Effects } from './effects';
 import { pieSprite } from './pie';
 
@@ -144,7 +144,8 @@ export function sceneCommands(input: SceneInput): ScreenCommand[] {
 function worldAndOverlay(input: SceneInput): Pick<Scene, 'world' | 'overlay'> {
   const { state: s, realNow, effects } = input;
   const { library, animations, sceneries } = input.assets ?? GAME_ASSETS;
-  const a = appearanceFromState(s);
+  // Shaking its head (5.2), the pet also shuts its eyes, frowns and shows a red cross.
+  const a = { ...appearanceFromState(s), shaking: isHeadShaking(effects.headShakeAt, realNow) };
   const [ox, oy] = PET_SCREEN_ORIGIN;
   const { animation, frame, elapsedMs } = petMoment(a, input, animations);
   const origin: Point = [ox, oy];

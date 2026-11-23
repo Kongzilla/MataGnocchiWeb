@@ -21,6 +21,21 @@ function scene(s: GameState, effects: Partial<Effects> = {}, realNow = 0): Scree
 const names = (cmds: ScreenCommand[]) => cmds.map((c) => c.sprite.name);
 const trunk = (cmds: ScreenCommand[]) => cmds.find((c) => c.sprite.name === 'gnocchi.trunk')!;
 
+describe('the head shake look (5.2)', () => {
+  it('while it shakes, the pet shuts its eyes, frowns and shows the red cross; then it looks as before', () => {
+    const s = pet('regular', { happiness: 3 });
+    const at = (realNow: number) => names(scene(s, { headShakeAt: 1000 }, realNow));
+    for (const t of [1000, 2999]) {
+      expect(at(t)).toEqual(expect.arrayContaining(['eyes.closed', 'status.sulk.brows', 'status.shake.cross']));
+      expect(at(t)).not.toContain('eyes.open');
+    }
+    for (const t of [999, 3000]) {
+      expect(at(t)).not.toContain('status.shake.cross');
+      expect(at(t)).not.toContain('status.sulk.brows');
+    }
+  });
+});
+
 describe('main screen (9.1)', () => {
   it('alive: the pet, then the Health and Energy bars', () => {
     const cmds = scene(pet('regular', { health: 2.5, energy: 4 }));
@@ -221,7 +236,7 @@ describe('main screen (9.1)', () => {
       const shaking = at(s, s.lastSeenAt, { headShakeAt: 0 }, 0); // first shake frame: −1 px
       const x = (cmds: ScreenCommand[], name: string) => cmds.find((c) => c.sprite.name === name)!.x;
       expect(x(shaking, 'gnocchi.trunk')).toBe(x(still, 'gnocchi.trunk') - 1);
-      expect(x(shaking, 'eyes.open')).toBe(x(still, 'eyes.open') - 1);
+      expect(x(shaking, 'mouth.neutral')).toBe(x(still, 'mouth.neutral') - 1);
       for (const name of ['t.bench', 't.sky', 't.tree', 't.bush']) expect(x(shaking, name), name).toBe(x(still, name));
     });
   });
