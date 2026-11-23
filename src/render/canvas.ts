@@ -84,6 +84,15 @@ export class PixelScreen {
     }
   }
 
+  /** Multiply everything drawn so far by a color (the night filter: darker and bluer). */
+  multiply(color: string): void {
+    this.ctx.save();
+    this.ctx.globalCompositeOperation = 'multiply';
+    this.ctx.fillStyle = color;
+    this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    this.ctx.restore();
+  }
+
   drawSprite(sprite: Sprite, x: number, y: number, recolor: Recolor | null = null): void {
     const s = this.scale;
     this.ctx.drawImage(spriteCanvas(sprite, recolor), x * s, y * s, sprite.width * s, sprite.height * s);

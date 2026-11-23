@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { PET_CELL, PET_ORIGIN, TRANSPARENT } from '../../src/render/constants';
+import { PET_CELL, PET_ORIGIN, PROP_MAX, SCREEN_HEIGHT, SCREEN_WIDTH, TRANSPARENT } from '../../src/render/constants';
 import { PALETTE, PALETTE_KEYS, RECOLORS, isPaletteKey, resolveColor } from '../../src/render/palette';
-import { ANCHOR_NAMES, buildLibrary, defineSprite, validateSprite } from '../../src/render/sprite';
+import {
+  ANCHOR_NAMES,
+  buildLibrary,
+  defineSprite,
+  turnAround,
+  turnSprite,
+  validateSprite,
+} from '../../src/render/sprite';
 import type { AnchorName, SpriteDef } from '../../src/render/sprite';
-import { ALL_ANIMATIONS, ALL_SPRITES, LIBRARY } from '../../src/render/sprites';
+import { ALL_ANIMATIONS, ALL_SCENERIES, ALL_SPRITES, LIBRARY } from '../../src/render/sprites';
 
 describe('palette', () => {
   it('has single-character keys, never the transparent one, and plain hex colors', () => {
@@ -13,6 +20,11 @@ describe('palette', () => {
       expect(PALETTE[k].hex, k).toMatch(/^#[0-9a-f]{6}$/);
     }
     expect(new Set(PALETTE_KEYS.map((k) => PALETTE[k].hex)).size).toBe(PALETTE_KEYS.length);
+  });
+
+  it('has the 23 agreed colors: about 20 (7.1), plus a shade for wood and red and a beige', () => {
+    expect(PALETTE_KEYS).toHaveLength(23);
+    expect(PALETTE_KEYS).toEqual(expect.arrayContaining(['N', 'R', 'e']));
   });
 
   it('palette swaps map palette keys to palette keys', () => {
@@ -49,6 +61,43 @@ describe('every sprite', () => {
   });
 });
 
+describe('quarter turn (lying poses)', () => {
+  // 3 wide, 2 tall, every pixel different, so any misplaced pixel shows.
+  const s = defineSprite({
+    name: 't',
+    origin: [2, 1],
+    anchors: { eyes: [0, 0], headTop: [1, 1] },
+    rows: ['kwb', 'rgu'],
+  });
+
+  it('turns the pixels, the origin and the anchors, keeping the name', () => {
+    const cw = turnSprite(s, 'cw');
+    expect(cw.rows).toEqual(['rk', 'gw', 'ub']);
+    expect([cw.width, cw.height, cw.name]).toEqual([2, 3, 't']);
+    expect(cw.origin).toEqual([0, 2]); // the 'u' pixel
+    expect(cw.anchors).toEqual({ eyes: [1, 0], headTop: [0, 1] }); // the 'k' and 'g' pixels
+    const ccw = turnSprite(s, 'ccw');
+    expect(ccw.rows).toEqual(['bu', 'wg', 'kr']);
+    expect(ccw.origin).toEqual([1, 0]);
+    expect(ccw.anchors).toEqual({ eyes: [0, 2], headTop: [1, 1] });
+    expect(validateSprite(cw)).toEqual([]);
+  });
+
+  it('four turns, or a turn and its opposite, give the sprite back; turned copies are cached', () => {
+    const four = [1, 2, 3, 4].reduce((x) => turnSprite(x, 'cw'), s);
+    expect([four.rows, four.origin, four.anchors]).toEqual([s.rows, s.origin, s.anchors]);
+    const back = turnSprite(turnSprite(s, 'cw'), 'ccw');
+    expect([back.rows, back.origin, back.anchors]).toEqual([s.rows, s.origin, s.anchors]);
+    expect(turnSprite(s, 'cw')).toBe(turnSprite(s, 'cw'));
+  });
+
+  it('turnAround turns a point around a pivot (screen y points down)', () => {
+    expect(turnAround([10, 10], [10, 5], 'cw')).toEqual([15, 10]); // above → right
+    expect(turnAround([10, 10], [10, 5], 'ccw')).toEqual([5, 10]); // above → left
+    expect(turnAround([10, 10], [10, 10], 'cw')).toEqual([10, 10]);
+  });
+});
+
 describe('sprite validation', () => {
   const ok: SpriteDef = { name: 't', origin: [0, 0], rows: ['kk', 'w.'] };
 
@@ -74,14 +123,55 @@ describe('sprite validation', () => {
   });
 });
 
+describe('props and scenery', () => {
+  const frameProps = new Set(ALL_ANIMATIONS.flatMap((a) => a.frames.flatMap((f) => (f.props ?? []).map((p) => p.id))));
+  const sceneryItems = new Set(ALL_SCENERIES.flatMap((s) => s.layers.flatMap((l) => l.items.map((i) => i.id))));
+  const isProp = (name: string) => name.startsWith('prop.') || frameProps.has(name);
+  const isScenery = (name: string) => name.startsWith('scenery.') || sceneryItems.has(name);
+
+  it('every frame prop and scenery item names a sprite that exists', () => {
+    for (const id of [...frameProps, ...sceneryItems]) expect(LIBRARY.has(id), id).toBe(true);
+  });
+
+  it('props fit in PROP_MAX, scenery sprites in the screen', () => {
+    for (const s of ALL_SPRITES.filter((x) => isProp(x.name))) {
+      expect(s.width, s.name).toBeLessThanOrEqual(PROP_MAX[0]);
+      expect(s.height, s.name).toBeLessThanOrEqual(PROP_MAX[1]);
+    }
+    for (const s of ALL_SPRITES.filter((x) => isScenery(x.name))) {
+      expect(s.width, s.name).toBeLessThanOrEqual(SCREEN_WIDTH);
+      expect(s.height, s.name).toBeLessThanOrEqual(SCREEN_HEIGHT);
+    }
+  });
+
+  it('props, scenery, the egg, the pop and the grave never use the gnocchi body colors', () => {
+    // The pale swap only recolors the pet: a prop using a body color would look different from a
+    // pale (depressive) pet, and could reveal the type (the egg before hatching, the carried bag).
+    const bodyKeys = /[bshBSH]/;
+    const lifecycle = ['egg', 'egg.squash', 'egg.stretch', 'grave', 'ghost'];
+    const checked = ALL_SPRITES.filter(
+      (s) => isProp(s.name) || isScenery(s.name) || lifecycle.includes(s.name) || s.name.startsWith('fx.'),
+    );
+    expect(checked.map((s) => s.name)).toEqual(expect.arrayContaining([...lifecycle, 'fx.pop']));
+    for (const s of checked) for (const row of s.rows) expect(row, s.name).not.toMatch(bodyKeys);
+  });
+});
+
 describe('animations', () => {
-  it('only use sprites that exist, in pet cells sharing the pet origin', () => {
+  it('only use sprites that exist, in pet cells sharing the pet origin (a prop among the body parts is a prop)', () => {
     for (const anim of ALL_ANIMATIONS) {
       expect(anim.frames.length, anim.name).toBeGreaterThan(0);
       for (const frame of anim.frames) {
         for (const part of frame.body) {
           const sprite = LIBRARY.get(part.id);
           expect(sprite, part.id).toBeDefined();
+          if (part.prop) {
+            // The book, the controller, the guitar: attached to the pet origin, no anchors. The
+            // farewell carries the egg itself (the bag becomes the next egg, 8.2).
+            expect(part.id, anim.name).toMatch(/^prop\.|^egg$/);
+            expect(sprite!.anchors, part.id).toEqual({});
+            continue;
+          }
           expect([sprite!.width, sprite!.height]).toEqual([PET_CELL, PET_CELL]);
           expect(sprite!.origin).toEqual(PET_ORIGIN);
         }
@@ -89,11 +179,28 @@ describe('animations', () => {
     }
   });
 
-  it('every frame’s body parts provide every anchor', () => {
+  it('every idle frame provides every anchor; every frame provides the face and what its props and the cane need', () => {
+    const anchorsOf = (frame: (typeof ALL_ANIMATIONS)[number]['frames'][number]) =>
+      new Set(frame.body.flatMap((p) => Object.keys(LIBRARY.get(p.id)!.anchors)));
+    for (const frame of ALL_ANIMATIONS.find((a) => a.name === 'pose.idle')!.frames) {
+      expect([...anchorsOf(frame)].sort()).toEqual([...ANCHOR_NAMES].sort());
+    }
+    // Other poses may leave limbs out (in bed they are under the blanket). A frame with no body
+    // parts (the egg, the hatching, the grave and ghost) draws only props, on the pet origin or the ground.
     for (const anim of ALL_ANIMATIONS) {
       for (const frame of anim.frames) {
-        const provided = new Set(frame.body.flatMap((p) => Object.keys(LIBRARY.get(p.id)!.anchors)));
-        expect([...provided].sort(), anim.name).toEqual([...ANCHOR_NAMES].sort());
+        if (frame.body.length === 0) {
+          expect(frame.props?.length, anim.name).toBeGreaterThan(0);
+          for (const p of frame.props!) expect(['origin', 'ground'], `${anim.name} ${p.id}`).toContain(p.anchor);
+          continue;
+        }
+        const provided = anchorsOf(frame);
+        for (const a of ['headTop', 'eyes', 'mouth', 'cheeks']) expect(provided.has(a), `${anim.name} ${a}`).toBe(true);
+        if (!provided.has('handR')) expect(frame.hides ?? [], `${anim.name} hides the cane`).toContain('cane');
+        for (const p of frame.props ?? []) {
+          if (p.anchor !== 'origin' && p.anchor !== 'ground')
+            expect(provided.has(p.anchor), `${anim.name} ${p.id}`).toBe(true);
+        }
       }
     }
   });

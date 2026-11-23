@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vitest';
+import type { Animation, PoseFrame } from '../../src/render/animation';
+import type { Appearance } from '../../src/render/appearance';
+import { composeAppearance } from '../../src/render/compose';
+import type { DrawCommand } from '../../src/render/compose';
+import { FRAME_MS } from '../../src/render/constants';
+import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
+import { BATH_POSE, TOWEL, WASH_HANDS_POSE } from '../../src/render/sprites/bathing';
+import { ARMS_OVERHEAD, ARMS_SIP, KETCHUP_POSE } from '../../src/render/sprites/food';
+import { ARMS } from '../../src/render/sprites/gnocchi';
+import { FOOD, WASH_HANDS } from '../../src/sim/constants';
+import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
+import type { ActionId } from '../../src/sim/types';
+
+// 5d: the food (5.3) and bathing (5.5) poses. The eye, mouth and sulk rules over every type, look
+// and status are checked with the other poses in compose.test.ts.
+
+const ALL: Appearance['statuses'] = { depressed: true, happy: true, fit: true, dirty: true, tired: true };
+
+function look(overrides: Partial<Appearance> = {}): Appearance {
+  return {
+    phase: 'alive',
+    petType: 'regular',
+    recolor: null,
+    ageStage: 'adult',
+    hair: null,
+    mustache: false,
+    cane: false,
+    statuses: { depressed: false, happy: false, fit: false, dirty: false, tired: false },
+    asleep: false,
+    inBed: false,
+    action: null,
+    actionStartedAt: 0,
+    ...overrides,
+  };
+}
+
+const pose = (action: ActionId): Animation => ANIMATIONS.get(`pose.${action}`)!;
+const MEALS = ['burger', 'cake', 'salad'] as const;
+const FOOD_POSES = ['burger', 'cake', 'salad', 'coffee', 'water', 'ketchup'] as const;
+const POSES_5D = [...FOOD_POSES, 'bath', 'washHands'] as const;
+const armsOf = (f: PoseFrame) => f.body.find((b) => b.id.startsWith('gnocchi.arms'))!.id;
+/** The screen pixels a command paints, as "x,y". */
+const pixels = (c: DrawCommand) =>
+  c.sprite.rows.flatMap((row, y) => [...row].flatMap((ch, x) => (ch === '.' ? [] : [`${c.x + x},${c.y + y}`])));
+const draw = (a: Appearance, f: PoseFrame, shift?: readonly [number, number]) =>
+  composeAppearance(a, f, LIBRARY, [80, 120], shift ? { shift } : {});
+
+describe('food and bathing poses (5.3, 5.5)', () => {
+  it('every one is drawn, and each food pose and hand washing lasts exactly its action', () => {
+    for (const action of POSES_5D) expect(ANIMATIONS.has(`pose.${action}`), action).toBe(true);
+    for (const action of FOOD_POSES)
+      expect(pose(action).frames.length * FRAME_MS, action).toBe(FOOD[action].durationMs);
+    expect(WASH_HANDS_POSE.frames.length * FRAME_MS).toBe(WASH_HANDS.durationMs);
+    expect(BATH_POSE.frames).toHaveLength(8); // a 4 s loop for the whole bath
+  });
+
+  it('meals: bites raise the food to the open mouth, the last bite finishes it, then crumbs and free hands', () => {
+    for (const meal of MEALS) {
+      const frames = pose(meal).frames;
+      const foodOf = (f: PoseFrame) => f.props?.find((p) => p.anchor === 'handL')?.id ?? null;
+      expect(foodOf(frames[0]!), meal).toBe(`prop.${meal}.full`);
+      for (const f of frames)
+        expect(f.mouth === 'open', meal).toBe(armsOf(f) === 'gnocchi.arms.raise' || armsOf(f) === 'gnocchi.arms.fork');
+      // The food only ever gets eaten, never comes back.
+      const stages = [
+        `prop.${meal}.full`,
+        `prop.${meal}.eaten.1`,
+        `prop.${meal}.eaten.2`,
+        `prop.${meal}.eaten.3`,
+        null,
+      ];
+      const seen = frames.slice(0, -4).map((f) => stages.indexOf(foodOf(f)));
+      expect(
+        seen.every((s, i) => s >= 0 && (i === 0 || s >= seen[i - 1]!)),
+        meal,
+      ).toBe(true);
+      expect(seen.at(-1), meal).toBe(4); // gone after the last bite
+      const end = frames.slice(-4);
+      for (const f of end) expect(armsOf(f), meal).toBe(ARMS.name);
+      expect(
+        end.map((f) => f.props?.map((p) => p.id) ?? []),
+        meal,
+      ).toEqual([[`prop.${meal}.crumbs.1`], [`prop.${meal}.crumbs.2`], [], []]);
+    }
+  });
+
+  it('the cane is put aside whenever the right hand is busy, and in the bath and at the sink; the coffee keeps it', () => {
+    for (const action of POSES_5D) {
+      for (const f of pose(action).frames) {
+        const rightBusy = f.props?.some((p) => p.anchor === 'handR') || ![ARMS.name, ARMS_SIP.name].includes(armsOf(f));
+        if (rightBusy || action === 'bath' || action === 'washHands') expect(f.hides, action).toContain('cane');
+      }
+    }
+    // The mug is in the left hand, so the right one keeps the cane.
+    for (const f of pose('coffee').frames) expect(f.hides ?? []).not.toContain('cane');
+    const cmds = draw(look({ cane: true, ageStage: 'old', action: 'coffee' }), pose('coffee').frames[0]!);
+    expect(cmds.some((c) => c.sprite.name === 'trait.cane')).toBe(true);
+  });
+
+  it('the head shake moves the pet and what it holds, not the pot, the fire or the sink', () => {
+    const x = (cmds: DrawCommand[], name: string) => cmds.find((c) => c.sprite.name === name)!.x;
+    for (const action of POSES_5D) {
+      const a = look({ action });
+      for (const f of pose(action).frames) {
+        const still = draw(a, f);
+        const shaken = draw(a, f, [1, 0]);
+        expect(x(shaken, 'gnocchi.trunk'), action).toBe(x(still, 'gnocchi.trunk') + 1);
+        for (const p of f.props ?? []) {
+          expect(x(shaken, p.id) - x(still, p.id), `${action} ${p.id}`).toBe(p.anchor === 'ground' ? 0 : 1);
+        }
+      }
+    }
+    // The furniture is on the ground: the pot, its back, the fire, the sink and the tap.
+    const grounded = (f: PoseFrame) => (f.props ?? []).filter((p) => p.anchor === 'ground').map((p) => p.id);
+    expect(grounded(BATH_POSE.frames[0]!)).toEqual(
+      expect.arrayContaining(['prop.bath.potBack', 'prop.bath.pot', 'prop.bath.fire.1']),
+    );
+    expect(grounded(WASH_HANDS_POSE.frames[0]!)).toEqual(
+      expect.arrayContaining(['prop.washHands.sink', 'prop.washHands.tap']),
+    );
+  });
+
+  it('bath: the towel sits on the hair and under the sulk lines; the béret is put aside, glasses and eyebrow ring stay', () => {
+    expect(BATH_POSE.frames.every((f) => f.props?.some((p) => p.id === TOWEL.name && p.layer === 'front'))).toBe(true);
+    for (const hair of HAIR_STYLES) {
+      for (const petType of ['artistic', 'nerd', 'active'] as const) {
+        const cmds = draw(look({ petType, hair, statuses: ALL, action: 'bath' }), BATH_POSE.frames[0]!);
+        const at = (name: string) => cmds.findIndex((c) => c.sprite.name === name);
+        const label = `${petType} ${hair}`;
+        expect(at('trait.beret'), label).toBe(-1);
+        expect(at(`trait.hair.${hair}`), label).toBeGreaterThanOrEqual(0);
+        expect(at(TOWEL.name), label).toBeGreaterThan(at(`trait.hair.${hair}`));
+        expect(at(TOWEL.name), label).toBeLessThan(at('status.sulk.lines'));
+        const kept = { artistic: 'trait.eyebrowRing', nerd: 'trait.glasses', active: 'trait.headband' }[petType];
+        expect(at(kept), label).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it('ketchup: the arms raised over the head go over every head accessory; only the statuses and props go over them', () => {
+    const frames = [...new Map(KETCHUP_POSE.frames.map((f) => [JSON.stringify(f), f] as const)).values()];
+    const arms = [ARMS_OVERHEAD.name, `${ARMS_OVERHEAD.name}.fit`];
+    for (const petType of PET_TYPES) {
+      for (const hair of HAIR_STYLES) {
+        for (const statuses of [ALL, { ...ALL, fit: false }]) {
+          const a = look({ petType, hair, mustache: true, statuses, action: 'ketchup' });
+          for (const f of frames) {
+            const cmds = draw(a, f);
+            const top = new Map<string, DrawCommand>();
+            for (const c of cmds) for (const p of pixels(c)) top.set(p, c);
+            const drawn = cmds.find((c) => arms.includes(c.sprite.name))!;
+            expect(drawn.layer).toBe('front');
+            for (const p of pixels(drawn)) {
+              const over = top.get(p)!;
+              expect(['front', 'status', 'propFront'], `${petType} ${hair} ${over.sprite.name}`).toContain(over.layer);
+            }
+          }
+        }
+      }
+    }
+  });
+});

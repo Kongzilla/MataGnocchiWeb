@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import type { Animation } from '../../src/render/animation';
 import { PET_SCREEN_ORIGIN, SCREEN_WIDTH } from '../../src/render/constants';
-import { createGame, goToBed } from '../../src/sim';
+import type { Scenery } from '../../src/render/scenery';
+import { buildLibrary, defineSprite } from '../../src/render/sprite';
+import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
+import { IDLE } from '../../src/render/sprites/gnocchi';
+import { createGame, goToBed, wakeUp } from '../../src/sim';
 import type { GameState } from '../../src/sim';
-import { DEPARTURE_STEP_PX, MAIN_BARS, PIE_STEPS } from '../../src/ui/constants';
+import { DEPARTURE_MS, MAIN_BARS, NIGHT_BG, NIGHT_FILTER, PIE_STEPS, SCREEN_BG } from '../../src/ui/constants';
 import { noEffects } from '../../src/ui/effects';
 import type { Effects } from '../../src/ui/effects';
-import { hitGhost, sceneCommands } from '../../src/ui/scene';
+import { hitGhost, isNight, sceneCommands, sceneLayers } from '../../src/ui/scene';
 import type { ScreenCommand } from '../../src/ui/scene';
 import { T0, begin, pet } from '../helpers';
 import { deadPet, departedPet } from './helpers';
@@ -37,11 +42,12 @@ describe('main screen (9.1)', () => {
     expect(up.x).toBe(PET_SCREEN_ORIGIN[0] - 16);
   });
 
-  it('egg: the wobbling bag, no bars, no information (8.1)', () => {
+  it('egg: the wobbling bag (squash and stretch, the bottom on the ground), no bars, no information (8.1)', () => {
     const egg = createGame(1, T0);
-    const cmds = scene(egg);
-    expect(names(cmds)).toEqual(['egg']);
-    expect(scene(egg, {}, 500)[0]!.x).toBe(cmds[0]!.x - 1);
+    const frames = [0, 500, 1000, 1500, 2000].map((t) => scene(egg, {}, t));
+    expect(frames.map(names)).toEqual([['egg'], ['egg.squash'], ['egg'], ['egg.stretch'], ['egg']]);
+    for (const [c] of frames) expect(c!.y + c!.sprite.origin[1]).toBe(PET_SCREEN_ORIGIN[1]);
+    for (const [c] of frames) expect(c!.x + c!.sprite.origin[0]).toBe(PET_SCREEN_ORIGIN[0]);
   });
 
   it('asleep in bed: the moon, no busy clock (5.4, 9.4)', () => {
@@ -50,6 +56,40 @@ describe('main screen (9.1)', () => {
     const n = names(scene(s));
     expect(n).toContain('icon.moon');
     expect(n.some((x) => x.startsWith('ui.pie.'))).toBe(false);
+  });
+
+  it('night in bed (5.4): night-blue background, the world filtered, the bars and the moon on top', () => {
+    const s = pet('regular', { energy: 2 });
+    const layers = () => sceneLayers({ state: s, gameNow: s.lastSeenAt, realNow: 0, effects: noEffects() });
+    const day = layers();
+    expect([day.background, day.filter]).toEqual([SCREEN_BG, null]);
+
+    goToBed(s, s.lastSeenAt);
+    const night = layers();
+    expect([night.background, night.filter]).toEqual([NIGHT_BG, NIGHT_FILTER]);
+    // The filter covers the world (pet, bed, Zzz), not the overlay drawn after it.
+    expect(names(night.world)).toEqual(expect.arrayContaining(['gnocchi.trunk', 'prop.sleep.bed', 'prop.zzz.1']));
+    expect(names(night.overlay)).toEqual(expect.arrayContaining(['icon.health', 'icon.energy', 'icon.moon']));
+    expect(names(night.world).some((n) => n.startsWith('icon.') || n.startsWith('bar.'))).toBe(false);
+    // sceneCommands is the same sprites in one list.
+    expect(names(scene(s))).toEqual([...names(night.world), ...names(night.overlay)]);
+
+    wakeUp(s, s.lastSeenAt);
+    expect(layers().filter).toBeNull();
+  });
+
+  it('a power nap is a daytime nap: no night (5.4)', () => {
+    const s = pet('regular', { energy: 2 });
+    begin(s, s.lastSeenAt, 'powerNap');
+    const { background, filter } = sceneLayers({ state: s, gameNow: s.lastSeenAt, realNow: 0, effects: noEffects() });
+    expect([background, filter]).toEqual([SCREEN_BG, null]);
+  });
+
+  it('only a living pet in bed gets the night', () => {
+    for (const s of [createGame(1, T0), deadPet(), departedPet()]) {
+      s.inBed = true;
+      expect(isNight(s), s.phase).toBe(false);
+    }
   });
 
   it('busy: the pie clock, for every timed action, power nap and bath included (9.4)', () => {
@@ -67,9 +107,11 @@ describe('main screen (9.1)', () => {
     }
   });
 
-  it('hatching: the bag jumps, then pops; the pet and bars come after (8.1)', () => {
+  it('hatching: the bag jumps 2 px, stretched, then pops; the pet and bars come after (8.1)', () => {
     const s = pet();
-    expect(names(scene(s, { popStartedAt: 0 }, 0))).toEqual(['egg']);
+    const [jump] = scene(s, { popStartedAt: 0 }, 0);
+    expect(names(scene(s, { popStartedAt: 0 }, 0))).toEqual(['egg.stretch']);
+    expect(jump!.y + jump!.sprite.origin[1]).toBe(PET_SCREEN_ORIGIN[1] - 2);
     expect(names(scene(s, { popStartedAt: 0 }, 500))).toEqual(['fx.pop']);
     expect(names(scene(s, { popStartedAt: 0 }, 1000))).toContain('icon.health');
   });
@@ -85,11 +127,167 @@ describe('main screen (9.1)', () => {
     expect(hitGhost(scene(pet()), ghost.x + 8, ghost.y + 9)).toBe(false);
   });
 
-  it('natural death: the pet walks off to the right, without bars (8.2)', () => {
-    const s = departedPet();
-    expect(names(scene(s)).some((n) => n.startsWith('icon.'))).toBe(false);
-    const x0 = trunk(scene(s, { departureStartedAt: 0 }, 0)).x;
-    expect(trunk(scene(s, { departureStartedAt: 0 }, 1000)).x).toBe(x0 + 2 * DEPARTURE_STEP_PX);
-    expect(trunk(scene(s, { departureStartedAt: 0 }, 3000)).x).toBeGreaterThanOrEqual(SCREEN_WIDTH);
+  it('health death: the ghost bobs over the grave; once clicked, it rises off the screen and the grave stays (8.3)', () => {
+    const s = deadPet();
+    const at = (t: number, ghostRiseAt: number | null = null) => {
+      const cmds = scene(s, { ghostRiseAt }, t);
+      return {
+        grave: cmds.find((c) => c.sprite.name === 'grave')!,
+        ghost: cmds.find((c) => c.sprite.name === 'ghost')!,
+      };
+    };
+    const rest = at(0);
+    expect(at(500).ghost.y).toBe(rest.ghost.y - 1);
+    expect(at(1000).ghost.y).toBe(rest.ghost.y);
+    // The rise stops the bob: 3 px up on its first frame, whatever the bob was doing.
+    expect(at(500, 500).ghost.y).toBe(rest.ghost.y - 3);
+    expect(at(1000, 500).ghost.y).toBe(rest.ghost.y - 9);
+    const gone = at(500 + 2500, 500);
+    expect(gone.ghost.y + gone.ghost.sprite.height).toBeLessThanOrEqual(0);
+    expect([gone.grave.x, gone.grave.y]).toEqual([rest.grave.x, rest.grave.y]);
+    expect([gone.ghost.x]).toEqual([rest.ghost.x]);
+  });
+
+  describe('scenery, props and the HUD (7.1, 9.3)', () => {
+    // Test art: a walk pose with a ground prop (furniture), and a scrolling scenery.
+    const tile = (name: string) => defineSprite({ name, origin: [0, 0], rows: ['ll', 'll'] });
+    const library = buildLibrary([...LIBRARY.values(), tile('t.sky'), tile('t.tree'), tile('t.bush'), tile('t.bench')]);
+    const walk: Animation = {
+      name: 'pose.walk',
+      scenery: 'testPark',
+      frames: [
+        { ...IDLE.frames[0]!, props: [{ layer: 'propBack', id: 't.bench', anchor: 'ground', offset: [-30, 0] }] },
+      ],
+    };
+    const testPark: Scenery = {
+      name: 'testPark',
+      layers: [
+        { depth: 'back', items: [{ id: 't.sky', x: 0, y: 0 }] },
+        { depth: 'back', items: [{ id: 't.tree', x: 50, y: 60 }], pxPerFrame: 1, loopWidth: 200 },
+        { depth: 'front', items: [{ id: 't.bush', x: 100, y: 130 }] },
+      ],
+    };
+    const assets = {
+      library,
+      animations: new Map([...ANIMATIONS, ['pose.walk', walk]]),
+      sceneries: new Map([['testPark', testPark]]),
+    };
+    const walking = () => {
+      const s = pet('regular', { energy: 4 });
+      begin(s, s.lastSeenAt, 'walk');
+      return s;
+    };
+    const at = (s: GameState, gameNow: number, effects: Partial<Effects> = {}, realNow = 0) =>
+      sceneCommands({ state: s, gameNow, realNow, effects: { ...noEffects(), ...effects }, assets });
+
+    it('draws the scenery behind, the pet and its props, the scenery in front, then the HUD', () => {
+      const s = walking();
+      const n = names(at(s, s.lastSeenAt));
+      const i = (name: string) => n.indexOf(name);
+      expect(i('t.sky')).toBe(0);
+      expect(i('t.tree')).toBe(1);
+      expect(i('t.bench')).toBe(2);
+      expect(i('t.bench')).toBeLessThan(i('gnocchi.trunk'));
+      expect(i('t.bush')).toBeGreaterThan(i('cheeks.blush'));
+      expect(i('icon.health')).toBeGreaterThan(i('t.bush'));
+      expect(n.at(-1)).toMatch(/^ui\.pie\./);
+    });
+
+    it('the scenery is timed from the action’s start, in real time (9.5)', () => {
+      const s = walking();
+      const start = s.action!.startedAt;
+      const clock = { actionStartedAt: start, realStartedAt: 7000 };
+      const tree = (gameNow: number, realNow: number) =>
+        sceneCommands({ state: s, gameNow, realNow, effects: { ...noEffects(), actionClock: clock }, assets }).find(
+          (c) => c.sprite.name === 't.tree',
+        )!.x;
+      expect(tree(start, 7000)).toBe(50);
+      expect(tree(start, 7000 + 10 * 500)).toBe(40);
+      expect(tree(start + 60 * 10 * 500, 7000 + 10 * 500)).toBe(40); // game time doesn't move it
+    });
+
+    it('without a clock yet, the pose starts as far in as the action has run in game time', () => {
+      const s = walking();
+      const start = s.action!.startedAt;
+      const tree = (gameNow: number, realNow: number) =>
+        at(s, gameNow, {}, realNow).find((c) => c.sprite.name === 't.tree')!.x;
+      expect(tree(start, 123_456)).toBe(50);
+      expect(tree(start + 10 * 500, 123_456)).toBe(40);
+    });
+
+    it('the head shake moves the pet, not the furniture or the scenery', () => {
+      const s = walking();
+      const still = at(s, s.lastSeenAt);
+      const shaking = at(s, s.lastSeenAt, { headShakeAt: 0 }, 0); // first shake frame: −1 px
+      const x = (cmds: ScreenCommand[], name: string) => cmds.find((c) => c.sprite.name === name)!.x;
+      expect(x(shaking, 'gnocchi.trunk')).toBe(x(still, 'gnocchi.trunk') - 1);
+      expect(x(shaking, 'eyes.open')).toBe(x(still, 'eyes.open') - 1);
+      for (const name of ['t.bench', 't.sky', 't.tree', 't.bush']) expect(x(shaking, name), name).toBe(x(still, name));
+    });
+  });
+
+  describe('natural death: the farewell (8.2)', () => {
+    const left = 1000;
+    const at = (s: GameState, frame: number) => scene(s, { departureStartedAt: left }, left + frame * 500);
+    const has = (cmds: ScreenCommand[], name: string) => names(cmds).includes(name);
+
+    it('plays from the moment the pet left, with no bars: the street, the supermarket, then home', () => {
+      const s = departedPet();
+      expect(DEPARTURE_MS).toBe(35 * 500);
+      for (let f = 0; f < 35; f++)
+        expect(
+          names(at(s, f)).some((n) => n.startsWith('icon.')),
+          `frame ${f}`,
+        ).toBe(false);
+      expect(has(at(s, 0), 'scenery.street.ground')).toBe(true);
+      expect(has(at(s, 6), 'scenery.supermarket.front')).toBe(true);
+      expect(has(at(s, 8), 'prop.farewell.door.l')).toBe(true);
+      expect(has(at(s, 9), 'prop.farewell.coin')).toBe(true);
+      expect(names(at(s, 14)).some((n) => n.startsWith('scenery.'))).toBe(false);
+      // Before the controller starts the clock, the first frame.
+      expect(has(scene(s, {}, 123_456), 'scenery.street.ground')).toBe(true);
+    });
+
+    it('the doors close over the pet: drawn after every part of it', () => {
+      const cmds = at(departedPet(), 8);
+      const door = names(cmds).indexOf('prop.farewell.door.l');
+      expect(door).toBeGreaterThan(names(cmds).indexOf('gnocchi.side.trunk'));
+      expect(door).toBeGreaterThan(names(cmds).indexOf('eyes.open.side'));
+    });
+
+    it('shows no status and the pet is awake, even if it left from its bed', () => {
+      const s = departedPet();
+      s.inBed = true;
+      s.stats.happiness = 0;
+      s.stats.hygiene = 0;
+      s.stats.energy = 0;
+      for (let f = 0; f < 35; f++) {
+        const n = names(at(s, f));
+        expect(
+          n.filter((x) => x.startsWith('status.')),
+          `frame ${f}`,
+        ).toEqual([]);
+        expect(
+          n
+            .filter((x) => x.startsWith('eyes.'))
+            .every((x) => x === 'eyes.open.side' || f === 5 || f === 13 || f === 24),
+        ).toBe(true);
+      }
+    });
+
+    it('the bag goes down on the egg’s spot, in front of the pet, which walks off the screen behind it', () => {
+      const s = departedPet();
+      const egg = createGame(1, T0);
+      const [nextEgg] = scene(egg, {}, 0);
+      for (const f of [23, 26, 34]) {
+        const cmds = at(s, f);
+        const bag = cmds.find((c) => c.sprite.name === 'egg')!;
+        expect([bag.x, bag.y], `frame ${f}`).toEqual([nextEgg!.x, nextEgg!.y]);
+        expect(cmds.indexOf(bag)).toBe(cmds.length - 1);
+      }
+      const sideTrunk = (cmds: ScreenCommand[]) => cmds.find((c) => c.sprite.name === 'gnocchi.side.trunk')!;
+      expect(sideTrunk(at(s, 33)).x).toBeLessThan(SCREEN_WIDTH);
+      expect(sideTrunk(at(s, 34)).x).toBeGreaterThanOrEqual(SCREEN_WIDTH);
+    });
   });
 });

@@ -210,6 +210,7 @@ describe('Save / load', () => {
       action: null,
       timers: null,
       coffeeLog: [],
+      ...V6_LOOK,
     });
 
     // It plays on: the manual labor in progress completes with the new rules.
@@ -220,7 +221,7 @@ describe('Save / load', () => {
     // New actions are available, and the next save is the current version.
     expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(5);
+    expect(SAVE_VERSION).toBe(6);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3, new Hunger-0 drain timer', () => {
@@ -229,7 +230,7 @@ describe('Save / load', () => {
     const s = loaded!;
     const old = JSON.parse(V3_SAVE).state;
     expect(s.timers).toEqual(v3TimersToV4(old.timers));
-    expect({ ...s, timers: null }).toEqual({ ...old, timers: null, coffeeLog: [] });
+    expect({ ...s, timers: null }).toEqual({ ...old, timers: null, coffeeLog: [], ...V6_LOOK });
 
     // The fraction of each period is kept. H4 was half-way through 4 h; now half-way through 9 h.
     expect(timerInfo(s, 'filthy')).toMatchObject({ periodMin: 540, fraction: 0.5, minutesUntilFire: 270 });
@@ -256,7 +257,7 @@ describe('Save / load', () => {
     const s = loaded!;
     const old = JSON.parse(V4_SAVE).state;
     expect(s.coffeeLog).toEqual([]);
-    expect({ ...s, coffeeLog: null }).toEqual({ ...old, coffeeLog: null });
+    expect({ ...s, coffeeLog: null }).toEqual({ ...old, coffeeLog: null, ...V6_LOOK });
 
     // The reading started under the old rules (8 min) still ends at its stored time,
     // and the cooldown stored under the old rules is kept as is.
@@ -279,6 +280,27 @@ describe('Save / load', () => {
     expect(s.coffeeLog).toHaveLength(5);
     expect(s.stats.health).toBe(old.stats.health - 0.5); // only the 5th cost Health
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('migrates a version 5 save (before the haircuts): crew cut, no mustache, no random draw', () => {
+    const loaded = deserialize(V5_SAVE);
+    expect(loaded).not.toBeNull();
+    const s = loaded!;
+    const old = JSON.parse(V5_SAVE).state;
+    expect({ hair: s.hair, mustache: s.mustache }).toEqual(V6_LOOK);
+    expect({ ...s, hair: null, mustache: null }).toEqual({ ...old, hair: null, mustache: null });
+    expect(s.rng).toBe(old.rng); // the look of an existing pet costs no RNG draw
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('rejects an unknown haircut or a missing mustache', () => {
+    const s = newborn();
+    const bad = JSON.parse(serialize(s));
+    bad.state.hair = 'mohawk';
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
+    const noMustache = JSON.parse(serialize(s));
+    delete noMustache.state.mustache;
+    expect(deserialize(JSON.stringify(noMustache))).toBeNull();
   });
 
   it('rejects a coffee log that is not a list of numbers', () => {
@@ -323,6 +345,61 @@ describe('Debug clock', () => {
     expect(reloaded.multiplier).toBe(60);
     expect(reloaded.now()).toBe(1_060_000 + H);
   });
+});
+
+/** What the v5 → v6 migration gives a pet from an older save. */
+const V6_LOOK = { hair: 'crew', mustache: false };
+
+/** A save written by milestone 5b (save version 5): a 40-year-old pet, from before the haircuts. */
+const V5_SAVE = JSON.stringify({
+  version: 5,
+  state: {
+    rng: 246813579,
+    generation: 3,
+    petType: 'artistic',
+    phase: 'alive',
+    eggStartedAt: T0,
+    bornAt: born,
+    endedAt: null,
+    lastTickAt: born + 4800 * MINUTE_MS,
+    lastSeenAt: born + 4800 * MINUTE_MS + 12_000,
+    minutesAlive: 4800,
+    stats: {
+      health: 4,
+      hunger: 3,
+      happiness: 4,
+      hygiene: 3,
+      energy: 3.5,
+      fitness: 2,
+      intelligence: 2,
+      art: 3,
+      money: 25,
+    },
+    inBed: false,
+    timers: {
+      hungerDecay: 10800,
+      hygieneDecay: 3600,
+      fitnessDecay: 7200,
+      energyDecay: 1440,
+      happinessDecay: 3600,
+      starving: null,
+      starvingEnergy: null,
+      filthy: null,
+      energyRegen: null,
+      healthRegen: 5400,
+      randomSleep: null,
+    },
+    pendingCollapse: false,
+    autoWakeAtMinute: null,
+    fitnessBonusActive: false,
+    naturalDeathAtMinute: null,
+    hatchAnimationPending: false,
+    action: null,
+    cooldownUntil: { arts: born + 4850 * MINUTE_MS },
+    cakeBonusAt: null,
+    saladBonusAt: null,
+    coffeeLog: [born + 4700 * MINUTE_MS],
+  },
 });
 
 /**

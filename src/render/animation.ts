@@ -1,12 +1,67 @@
+import type { PetType } from '../sim/types';
 import { FRAME_MS } from './constants';
-import type { Point } from './sprite';
+import type { AnchorName, Point, Turn } from './sprite';
 
 /** One body part of a pose frame, attached to the pet origin. */
 export interface BodyPart {
   /** Sprite id. When the pet is fit, `<id>.fit` is drawn instead if it exists (7.2). */
   id: string;
   offset?: Point;
+  /**
+   * Drawn on the `front` layer, over the face, the haircut and the type traits but under the
+   * statuses: arms raised in front of the head. It still provides its anchors.
+   */
+  front?: boolean;
+  /**
+   * A prop drawn among the body parts, in this order: between the trunk and the arms that hold
+   * it (the guitar under the strumming hand). Never palette-swapped, no fit variant, provides no
+   * anchors, and stays upright when the pet lies down. Attached to the pet origin, plus the offset.
+   */
+  prop?: boolean;
 }
+
+/**
+ * What a prop attaches to:
+ * - a body anchor (held props, the Zzz): moves with the pet, head shake included
+ * - `origin`: the pet origin, moved by the frame offset and the head shake
+ * - `ground`: the pet's place on the screen, never moved (furniture: bed, chair, pot, desk)
+ */
+export type PropAnchor = AnchorName | 'origin' | 'ground';
+
+/** A prop of one pose frame (bed, book, page, steam...). Props are never palette-swapped. */
+export interface PropPart {
+  /**
+   * `propBack` behind the pet, `propFront` in front of everything, `front` worn on the pet: over
+   * the face, haircut and type traits, under the statuses (the bath towel).
+   */
+  layer: 'propBack' | 'front' | 'propFront';
+  id: string;
+  anchor: PropAnchor;
+  offset?: Point;
+  /** Pet types that don't get this prop (the nerd keeps its own glasses instead of reading glasses). */
+  skipFor?: readonly PetType[];
+}
+
+/**
+ * The non-body parts a pose can hide, one by one (finer than layers: the glasses and the
+ * headband share the type-trait layer). For example the cane while both hands are busy.
+ */
+export const SLOTS = [
+  'eyes',
+  'mouth',
+  'cheeks',
+  'hair',
+  'mustache',
+  'cane',
+  'glasses',
+  'headband',
+  'beret',
+  'eyebrowRing',
+  'sulk',
+  'dust',
+  'darkCircles',
+] as const;
+export type Slot = (typeof SLOTS)[number];
 
 /**
  * One frame of a pet animation (a "pose"). The body parts are drawn in order and provide
@@ -14,14 +69,49 @@ export interface BodyPart {
  */
 export interface PoseFrame {
   body: readonly BodyPart[];
-  eyes: 'open' | 'closed';
-  /** Moves the whole pet (for example walking across the screen). */
+  /** Asleep, the eyes are always closed. `squint`: screwed shut (`eyes.squint`, a grimace). */
+  eyes: 'open' | 'closed' | 'squint';
+  /**
+   * Overrides the mouth (`mouth.open` while biting or sipping). Without it, the pet's own mouth:
+   * the smile when happy, else neutral.
+   */
+  mouth?: 'open';
+  /** Moves the whole pet (for example walking across the screen). Furniture stays. */
   offset?: Point;
+  /** Seen from the side (the walk): face, trait and status layers use their `.side` sprites. */
+  view?: 'front' | 'side';
+  /**
+   * Lying down (sleeping in bed): the whole pet, face, traits and statuses included, turned a
+   * quarter around its origin. Props attached to the pet follow its turned anchors but stay upright
+   * (the Zzz still rises); `ground` props don't move. The frame offset moves the turned pet.
+   */
+  turn?: Turn;
+  /**
+   * Lying down: where the sulk lines go, from the turned head top. They stay upright (vertical, in
+   * the upper corner on the head's side) while the sad eyebrows turn with the face.
+   */
+  sulkLines?: Point;
+  /** This frame's props, so they can change from frame to frame (a page turning, steam). */
+  props?: readonly PropPart[];
+  /** Parts this frame doesn't draw. */
+  hides?: readonly Slot[];
+  /**
+   * This frame's scenery (a name in SCENERIES), instead of the animation's: a pose that changes
+   * place (the farewell: the street, the supermarket, then home with none). Same clock as the pose.
+   */
+  scenery?: string;
 }
 
 export interface Animation {
   name: string;
   frames: readonly PoseFrame[];
+  /** The scenery drawn under and over the pet while this animation plays (a name in SCENERIES). */
+  scenery?: string;
+}
+
+/** The scenery drawn with this frame of the animation: the frame's own, else the animation's. */
+export function sceneryOf(anim: Animation, frame: PoseFrame): string | undefined {
+  return frame.scenery ?? anim.scenery;
 }
 
 /** Index of the frame showing `elapsedMs` after the animation started. Before the start: frame 0. */
@@ -37,4 +127,29 @@ export function frameIndex(frameCount: number, elapsedMs: number): number {
  */
 export function frameAt<T>(anim: { frames: readonly T[] }, startedAt: number, now: number): T {
   return anim.frames[frameIndex(anim.frames.length, now - startedAt)]!;
+}
+
+/** One part of a looping sub-sequence: its own short loop, played for `ms`. */
+export interface Segment<T> {
+  frames: readonly T[];
+  /** How long the segment lasts, a whole number of frames (a multiple of FRAME_MS). */
+  ms: number;
+}
+
+/**
+ * Chain sub-sequences (workout: pull-ups, bench press, treadmill) into one loop of frames.
+ * Each segment repeats its own frames until its time is up (cutting the last repeat short if
+ * needed). The result loops like any animation, so the current segment comes from elapsed time.
+ */
+export function sequence<T>(segments: readonly Segment<T>[]): T[] {
+  if (segments.length === 0) throw new Error('A sequence needs at least one segment');
+  const out: T[] = [];
+  for (const seg of segments) {
+    const count = seg.ms / FRAME_MS;
+    if (!Number.isInteger(count) || count <= 0)
+      throw new Error(`A segment lasts a positive multiple of ${FRAME_MS} ms, not ${seg.ms}`);
+    if (seg.frames.length === 0) throw new Error('A segment needs at least one frame');
+    for (let i = 0; i < count; i++) out.push(seg.frames[i % seg.frames.length]!);
+  }
+  return out;
 }

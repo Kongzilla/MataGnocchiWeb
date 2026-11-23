@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   EGG_DURATION_MS,
+  HAIR_STYLES,
   MINUTE_MS,
+  MUSTACHE_CHANCE,
   PET_TYPES,
   ackHatchAnimation,
   advanceTo,
   ageYears,
   createGame,
+  debugSetLook,
   finishDeparture,
   goToBed,
   lifespanBonuses,
@@ -14,10 +17,10 @@ import {
   sendGhostToHeaven,
   startingStats,
 } from '../../src/sim';
-import type { GameState, PetType, SimEvent } from '../../src/sim';
+import type { GameState, HairStyle, PetType, SimEvent } from '../../src/sim';
 import { startNextGeneration } from '../../src/sim/lifecycle';
 import { freshTimers } from '../../src/sim/timers';
-import { T0, at, newborn, runTo, setStats, surviveTo, wallMinute } from '../helpers';
+import { T0, at, newborn, rigNextRolls, runTo, setStats, surviveTo, wallMinute } from '../helpers';
 
 describe('newborn left alone', () => {
   it('dies at hour 15: Hunger 0 at 4 h, collapse at 5 h, H3 at 10 h, H4 at 15 h', () => {
@@ -139,6 +142,58 @@ describe('6. Pet types', () => {
       expect(n).toBeGreaterThan(140); // expected 200 each
       expect(n).toBeLessThan(260);
     }
+  });
+});
+
+describe('7.3 Look: haircut and rare mustache, rolled when the egg appears', () => {
+  it('every pet, the first one included, gets one of the 13 haircuts with equal chance', () => {
+    const counts = new Map<HairStyle, number>();
+    const N = 2600;
+    for (let seed = 1; seed <= N; seed++) {
+      const s = createGame(seed, T0);
+      counts.set(s.hair, (counts.get(s.hair) ?? 0) + 1);
+    }
+    expect(counts.size).toBe(HAIR_STYLES.length);
+    for (const n of counts.values()) {
+      expect(n).toBeGreaterThan(140); // expected 200 each
+      expect(n).toBeLessThan(260);
+    }
+  });
+
+  it('one pet in ten gets the mustache', () => {
+    let withMustache = 0;
+    const N = 2000;
+    for (let seed = 1; seed <= N; seed++) if (createGame(seed, T0).mustache) withMustache += 1;
+    expect(MUSTACHE_CHANCE).toBe(0.1);
+    expect(withMustache).toBeGreaterThan(150); // expected 200
+    expect(withMustache).toBeLessThan(250);
+  });
+
+  it('a new egg rolls the type, then the haircut, then the mustache (a forced type skips only its own roll)', () => {
+    const s = newborn();
+    rigNextRolls(s, [0.99, 0.05]);
+    startNextGeneration(s, T0, [], 'nerd');
+    expect({ hair: s.hair, mustache: s.mustache }).toEqual({ hair: 'sidePonytail', mustache: true });
+
+    rigNextRolls(s, [0, 0.1]);
+    startNextGeneration(s, T0, [], 'nerd');
+    expect({ hair: s.hair, mustache: s.mustache }).toEqual({ hair: 'crew', mustache: false }); // 0.1 is not < 10%
+  });
+
+  it('the look is fixed for life: the same seed gives the same look, and living never changes it', () => {
+    const a = createGame(42, T0);
+    const b = createGame(42, T0);
+    expect({ hair: a.hair, mustache: a.mustache }).toEqual({ hair: b.hair, mustache: b.mustache });
+    const look = { hair: a.hair, mustache: a.mustache };
+    advanceTo(a, T0 + EGG_DURATION_MS); // hatches
+    surviveTo(a, 60 * 120); // 60 years, past both age thresholds
+    expect({ hair: a.hair, mustache: a.mustache }).toEqual(look);
+  });
+
+  it('debug: set the current pet’s look', () => {
+    const s = newborn();
+    debugSetLook(s, at(s, 1), 'bob', true);
+    expect({ hair: s.hair, mustache: s.mustache }).toEqual({ hair: 'bob', mustache: true });
   });
 });
 

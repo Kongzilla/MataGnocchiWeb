@@ -23,7 +23,7 @@ The player raises one pet at a time, a **MataGnocchi**: a cute gnocchi with smal
 - The same simulation code runs both the live game and the offline catch-up.
 - All randomness goes through a **seeded RNG** stored in the save, so a reload replays the same random events.
 - Rendering and UI (`src/ui/`, `src/render/`) only read state and send player commands to the simulation.
-- A **debug mode** (development builds only) provides a time multiplier (for example 1 real minute = 1 game hour), a "skip time" button, a way to set stats and force a pet type, and a log of events and stat changes. It is a collapsible panel under the game, working on the same game as the UI. It exists in development and in Netlify branch deploys and deploy previews, never in the production site, which uses the real clock.
+- A **debug mode** (development builds only) provides a time multiplier (for example 1 real minute = 1 game hour), a "skip time" button, a way to set stats, force a pet type and set the pet's look, and a log of events and stat changes. It is a collapsible panel under the game, working on the same game as the UI. It exists in development and in Netlify branch deploys and deploy previews, never in the production site, which uses the real clock.
 
 ---
 
@@ -215,11 +215,22 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 
 **Too much coffee:** a coffee completed when 4 or more coffees were already completed in the previous 24 h also costs 0.5 Health. The window is rolling, and the coffees that cost Health count in it too. Coffee is never refused for this, and the Health loss can kill the pet (8.3).
 
+**What they look like** (front view, no table; the food never covers the eyes or the mouth):
+- **Meals** (burger, cake, salad): the food is held in both hands. Every 2 s the pet raises it to just under its mouth and takes a bite with its mouth wide open (a chomp, flat on top), then lowers it and chews (its body bobs once). The food shrinks at a few bites (whole, then three eaten stages), and the last bite finishes it. For the last 2 s the hands are free and a few crumbs fall. The salad is a bowl in the left hand and a fork in the right, which brings a leaf up to the mouth. The cane is put aside while the hands are busy.
+- **Coffee:** a white mug held by its handle in the left hand, at the side, steam rising from it. The pet raises it under its mouth for two sips. The right hand keeps the cane.
+- **Water:** a glass held in both hands, raised for two sips, the water level dropping at each one.
+- **Ketchup:** the pet holds the red bottle upside down over its head with both hands, its arms in front of the haircut and every accessory, and squeezes it twice into its open mouth with its eyes screwed shut ("> <"), then shivers.
+
 ### 5.4 Sleeping
 | Action | Duration | Cooldown | Rules |
 |---|---|---|---|
 | Sleep in bed | None (until woken or auto-wake) | None | Only if Energy < 3. The pet lies in a small bed with "Zzz" above it, and a small moon shows in the top corner of the screen. The button becomes **Wake up**, which follows the wake rules in 4.5 (including the Happiness cost at Energy ≤ 2) |
 | Power nap | 15 min | 3 h | Refused if Energy ≥ 4. +1 Energy at the end. Counts as asleep for passive rules. Cancelling follows the wake rules in 4.5 (including the Happiness cost at Energy ≤ 2) and gives no effect |
+
+**What they look like** (eyes closed, statuses and traits showing, the cane put aside):
+- **In bed:** a wooden bed seen from the side, headboard on the right. The pet lies on its side (7.1), head on a flat white pillow, under a blue blanket that rounds up over its body to a folded white sheet just under its cheeks. It breathes once every 2 s (the blanket rises 1 px), and three z's of growing size appear one by one above its head, then a 1 s pause (4 s loop). A depressed pet's sulk lines stand upright over the top of its head (the hair end, on the right), just touching it, under the z's.
+- **Night:** while the pet sleeps in bed, the screen turns to night: a night-blue background, and the whole scene (pet, bed, scenery) is dimmed and tinted blue by a filter. The bars and the moon stay at full brightness on top. It switches back as soon as the pet wakes up. The power nap is a daytime nap: no night.
+- **Power nap:** the pet sits in a red armchair, front view, hands on the armrests, feet dangling in front of the cushion. Its head nods off: it sinks 1 px, then 2 px, then snaps back up (4 s loop), with only two small z's.
 
 ### 5.5 Bathing
 **Bath**
@@ -232,12 +243,16 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 - 3 seconds, +1 Hygiene at the end, 3 h cooldown. All-or-nothing: cancelling has no effect.
 - Allowed at full Hygiene, but has no effect (the cooldown still starts). No cost.
 
+**What they look like:**
+- **Bath:** a grey pasta pot with big loop handles, on short legs over a small fire. The pet sits in the water up to its chest, eyes closed, hands resting on the rim, a small white towel folded on top of its head, over its hair (the béret is put aside; the glasses and the eyebrow ring stay; the sulking lines stay on top). One 4 s loop for the whole bath: the fire flickers, bubbles pop on the water, steam rises at both ends of the pot. The pot and the fire stay still in the head shake.
+- **Wash hands:** a low white washbasin in front of the pet, with a gooseneck tap coming from the right. The hands rub together under the running water, soap bubbles appear, a rinse, then the pet shakes the water off its hands.
+
 ### 5.6 Activities
 All-or-nothing: cancelling has no effect.
 
 | Activity | Duration | Cooldown | Effects | Animation |
 |---|---|---|---|---|
-| Reading | 12 min | 4 h | +0.5 Intelligence, +0.5 Happiness | Wears glasses, turns a page every 2 s |
+| Reading | 12 min | 4 h | +0.5 Intelligence, +0.5 Happiness | Reads an open book, turning a page every 2 s |
 | Video games | 6 min | 3 h | +0.5 Happiness | Sits in a gaming chair with a controller, in front of a slowly flashing screen |
 | Working out | 10 min | 6 h | +0.5 Fitness (see 4.6), −0.5 Energy, −1 Hunger, −2 Hygiene. Resets the fitness decay timer | Loops between pull-ups, bench press and treadmill |
 | Arts | 8 min | 2 h | −0.5 Energy, and a 40% chance of +0.5 Art (one roll at completion). No Happiness, no Intelligence, no coins (except the type rolls of 6) | Loops between playing the guitar and painting |
@@ -247,6 +262,18 @@ All-or-nothing: cancelling has no effect.
 
 Random rolls use the seeded RNG. A roll is always made, even when it can't change anything (for example Art already 5). An action's own roll (arts, walk) is drawn first, then the type's extra activity roll (depressive or nerd, see 6).
 
+**What they look like** (nothing covers the eyes or the mouth; furniture stays still in the head shake):
+- **Reading:** an open book lying flat, wider than the body, held low by its outer edges, the hands over it. It is slim: one row of pages at the edges, three near the spine, a grey crease in the middle. Every 2 s a page turns: it peels up at the right edge, arches over the spine to the right, then to the left, then a rest. The page is 2 px thick, white with a grey underside, no outline, and never rises above the mouth. No reading glasses (the nerd keeps its own). The cane is put aside.
+- **Video games:** the pet sits in a black racing chair with red stripes (the headrest above its head, a star base on wheels), a controller seen from above in both hands, grips toward it, a button lit every other frame. A flat TV on a low wooden cabinet stands at the right, its right side nearer and taller. The screen changes color every 1 s (blue, green, purple, light blue) with a little game on it, and a dotted patch of the same light sits on the floor. The pet leans 1 px left once and blinks once per 4 s loop.
+- **Working out** (12 s loop, 4 s each):
+  - **Pull-ups** (front view): a bar on two posts, in front of the pet and of everything on it, the sulk lines included. The pet hangs, pulls up halfway, then gets its chin over the bar, where only its screwed-shut eyes show; its mouth is behind the bar. The hands stay on the same spot of the bar and the pet goes straight up.
+  - **Bench press** (side view, lying on its back, head on the left): on a red padded bench, pushing a barbell seen end-on (a plate in its hand) up and down. A depressed pet's sulk lines stand upright over the top of its head (on the left), just touching it.
+  - **Treadmill** (side view): the walk cycle on a dark belt whose marks move, a console in front. The cane shows, since the hand is free.
+- **Arts** (12 s loop, 6 s each):
+  - **Guitar:** an orange acoustic guitar across the body, neck to the left. The fretting arm comes from under the neck with the hand over it; the strumming forearm crosses the guitar to the sound hole, moving 2 px. Two music notes rise on the right, the pet sings (its mouth opens every other second) and blinks.
+  - **Painting:** an easel at the right, a palette over the left hand, a brush in the right one dabbing at the canvas, its tip in the color being painted. The blank canvas fills in every 1.5 s: sky and grass, the sun, a flower.
+- **Walk:** side view (7.1), the pet centered on the screen, walking right: 4 steps every 2 s, the body bobbing 1 px on the first and third step, a blink every 4 s. The cane goes along in the near hand. The park scrolls past: a still ground (lawn, a beige path the pet walks on, lawn in front), trees, bushes, a bench and a lamp post behind it at 4 px per frame, and flowers, rocks and grass tufts on the near lawn at 8 px per frame, below its feet (never over the pet). Both scrolling layers repeat every 320 px.
+
 ### 5.7 Healing
 All-or-nothing: cancelling has no effect.
 
@@ -255,17 +282,36 @@ All-or-nothing: cancelling has no effect.
 | Doctor | 13 min | 4 | 4 h | +1.5 Health. Refused at Health 5 |
 | Therapy | 8 min | 6 | 9 h | +1.5 Happiness (depressive: +2). Exempt from the depressive and hyperphagic Happiness caps (6). Refused at Happiness 5 |
 
+**What they look like** (nothing covers the eyes or the mouth; the furniture and the other characters stay still in the head shake; the cane is put aside):
+- **Doctor** (8 s loop): the pet sits on the edge of a blue exam table with a paper sheet, its feet dangling in front of the pad, its hands resting on the table. An eye chart hangs on the wall. The doctor is a ravioli (a square of pasta with a crimped edge) with a head mirror on a grey band, a white coat with lapels and a pen in its pocket, and light-blue gloves, standing on a wooden step stool just in front of the table's right end. It is another character, never a gnocchi, so it can't give a pet's tint away.
+  - **Stethoscope** (4 s): the chest piece on the belly at two spots. At each one the pet breathes in (its body rises 1 px, eyes closed), holds, then breathes out (mouth open). The doctor blinks once.
+  - **Reflex hammer** (2 s, twice): raised, a tap just below the right knee, then the right foot kicks out to the side, the hands coming up off the table and the mouth open in surprise.
+- **Therapy** (8 s loop): the pet lies on its back on a green chaise longue, turned like in bed (7.1), its head against the rolled end at the right, on three thick, rounded seat pads. The couch is seen a little from above: the seat's top, a tufted back sloping up to the head end, bun feet. The hands rest on the belly. The pet talks for the first 4 s (the mouth opens every other frame, one hand gesturing every other time) and blinks twice. A thought bubble floats above it, its small circles ending above the forehead: a rain cloud with falling drops, the sun peeking out, then the sun shining. The therapist sits at the left in a brown wingback armchair seen from behind: only a grey head with a bun peeks out of the dip in its top, and a forearm in a purple sleeve comes out from behind it, writing on a clipboard (half hidden behind the puffy rolled armrest) that fills with lines. A depressed pet's sulk lines stand upright over the top of its head, as in bed.
+
 ### 5.8 Work
 All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 
 | Job | Duration | Cooldown | Pay | Effects | Animation |
 |---|---|---|---|---|---|
-| Desk job | 15 min | 4 h | 2 + floor(Intelligence) coins | −0.5 Energy | Wears glasses, loops between typing on a laptop at a desk, writing on paper, and drinking coffee at a coffee machine (no effect) |
-| Manual labor | 15 min | 4 h | 1 + floor(Fitness) − malus coins, never below 0 | −1 Energy (−0.5 if Fitness ≥ 4), −1 Hunger. Counts as exercise (4.6) | Loops between mining and using a jackhammer |
-| Busking | 10 min | 2 h | 1 coin with a chance of 40% + 5% per 0.5 Art (90% at Art 5), one roll at completion | None | The pet plays the guitar and sings into a microphone on a mic stand, eyes closed, with music notes flying around it. Behind it are a bench and a bush, and a very small Eiffel Tower in the far background. |
+| Desk job | 15 min | 4 h | 2 + floor(Intelligence) coins | −0.5 Energy | Loops between typing on a laptop at a desk, drawing on a whiteboard, and making a coffee at a coffee machine (no effect). No glasses |
+| Manual labor | 15 min | 4 h | 1 + floor(Fitness) − malus coins, never below 0 | −1 Energy (−0.5 if Fitness ≥ 4), −1 Hunger. Counts as exercise (4.6) | Wears a hard hat. Loops between mining and using a jackhammer |
+| Busking | 10 min | 2 h | 1 coin with a chance of 40% + 5% per 0.5 Art (90% at Art 5), one roll at completion | None | The pet plays the guitar and sings into a microphone on a mic stand, eyes closed, with music notes flying around it. Behind it are a bench and a bush, and a very small Eiffel Tower in the far background. Passers-by walk past in front |
 
 - Desk job pay uses only Intelligence. Manual labor pay uses only Fitness.
 - **Manual labor malus:** −1 coin per full point of Energy below 2, measured when the job starts: Energy 1.5 → no malus, 1 or 0.5 → −1, 0 → −2.
+
+**What they look like** (nothing covers the eyes or the mouth; the furniture, the ground and the passers-by stay still in the head shake):
+- **Desk job** (12 s loop, 4 s each). No glasses (the nerd keeps its own).
+  - **Typing:** seated behind a wooden desk, the laptop's lid seen from the back just under the mouth, the hands partly behind it, tapping in turn. A mouse with its cable at the left, a potted plant on the desk.
+  - **Whiteboard:** a whiteboard on a stand at the right, turned toward the pet (its right edge nearer and taller), covered in a brainstorm: a big blue circle with words, a red triangle, a green box, arrows, scribbled words, a yellow and a pink sticky note. A marker in its right hand, the pet draws a new green circle at the board's edge, a quarter per frame, then an arrow from it, then blinks and looks at it.
+  - **Coffee:** a sleek bean-to-cup machine (a clear hopper with a few beans on top, a black body, a silver front with a display, a dual spout, a red start button on its side) on a wooden counter at the left. The left hand reaches up to the button, two streams fill the white mug, it steams, then two sips with the coffee's own mug (5.3).
+  - The cane is put aside, except at the coffee machine and once the drawing is done, when the right hand is free.
+- **Manual labor** (12 s loop, 6 s each): a yellow hard hat over the hair, front and side versions (the béret and the headband are put aside; the glasses and the eyebrow ring stay). The cane is put aside.
+  - **Mining** (side view, facing right): three swings of a pickaxe over dirt ground, at a rocky cliff on the right (faceted grey stone, a dirt cap, dirt pockets, big lumps of coal, gold specks); a mine cart heaped with coal and gold on a short track at the left. The wind-up (the pickaxe behind the head, the arm crossing the back of the body, never the face), overhead (the pickaxe above the hat), then the strike: the pet leans in 1 px and closes its eye, the pickaxe's front spike hits the cliff face, chips fly and a pebble falls. Each strike spreads a crack, and the pile of pebbles at the cliff's foot grows.
+  - **Jackhammer** (front view): on a concrete sidewalk beside a road with lane markings, a traffic cone at the left, three cinder blocks and a messy heap of bricks at the right. The body, the arms and the jackhammer shake while the legs stay put; dust puffs at the bit and cracks spread in the slab.
+- **Busking** (24 s loop): the guitar and the strumming of arts (5.6), eyes closed all along, the mouth open every other second. A black mic stand at the left, the mic just beside the face at mouth height; notes rise on both sides. An open guitar-shaped case lies at the right with coins in it: every 6 s a coin flies in and lands with a sparkle. The cane is put aside.
+  - **Passers-by:** one at a time walks across the bottom of the screen, seen from behind (no faces), 16 px per frame, a new one every 6 s, in alternating directions: a ravioli, a penne with a red cap, a farfalle, a pasta shell with a béret. They are other pastas, never gnocchis: a normal-colored gnocchi beside a depressive pet would give its paler tint away.
+  - **The busking spot** is still (no scrolling, nothing in front): a sandy square, a green bench at the left, a bush at the right, two plane trees, and far behind a row of trees with a very small Eiffel Tower.
 
 ---
 
@@ -280,10 +326,10 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 | Regular | None | None |
 | Depressive | Slightly paler | Happiness gains are capped at 3 (4.3), except therapy, walks and the extra activity roll. Therapy gives +2 Happiness. Every completed activity (reading, video games, working out, arts, walk; never work) has an extra 15% roll for +0.5 Happiness, exempt from the cap |
 | Anorexic | Slightly hollowed cheeks | Starts with Happiness 3. Hunger can't exceed Happiness: food is refused when Hunger ≥ Happiness, and Hunger is clamped to Happiness after eating. A meal whose Hunger overflows the maximum by any amount costs −0.5 Happiness (4.2) |
-| Hyperphagic | Slightly round cheeks | When awake with Happiness < 3, Hunger decays every 45 min. Happiness gains are capped at 4 (4.3), except therapy and the hunger overflow: a meal pushing Hunger above 5 by any amount gives +0.5 Happiness (4.2) |
-| Nerd | Glasses | Every activity takes 5 min longer (reading 17, video games 11, working out 15, arts 13, walk 8; cooldowns unchanged). Every completed activity has an extra 10% roll for +0.5 Intelligence. Video games: +1 Happiness. Arts cost no Energy (the Art roll is unchanged). Walk: the single walk roll r gives +0.5 Happiness if r < p, −0.5 Happiness if p ≤ r < p + 30%, and nothing otherwise (p = the walk chance). Manual labor costs −0.5 Happiness |
-| Active | Sports headband | Working out takes 3 min, costs no Energy, and gives +0.5 Happiness. Refuses reading, video games and arts while Energy > 3 (head shake). Manual labor costs −0.5 Energy, or none if Fitness ≥ 4 |
-| Artistic | Curly hair | Arts: 15 min, 1.5 h cooldown, −0.5 Energy, and a single 60% roll that gives both +0.5 Art and +0.5 Happiness (neither if it fails; the Happiness even at Art 5). No coins, no Intelligence. Desk job and manual labor cost −1 Happiness (busking doesn't). Can't play video games (head shake). Can still do arts and busking at Hygiene 0 (4.4) |
+| Hyperphagic | One puffed cheek (a slight arc at the end of a longer mouth line) | When awake with Happiness < 3, Hunger decays every 45 min. Happiness gains are capped at 4 (4.3), except therapy and the hunger overflow: a meal pushing Hunger above 5 by any amount gives +0.5 Happiness (4.2) |
+| Nerd | Round glasses | Every activity takes 5 min longer (reading 17, video games 11, working out 15, arts 13, walk 8; cooldowns unchanged). Every completed activity has an extra 10% roll for +0.5 Intelligence. Video games: +1 Happiness. Arts cost no Energy (the Art roll is unchanged). Walk: the single walk roll r gives +0.5 Happiness if r < p, −0.5 Happiness if p ≤ r < p + 30%, and nothing otherwise (p = the walk chance). Manual labor costs −0.5 Happiness |
+| Active | White sweatband with a blue stripe across the forehead | Working out takes 3 min, costs no Energy, and gives +0.5 Happiness. Refuses reading, video games and arts while Energy > 3 (head shake). Manual labor costs −0.5 Energy, or none if Fitness ≥ 4 |
+| Artistic | Mini black French artist's béret, tilted to the right and slightly to the front, and a small silver ring through its left eyebrow | Arts: 15 min, 1.5 h cooldown, −0.5 Energy, and a single 60% roll that gives both +0.5 Art and +0.5 Happiness (neither if it fails; the Happiness even at Art 5). No coins, no Intelligence. Desk job and manual labor cost −1 Happiness (busking doesn't). Can't play video games (head shake). Can still do arts and busking at Hygiene 0 (4.4) |
 
 - Extra type rolls are drawn after the action's own roll, and are always drawn, even when they can't change anything (Happiness or Intelligence already 5).
 
@@ -296,14 +342,20 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 - All animations run at **1 frame per 500 ms**.
 - The MataGnocchi has a round body shaped like a gnocchi, with short arms and legs drawn as a single black line, and plain white hands and feet with black outlines.
 - **All artwork is drawn by Claude in code.** Sprites are small palette-indexed pixel grids stored as TypeScript data and rendered to the canvas at an integer scale with `image-rendering: pixelated`.
-- Sprites are **layered** (body, eyes, mouth, cheeks, age traits, type trait, status overlays, action props), so combinations are composed automatically. Action props are split in two: props behind the pet (bed, gaming chair, back of the pot) are drawn first, props in front of it (Zzz, front of the pot) last. Scenery (park, supermarket) is a background, not a pet layer.
+- Sprites are **layered** (body, eyes, mouth, cheeks, age traits, type trait, front, status overlays with the sulk lines last, action props), so combinations are composed automatically. The front layer holds what goes over the face and the accessories but under the statuses: arms raised in front of the head (the ketchup bottle) and things worn on it (the bath towel). Action props are split in two: props behind the pet (bed, gaming chair, back of the pot) are drawn first, props in front of it (Zzz, front of the pot, the supermarket's doors) last, over the whole pet, its statuses included. Props belong to each frame of a pose, so they can change from frame to frame (a page turning, steam, music notes). Furniture stands on the ground and doesn't move with the pet; held props (a book, a controller) and the Zzz follow it. A held prop can also be drawn between the body parts, so the hands that hold it go over it (the guitar under the strumming hand, the book under the hands holding its edges).
+- A pose can hide single parts it covers or doesn't need (the cane while the right hand is busy, the béret under the bath towel), and can open the mouth (biting, sipping) or screw the eyes shut (the ketchup).
+- Long actions can loop between **sub-sequences** (workout: pull-ups, bench press, treadmill), each with its own props. The current one comes from the time elapsed since the action started.
+- **Side view** (the walk, the treadmill, the bench press, the farewell): the pet has a side-view body, and every face, trait and status part has a side version. It faces right. The ridges are only on its back (left); it has one eye, the mouth near the front edge (the smile touches it) and one cheek. Only the near arm shows, a short line with the hand on the belly. The crew cut covers the whole head as from the front, the flower sits on top of the head, the side sweep covers the upper back down to the shoulder and the ponytail hangs behind the head. The cane's handle peeks out in front of the hand and hooks down, the shaft going down from under the hand. The nerd's lens is one row shorter than from the front, so it closes above the mouth.
+- **Lying down** (sleeping in bed, the bench press, therapy): the whole pet, face, traits and statuses included, is turned a quarter around its origin, so no part needs a lying version. What it holds and the Zzz follow it but stay upright; furniture doesn't move. The sulk lines stay upright too, at their usual height, centered over the top of the head (the hair end, whichever side it is on) and just touching it (the sad eyebrows turn with the face).
+- **Scenery** (park, busking spot, street, supermarket) is not a pet layer and never palette-swapped. It has a background, drawn behind the pet and its props, and an optional foreground drawn in front of them. A scrolling scenery (the park, the street) moves one step per 500 ms frame, from elapsed time; the busking spot and the supermarket are still. A pose can change scenery from frame to frame (the farewell: the street, the supermarket, then home with none). The bars, the moon and the busy clock are always drawn on top.
 - A **sprite gallery** page (development only) shows every sprite, layer combination and animation for review. It is never part of the production site (Netlify branch deploys and deploy previews include it).
 
 **Screen and palette**
 - The game screen is **160×144** logical pixels, drawn at the largest integer scale that fits.
 - Every pet layer is drawn in a **32×32** cell. The pet's origin is the ground point under its feet.
-- One shared palette of about 20 flat colors (Paint-like hues, plus the gnocchi's own body, shade and highlight). At most one shade and one highlight per material, and black (`#1a1a1a`) outlines.
-- Color variants are palette swaps, not new sprites: the depressive type's "slightly paler" look swaps the body colors for paler ones.
+- Props (bed, pot, desk, armchair...) may be bigger than the pet cell, up to **64×48**. Scenery may fill the whole screen.
+- One shared palette of 23 flat colors (Paint-like hues, plus the gnocchi's own body, shade and highlight, a dark brown shade for wood, a dark red shade for red, and a beige for paper and light wood). At most one shade and one highlight per material, and black (`#1a1a1a`) outlines. The one exception is the night filter (5.4), which multiplies the scene by a single blue, so its pixels fall between palette colors.
+- Color variants are palette swaps, not new sprites: the depressive type's "slightly paler" look swaps the body colors for paler ones. Props, scenery, the egg, the hatching pop, the grave and the ghost never use the gnocchi body colors, so the swap can't give the type away.
 
 **The base gnocchi**
 - A pasta-yellow pillow shape (22×18 px) with a black outline, a small highlight spot at the top left, and a darker shade line along the bottom.
@@ -313,13 +365,13 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 - **Idle animation:** 8 frames (4 s loop). The body sinks by 1 px on every other frame while the feet stay on the ground, and the pet blinks once per loop.
 
 ### 7.2 Visual statuses
-These can combine.
+These can combine. They also show while asleep (in bed or during a power nap), with the dark circles under the closed eyes.
 
 | Status | Condition | Look |
 |---|---|---|
-| Depressed | Happiness < 2 | Vertical bluish lines on its head, like the manga sulking expression |
+| Depressed | Happiness < 2 | Japanese-style sulking lines: vertical bluish lines floating at the upper left of its head, drawn over the pet and everything on it (accessories, raised arms, the towel), and small sad eyebrows on the face. A prop in front of the pet (furniture like the pull-up bar) covers both, as it covers the rest of the pet. Lying down, the lines stay upright, over the top of the head (7.1) |
 | Happy | Happiness ≥ 4 | Visible smile |
-| Fit | Fitness ≥ 4 | Slightly thicker arms with tiny bulges |
+| Fit | Fitness ≥ 4 | Slightly thicker arms with tiny bulges (the trunk and legs don't change) |
 | Dirty | Hygiene < 2 | A few discreet grey dust spots on its face |
 | Tired | Energy < 2 | Discreet dark circles under its eyes |
 
@@ -327,35 +379,43 @@ These can combine.
 | Age | Look |
 |---|---|
 | Under 30 | Regular |
-| 30 to 50 | Mustache |
-| Over 50 | Mustache and cane (no cane if Fitness ≥ 4) |
+| 30 to 50 | Its haircut, and for one pet in ten a cartoon fake mustache with curled-up tips, over the mouth |
+| Over 50 | The same, plus a wooden cane held behind the right hand (no cane if Fitness ≥ 4) |
 
-Age is in whole years: 30 to 50 includes both 30 and 50, and the cane appears at 51.
+Age is in whole years: 30 to 50 includes both 30 and 50, and the cane appears at 51. The cane is put aside while asleep and while an action keeps the right hand busy (holding something with it, or with both hands).
+
+- **Haircut:** every pet has one of 13 short haircuts, all with the same chance, whatever its type: crew cut, side part, short spikes, short curls, spring curl (one hair rolling up into a spiral), kiss curl (one hair curling on the forehead), flame tuft, bob with bangs, top bun, two buns, side part with a flower, long side sweep, side ponytail. Dark brown hair; the type traits (béret, headband, glasses) sit on it.
+- **Mustache:** a rare extra, 10% of pets, worn with any haircut.
+- Both are rolled when the egg appears (8.1), right after the type, and never change during the pet's life. They only show from 30 years.
 
 ---
 
 ## 8. Lifecycle
 
 ### 8.1 Egg phase
-- A new game, or a new generation, starts with a wobbling plastic bag of gnocchi pasta. No information or stats are shown.
+- A new game, or a new generation, starts with a wobbling plastic bag of gnocchi pasta. No information or stats are shown. The pet's look (haircut and rare mustache, 7.3) is rolled now, even for the first pet.
+- **The bag:** clear plastic tied at the top, the gnocchi showing through it, a red label with a little gnocchi on it. It wobbles by squashing (wider, shorter) and stretching (narrower, taller) in place, its bottom on the ground: upright, squashed, upright, stretched (2 s loop). It stands on the pet's spot, where the departing pet put it down (8.2).
 - After 30 seconds the bag pops and the pet is born. Birth time = egg start + 30 seconds. All timers and aging start at birth.
+- **Hatching** (1 s): the bag jumps 2 px, stretched (500 ms), then bursts (500 ms): a yellow and white star, torn bits of plastic and gnocchi flying out. Then the pet appears.
 - If the player is away at hatching time and returns **within 10 minutes after birth**, the hatching animation plays as if it just happened. Aging and stats still count from the real birth time.
 - If the player returns more than 10 minutes after birth, the animation is skipped.
 
 ### 8.2 Natural death
 - Happens at the scheduled moment (see 4.8).
-- Animation: the pet (with its current appearance) walks to the supermarket, buys a bag of gnocchi pasta, puts it on the floor, and leaves.
-- Then the game resets (8.4) and a new egg phase begins.
+- Animation (the farewell, 17.5 s, in side view): the pet walks down a street of houses (3 s, the street scrolling past), buys a bag of gnocchi pasta at the supermarket (4 s: in the doorway, the sliding doors close over it, a coin pops up, the doors open on it holding the bag), then comes home (10.5 s: in from the left carrying the bag in front of it, puts it down on its own spot, blinks, and walks off to the right, behind the bag).
+- The pet looks as it does, its type traits, haircut, mustache and cane (if not fit) included, but shows no status (7.2), and it is awake even if it left from its bed.
+- Then the game resets (8.4) and a new egg phase begins: the bag on the floor is the new egg, on the same spot.
 
 ### 8.3 Death from health
 - When Health reaches 0, the pet becomes a small grave, with a cute ghost MataGnocchi (ghost-shaped, no arms or legs) with a halo above it.
+- **The grave:** a rounded grey headstone with a little gnocchi carved on it, on a mound of earth with grass and a flower. **The ghost:** the gnocchi's pillow shape in white with two ridges, a wavy hem instead of legs, the pet's own neutral face (eyes, mouth, blush) and a gold halo. It hovers over the headstone and bobs 1 px every 500 ms.
 - All stats and timers freeze.
-- Clicking or tapping the ghost sends it to heaven. Then the game resets (8.4) and a new egg phase begins.
+- Clicking or tapping the ghost sends it to heaven: it floats up off the screen, faster and faster (3 s), the grave staying behind. Then the game resets (8.4) and a new egg phase begins.
 
 ### 8.4 Reset
 - All stats return to their starting values, including Money (5 coins).
 - All cooldowns, timers and bonuses are cleared.
-- The generation counter increases by 1, and a new type is rolled (see 6).
+- The generation counter increases by 1, and a new type is rolled (see 6), then a new look (7.3).
 
 ---
 
@@ -376,10 +436,10 @@ What the main screen shows in each phase:
 | Phase | Screen | Buttons |
 |---|---|---|
 | Egg (8.1) | The wobbling bag only | None |
-| Hatching (8.1) | The bag jumps, then pops (1 s). The pet appears after it | Chart, Actions |
-| Alive | The pet and the Health and Energy bars. In bed: the moon in the top corner. Busy: the busy clock (9.4) | Chart, Actions (or Cancel) |
-| Departed (8.2) | The farewell animation, then the next egg | Chart, Actions greyed out |
-| Dead (8.3) | The grave and the ghost. Clicking or tapping the ghost sends it to heaven | Chart (frozen stats), Actions greyed out |
+| Hatching (8.1) | The bag jumps, stretched, then bursts (1 s). The pet appears after it | Chart, Actions |
+| Alive | The pet and the Health and Energy bars. In bed: night (5.4) and the moon in the top corner. Busy: the busy clock (9.4) | Chart, Actions (or Cancel) |
+| Departed (8.2) | The farewell (17.5 s), then the next egg. No bars | Chart, Actions greyed out |
+| Dead (8.3) | The grave and the ghost, no bars. Clicking or tapping the ghost makes it float up off the screen (3 s), then sends it to heaven. A rising ghost can't be clicked again | Chart (frozen stats), Actions greyed out |
 
 - While asleep in bed, the actions menu still opens, but only **Wake up** can be selected.
 
@@ -400,7 +460,7 @@ What the main screen shows in each phase:
 - Two levels: the six category icons, then the items of the chosen category, with **Back** and **Close** buttons.
 - Each item shows its icon, its name and its price in coins (when it costs something). An item on cooldown is greyed out with its countdown (5.2): hours and minutes from one hour on ("2h 05m"), minutes and seconds below ("4:59").
 - Selecting an item that starts (or going to bed, or waking up) closes the menu. A refusal plays the head shake and leaves the menu open.
-- **Head shake** (5.2): the whole pet moves 1 px left, right, left, right, one step per 500 ms frame (2 s). It plays over whatever the pet is doing (idle, asleep, power nap), and a new refusal restarts it.
+- **Head shake** (5.2): the whole pet moves 1 px left, right, left, right, one step per 500 ms frame (2 s). It plays over whatever the pet is doing (idle, asleep, power nap), and a new refusal restarts it. What the pet holds (and the Zzz) moves with it; furniture (bed, armchair) and scenery stay still.
 
 ### 9.4 Busy indicator
 - While the pet is busy with a timed action, a **clock symbol** is shown in the top corner of the screen. The clock starts full and disappears in a circular sweep, proportionally to the remaining time, like a pie countdown: the emptied part grows clockwise from 12 o'clock.
@@ -408,7 +468,7 @@ What the main screen shows in each phase:
 
 ### 9.5 Animation clocks
 - Countdowns and the busy clock follow game time, so the debug time multiplier speeds them up too.
-- Purely visual animations (idle, head shake, the egg's wobble, the hatching pop, the farewell) follow real time, so they keep their speed at any debug multiplier. Both come from elapsed time, never from counting frames (3.1).
+- Purely visual animations (idle, sleeping, every action's animation and its scenery, the head shake, the egg's wobble, the hatching, the farewell, the ghost's bob and rise) follow real time, so they keep their speed at any debug multiplier. An action's animation starts with the action and plays from there in real time; when the game is reloaded mid-action, it picks up as far in as the action has run. At a high multiplier the action may end before its animation has played through. Both come from elapsed time, never from counting frames (3.1).
 
 ---
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frameAt, frameIndex } from '../../src/render/animation';
+import { frameAt, frameIndex, sequence } from '../../src/render/animation';
 import { FRAME_MS } from '../../src/render/constants';
 import { fitScale } from '../../src/render/layout';
 import { IDLE } from '../../src/render/sprites/gnocchi';
@@ -34,6 +34,38 @@ describe('frame selection (7.1: 1 frame per 500 ms)', () => {
     expect(frameAt(anim, start, start + 1500)).toBe('a');
     // A long gap (throttled tab) lands on the right frame directly.
     expect(frameAt(anim, start, start + 3_600_000 + 500)).toBe('b');
+  });
+});
+
+describe('looping sub-sequences', () => {
+  // Two short loops: "a b" for 2 s (4 frames), then "x y z" for 1.5 s (3 frames).
+  const cycle = sequence([
+    { frames: ['a', 'b'], ms: 2000 },
+    { frames: ['x', 'y', 'z'], ms: 1500 },
+  ]);
+
+  it('repeats each segment’s loop for its time, then moves to the next', () => {
+    expect(cycle).toEqual(['a', 'b', 'a', 'b', 'x', 'y', 'z']);
+    // A segment shorter than its loop is cut short.
+    expect(sequence([{ frames: ['a', 'b', 'c'], ms: 1000 }])).toEqual(['a', 'b']);
+  });
+
+  it('switches segments from elapsed time alone, and loops the whole cycle', () => {
+    const anim = { frames: cycle };
+    const start = 5_000_000;
+    expect(frameAt(anim, start, start + 1999)).toBe('b');
+    expect(frameAt(anim, start, start + 2000)).toBe('x');
+    expect(frameAt(anim, start, start + 3499)).toBe('z');
+    expect(frameAt(anim, start, start + 3500)).toBe('a');
+    // An hour later (a throttled or hidden tab): 3 600 000 ms = 1028 cycles of 3500 ms + 2000 ms.
+    expect(frameAt(anim, start, start + 3_600_000)).toBe('x');
+  });
+
+  it('rejects segments that are not a whole number of frames, empty segments and empty sequences', () => {
+    expect(() => sequence([{ frames: ['a'], ms: 750 }])).toThrow(/multiple of 500/);
+    expect(() => sequence([{ frames: ['a'], ms: 0 }])).toThrow();
+    expect(() => sequence([{ frames: [], ms: 500 }])).toThrow();
+    expect(() => sequence([])).toThrow();
   });
 });
 

@@ -1,6 +1,6 @@
 import { ageYears } from '../sim/lifecycle';
 import { isAsleep } from '../sim/conditions';
-import type { ActionId, GameState, PetType, Phase } from '../sim/types';
+import type { ActionId, GameState, HairStyle, PetType, Phase } from '../sim/types';
 import { AGE_TRAITS, VISUAL_STATUS } from './constants';
 import type { RecolorName } from './palette';
 
@@ -16,6 +16,15 @@ export interface VisualStatuses {
   tired: boolean;
 }
 
+/** No visual status at all: the farewell shows none (8.2). */
+export const NO_VISUAL_STATUS: VisualStatuses = {
+  depressed: false,
+  happy: false,
+  fit: false,
+  dirty: false,
+  tired: false,
+};
+
 /** Everything that decides what the pet looks like, derived from the game state. Plain data. */
 export interface Appearance {
   phase: Phase;
@@ -23,6 +32,9 @@ export interface Appearance {
   /** Palette swap for the whole pet (the depressive type is paler), or null. */
   recolor: RecolorName | null;
   ageStage: AgeStage;
+  /** The pet's haircut, from 30 years (null before). */
+  hair: HairStyle | null;
+  /** The rare mustache, from 30 years, only for pets that rolled it. */
   mustache: boolean;
   cane: boolean;
   statuses: VisualStatuses;
@@ -36,14 +48,22 @@ export interface Appearance {
 }
 
 export function ageStage(years: number): AgeStage {
-  if (years < AGE_TRAITS.mustacheFromAge) return 'young';
+  if (years < AGE_TRAITS.adultFromAge) return 'young';
   if (years < AGE_TRAITS.caneFromAge) return 'adult';
   return 'old';
 }
 
-/** Mustache from the adult stage on; cane when old, unless fit (7.3). */
-export function ageTraits(stage: AgeStage, fit: boolean): { mustache: boolean; cane: boolean } {
-  return { mustache: stage !== 'young', cane: stage === 'old' && !fit };
+/** The look rolled when the egg appeared (7.3). */
+export type Look = Pick<GameState, 'hair' | 'mustache'>;
+
+/** The pet's haircut and its rare mustache from the adult stage on; the cane when old, unless fit (7.3). */
+export function ageTraits(
+  stage: AgeStage,
+  fit: boolean,
+  look: Look,
+): { hair: HairStyle | null; mustache: boolean; cane: boolean } {
+  const grown = stage !== 'young';
+  return { hair: grown ? look.hair : null, mustache: grown && look.mustache, cane: stage === 'old' && !fit };
 }
 
 export function petRecolor(type: PetType): RecolorName | null {
@@ -60,19 +80,30 @@ export function visualStatuses(stats: GameState['stats']): VisualStatuses {
   };
 }
 
-/** What to draw for this game state. Read-only. */
+/** The statuses drawn: all of them, except in the farewell, which shows none (8.2, agreed for 5g). */
+export function shownStatuses(phase: Phase, statuses: VisualStatuses): VisualStatuses {
+  return phase === 'departed' ? NO_VISUAL_STATUS : statuses;
+}
+
+/**
+ * What to draw for this game state. Read-only.
+ *
+ * A pet that left (8.2) plays the farewell: awake, out of bed, with no status showing (agreed with
+ * the user for 5g). Its traits, haircut and mustache stay, and the cane still follows its fitness.
+ */
 export function appearanceFromState(s: GameState): Appearance {
   const statuses = visualStatuses(s.stats);
   const stage = ageStage(ageYears(s));
+  const left = s.phase === 'departed';
   return {
     phase: s.phase,
     petType: s.petType,
     recolor: petRecolor(s.petType),
     ageStage: stage,
-    ...ageTraits(stage, statuses.fit),
-    statuses,
-    asleep: isAsleep(s),
-    inBed: s.inBed,
+    ...ageTraits(stage, statuses.fit, s),
+    statuses: shownStatuses(s.phase, statuses),
+    asleep: !left && isAsleep(s),
+    inBed: !left && s.inBed,
     action: s.action?.id ?? null,
     actionStartedAt: s.action?.startedAt ?? null,
   };

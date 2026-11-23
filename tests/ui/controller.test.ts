@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EGG_DURATION_MS, HATCH_ANIMATION_WINDOW_MS, HOUR_MS, MINUTE_MS, advanceTo, createGame } from '../../src/sim';
-import { DEPARTURE_MS, HATCH_POP_MS } from '../../src/ui/constants';
+import { DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS } from '../../src/ui/constants';
 import { T0, pet } from '../helpers';
 import { deadPet, departedPet, harness } from './helpers';
 
@@ -36,7 +36,7 @@ describe('lifecycle hooks (8.1–8.3)', () => {
     expect(late.controller.state.hatchAnimationPending).toBe(false);
   });
 
-  it('natural death: the pet leaves for 3 s, then finishDeparture starts the next egg', () => {
+  it('natural death: the farewell plays (17.5 s), then finishDeparture starts the next egg', () => {
     const h = harness(departedPet());
     const generation = h.controller.state.generation;
     h.controller.update();
@@ -51,15 +51,28 @@ describe('lifecycle hooks (8.1–8.3)', () => {
     expect(h.saves.at(-1)!.phase).toBe('egg');
   });
 
-  it('health death: clicking the ghost sends it to heaven; clicking elsewhere does nothing', () => {
+  it('health death: clicking the ghost makes it rise (3 s), then sends it to heaven; clicking elsewhere does nothing', () => {
     const h = harness(deadPet());
     h.controller.update();
     const ghost = h.controller.scene().find((c) => c.sprite.name === 'ghost')!;
-    expect(h.controller.clickScreen(2, 2)).toBeNull();
-    expect(h.controller.state.phase).toBe('dead');
+    expect(h.controller.clickScreen(2, 2)).toBe(false);
+    expect(h.controller.effects.ghostRiseAt).toBeNull();
     expect(h.controller.isGhostAt(ghost.x + 8, ghost.y + 9)).toBe(true);
-    expect(h.controller.clickScreen(ghost.x + 8, ghost.y + 9)?.ok).toBe(true);
+    expect(h.controller.clickScreen(ghost.x + 8, ghost.y + 9)).toBe(true);
+    const clickedAt = h.real.t;
+    expect(h.controller.effects.ghostRiseAt).toBe(clickedAt);
+    // Rising: it can't be clicked again, and the game waits for it.
+    expect(h.controller.isGhostAt(ghost.x + 8, ghost.y + 9)).toBe(false);
+    expect(h.controller.clickScreen(ghost.x + 8, ghost.y + 9)).toBe(false);
+    h.advance(1000, GHOST_RISE_MS - 1);
+    h.controller.update();
+    expect(h.controller.state.phase).toBe('dead');
+    expect(h.controller.effects.ghostRiseAt).toBe(clickedAt);
+    h.advance(1000, 1);
+    h.controller.update();
     expect(h.controller.state.phase).toBe('egg');
+    expect(h.controller.effects.ghostRiseAt).toBeNull();
+    expect(h.saves.at(-1)!.phase).toBe('egg');
     expect(h.controller.isGhostAt(ghost.x + 8, ghost.y + 9)).toBe(false);
   });
 
@@ -187,6 +200,37 @@ describe('actions menu and head shake (5.1, 5.2)', () => {
     expect(pie()).toBe('ui.pie.60');
     h.advance(5 * MINUTE_MS, (5 * MINUTE_MS) / 60); // 60×: 5 game minutes in 5 real seconds
     expect(pie()).toBe('ui.pie.40');
+  });
+
+  it('action poses play on real time, so the debug speed doesn’t speed them up (9.5)', () => {
+    const h = harness(pet('regular', { energy: 4 }));
+    h.controller.press({ kind: 'item', id: 'walk' });
+    const frame = () => {
+      h.controller.scene();
+      const { actionClock } = h.controller.effects;
+      return Math.floor((h.real.t - actionClock!.realStartedAt) / 500);
+    };
+    expect(frame()).toBe(0); // the walk starts on its first frame
+    const started = h.controller.effects.actionClock;
+    h.advance(MINUTE_MS, 1000); // 60×: 1 game minute in 1 real second
+    h.controller.update();
+    expect(frame()).toBe(2); // 2 frames of 500 ms, not 120
+    expect(h.controller.effects.actionClock).toBe(started);
+    h.advance(10 * MINUTE_MS, 10_000); // the walk is over
+    h.controller.update();
+    h.controller.scene();
+    expect(h.controller.effects.actionClock).toBeNull();
+  });
+
+  it('a pose found already running (a reload) resumes where the action is in game time', () => {
+    const s = pet('regular', { energy: 4, money: 10 });
+    const h0 = harness(s);
+    h0.controller.press({ kind: 'item', id: 'reading' });
+    const h = harness(structuredClone(h0.controller.state));
+    h.advance(2 * MINUTE_MS, 0);
+    h.controller.update();
+    h.controller.scene();
+    expect(h.real.t - h.controller.effects.actionClock!.realStartedAt).toBe(2 * MINUTE_MS);
   });
 
   it('every command saves', () => {

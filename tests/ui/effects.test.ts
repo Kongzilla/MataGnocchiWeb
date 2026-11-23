@@ -1,6 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { DEPARTURE_MS, DEPARTURE_STEP_PX, HATCH_POP_MS } from '../../src/ui/constants';
-import { departureOffset, eggWobbleOffset, hatchPopFrame, headShakeOffset } from '../../src/ui/effects';
+import { DEPARTURE_MS, GHOST_RISE_MS, GHOST_RISE_OFFSETS, HATCH_POP_MS } from '../../src/ui/constants';
+import { actionClock, ghostRiseOffset, hatchPopFrame, headShakeOffset } from '../../src/ui/effects';
+
+describe('actionClock (9.5)', () => {
+  it('starts a new action’s pose now, or as far back as it has run in game time', () => {
+    expect(actionClock(null, 1000, 1000, 50)).toEqual({ actionStartedAt: 1000, realStartedAt: 50 });
+    expect(actionClock(null, 1000, 4000, 50_000)).toEqual({ actionStartedAt: 1000, realStartedAt: 47_000 });
+    expect(actionClock(null, 1000, 900, 50)).toEqual({ actionStartedAt: 1000, realStartedAt: 50 }); // never ahead
+  });
+
+  it('keeps the clock while the same action runs, restarts it for another one, drops it without one', () => {
+    const c = { actionStartedAt: 1000, realStartedAt: 50 };
+    expect(actionClock(c, 1000, 999_999, 999_999)).toBe(c);
+    expect(actionClock(c, 2000, 2000, 80)).toEqual({ actionStartedAt: 2000, realStartedAt: 80 });
+    expect(actionClock(c, null, 2000, 80)).toBeNull();
+  });
+});
 
 describe('cosmetic effects (real time, 500 ms frames)', () => {
   it('head shake: left, right, left, right, then still (2 s)', () => {
@@ -11,25 +26,25 @@ describe('cosmetic effects (real time, 500 ms frames)', () => {
     expect(headShakeOffset(null, at)).toBe(0);
   });
 
-  it('egg wobble loops', () => {
-    expect([0, 500, 1000, 1500, 2000].map(eggWobbleOffset)).toEqual([0, -1, 0, 1, 0]);
-  });
-
-  it('hatching pop: jump, pop, done after 1 s', () => {
+  it('hatching (pose.hatch): jump, pop, done after 1 s', () => {
     expect(HATCH_POP_MS).toBe(1000);
     expect([0, 500, 999, 1000].map((t) => hatchPopFrame(0, t))).toEqual([0, 1, 1, null]);
     expect(hatchPopFrame(null, 0)).toBeNull();
   });
 
-  it('departure: one step right per frame, off screen after 3 s', () => {
-    expect(DEPARTURE_MS).toBe(3000);
-    expect([0, 499, 500, 2999, 3000, 9000].map((t) => departureOffset(0, t))).toEqual([
-      0,
-      0,
-      DEPARTURE_STEP_PX,
-      5 * DEPARTURE_STEP_PX,
-      6 * DEPARTURE_STEP_PX,
-      6 * DEPARTURE_STEP_PX,
-    ]);
+  it('the farewell (pose.farewell) lasts 17.5 s', () => {
+    expect(DEPARTURE_MS).toBe(17_500);
+  });
+
+  it('the ghost rises faster and faster, off the screen after 3 s, and stays there', () => {
+    expect(GHOST_RISE_MS).toBe(3000);
+    expect(ghostRiseOffset(null, 0)).toBeNull();
+    const at = 10_000;
+    expect(
+      [-100, 0, 499, 500, 1000, 1500, 2000, 2500, 2999, 3000, 9000].map((t) => ghostRiseOffset(at, at + t)),
+    ).toEqual([-3, -3, -3, -9, -19, -34, -56, -90, -90, -90, -90]);
+    // Each step longer than the one before.
+    const steps = GHOST_RISE_OFFSETS.map((y, i) => (GHOST_RISE_OFFSETS[i - 1] ?? 0) - y);
+    for (let i = 1; i < steps.length; i++) expect(steps[i]).toBeGreaterThan(steps[i - 1]!);
   });
 });

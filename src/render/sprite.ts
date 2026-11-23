@@ -6,7 +6,7 @@ export type Point = readonly [number, number];
 
 /**
  * Named attachment points. Body parts provide them, every other layer attaches to one:
- * - headTop: top of the head (headband, curly hair, sulking lines, Zzz)
+ * - headTop: top of the head (headband, béret, sulking lines, Zzz)
  * - eyes: between the eyes, on the top row of the eyes (eyes, glasses, dark circles)
  * - mouth: the mouth (mouth, mustache)
  * - cheeks: the cheek row (blush, round or hollow cheeks, dust spots)
@@ -72,6 +72,53 @@ export function defineSprite(def: SpriteDef): Sprite {
     origin: def.origin,
     anchors: def.anchors ?? {},
   };
+}
+
+/** A quarter turn, clockwise or counterclockwise (on screen, y pointing down). */
+export type Turn = 'cw' | 'ccw';
+
+/** Where pixel [x, y] of a width×height sprite lands once the sprite is turned. */
+function turnPixel([x, y]: Point, width: number, height: number, turn: Turn): Point {
+  return turn === 'cw' ? [height - 1 - y, x] : [y, width - 1 - x];
+}
+
+/** A pixel `p` turned around the pixel `pivot` (both on the screen). */
+export function turnAround(pivot: Point, p: Point, turn: Turn): Point {
+  const dx = p[0] - pivot[0];
+  const dy = p[1] - pivot[1];
+  return turn === 'cw' ? [pivot[0] - dy, pivot[1] + dx] : [pivot[0] + dy, pivot[1] - dx];
+}
+
+const turnedSprites = new WeakMap<Sprite, Partial<Record<Turn, Sprite>>>();
+
+/**
+ * The sprite turned a quarter, with its origin and anchors. A 90° turn loses no pixels, so a
+ * lying pose reuses every standing sprite. Same name (it is the same art), cached, so the turned
+ * copy of a sprite is always the same object (the canvas cache keys on it).
+ */
+export function turnSprite(sprite: Sprite, turn: Turn): Sprite {
+  const cached = turnedSprites.get(sprite)?.[turn];
+  if (cached) return cached;
+  const { width: w, height: h } = sprite;
+  const rows: string[] = [];
+  for (let y = 0; y < w; y++) {
+    let row = '';
+    for (let x = 0; x < h; x++) row += turn === 'cw' ? sprite.rows[h - 1 - x]![y] : sprite.rows[x]![w - 1 - y];
+    rows.push(row);
+  }
+  const anchors = Object.fromEntries(
+    Object.entries(sprite.anchors).map(([name, p]) => [name, turnPixel(p!, w, h, turn)]),
+  ) as Sprite['anchors'];
+  const turned: Sprite = {
+    name: sprite.name,
+    width: h,
+    height: w,
+    rows,
+    origin: turnPixel(sprite.origin, w, h, turn),
+    anchors,
+  };
+  turnedSprites.set(sprite, { ...turnedSprites.get(sprite), [turn]: turned });
+  return turned;
 }
 
 export type SpriteLibrary = ReadonlyMap<string, Sprite>;

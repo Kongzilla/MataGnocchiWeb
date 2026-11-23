@@ -9,15 +9,15 @@ import {
   wakeUp,
 } from '../sim';
 import type { CommandResult, GameState, SimEvent } from '../sim';
-import { DEPARTURE_MS, HATCH_POP_MS } from './constants';
-import { noEffects } from './effects';
+import { DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS } from './constants';
+import { actionClock, noEffects } from './effects';
 import type { Effects } from './effects';
 import { ACTION_LABELS, BED_LABELS } from './menu';
 import type { MenuItemId } from './menu';
 import { MAIN, back, mainButtons, normalizeNav, openCategory, toggleMenu, toggleStats } from './nav';
 import type { CategoryId, Nav } from './nav';
-import { hitGhost, sceneCommands } from './scene';
-import type { ScreenCommand } from './scene';
+import { hitGhost, sceneLayers } from './scene';
+import type { Scene, ScreenCommand } from './scene';
 import { controlsView } from './view';
 import type { ControlsView } from './view';
 
@@ -99,7 +99,10 @@ export class GameController {
     this.nav = normalizeNav(this.nav, this.state);
   }
 
-  /** Hatching (8.1) and natural death (8.2): play the placeholder, then tell the sim. */
+  /**
+   * Hatching (8.1), natural death (8.2) and the ghost's rise (8.3): play the animation on real
+   * time, then tell the sim.
+   */
   private runLifecycleEffects(): void {
     const s = this.state;
     const real = this.deps.realNow();
@@ -121,12 +124,19 @@ export class GameController {
       fx.departureStartedAt = null;
       this.command('Farewell finished', finishDeparture);
     }
+
+    if (s.phase !== 'dead') fx.ghostRiseAt = null;
+    else if (fx.ghostRiseAt !== null && real - fx.ghostRiseAt >= GHOST_RISE_MS) {
+      fx.ghostRiseAt = null;
+      this.command('Ghost sent to heaven', sendGhostToHeaven);
+    }
   }
 
   /** Run a sim command now: head shake on a refusal that asks for it, then save. */
   command(label: string, run: (s: GameState, now: number) => CommandResult): CommandResult {
     const result = run(this.state, this.now());
     if (!result.ok && result.headShake) this.effects.headShakeAt = this.deps.realNow();
+    this.syncActionClock();
     this.nav = normalizeNav(this.nav, this.state);
     this.save();
     this.notify({ events: result.events, command: { label, result } });
@@ -196,9 +206,19 @@ export class GameController {
     return this.state.inBed ? this.command(BED_LABELS.wake, wakeUp) : this.command(BED_LABELS.sleep, goToBed);
   }
 
-  /** Everything to draw on the game screen right now. */
-  scene(): ScreenCommand[] {
-    return sceneCommands({
+  /**
+   * Start, keep or drop the clock of the running action's pose (9.5). Run right after every
+   * command, so a pose started by the player begins on its first frame, and before every draw.
+   */
+  private syncActionClock(): void {
+    const fx = this.effects;
+    fx.actionClock = actionClock(fx.actionClock, this.state.action?.startedAt ?? null, this.now(), this.deps.realNow());
+  }
+
+  /** The game screen right now, layer by layer: background, world, night filter, overlay. */
+  sceneLayers(): Scene {
+    this.syncActionClock();
+    return sceneLayers({
       state: this.state,
       gameNow: this.now(),
       realNow: this.deps.realNow(),
@@ -206,14 +226,27 @@ export class GameController {
     });
   }
 
-  /** True when (x, y) (screen pixels) is on the ghost: the DOM shows a pointer there. */
-  isGhostAt(x: number, y: number): boolean {
-    return this.state.phase === 'dead' && hitGhost(this.scene(), x, y);
+  /** Every sprite on the game screen right now, back to front. */
+  scene(): ScreenCommand[] {
+    const { world, overlay } = this.sceneLayers();
+    return [...world, ...overlay];
   }
 
-  /** A click or tap on the game screen (screen pixels). Clicking the ghost sends it to heaven (8.3). */
-  clickScreen(x: number, y: number): CommandResult | null {
-    if (!this.isGhostAt(x, y)) return null;
-    return this.command('Ghost sent to heaven', sendGhostToHeaven);
+  /**
+   * True when (x, y) (screen pixels) is on the ghost, before it rises: the DOM shows a pointer
+   * there. A rising ghost can't be clicked again.
+   */
+  isGhostAt(x: number, y: number): boolean {
+    return this.state.phase === 'dead' && this.effects.ghostRiseAt === null && hitGhost(this.scene(), x, y);
+  }
+
+  /**
+   * A click or tap on the game screen (screen pixels). Clicking the ghost starts its rise (8.3);
+   * `update()` sends it to heaven once it is off the screen. True when the click did something.
+   */
+  clickScreen(x: number, y: number): boolean {
+    if (!this.isGhostAt(x, y)) return false;
+    this.effects.ghostRiseAt = this.deps.realNow();
+    return true;
   }
 }

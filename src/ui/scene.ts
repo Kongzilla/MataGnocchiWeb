@@ -1,11 +1,14 @@
-import { frameAt } from '../render/animation';
-import type { PoseFrame } from '../render/animation';
+import { frameAt, sceneryOf } from '../render/animation';
+import type { Animation, PoseFrame } from '../render/animation';
 import { appearanceFromState } from '../render/appearance';
+import type { Appearance } from '../render/appearance';
 import { composeAppearance, pickAnimation } from '../render/compose';
 import { PET_SCREEN_ORIGIN, TRANSPARENT } from '../render/constants';
 import type { Recolor } from '../render/palette';
-import type { Point, Sprite } from '../render/sprite';
-import { ANIMATIONS, LIBRARY } from '../render/sprites';
+import { sceneryCommands } from '../render/scenery';
+import type { Scenery } from '../render/scenery';
+import type { Point, Sprite, SpriteLibrary } from '../render/sprite';
+import { ANIMATIONS, LIBRARY, SCENERIES } from '../render/sprites';
 import { busyInfo } from '../sim';
 import type { BarStat, GameState } from '../sim';
 import { SEGMENT_SPRITES, barRecolor, barSegments } from './bars';
@@ -13,12 +16,14 @@ import {
   BAR_OFFSET,
   BAR_SEGMENT_STEP,
   GHOST_HIT_MARGIN,
-  HATCH_JUMP_PX,
   MAIN_BARS,
   MOON_POSITION,
+  NIGHT_BG,
+  NIGHT_FILTER,
   PIE_POSITION,
+  SCREEN_BG,
 } from './constants';
-import { departureOffset, eggWobbleOffset, hatchPopFrame, headShakeOffset } from './effects';
+import { actionClock, ghostRiseOffset, hatchPopFrame, headShakeOffset } from './effects';
 import type { Effects } from './effects';
 import { pieSprite } from './pie';
 
@@ -37,10 +42,21 @@ export interface SceneInput {
   state: GameState;
   /** Game time (the debug clock): the sim, countdowns and the busy clock. */
   gameNow: number;
-  /** Real elapsed time: cosmetic animations (idle, head shake, egg wobble, pop, departure). */
+  /** Real elapsed time: cosmetic animations (every pose and its scenery, head shake, hatching, ghost rise). */
   realNow: number;
   effects: Effects;
+  /** The art to draw with. Defaults to the game's; tests pass their own. */
+  assets?: SceneAssets;
 }
+
+/** Sprites, pet animations and sceneries the scene draws with. */
+export interface SceneAssets {
+  library: SpriteLibrary;
+  animations: ReadonlyMap<string, Animation>;
+  sceneries: ReadonlyMap<string, Scenery>;
+}
+
+export const GAME_ASSETS: SceneAssets = { library: LIBRARY, animations: ANIMATIONS, sceneries: SCENERIES };
 
 /** A sprite of the library. The tests check every id the UI uses exists. */
 export function uiSprite(id: string): Sprite {
@@ -51,12 +67,6 @@ export function uiSprite(id: string): Sprite {
 
 function topLeft(id: string, x: number, y: number, recolor: Recolor | null = null): ScreenCommand {
   return { sprite: uiSprite(id), x, y, recolor };
-}
-
-/** A sprite whose origin sits on `point` (the egg, the pop). Skipped if it isn't drawn yet. */
-function atOrigin(id: string, [x, y]: Point): ScreenCommand[] {
-  const sprite = LIBRARY.get(id);
-  return sprite ? [{ sprite, x: x - sprite.origin[0], y: y - sprite.origin[1], recolor: null }] : [];
 }
 
 /** A stat bar: its icon, then 5 segments. */
@@ -73,49 +83,111 @@ function statIcon(stat: BarStat): string {
   return `icon.${stat}`;
 }
 
-/**
- * The pet's frame. Action poses (milestone 5) are timed from the action's start in game time;
- * idle and sleeping loop on real time, so they stay watchable at any debug speed.
- */
-function petFrame(input: SceneInput): PoseFrame {
-  const a = appearanceFromState(input.state);
-  const { animation, startedAt } = pickAnimation(a, ANIMATIONS);
-  if (a.action && animation.name !== 'pose.idle') return frameAt(animation, startedAt, input.gameNow);
-  return frameAt(animation, 0, input.realNow);
+/** The pet's animation right now: its frame, and how long it has been playing. */
+interface PetMoment {
+  animation: Animation;
+  frame: PoseFrame;
+  elapsedMs: number;
 }
 
-/** Everything to draw on the game screen, back to front. */
+/**
+ * Every pose plays on real time, so it stays watchable at any debug speed (9.5). Idle, sleeping,
+ * the egg and the ghost loop; an action pose is timed from the action's start, through its
+ * `actionClock`; the farewell from the moment the pet left. A pose's scenery follows the same clock.
+ */
+function petMoment(a: Appearance, input: SceneInput, animations: ReadonlyMap<string, Animation>): PetMoment {
+  const { animation, startedAt } = pickAnimation(a, animations);
+  const { effects, realNow } = input;
+  const actionPose = a.action !== null && animation.name !== 'pose.idle';
+  const clock = actionPose ? actionClock(effects.actionClock, startedAt, input.gameNow, realNow) : null;
+  const start = a.phase === 'departed' ? (effects.departureStartedAt ?? realNow) : (clock?.realStartedAt ?? 0);
+  return { animation, frame: frameAt(animation, start, realNow), elapsedMs: realNow - start };
+}
+
+/** The game screen in drawing order: background, world, night filter, overlay. */
+export interface Scene {
+  /** The screen's background color: night blue while sleeping in bed (5.4), else the day color. */
+  background: string;
+  /** The scenery behind the pet, the pet with its props, the scenery in front of it. */
+  world: ScreenCommand[];
+  /** At night, the background and the world are multiplied by this color; null by day. */
+  filter: string | null;
+  /** Drawn last and never filtered: the bars, the moon, the busy clock. */
+  overlay: ScreenCommand[];
+}
+
+/** Night (5.4): only while sleeping in bed. A power nap is a daytime nap and stays lit. */
+export function isNight(s: GameState): boolean {
+  return s.phase === 'alive' && s.inBed;
+}
+
+/**
+ * Everything to draw on the game screen, back to front: the background, the scenery behind the
+ * pet, the pet with its props, the scenery in front of it, the night filter, then the bars, moon
+ * and busy clock on top.
+ */
+export function sceneLayers(input: SceneInput): Scene {
+  const night = isNight(input.state);
+  return {
+    background: night ? NIGHT_BG : SCREEN_BG,
+    filter: night ? NIGHT_FILTER : null,
+    ...worldAndOverlay(input),
+  };
+}
+
+/** The scene's sprites as one list, back to front (the world, then the overlay). */
 export function sceneCommands(input: SceneInput): ScreenCommand[] {
+  const { world, overlay } = sceneLayers(input);
+  return [...world, ...overlay];
+}
+
+function worldAndOverlay(input: SceneInput): Pick<Scene, 'world' | 'overlay'> {
   const { state: s, realNow, effects } = input;
+  const { library, animations, sceneries } = input.assets ?? GAME_ASSETS;
   const a = appearanceFromState(s);
   const [ox, oy] = PET_SCREEN_ORIGIN;
-  const pet = (origin: Point, frame: PoseFrame): ScreenCommand[] => composeAppearance(a, frame, LIBRARY, origin);
-  const frame = petFrame(input);
+  const { animation, frame, elapsedMs } = petMoment(a, input, animations);
+  const origin: Point = [ox, oy];
+  const draw = (f: PoseFrame, shift: Point = [0, 0]): ScreenCommand[] =>
+    composeAppearance(a, f, library, origin, { shift });
 
   // Egg (8.1): the wobbling bag. No bars, no information.
-  if (s.phase === 'egg') return pet([ox + eggWobbleOffset(realNow), oy], frame);
+  if (s.phase === 'egg') return { world: draw(frame), overlay: [] };
 
-  // Health death (8.3): grave and ghost.
-  if (s.phase === 'dead') return pet([ox, oy], frame);
+  // Health death (8.3): the ghost bobs over the grave; once clicked, it rises off the screen (it
+  // stops bobbing). The rise moves the pet origin, so the grave, on the ground, stays.
+  if (s.phase === 'dead') {
+    const rise = ghostRiseOffset(effects.ghostRiseAt, realNow);
+    return { world: rise === null ? draw(frame) : draw(animation.frames[0]!, [0, rise]), overlay: [] };
+  }
 
-  // Hatching (8.1): the bag jumps, then pops. The pet appears once it's done.
+  // Hatching (8.1): the bag jumps, then pops (`pose.hatch`, played once). The pet appears after it.
   const pop = s.phase === 'alive' ? hatchPopFrame(effects.popStartedAt, realNow) : null;
-  if (pop !== null) return pop === 0 ? atOrigin('egg', [ox, oy - HATCH_JUMP_PX]) : atOrigin('fx.pop', [ox, oy]);
+  const hatch = animations.get('pose.hatch');
+  if (pop !== null && hatch) return { world: draw(hatch.frames[pop]!), overlay: [] };
 
+  // The head shake moves the pet and what it holds, not the furniture or the scenery (9.3).
   const shake = headShakeOffset(effects.headShakeAt, realNow);
-  // Natural death (8.2): the pet leaves to the right.
-  const leave = s.phase === 'departed' ? departureOffset(effects.departureStartedAt, realNow) : 0;
-  const out = pet([ox + shake + leave, oy], frame);
-  if (s.phase !== 'alive') return out;
+  // The scenery of this frame (the farewell changes place from frame to frame).
+  const sceneryName = sceneryOf(animation, frame);
+  const scenery = sceneryName ? sceneries.get(sceneryName) : undefined;
+  const world: ScreenCommand[] = [
+    ...(scenery ? sceneryCommands(scenery, 'back', elapsedMs, library) : []),
+    ...draw(frame, [shake, 0]),
+    ...(scenery ? sceneryCommands(scenery, 'front', elapsedMs, library) : []),
+  ];
+  // Natural death (8.2): the farewell, with no bars.
+  if (s.phase !== 'alive') return { world, overlay: [] };
 
-  for (const bar of MAIN_BARS) out.push(...barCommands(bar.stat, s.stats[bar.stat], bar.x, bar.y));
+  const overlay: ScreenCommand[] = [];
+  for (const bar of MAIN_BARS) overlay.push(...barCommands(bar.stat, s.stats[bar.stat], bar.x, bar.y));
   // Sleeping in bed (5.4): the moon. Busy (9.4): the pie clock, for every timed action
   // (power nap and bath included). Sleeping in bed is not an action, so never both.
-  if (s.inBed) out.push(topLeft('icon.moon', ...MOON_POSITION));
+  if (s.inBed) overlay.push(topLeft('icon.moon', ...MOON_POSITION));
   const busy = busyInfo(s, input.gameNow);
   if (busy)
-    out.push({ sprite: pieSprite(busy.fractionRemaining), x: PIE_POSITION[0], y: PIE_POSITION[1], recolor: null });
-  return out;
+    overlay.push({ sprite: pieSprite(busy.fractionRemaining), x: PIE_POSITION[0], y: PIE_POSITION[1], recolor: null });
+  return { world, overlay };
 }
 
 /** True when (x, y) (screen pixels) is on the ghost, or close to its drawn pixels. */

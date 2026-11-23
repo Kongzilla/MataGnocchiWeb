@@ -16,6 +16,12 @@ export const PET_ORIGIN = [16, 31] as const;
 /** Where the pet's origin sits on the game screen. */
 export const PET_SCREEN_ORIGIN = [80, 120] as const;
 
+/**
+ * Props (bed, pot, desk...) may be bigger than the pet cell, up to this size [width, height].
+ * Scenery may fill the whole screen.
+ */
+export const PROP_MAX = [64, 48] as const;
+
 /** The transparent pixel in sprite rows. */
 export const TRANSPARENT = '.';
 
@@ -33,8 +39,8 @@ export const VISUAL_STATUS = {
   tiredBelowEnergy: 2,
 } as const;
 
-/** Age traits (7.3): mustache from 30 years, cane above 50 (so at 51), none at Fitness ≥ 4. */
+/** Age traits (7.3): the haircut (and the rare mustache) from 30 years, cane above 50 (so at 51), none at Fitness ≥ 4. */
 export const AGE_TRAITS = {
-  mustacheFromAge: 30,
+  adultFromAge: 30,
   caneFromAge: 51,
 } as const;

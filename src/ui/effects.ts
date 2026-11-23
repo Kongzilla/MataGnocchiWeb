@@ -1,28 +1,49 @@
 import { FRAME_MS } from '../render/constants';
-import {
-  DEPARTURE_MS,
-  DEPARTURE_STEP_PX,
-  EGG_WOBBLE_OFFSETS,
-  HATCH_POP_FRAMES,
-  HEAD_SHAKE_MS,
-  HEAD_SHAKE_OFFSETS,
-} from './constants';
+import { GHOST_RISE_OFFSETS, HATCH_POP_MS, HEAD_SHAKE_MS, HEAD_SHAKE_OFFSETS } from './constants';
 
-// Cosmetic animations of the UI. They run on real elapsed time (not game time), so they stay
-// watchable at any debug speed. Every value comes from a `realNow` argument.
+// Cosmetic animations of the UI, action poses included. They run on real elapsed time (not game
+// time), so they stay watchable at any debug speed. Every value comes from a `realNow` argument.
 
 /** When each running effect started (real-time ms), or null. */
 export interface Effects {
   /** The "no" head shake (5.2). */
   headShakeAt: number | null;
-  /** The hatching placeholder (8.1), played before `ackHatchAnimation`. */
+  /** Hatching (8.1), played before `ackHatchAnimation`. */
   popStartedAt: number | null;
-  /** The natural-death placeholder (8.2), played before `finishDeparture`. */
+  /** The farewell (8.2), played before `finishDeparture`. */
   departureStartedAt: number | null;
+  /** The ghost floating up (8.3), played before `sendGhostToHeaven`. */
+  ghostRiseAt: number | null;
+  /** When the running action's pose started, in real time (9.5). */
+  actionClock: ActionClock | null;
 }
 
 export function noEffects(): Effects {
-  return { headShakeAt: null, popStartedAt: null, departureStartedAt: null };
+  return { headShakeAt: null, popStartedAt: null, departureStartedAt: null, ghostRiseAt: null, actionClock: null };
+}
+
+/** The real-time start of an action's pose, for the action that started at `actionStartedAt`. */
+export interface ActionClock {
+  /** The action's start in game time: tells which action this clock belongs to. */
+  actionStartedAt: number;
+  /** Its pose plays from here, in real time. */
+  realStartedAt: number;
+}
+
+/**
+ * The clock of the running action's pose (9.5): kept while the same action runs, so the pose plays
+ * on real time at any debug speed. A new action starts its clock as far back as the action has
+ * already run in game time (zero right after the command; a reload resumes mid-pose).
+ */
+export function actionClock(
+  current: ActionClock | null,
+  actionStartedAt: number | null,
+  gameNow: number,
+  realNow: number,
+): ActionClock | null {
+  if (actionStartedAt === null) return null;
+  if (current?.actionStartedAt === actionStartedAt) return current;
+  return { actionStartedAt, realStartedAt: realNow - Math.max(0, gameNow - actionStartedAt) };
 }
 
 /** Frame index `elapsed` ms into an effect, or null outside [0, durationMs). */
@@ -39,21 +60,18 @@ export function headShakeOffset(startedAt: number | null, realNow: number): numb
   return i === null ? 0 : HEAD_SHAKE_OFFSETS[i]!;
 }
 
-/** x offset of the egg's wobble (a loop of 500 ms frames). */
-export function eggWobbleOffset(realNow: number): number {
-  const n = EGG_WOBBLE_OFFSETS.length;
-  const i = ((Math.floor(realNow / FRAME_MS) % n) + n) % n;
-  return EGG_WOBBLE_OFFSETS[i]!;
-}
-
-/** Frame of the hatching pop (0: the bag jumps, 1: it pops), or null when not playing. */
+/** Frame of the hatching pose (0: the bag jumps, 1: it pops), or null when not playing. */
 export function hatchPopFrame(startedAt: number | null, realNow: number): number | null {
-  return effectFrame(startedAt, realNow, HATCH_POP_FRAMES * FRAME_MS);
+  return effectFrame(startedAt, realNow, HATCH_POP_MS);
 }
 
-/** x offset of the departing pet: one step right per frame, off screen at the end. */
-export function departureOffset(startedAt: number | null, realNow: number): number {
-  if (startedAt === null) return 0;
-  const elapsed = Math.min(Math.max(0, realNow - startedAt), DEPARTURE_MS);
-  return Math.floor(elapsed / FRAME_MS) * DEPARTURE_STEP_PX;
+/**
+ * y offset of the rising ghost, or null when it isn't rising. Past the end it stays at the last
+ * offset (off the screen) until the controller sends it to heaven.
+ */
+export function ghostRiseOffset(startedAt: number | null, realNow: number): number | null {
+  if (startedAt === null) return null;
+  const last = GHOST_RISE_OFFSETS.length - 1;
+  const i = Math.min(Math.floor(Math.max(0, realNow - startedAt) / FRAME_MS), last);
+  return GHOST_RISE_OFFSETS[i]!;
 }

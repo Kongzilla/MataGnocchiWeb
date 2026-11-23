@@ -5,7 +5,6 @@ import {
   AUTOSAVE_MS,
   CONTROLS_WIDTH_PX,
   NARROW_SCREEN_HEIGHT_SHARE,
-  SCREEN_BG,
   SCREEN_CHROME_PX,
   WIDE_LAYOUT_MIN_WIDTH,
 } from '../constants';
@@ -182,8 +181,11 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
 
   // ----- game screen -----
   function draw(): void {
-    screen.clear(SCREEN_BG);
-    screen.draw(controller.scene());
+    const { background, world, filter, overlay } = controller.sceneLayers();
+    screen.clear(background);
+    screen.draw(world);
+    if (filter) screen.multiply(filter);
+    screen.draw(overlay);
   }
 
   /** A pointer position in game-screen pixels (inside the canvas border). */
