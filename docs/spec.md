@@ -96,9 +96,9 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 ### 4.2 Hunger
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
-| Decay (awake) | Awake | −0.5 | 60 min |
-| Decay (asleep) | Asleep | −0.5 | 180 min |
-| Decay (hyperphagic) | Hyperphagic type, awake, Happiness < 3 | −0.5 | 45 min (replaces the awake rate) |
+| Decay (awake) | Awake | −0.5 | 45 min |
+| Decay (asleep) | Asleep | −0.5 | 90 min |
+| Decay (hyperphagic) | Hyperphagic type, awake, Happiness < 3 | −0.5 | 36 min (replaces the awake rate) |
 | Starving fatigue | Hunger = 0, awake | −0.5 **Energy** | 3 h (all types) |
 
 - At Hunger 5, the pet refuses all meals. Drinks (coffee, water) are still allowed, and Hunger stays at 5.
@@ -326,7 +326,7 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 | Regular | None | None |
 | Depressive | Slightly paler | Happiness gains are capped at 3 (4.3), except therapy, walks and the extra activity roll. Therapy gives +2 Happiness. Every completed activity (reading, video games, working out, arts, walk; never work) has an extra 15% roll for +0.5 Happiness, exempt from the cap |
 | Anorexic | Slightly hollowed cheeks | Starts with Happiness 3. Hunger can't exceed Happiness: food is refused when Hunger ≥ Happiness, and Hunger is clamped to Happiness after eating. A meal whose Hunger overflows the maximum by any amount costs −0.5 Happiness (4.2) |
-| Hyperphagic | One puffed cheek (a slight arc at the end of a longer mouth line) | When awake with Happiness < 3, Hunger decays every 45 min. Happiness gains are capped at 4 (4.3), except therapy and the hunger overflow: a meal pushing Hunger above 5 by any amount gives +0.5 Happiness (4.2) |
+| Hyperphagic | One puffed cheek (a slight arc at the end of a longer mouth line) | When awake with Happiness < 3, Hunger decays every 36 min. Happiness gains are capped at 4 (4.3), except therapy and the hunger overflow: a meal pushing Hunger above 5 by any amount gives +0.5 Happiness (4.2) |
 | Nerd | Round glasses | Every activity takes 5 min longer (reading 17, video games 11, working out 15, arts 13, walk 8; cooldowns unchanged). Every completed activity has an extra 10% roll for +0.5 Intelligence. Video games: +1 Happiness. Walk: the single walk roll r gives +0.5 Happiness if r < p, −0.5 Happiness if p ≤ r < p + 30%, and nothing otherwise (p = the walk chance). Manual labor costs −0.5 Happiness |
 | Active | White sweatband with a blue stripe across the forehead | Working out takes 3 min, costs no Energy, and gives +0.5 Happiness. Refuses reading, video games and arts while Energy > 3 (head shake). Manual labor costs −0.5 Energy, or none if Fitness ≥ 4 |
 | Artistic | Mini black French artist's béret, tilted to the right and slightly to the front, and a small silver ring through its left eyebrow | Arts: 15 min, 1.5 h cooldown, and a single 60% roll that gives both +0.5 Art and +0.5 Happiness (neither if it fails; the Happiness even at Art 5). No coins, no Intelligence. Desk job and manual labor cost −1 Happiness (busking doesn't). Can't play video games (head shake). Can still do arts and busking at Hygiene 0 (4.4) |

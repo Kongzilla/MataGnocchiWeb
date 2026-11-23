@@ -38,14 +38,14 @@ describe('4.1 Health', () => {
   describe('H2 full regen', () => {
     it('+1 every 60 min while Hunger = 5, and H1 takes over on the same timer once Hunger drops', () => {
       const s = pet();
-      expect(goToBed(s, at(s, 0)).ok).toBe(true); // asleep: hunger decays every 180 min
+      expect(goToBed(s, at(s, 0)).ok).toBe(true); // asleep: hunger decays every 90 min
       setStats(s, { hunger: 5 });
       expect(statAt(s, 59, 'health')).toBe(2);
       expect(statAt(s, 60, 'health')).toBe(3);
-      expect(statAt(s, 120, 'health')).toBe(4);
-      // At 180 hunger drops to 4.5 first (losses before gains), so the regen that fires is H1.
-      expect(statAt(s, 179, 'health')).toBe(4);
-      expect(statAt(s, 180, 'health')).toBe(4.5);
+      // At 90 hunger drops to 4.5: from then on the same timer gives H1's +0.5.
+      expect(statAt(s, 90, 'hunger')).toBe(4.5);
+      expect(statAt(s, 119, 'health')).toBe(3);
+      expect(statAt(s, 120, 'health')).toBe(3.5);
     });
 
     it('shares its timer with H1: switching H1 → H2 keeps the progress', () => {
@@ -75,10 +75,10 @@ describe('4.1 Health', () => {
 
     it('first hits one full period after Hunger decays to 0 during a minute', () => {
       const s = newborn();
-      setStats(s, { health: 4, hunger: 0.5, energy: 5 }); // hunger decays to 0 at minute 60
-      expect(statAt(s, 60, 'hunger')).toBe(0);
-      expect(statAt(s, 419, 'health')).toBe(4);
-      expect(statAt(s, 420, 'health')).toBe(3.5);
+      setStats(s, { health: 4, hunger: 0.5, energy: 5 }); // hunger decays to 0 at minute 45
+      expect(statAt(s, 45, 'hunger')).toBe(0);
+      expect(statAt(s, 404, 'health')).toBe(4);
+      expect(statAt(s, 405, 'health')).toBe(3.5);
     });
 
     it('resets when Hunger goes above 0', () => {
@@ -109,7 +109,7 @@ describe('4.1 Health', () => {
   describe('H4 filthy', () => {
     it('−0.5 every 9 h while Hygiene = 0, and resets when Hygiene goes above 0', () => {
       const s = newborn();
-      // Hunger 2.5: no H1 regen, and Hunger only reaches 0 at minute 300 (H3 would first hit at 660).
+      // Hunger 2.5: no H1 regen, and Hunger only reaches 0 at minute 225 (H3 would first hit at 585).
       setStats(s, { health: 4, hunger: 2.5, energy: 5 });
       runTo(s, 10);
       setStats(s, { hygiene: 0 });
@@ -117,7 +117,7 @@ describe('4.1 Health', () => {
       expect(statAt(s, 550, 'health')).toBe(3.5);
       setStats(s, { hygiene: 2 });
       expect(s.timers.filthy).toBeNull();
-      expect(statAt(s, 650, 'health')).toBe(3.5);
+      expect(statAt(s, 584, 'health')).toBe(3.5);
     });
 
     it('applies while asleep too', () => {

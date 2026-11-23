@@ -18,9 +18,9 @@ export const TIMER_UNITS = 21_600;
 
 /** Rule periods in minutes (section 4). */
 export const PERIOD_MIN = {
-  hungerAwake: 60,
-  hungerAsleep: 180,
-  hungerHyperphagic: 45,
+  hungerAwake: 45,
+  hungerAsleep: 90,
+  hungerHyperphagic: 36,
   hygiene: 90,
   energyDecay: 75,
   energyDecayVeryFit: 90,
