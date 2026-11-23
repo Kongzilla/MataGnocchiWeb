@@ -6,7 +6,7 @@ import type { GameState } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -38,6 +38,11 @@ const MIGRATIONS: Record<number, Migration> = {
   5: (state) => {
     state.hair = 'crew';
     state.mustache = false;
+  },
+  // v6 → v7 (balance update 4): the happiness decay no longer stops at Fitness ≥ 4, so its timer
+  // is unconditional. A fit pet's timer was off (null): it starts now, a full period from the load.
+  6: (state) => {
+    if (isRecord(state.timers) && state.timers.happinessDecay === null) state.timers.happinessDecay = 0;
   },
 };
 

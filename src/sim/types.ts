@@ -58,9 +58,9 @@ export interface Timers {
   hygieneDecay: number;
   /** Counted from birth or the last completed exercise (workout or manual labor). */
   fitnessDecay: number;
+  happinessDecay: number;
   // Conditional
   energyDecay: number | null;
-  happinessDecay: number | null;
   /** H3: Hunger = 0 */
   starving: number | null;
   /** Hunger = 0 and awake: drains Energy (4.2). */
@@ -73,7 +73,7 @@ export interface Timers {
   randomSleep: number | null;
 }
 export type TimerKey = keyof Timers;
-export type UnconditionalTimerKey = 'hungerDecay' | 'hygieneDecay' | 'fitnessDecay';
+export type UnconditionalTimerKey = 'hungerDecay' | 'hygieneDecay' | 'fitnessDecay' | 'happinessDecay';
 export type ConditionalTimerKey = Exclude<TimerKey, UnconditionalTimerKey>;
 
 /**

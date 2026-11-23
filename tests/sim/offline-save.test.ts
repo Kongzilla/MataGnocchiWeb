@@ -221,7 +221,7 @@ describe('Save / load', () => {
     // New actions are available, and the next save is the current version.
     expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(6);
+    expect(SAVE_VERSION).toBe(7);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3, new Hunger-0 drain timer', () => {
@@ -293,6 +293,30 @@ describe('Save / load', () => {
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
 
+  it('migrates a version 6 save (before balance update 4): the happiness decay timer of a fit pet starts', () => {
+    const loaded = deserialize(V6_SAVE);
+    expect(loaded).not.toBeNull();
+    const s = loaded!;
+    const old = JSON.parse(V6_SAVE).state;
+    expect(old.timers.happinessDecay).toBeNull(); // off at Fitness ≥ 4 under the old rule
+    expect(s.timers.happinessDecay).toBe(0);
+    expect({ ...s, timers: { ...s.timers, happinessDecay: null } }).toEqual(old);
+
+    // It now decays at Fitness 4.5: a full 12 h period after the last simulated minute.
+    const minute = (m: number) => old.lastTickAt + m * MINUTE_MS;
+    advanceTo(s, minute(719));
+    expect(s.stats.happiness).toBe(4);
+    advanceTo(s, minute(720));
+    expect(s.stats.happiness).toBe(3.5);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('rejects a save whose happiness decay timer is off (it is unconditional from version 7)', () => {
+    const bad = JSON.parse(serialize(newborn()));
+    bad.state.timers.happinessDecay = null;
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
+  });
+
   it('rejects an unknown haircut or a missing mustache', () => {
     const s = newborn();
     const bad = JSON.parse(serialize(s));
@@ -345,6 +369,63 @@ describe('Debug clock', () => {
     expect(reloaded.multiplier).toBe(60);
     expect(reloaded.now()).toBe(1_060_000 + H);
   });
+});
+
+/**
+ * A save written by milestone 5 (save version 6): a fit 45-year-old pet, so its happiness decay
+ * timer is off (null), with a haircut and the mustache.
+ */
+const V6_SAVE = JSON.stringify({
+  version: 6,
+  state: {
+    rng: 135792468,
+    generation: 4,
+    petType: 'nerd',
+    hair: 'sidePart',
+    mustache: true,
+    phase: 'alive',
+    eggStartedAt: T0,
+    bornAt: born,
+    endedAt: null,
+    lastTickAt: born + 5400 * MINUTE_MS,
+    lastSeenAt: born + 5400 * MINUTE_MS + 20_000,
+    minutesAlive: 5400,
+    stats: {
+      health: 5,
+      hunger: 5,
+      happiness: 4,
+      hygiene: 5,
+      energy: 5,
+      fitness: 4.5,
+      intelligence: 3,
+      art: 1,
+      money: 12,
+    },
+    inBed: false,
+    timers: {
+      hungerDecay: 7200,
+      hygieneDecay: 3600,
+      fitnessDecay: 10800,
+      energyDecay: 1440,
+      happinessDecay: null,
+      starving: null,
+      starvingEnergy: null,
+      filthy: null,
+      energyRegen: null,
+      healthRegen: null,
+      randomSleep: null,
+    },
+    pendingCollapse: false,
+    autoWakeAtMinute: null,
+    fitnessBonusActive: false,
+    naturalDeathAtMinute: null,
+    hatchAnimationPending: false,
+    action: null,
+    cooldownUntil: { workout: born + 5500 * MINUTE_MS },
+    cakeBonusAt: born + 5000 * MINUTE_MS,
+    saladBonusAt: null,
+    coffeeLog: [],
+  },
 });
 
 /** What the v5 → v6 migration gives a pet from an older save. */

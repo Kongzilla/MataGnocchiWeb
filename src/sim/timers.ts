@@ -2,10 +2,9 @@ import { currentPeriod } from './conditions';
 import { TIMER_UNITS } from './constants';
 import type { ConditionalTimerKey, GameState, TimerKey, Timers } from './types';
 
-export const UNCONDITIONAL_TIMERS = ['hungerDecay', 'hygieneDecay', 'fitnessDecay'] as const;
+export const UNCONDITIONAL_TIMERS = ['hungerDecay', 'hygieneDecay', 'fitnessDecay', 'happinessDecay'] as const;
 export const CONDITIONAL_TIMERS: readonly ConditionalTimerKey[] = [
   'energyDecay',
-  'happinessDecay',
   'starving',
   'starvingEnergy',
   'filthy',
@@ -20,8 +19,8 @@ export function freshTimers(): Timers {
     hungerDecay: 0,
     hygieneDecay: 0,
     fitnessDecay: 0,
+    happinessDecay: 0,
     energyDecay: null,
-    happinessDecay: null,
     starving: null,
     starvingEnergy: null,
     filthy: null,

@@ -110,7 +110,7 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 ### 4.3 Happiness
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
-| Decay | Fitness < 4 | −0.5 | 12 h |
+| Decay | Always (awake and asleep, whatever the Fitness) | −0.5 | 12 h, from birth |
 | Random sleep | Happiness < 1 and awake | 25% chance to fall asleep in bed (no roll if busy with an action when it fires) | Every 60 min |
 
 - Happiness ≤ 1: the pet refuses food (5.2), unless Hunger < 1: a starving pet eats whatever its Happiness.
@@ -151,7 +151,7 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 - Fitness only increases through workouts (+0.5, at most once per 6 h by the workout cooldown).
 - Exercise = a completed workout or manual labor. Manual labor gives no Fitness, but resets the decay timer. A walk is not exercise.
 - A workout gives no Fitness if Hunger < 2 **at the start** of the workout. It still counts as exercise for the decay timer.
-- Fitness ≥ 4: Happiness no longer decays, the "fit" visual shows, the pet has no cane, and manual labor costs less energy.
+- Fitness ≥ 4: the "fit" visual shows, the pet has no cane, and manual labor costs less energy.
 - Fitness = 5: energy decays every 90 minutes instead of 75.
 
 ### 4.7 Intelligence and Art

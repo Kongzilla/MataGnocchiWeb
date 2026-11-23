@@ -4,7 +4,7 @@ import { at, newborn, pet, runTo, setStats, surviveTo } from '../helpers';
 
 describe('4.3 Happiness', () => {
   describe('decay', () => {
-    it('−0.5 every 12 h while Fitness < 4', () => {
+    it('−0.5 every 12 h, from birth', () => {
       const s = newborn();
       surviveTo(s, 719);
       expect(s.stats.happiness).toBe(2);
@@ -14,29 +14,27 @@ describe('4.3 Happiness', () => {
       expect(s.stats.happiness).toBe(1);
     });
 
-    it('does not happen while Fitness ≥ 4, and restarts from zero when Fitness drops below 4', () => {
+    it('is unconditional: it also happens at Fitness ≥ 4 (4.6 no longer stops it)', () => {
       const s = newborn();
-      setStats(s, { fitness: 4 });
-      surviveTo(s, 1439);
+      setStats(s, { fitness: 5 });
+      surviveTo(s, 719);
       expect(s.stats.happiness).toBe(2);
-      surviveTo(s, 1440); // fitness decay: 4 → 3.5, the happiness decay timer starts now
-      expect(s.stats.fitness).toBe(3.5);
-      surviveTo(s, 2159);
-      expect(s.stats.happiness).toBe(2);
-      surviveTo(s, 2160);
+      surviveTo(s, 720);
       expect(s.stats.happiness).toBe(1.5);
     });
 
-    it('resets when Fitness goes to 4 and back', () => {
-      const s = newborn();
+    it('a Fitness change keeps its progress, and it runs while asleep too', () => {
+      const s = pet();
       surviveTo(s, 600);
       setStats(s, { fitness: 4 });
-      expect(s.timers.happinessDecay).toBeNull();
+      expect(s.timers.happinessDecay).not.toBeNull();
       surviveTo(s, 660);
-      setStats(s, { fitness: 3.5 });
-      surviveTo(s, 1379);
+      setStats(s, { fitness: 3.5, energy: 2 });
+      expect(goToBed(s, at(s, 660)).ok).toBe(true);
+      surviveTo(s, 719, { health: 5, hunger: 4, hygiene: 4 });
       expect(s.stats.happiness).toBe(2);
-      surviveTo(s, 1380);
+      surviveTo(s, 720, { health: 5, hunger: 4, hygiene: 4 });
+      expect(s.inBed).toBe(true);
       expect(s.stats.happiness).toBe(1.5);
     });
   });
