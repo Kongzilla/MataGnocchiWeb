@@ -4,16 +4,17 @@ import { appearanceFromState } from '../../src/render/appearance';
 import type { Appearance } from '../../src/render/appearance';
 import { actionPoseNames, composeAppearance, pickAnimation } from '../../src/render/compose';
 import type { DrawCommand } from '../../src/render/compose';
-import { ART_POSES, PET_SCREEN_ORIGIN } from '../../src/render/constants';
+import { ART_POSES, PET_SCREEN_ORIGIN, PROP_MAX } from '../../src/render/constants';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
 import { ARTS_PART_MS } from '../../src/render/sprites/activities';
 import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
 import type { ActionId } from '../../src/sim/types';
 import { pet, setStats } from '../helpers';
 
-// 5h: the music changes with Art (5.6, 5.8). From Art 3 the notes of the guitar (arts) and of
-// busking are pink and gold; at Art 5 butterflies flutter around too. The eye and mouth rules over
-// every type and look are checked with the other poses in compose.test.ts.
+// 5h: the music and the painting change with Art (5.6, 5.8). From Art 3 the notes of the guitar
+// (arts) and of busking are pink and gold, and the pet paints a landscape on a bigger canvas; at
+// Art 5 butterflies flutter around too, and the pet paints the Mona Lisa. The eye and mouth rules
+// over every type and look are checked with the other poses in compose.test.ts.
 
 function look(overrides: Partial<Appearance> = {}): Appearance {
   return {
@@ -38,10 +39,11 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
 const anim = (name: string): Animation => ANIMATIONS.get(name)!;
 const isNote = (id: string) => id.startsWith('prop.arts.note.');
 const isButterfly = (id: string) => id.startsWith('prop.arts.butterfly.');
-/** A frame without its notes and butterflies. */
-const withoutMusic = (f: PoseFrame): PoseFrame => ({
+const isPainting = (id: string) => /^prop\.arts\.(easel|canvas|brush)\b/.test(id);
+/** A frame without its notes, butterflies, easel, canvas and brush. */
+const withoutArt = (f: PoseFrame): PoseFrame => ({
   ...f,
-  props: (f.props ?? []).filter((p) => !isNote(p.id) && !isButterfly(p.id)),
+  props: (f.props ?? []).filter((p) => !isNote(p.id) && !isButterfly(p.id) && !isPainting(p.id)),
 });
 /** The drawn pixels of a command, as numbers (x * 1000 + y). */
 function pixels(c: DrawCommand): number[] {
@@ -91,14 +93,14 @@ describe('poses by Art', () => {
     expect(appearanceFromState(s).art).toBe(3.5);
   });
 
-  it('a variant is its plain pose with some notes in color, plus butterflies at Art 5', () => {
+  it('a variant is its plain pose with some notes in color, plus butterflies at Art 5, and another painting', () => {
     const colored = (id: string) => /\.(pink|gold)$/.test(id);
     for (const action of ART_POSES.actions) {
       const plain = anim(`pose.${action}`);
       for (const art of ART_POSES.fromArt) {
         const variant = anim(`pose.${action}.art${art}`);
         expect(variant.scenery).toBe(plain.scenery);
-        expect(variant.frames.map(withoutMusic)).toEqual(plain.frames.map(withoutMusic));
+        expect(variant.frames.map(withoutArt)).toEqual(plain.frames.map(withoutArt));
         const seen = new Set<string>();
         variant.frames.forEach((f, i) => {
           const ids = (f.props ?? []).map((p) => p.id);
@@ -144,13 +146,89 @@ describe('poses by Art', () => {
     }
   });
 
-  it('in arts, the music only plays in the guitar part: the painting is the same at every Art', () => {
+  it('in arts, the music only plays in the guitar part', () => {
     const guitarFrames = ARTS_PART_MS / 500;
     for (const art of ART_POSES.fromArt) {
-      const frames = anim(`pose.arts.art${art}`).frames;
-      expect(frames.slice(guitarFrames)).toEqual(anim('pose.arts').frames.slice(guitarFrames));
+      const painting = anim(`pose.arts.art${art}`).frames.slice(guitarFrames);
+      expect(painting.flatMap((f) => f.props ?? []).filter((p) => isNote(p.id) || isButterfly(p.id))).toEqual([]);
     }
   });
+
+  it('the canvas grows with Art: the small one, a landscape from Art 3, the Mona Lisa at Art 5', () => {
+    const painted = { 0: 'prop.arts.canvas', 3: 'prop.arts.canvas.art3', 5: 'prop.arts.canvas.art5' };
+    for (const [art, name] of [
+      [0, 'pose.arts'],
+      [3, 'pose.arts.art3'],
+      [5, 'pose.arts.art5'],
+    ] as const) {
+      const painting = anim(name).frames.slice(ARTS_PART_MS / 500);
+      const isEasel = (id: string) => id.startsWith('prop.arts.easel') && !id.endsWith('.stand');
+      const easel = painting[0]!.props!.find((p) => isEasel(p.id))!;
+      const stand = painting[0]!.props!.find((p) => p.id.endsWith('.stand'));
+      expect(easel.id).toBe(art === 0 ? 'prop.arts.easel' : `prop.arts.easel.art${art}`);
+      const e = LIBRARY.get(easel.id)!;
+      // Standing on the ground at the right, each piece at most a prop's size; the stand (only
+      // for the Mona Lisa) right under the canvas.
+      const s = stand && LIBRARY.get(stand.id)!;
+      expect(stand === undefined).toBe(art !== 5);
+      if (stand) expect(stand.offset).toEqual([easel.offset![0], easel.offset![1] + e.rows.length]);
+      expect(easel.anchor).toBe('ground');
+      expect(easel.offset![1] + e.rows.length + (s?.rows.length ?? 0)).toBe(0);
+      for (const piece of [e, s ?? e]) {
+        expect(piece.rows[0]!.length).toBeLessThanOrEqual(PROP_MAX[0]);
+        expect(piece.rows.length).toBeLessThanOrEqual(PROP_MAX[1]);
+      }
+      // Blank, then a new stage every 1.5 s, each filling the easel's white area exactly.
+      const white = e.rows.flatMap((row, y) => [...row].flatMap((ch, x) => (ch === 'w' ? [x * 1000 + y] : [])));
+      painting.forEach((f, i) => {
+        expect(f.props!.filter((p) => p.id.startsWith('prop.arts.easel'))).toEqual(stand ? [easel, stand] : [easel]);
+        const canvas = f.props!.find((p) => p.id.startsWith('prop.arts.canvas'));
+        const stage = Math.floor(i / 3);
+        if (stage === 0) {
+          expect(canvas, `${name} ${i}`).toBeUndefined();
+          return;
+        }
+        expect(canvas!.id).toBe(`${painted[art]}.${stage}`);
+        const c = LIBRARY.get(canvas!.id)!;
+        const [dx, dy] = [canvas!.offset![0] - easel.offset![0], canvas!.offset![1] - easel.offset![1]];
+        const covered = c.rows.flatMap((row, y) => [...row].map((_, x) => (x + dx) * 1000 + y + dy));
+        // The small canvas leaves a white margin on its right; the bigger ones fill the frame.
+        if (art === 0) expect(white.filter((p) => !covered.includes(p)).length).toBe(c.rows.length);
+        else expect(covered.sort((p, q) => p - q)).toEqual(white.sort((p, q) => p - q));
+      });
+    }
+  });
+
+  it('the brush touches the canvas, and the easel and canvas stay clear of the pet, on every type and haircut', () => {
+    const clashes: string[] = [];
+    for (const [art, name] of [
+      [0, 'pose.arts'],
+      [3, 'pose.arts.art3'],
+      [5, 'pose.arts.art5'],
+    ] as const) {
+      const painting = anim(name).frames.slice(ARTS_PART_MS / 500);
+      for (const petType of PET_TYPES) {
+        for (const hair of HAIR_STYLES) {
+          const a = look({ petType, hair, mustache: true, action: 'arts', art });
+          for (const [i, f] of painting.entries()) {
+            const cmds = composeAppearance(a, f, LIBRARY, PET_SCREEN_ORIGIN);
+            const board = new Set(
+              cmds.filter((c) => /^prop\.arts\.(easel|canvas)\b/.test(c.sprite.name)).flatMap(pixels),
+            );
+            const brush = cmds.find((c) => c.sprite.name.startsWith('prop.arts.brush'))!;
+            // The tip is the brush's top-right pixel.
+            const tip = (brush.x + brush.sprite.rows[0]!.length - 1) * 1000 + brush.y;
+            if (!board.has(tip)) clashes.push(`${name} ${i}: the brush misses the canvas`);
+            for (const c of cmds.filter((c) => c.layer !== 'propBack' && c.layer !== 'propFront')) {
+              const p = pixels(c).find((p) => board.has(p));
+              if (p !== undefined) clashes.push(`${name} ${i} ${petType} ${hair}: ${c.sprite.name} at ${p}`);
+            }
+          }
+        }
+      }
+    }
+    expect(clashes.slice(0, 10)).toEqual([]);
+  }, 30_000);
 
   it('the pink and gold notes and the butterflies overlap nothing else, on every type and haircut', () => {
     const overlaps: string[] = [];

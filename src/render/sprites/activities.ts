@@ -1,6 +1,7 @@
 import type { Animation, BodyPart, PoseFrame, PropPart } from '../animation';
 import { sequence } from '../animation';
 import { defineSprite } from '../sprite';
+import type { PaletteKey } from '../palette';
 import type { Point, Sprite } from '../sprite';
 import { LEGS, TRUNK } from './gnocchi';
 import { SIDE_LEGS, SIDE_TRUNK } from './side';
@@ -13,7 +14,8 @@ import { walkStep } from './walk';
 //   right whose screen changes color every 1 s, its light on the floor.
 // - Workout (12 s loop, 4 s each): pull-ups (front), bench press (side view, lying on the back),
 //   treadmill (side view, the walk cycle on a moving belt).
-// - Arts (12 s loop, 6 s each): playing the guitar and singing, then painting a canvas on an easel.
+// - Arts (12 s loop, 6 s each): playing the guitar and singing, then painting a canvas on an easel
+//   (bigger from Art 3: a landscape; at Art 5: the Mona Lisa).
 // Furniture (chair, TV, bar, bench, treadmill, easel) stands on the ground: it doesn't move in the
 // head shake. Held props follow the pet; the book, the controller and the guitar are drawn among
 // the body parts, so the hands go over them. The cane is put aside except on the treadmill.
@@ -1604,6 +1606,296 @@ export const CANVAS_3 = defineSprite({
   ],
 });
 
+/** From Art 3 (5.6): a landscape filling in: the sky and the mountains, then the hills, the lake and a tree, then the sun, a house and flowers. */
+export const CANVAS_ART3_1 = defineSprite({
+  name: 'prop.arts.canvas.art3.1',
+  origin: [0, 0],
+  rows: [
+    'cccccccccccccccccccccccccccc', // 0
+    'cccccccccccccccccccccccccccc',
+    'ccwwwccccccccccccccccccccccc',
+    'cwwwwwwccccccccccccccccccccc',
+    'cccccccccccgcccccccccccccccc',
+    'ccccccccccgwgccccccccccccccc', // 5
+    'cccccgcccgwwgGccccgccccccccc',
+    'ccccgwgGgggwgGGGcgggGccccccc',
+    'gggggggGggggggGGGggggGGccccc',
+    'ggggggggGgggggggGGgggGGGGGGc',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww', // 10
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww', // 15
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww',
+  ],
+});
+
+export const CANVAS_ART3_2 = defineSprite({
+  name: 'prop.arts.canvas.art3.2',
+  origin: [0, 0],
+  rows: [
+    'cccccccccccccccccccccccccccc', // 0
+    'cccccccccccccccccccccccccccc',
+    'ccwwwccccccccccccccccccccccc',
+    'cwwwwwwccccccccccccccccccccc',
+    'cccccccccccgcccccccccccccccc',
+    'ccccccccccgwgccccccccccccccc', // 5
+    'cccccgcccgwwgGccccgccccccccc',
+    'ccccgwgGgggwgGGGcgggGccccccc',
+    'cLLggggGggggggGGGggggGGccccc',
+    'LlLLggggGgggggggGGgggcGccccc',
+    'LlLLlllgggggggGGllllllllllll', // 10
+    'LLLLllllllllllllllllllllllll',
+    'LLLLllllluuuuuuuulllllllllll',
+    'llllllllucuuuuuuuullllllllll',
+    'llllllllluuuuuucuullllllllll',
+    'llllllllllllllllllllllllllll', // 15
+    'lllllllLlllllllllllllllllLll',
+    'lLlLllllllllllllLlllllllllll',
+    'llllllLlllllllllllllLlllllll',
+    'llllllllllllLllllllllllllLll',
+  ],
+});
+
+export const CANVAS_ART3_3 = defineSprite({
+  name: 'prop.arts.canvas.art3.3',
+  origin: [0, 0],
+  rows: [
+    'cccccccccccccccccccccccccccc', // 0
+    'ccccccccccccccccccccccyyyccc',
+    'ccwwwccccccccccccccccyyyyycc',
+    'cwwwwwwccccccccccccccyyyyocc',
+    'cccccccccccgccccccccccyooccc',
+    'ccccccccccgwgccccccccccccccc', // 5
+    'cccccgcccgwwgGccccgccccccccc',
+    'ccccgwgGgggwgGGGcgggGccccccc',
+    'cLLggggGggggggGGGggggGGccccc',
+    'LlLLggggGgggggggGGggggGrRccc',
+    'LlLLlllgggggggGGlllllrrrRlll', // 10
+    'LLLLlllllllllllllllllrrrrRRl',
+    'LLLLllllluuuuuuuullllwwwwell',
+    'lnllllllucuuuuuuuulllwncwell',
+    'lnllllllluuuuuucuullllnwwell',
+    'llllllllllllllllllllllllllll', // 15
+    'llrllllLllllllllpllllllllLll',
+    'lLyLllllllllllllLlllyllllrll',
+    'llllllLllllllwllllllLlllllll',
+    'llllllllllllLllllllllllllLll',
+  ],
+});
+
+/**
+ * At Art 5 (5.6): the Mona Lisa, 30×44, turned slightly to the left, lit from the upper left, the
+ * in-between tones dithered (checkers of two palette colors). It fills in: the hazy landscape
+ * (crags, a lake, a winding road, a bridge), then her dark hair, dark dress and golden sleeves around
+ * a blank face, neck and hands, then the face (heavy-lidded eyes, the nose's shadow, the smile), the
+ * neck and chest, and the folded hands.
+ */
+export const CANVAS_ART5_1 = defineSprite({
+  name: 'prop.arts.canvas.art5.1',
+  origin: [0, 0],
+  rows: [
+    'cecececececececececececececece', // 0
+    'ececececececececececececececec',
+    'cecececececececececececececece',
+    'ecececececececwwececececeeecec',
+    'cecececececwwwwwwwcececeewcece',
+    'ecececececwwwwwwwwwcwcecwcwcec', // 5
+    'cececececwwwwwwwwwwwewcwcLeeee',
+    'ececececewwwwwwwwwwweeeeLgeewc',
+    'cececececwwwwwwwwwwwweeegLgwcw',
+    'ececececwwwwwwwwwwwwwcwgLgecLe',
+    'cececeeewwwwwwwwwwwwwLcLgLgLge', // 10
+    'ecwceewewwwwwwwwwwwwwgLgLgLgLc',
+    'cwewcwcwwwwwwwwwwwwwwwgLgLgLgL',
+    'eeeewcLcwwwwwwwwwwwwwwLgLgLgLg',
+    'eegeeLcLewwwwwwwwwwwwLgLgLgLgL',
+    'wgLgecLgewwwwwwwwwwwwgLgLgLgLg', // 15
+    'cLgLcLgLwwwwwwwwwwwwwwLLLLLLgL',
+    'LgLgLgLgwwwwwwwwwwwwwwNLLgNLLg',
+    'gLgLgLgLwwwwwwwwwwwwwwLLLNLLLL',
+    'wewewewewwwwwwwwwwwwwwNLNLLLNL',
+    'ewewewewwwwwwwwwwwwwwwLnnnnnnn', // 20
+    'NLNLneNwwwwwwwwwwwwwwwwnnnnnnn',
+    'LNLNewLwwwwwwwwwwwwwwwwwNnnNnn',
+    'NLNwwwwwwwwwwwwwwwwwwwwwwwNNNN',
+    'LnwwwwwwwwwwwwwwwwwwwwwwwwwNNN',
+    'nwwwwwwwwwwwwwwwwwwwwwwwwwwwNN', // 25
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwN',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww', // 30
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww', // 35
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww', // 40
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+  ],
+});
+
+export const CANVAS_ART5_2 = defineSprite({
+  name: 'prop.arts.canvas.art5.2',
+  origin: [0, 0],
+  rows: [
+    'cecececececececececececececece', // 0
+    'ececececececececececececececec',
+    'cecececececececececececececece',
+    'ecececececececkkececececeeecec',
+    'cecececececNkNkkkkcececeewcece',
+    'ecececececNkNkkkkkkcwcecwcwcec', // 5
+    'cececececnkNNwwwwkkkewcwcLeeee',
+    'ececececeNNkwwwwwwkkeeeeLgeewc',
+    'cececececNkNwwwwwwwkkeeegLgwcw',
+    'ececececNkNwwwwwwwwkkcwgLgecLe',
+    'cececeeekNNwwwwwwwwkkLcLgLgLge', // 10
+    'ecwceeweNkNwwwwwwwwkkgLgLgLgLc',
+    'cwewcwcwkkNwwwwwwwwkkkgLgLgLgL',
+    'eeeewcLckNNwwwwwwwwkkkLgLgLgLg',
+    'eegeeLcLeNNwwwwwwwwkkLgLgLgLgL',
+    'wgLgecLgekNwwwwwwwwkkgLgLgLgLg', // 15
+    'cLgLcLgLNkkNwwwwwwkkkkLLLLLLgL',
+    'LgLgLgLgkkkkwwwwwwkkkkNLLgNLLg',
+    'gLgLgLgLkkkkwwwwwNkkkkLLLNLLLL',
+    'wewewewekkkkwwwwwwkkkkNLNLLLNL',
+    'ewewewewkkkwwwwwwwkkkkLnnnnnnn', // 20
+    'NLNLneNkkwwwwwwwwwwwkkknnnnnnn',
+    'LNLNeNLkwwwwwwwwwwwwwkkNNnnNnn',
+    'NLNNNNnwwwwwwwwwwwwwwwnNNNNNNN',
+    'LnNNNNNonwwwwwwwwwwwnoNNNNNNNN',
+    'nNNNNNNNnnnwwwwwwwnnnNNNNNNNNN', // 25
+    'NNNnNNNNNNnononononNNNNNNnNNNN',
+    'NNneNNNNNNNNNnnnNNNNNNNkNnnkNk',
+    'NneNNNNNNNNNNNNNNNNNNNNNkNNNkN',
+    'nenNNNNNNNNNNNNNNNNNNNNkNknenk',
+    'ennNNNNNNNNNNNNNNNNNNNNNkNenNn', // 30
+    'enneNNNNNNNNNNNNNNNNNNNkNknNnn',
+    'nneennNNNNNNNNNNNNNNNNNNkNNNnn',
+    'neeennneNNNNNNNNNNNNNNNkNkNNnn',
+    'eeennnnneeNNNNwwwwNNNNNNkNkNNn',
+    'NeeennneenneNwwwwwwwNNNkNkNNne', // 35
+    'NNNnnneennewwwwwwwwwwwkNkNknen',
+    'NNNNNNnnnenwwwwwwwwwwwNkNkNnnN',
+    'NNNNNNNNeennwwwwwwwwwnenneenne',
+    'NNNNNNNNNNnnnwwwwwwwwwneennnne',
+    'NNNNNNNNNNNNNwwwwwwwwwweennnee', // 40
+    'NNNNNNNNNNNNNNwwwwwwwwwennnnne',
+    'NNNNNNNNNNNNNNNNNNNNNNkNkNkNkN',
+    'NNNNNNNNNNNNNNNNNNNNNNNkNkNkNk',
+  ],
+});
+
+export const CANVAS_ART5_3 = defineSprite({
+  name: 'prop.arts.canvas.art5.3',
+  origin: [0, 0],
+  rows: [
+    'cecececececececececececececece', // 0
+    'ececececececececececececececec',
+    'cecececececececececececececece',
+    'ecececececececkkececececeeecec',
+    'cecececececNkNkkkkcececeewcece',
+    'ecececececNkNkkkkkkcwcecwcwcec', // 5
+    'cececececnkNNeeeekkkewcwcLeeee',
+    'ececececeNNkeeeeeekkeeeeLgeewc',
+    'cececececNkNeeeeeeekkeeegLgwcw',
+    'ececececNkNnneeennnkkcwgLgecLe',
+    'cececeeekNNnNeeeeNekkLcLgLgLge', // 10
+    'ecwceeweNkNeeeeeeenkkgLgLgLgLc',
+    'cwewcwcwkkNeeeeneeekkkgLgLgLgL',
+    'eeeewcLckNNeeeeeeenkkkLgLgLgLg',
+    'eegeeLcLeNNeeneeneekkLgLgLgLgL',
+    'wgLgecLgekNeeenneenkkgLgLgLgLg', // 15
+    'cLgLcLgLNkkNeeeeenkkkkLLLLLLgL',
+    'LgLgLgLgkkkkneeennkkkkNLLgNLLg',
+    'gLgLgLgLkkkkennnnNkkkkLLLNLLLL',
+    'wewewewekkkkeenennkkkkNLNLLLNL',
+    'ewewewewkkkeeeenenkkkkLnnnnnnn', // 20
+    'NLNLneNkkeeeeeeeeenekkknnnnnnn',
+    'LNLNeNLkeeeeeeeeeeenekkNNnnNnn',
+    'NLNNNNneneeeeeeeeenenenNNNNNNN',
+    'LnNNNNNonneeeeeeenennoNNNNNNNN',
+    'nNNNNNNNnnneeeeeeennnNNNNNNNNN', // 25
+    'NNNnNNNNNNnononononNNNNNNnNNNN',
+    'NNneNNNNNNNNNnnnNNNNNNNkNnnkNk',
+    'NneNNNNNNNNNNNNNNNNNNNNNkNNNkN',
+    'nenNNNNNNNNNNNNNNNNNNNNkNknenk',
+    'ennNNNNNNNNNNNNNNNNNNNNNkNenNn', // 30
+    'enneNNNNNNNNNNNNNNNNNNNkNknNnn',
+    'nneennNNNNNNNNNNNNNNNNNNkNNNnn',
+    'neeennneNNNNNNNNNNNNNNNkNkNNnn',
+    'eeennnnneeNNNNeneeNNNNNNkNkNNn',
+    'NeeennneenneNeeeeeeeNNNkNkNNne', // 35
+    'NNNnnneenneneeeeeeeeenkNkNknen',
+    'NNNNNNnnneneeeeeeeeennNkNkNnnN',
+    'NNNNNNNNeennnnnnnnnnnnenneenne',
+    'NNNNNNNNNNnnneeeeeeennneennnne',
+    'NNNNNNNNNNNNNneeeeeeeeeeennnee', // 40
+    'NNNNNNNNNNNNNNnenenennnennnnne',
+    'NNNNNNNNNNNNNNNNNNNNNNkNkNkNkN',
+    'NNNNNNNNNNNNNNNNNNNNNNNkNkNkNk',
+  ],
+});
+
+/**
+ * A bigger easel for a bigger canvas (from Art 3), drawn like the small one: the mast over the top,
+ * the canvas outlined at the top, right and bottom (`canvasRows` rows in all), then the ledge and
+ * the three legs spreading out.
+ */
+function easelRows(width: number, height: number, legs: number): string[] {
+  const w = width + 3; // a blank column, the canvas, its outline, a blank column
+  const mast = Math.floor(w / 2) - 1;
+  const row = (fill: (x: number) => string) => Array.from({ length: w }, (_, x) => fill(x)).join('');
+  const edge = row((x) => (x > 0 && x < w - 1 ? 'k' : '.'));
+  return [
+    row((x) => (x === mast ? 'N' : '.')),
+    row((x) => (x === mast ? 'N' : '.')),
+    edge,
+    ...Array.from({ length: height }, () => row((x) => (x === 0 || x === w - 1 ? '.' : x === w - 2 ? 'k' : 'w'))),
+    edge,
+    row(() => 'n'),
+    row(() => 'N'),
+    ...Array.from({ length: legs }, (_, j) => {
+      const spread = Math.floor((j * 3) / legs);
+      return row((x) =>
+        x === 3 - spread || x === w - 4 + spread || (spread === 2 && x === w - 3) ? 'n' : x === mast ? 'N' : '.',
+      );
+    }),
+  ];
+}
+/** The mast, the canvas and its outline: the rows above the ledge. */
+const canvasRows = (height: number) => height + 4;
+
+/** From Art 3: a landscape canvas, 28×20. */
+export const EASEL_ART3 = defineSprite({ name: 'prop.arts.easel.art3', origin: [0, 0], rows: easelRows(28, 20, 12) });
+
+const ART5_ROWS = easelRows(30, 44, 13);
+/**
+ * At Art 5: a portrait canvas, 30×44. Too tall for one prop (`PROP_MAX`), so the easel is in two
+ * pieces: the mast and the canvas, then the stand (the ledge and the legs) right under it.
+ */
+export const EASEL_ART5 = defineSprite({
+  name: 'prop.arts.easel.art5',
+  origin: [0, 0],
+  rows: ART5_ROWS.slice(0, canvasRows(44)),
+});
+export const EASEL_ART5_STAND = defineSprite({
+  name: 'prop.arts.easel.art5.stand',
+  origin: [0, 0],
+  rows: ART5_ROWS.slice(canvasRows(44)),
+});
+
 /** The left arm down with the palette, the right one reaching to the canvas. */
 export const ARMS_PAINT = defineSprite({
   name: 'gnocchi.arms.paint',
@@ -1782,41 +2074,18 @@ export const PALETTE_BOARD = defineSprite({
 });
 
 /** The brush in the right hand, its tip in the color being painted. */
-export const BRUSH_BLUE = defineSprite({
-  name: 'prop.arts.brush.u',
-  origin: [0, 4],
-  rows: [
-    '....u',
-    '...g.',
-    '..n..',
-    '.n...',
-    'n....',
-  ],
-});
-
-export const BRUSH_YELLOW = defineSprite({
-  name: 'prop.arts.brush.y',
-  origin: [0, 4],
-  rows: [
-    '....y',
-    '...g.',
-    '..n..',
-    '.n...',
-    'n....',
-  ],
-});
-
-export const BRUSH_RED = defineSprite({
-  name: 'prop.arts.brush.r',
-  origin: [0, 4],
-  rows: [
-    '....r',
-    '...g.',
-    '..n..',
-    '.n...',
-    'n....',
-  ],
-});
+const brush = (color: PaletteKey): Sprite =>
+  defineSprite({
+    name: `prop.arts.brush.${color}`,
+    origin: [0, 4],
+    rows: [`....${color}`, '...g.', '..n..', '.n...', 'n....'],
+  });
+export const BRUSH_BLUE = brush('u');
+export const BRUSH_YELLOW = brush('y');
+export const BRUSH_RED = brush('r');
+export const BRUSH_GREEN = brush('l');
+export const BRUSH_DARK = brush('N');
+export const BRUSH_SKIN = brush('e');
 
 // --- Music by Art (5.6, 5.8): black notes, pink and gold ones from Art 3, butterflies too at Art 5.
 
@@ -1907,48 +2176,84 @@ const guitarFrames = (art: ArtLevel): PoseFrame[] => Array.from({ length: 12 }, 
 export const GUITAR_FRAMES: PoseFrame[] = guitarFrames(0);
 
 // --- Painting: the easel at the right, the palette over the left hand, the brush in the right one
-// dabbing at the canvas, which fills in every 3 frames: blank, sky and grass, sun, flower.
+// dabbing at the canvas, which fills in every 3 frames. The canvas grows with Art (5.6): a small
+// one (sky and grass, sun, flower), from Art 3 a landscape, at Art 5 the Mona Lisa (dithered: the
+// only sprite with more than one shade per material). Each starts
+// at the brush's tip, clear of the pet.
 
-/** The easel's and the canvas's top-left corners, from the pet's place. */
-const EASEL_OFFSET: Point = [17, -31];
-const CANVAS_OFFSET: Point = [18, -28];
-const CANVAS = [null, CANVAS_1, CANVAS_2, CANVAS_3] as const;
-/** The brush's tip is in the color being painted: blue (the sky), yellow (the sun), red (the flower). */
-const BRUSHES = [BRUSH_BLUE, BRUSH_YELLOW, BRUSH_RED, BRUSH_RED] as const;
+interface Painting {
+  easel: Sprite;
+  /** The easel's lower piece, right under it, when it is too tall for one prop. */
+  stand?: Sprite;
+  /** The easel's top-left corner, from the pet's place; the canvas is 1 px right and 3 px down. */
+  offset: Point;
+  /** The canvas at each stage after the blank one. */
+  stages: readonly [Sprite, Sprite, Sprite];
+  /** The brush's tip is in the color about to be painted, at each stage from the blank one. */
+  brushes: readonly [Sprite, Sprite, Sprite, Sprite];
+}
+const PAINTINGS: Record<ArtLevel, Painting> = {
+  0: {
+    easel: EASEL,
+    offset: [17, -31],
+    stages: [CANVAS_1, CANVAS_2, CANVAS_3],
+    brushes: [BRUSH_BLUE, BRUSH_YELLOW, BRUSH_RED, BRUSH_RED],
+  },
+  3: {
+    easel: EASEL_ART3,
+    offset: [17, -38],
+    stages: [CANVAS_ART3_1, CANVAS_ART3_2, CANVAS_ART3_3],
+    brushes: [BRUSH_BLUE, BRUSH_GREEN, BRUSH_RED, BRUSH_RED],
+  },
+  5: {
+    easel: EASEL_ART5,
+    stand: EASEL_ART5_STAND,
+    offset: [17, -63],
+    stages: [CANVAS_ART5_1, CANVAS_ART5_2, CANVAS_ART5_3],
+    brushes: [BRUSH_BLUE, BRUSH_DARK, BRUSH_SKIN, BRUSH_SKIN],
+  },
+};
 
-const painting = (frame: number): PoseFrame => {
+const painting = (frame: number, art: ArtLevel): PoseFrame => {
+  const { easel, stand, offset, stages, brushes } = PAINTINGS[art];
   const stage = Math.floor(frame / 3);
-  const canvas = CANVAS[stage];
+  const canvas = stage > 0 ? stages[stage - 1] : undefined;
   return {
     body: front(frame % 2 ? ARMS_PAINT_DAB : ARMS_PAINT),
     eyes: 'open',
     hides: ['cane'],
     props: [
-      { layer: 'propBack', id: EASEL.name, anchor: 'ground', offset: EASEL_OFFSET },
-      ...(canvas ? [{ layer: 'propBack', id: canvas.name, anchor: 'ground', offset: CANVAS_OFFSET } as PropPart] : []),
-      { layer: 'propFront', id: BRUSHES[stage]!.name, anchor: 'handR' },
+      { layer: 'propBack', id: easel.name, anchor: 'ground', offset },
+      ...(stand
+        ? [{ layer: 'propBack', id: stand.name, anchor: 'ground', offset: [offset[0], offset[1] + easel.rows.length] } as PropPart]
+        : []),
+      ...(canvas
+        ? [{ layer: 'propBack', id: canvas.name, anchor: 'ground', offset: [offset[0] + 1, offset[1] + 3] } as PropPart]
+        : []),
+      { layer: 'propFront', id: brushes[stage]!.name, anchor: 'handR' },
       { layer: 'propFront', id: PALETTE_BOARD.name, anchor: 'handL' },
     ],
   };
 };
-export const PAINTING_FRAMES: PoseFrame[] = Array.from({ length: 12 }, (_, i) => painting(i));
+const paintingFrames = (art: ArtLevel): PoseFrame[] => Array.from({ length: 12 }, (_, i) => painting(i, art));
+export const PAINTING_FRAMES: PoseFrame[] = paintingFrames(0);
 
 /** How long each art lasts in the loop. */
 export const ARTS_PART_MS = 6000;
 
-const artsPose = (name: string, guitarPart: PoseFrame[]): Animation => ({
+const artsPose = (name: string, guitarPart: PoseFrame[], paintingPart: PoseFrame[]): Animation => ({
   name,
   frames: sequence([
     { frames: guitarPart, ms: ARTS_PART_MS },
-    { frames: PAINTING_FRAMES, ms: ARTS_PART_MS },
+    { frames: paintingPart, ms: ARTS_PART_MS },
   ]),
 });
 
 /** 24 frames (12 s), looped: 6 s of guitar, 6 s of painting. */
-export const ARTS_POSE: Animation = artsPose('pose.arts', GUITAR_FRAMES);
-/** From Art 3: pink and gold notes. At Art 5: butterflies too (5.6). */
-export const ARTS_ART3_POSE: Animation = artsPose('pose.arts.art3', guitarFrames(3));
-export const ARTS_ART5_POSE: Animation = artsPose('pose.arts.art5', guitarFrames(5));
+export const ARTS_POSE: Animation = artsPose('pose.arts', GUITAR_FRAMES, PAINTING_FRAMES);
+/** From Art 3: pink and gold notes, a landscape. At Art 5: butterflies too, the Mona Lisa (5.6). */
+export const ARTS_ART3_POSE: Animation = artsPose('pose.arts.art3', guitarFrames(3), paintingFrames(3));
+export const ARTS_ART5_POSE: Animation = artsPose('pose.arts.art5', guitarFrames(5), paintingFrames(5));
 
 export const ACTIVITY_ANIMATIONS: Animation[] = [
   READING_POSE,
@@ -2012,6 +2317,15 @@ export const ACTIVITY_SPRITES = [
   CANVAS_1,
   CANVAS_2,
   CANVAS_3,
+  EASEL_ART3,
+  CANVAS_ART3_1,
+  CANVAS_ART3_2,
+  CANVAS_ART3_3,
+  EASEL_ART5,
+  EASEL_ART5_STAND,
+  CANVAS_ART5_1,
+  CANVAS_ART5_2,
+  CANVAS_ART5_3,
   ARMS_PAINT,
   ARMS_PAINT_FIT,
   ARMS_PAINT_DAB,
@@ -2020,4 +2334,7 @@ export const ACTIVITY_SPRITES = [
   BRUSH_BLUE,
   BRUSH_YELLOW,
   BRUSH_RED,
+  BRUSH_GREEN,
+  BRUSH_DARK,
+  BRUSH_SKIN,
 ];
