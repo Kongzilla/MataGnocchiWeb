@@ -31,6 +31,7 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
     inBed: false,
     action: null,
     actionStartedAt: 0,
+    art: 0,
     shaking: false,
     ...overrides,
   };

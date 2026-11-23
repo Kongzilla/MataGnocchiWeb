@@ -3,6 +3,7 @@ import type { Animation, PoseFrame } from '../../src/render/animation';
 import type { Appearance } from '../../src/render/appearance';
 import { LAYERS, composeAppearance, composePet, petParts, pickAnimation } from '../../src/render/compose';
 import type { PartRequest } from '../../src/render/compose';
+import { ART_POSES } from '../../src/render/constants';
 import { RECOLORS } from '../../src/render/palette';
 import { buildLibrary, defineSprite, mirrorAround, turnAround } from '../../src/render/sprite';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
@@ -28,6 +29,7 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
     inBed: false,
     action: null,
     actionStartedAt: null,
+    art: 0,
     shaking: false,
     ...overrides,
   };
@@ -521,7 +523,14 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
     for (const petType of PET_TYPES) {
       for (const preset of presets) {
         for (const age of ages) {
-          const situations = [
+          const situations: {
+            asleep: boolean;
+            inBed: boolean;
+            action: Appearance['action'];
+            frames: readonly PoseFrame[];
+            pose: string;
+            art?: number;
+          }[] = [
             { asleep: false, inBed: false, action: null, frames: IDLE.frames, pose: IDLE.name },
             { asleep: true, inBed: false, action: null, frames: IDLE.frames, pose: IDLE.name },
             { asleep: true, inBed: true, action: null, frames: SLEEP.frames, pose: SLEEP.name },
@@ -530,9 +539,25 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
               const anim = ANIMATIONS.get(`pose.${action}`)!;
               return { asleep: false, inBed: false, action, frames: anim.frames, pose: anim.name };
             }),
+            // The Art variants (5.6, 5.8): the pink and gold notes, the butterflies.
+            ...ART_POSES.actions.flatMap((action) =>
+              ART_POSES.fromArt.map((art) => {
+                const anim = ANIMATIONS.get(`pose.${action}.art${art}`)!;
+                return { asleep: false, inBed: false, action, frames: anim.frames, pose: anim.name, art };
+              }),
+            ),
           ];
-          for (const { asleep, inBed, action, frames, pose } of situations) {
-            const a = look({ petType, ...preset, ...age, asleep, inBed, action, actionStartedAt: action ? 0 : null });
+          for (const { asleep, inBed, action, frames, pose, art = 0 } of situations) {
+            const a = look({
+              petType,
+              ...preset,
+              ...age,
+              asleep,
+              inBed,
+              action,
+              actionStartedAt: action ? 0 : null,
+              art,
+            });
             const label = `${petType} ${pose} ${JSON.stringify({ ...preset, ...age, asleep })}`;
             for (const frame of distinct(frames)) check(composeAppearance(a, frame, LIBRARY, [80, 120]), label);
           }

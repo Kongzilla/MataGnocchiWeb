@@ -53,6 +53,15 @@ export const SHAKE_CROSS_BESIDE_SULK_LINES = {
   ccw: [-32, -1],
 } as const;
 
+/**
+ * Poses that change with the pet's Art (5.6, 5.8): `pose.<action>.art<n>` from Art n, the highest
+ * level first; below them, the plain pose. Pink and gold notes from Art 3, butterflies too at Art 5.
+ */
+export const ART_POSES = {
+  actions: ['arts', 'busking'],
+  fromArt: [5, 3],
+} as const;
+
 /** Age traits (7.3): the haircut (and the rare mustache) from 30 years, cane above 50 (so at 51), none at Fitness ≥ 4. */
 export const AGE_TRAITS = {
   adultFromAge: 30,

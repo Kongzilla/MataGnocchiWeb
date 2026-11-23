@@ -1418,6 +1418,92 @@ export const NOTE_2 = defineSprite({
   ],
 });
 
+// From Art 3 (5.6), some notes are pink or gold: no black outline, 2-px strokes in the color with
+// a darker side (purple on the pink, orange on the gold) and a white glint on the heads. Bigger
+// than the black ones; the origin is still the bottom left.
+
+/** F: the color, D: its shade, W: the glint. */
+const EIGHTH_NOTE = [
+  '..FD..',
+  '..FFD.',
+  '..FD.D',
+  '..FD..',
+  '..FD..',
+  'WFFD..',
+  'FFDD..',
+  '.DD...',
+];
+const BEAMED_NOTES = [
+  '.FFFFFD',
+  '.FDDDFD',
+  '.FD..FD',
+  '.FD..FD',
+  'WFD.WFD',
+  'FFD.FFD',
+  '.DD..DD',
+];
+const NOTE_COLORS = {
+  pink: { F: 'p', D: 'm', W: 'w' },
+  gold: { F: 'y', D: 'o', W: 'w' },
+} as const;
+
+/** A template's rows with its placeholder letters replaced by palette keys. */
+const paint = (rows: readonly string[], colors: Readonly<Record<string, string>>): string[] =>
+  rows.map((r) => [...r].map((c) => colors[c] ?? c).join(''));
+
+const colorNote = (name: string, rows: readonly string[], color: keyof typeof NOTE_COLORS): Sprite =>
+  defineSprite({ name, origin: [0, rows.length - 1], rows: paint(rows, NOTE_COLORS[color]) });
+
+export const NOTE_1_PINK = colorNote('prop.arts.note.1.pink', EIGHTH_NOTE, 'pink');
+export const NOTE_1_GOLD = colorNote('prop.arts.note.1.gold', EIGHTH_NOTE, 'gold');
+export const NOTE_2_PINK = colorNote('prop.arts.note.2.pink', BEAMED_NOTES, 'pink');
+export const NOTE_2_GOLD = colorNote('prop.arts.note.2.gold', BEAMED_NOTES, 'gold');
+
+// At Art 5 (5.6), butterflies flutter around the music: wings open, then beating (smaller), every
+// other frame. Origin at the middle of the body.
+
+const butterfly = (name: string, rows: readonly string[], colors: Readonly<Record<string, string>>): Sprite =>
+  defineSprite({ name, origin: [4, 4], rows: paint(rows, colors) });
+
+/** O: the wings, Y: their spots, W: the white tips. */
+const BUTTERFLY_OPEN = [
+  '.k.....k.',
+  '..k...k..',
+  '.kkk.kkk.',
+  'kWOOkOOWk',
+  'kOYOkOYOk',
+  '.kkOkOkk.',
+  '..kOkOk..',
+  '...k.k...',
+];
+const BUTTERFLY_BEAT = [
+  '.........',
+  '..k...k..',
+  '...k.k...',
+  '..kk.kk..',
+  '.kOOkOOk.',
+  '.kOYkYOk.',
+  '..kOkOk..',
+  '...k.k...',
+];
+const BUTTERFLY_COLORS = {
+  orange: { O: 'o', Y: 'y', W: 'w' },
+  blue: { O: 'c', Y: 'u', W: 'w' },
+  pink: { O: 'p', Y: 'm', W: 'w' },
+} as const;
+type ButterflyColor = keyof typeof BUTTERFLY_COLORS;
+
+/** Each butterfly with its wings open, then beating. */
+const butterflyPair = (color: ButterflyColor): readonly [Sprite, Sprite] => [
+  butterfly(`prop.arts.butterfly.${color}`, BUTTERFLY_OPEN, BUTTERFLY_COLORS[color]),
+  butterfly(`prop.arts.butterfly.${color}.beat`, BUTTERFLY_BEAT, BUTTERFLY_COLORS[color]),
+];
+export const BUTTERFLIES: Record<ButterflyColor, readonly [Sprite, Sprite]> = {
+  orange: butterflyPair('orange'),
+  blue: butterflyPair('blue'),
+  pink: butterflyPair('pink'),
+};
+
 /** An easel standing at the right, a blank canvas on it (no left outline, like the painted ones). */
 export const EASEL = defineSprite({
   name: 'prop.arts.easel',
@@ -1732,6 +1818,59 @@ export const BRUSH_RED = defineSprite({
   ],
 });
 
+// --- Music by Art (5.6, 5.8): black notes, pink and gold ones from Art 3, butterflies too at Art 5.
+
+/** The Art levels that change the music (`ART_POSES` in constants.ts): below 3, from 3, at 5. */
+export type MusicArt = 0 | 3 | 5;
+
+/**
+ * The note of a slot (each side has two, rising in turn) at its `rise`-th rise. Below Art 3, both
+ * are black: ♪ then ♫ on the right, ♫ then ♪ on the left. From Art 3 the first slot of each side
+ * is colored instead, changing at every rise (pink ♪ and gold ♫ on the right, gold ♪ and pink ♫ on
+ * the left), and the second stays black.
+ */
+export function musicNote(art: MusicArt, side: 'right' | 'left', slot: 0 | 1, rise: number): Sprite {
+  const black = side === 'right' ? [NOTE_1, NOTE_2] : [NOTE_2, NOTE_1];
+  if (art === 0 || slot === 1) return black[slot]!;
+  const colored = side === 'right' ? [NOTE_1_PINK, NOTE_2_GOLD] : [NOTE_1_GOLD, NOTE_2_PINK];
+  return colored[rise % 2]!;
+}
+
+/**
+ * The butterflies' loops, from the pet's place on the ground (so the head shake doesn't move them):
+ * an orange one at the upper left, a blue one at the upper right, a pink one high over the head,
+ * each going around its loop in 12 frames (6 s), out of step, the blue one the other way round.
+ */
+const LOOP: readonly Point[] = [
+  [10, 0],
+  [9, 2],
+  [5, 3],
+  [0, 4],
+  [-5, 3],
+  [-9, 2],
+  [-10, 0],
+  [-9, -2],
+  [-5, -3],
+  [0, -4],
+  [5, -3],
+  [9, -2],
+];
+const FLIGHTS: readonly { color: keyof typeof BUTTERFLIES; center: Point; start: number; reverse: boolean }[] = [
+  { color: 'orange', center: [-40, -50], start: 0, reverse: false },
+  { color: 'blue', center: [40, -48], start: 5, reverse: true },
+  { color: 'pink', center: [0, -62], start: 9, reverse: false },
+];
+
+/** The butterflies at frame `i`: each beats its wings every other frame, out of step with the next. */
+export function butterflies(i: number): PropPart[] {
+  return FLIGHTS.map(({ color, center, start, reverse }, n) => {
+    const step = (reverse ? LOOP.length - (i % LOOP.length) : i) + start;
+    const [dx, dy] = LOOP[step % LOOP.length]!;
+    const sprite = BUTTERFLIES[color][(i + n) % 2]!;
+    return { layer: 'propFront', id: sprite.name, anchor: 'ground', offset: [center[0] + dx, center[1] + dy] };
+  });
+}
+
 // --- Guitar: the guitar between the trunk and the arms, both on the front layer, so the hands
 // are over it. Two notes rise on the right, one after the other, and the pet sings.
 
@@ -1742,11 +1881,11 @@ const NOTE_PATH: readonly Point[] = [
   [14, -6],
 ];
 
-const guitar = (frame: number): PoseFrame => {
+const guitar = (frame: number, art: MusicArt): PoseFrame => {
   // Each note rises for 3 frames, then rests for 3; the second one is 3 frames behind.
   const notes = [
-    { note: NOTE_1, step: frame % 6 },
-    { note: NOTE_2, step: (frame + 3) % 6 },
+    { note: musicNote(art, 'right', 0, Math.floor(frame / 6)), step: frame % 6 },
+    { note: musicNote(art, 'right', 1, Math.floor((frame + 3) / 6)), step: (frame + 3) % 6 },
   ].filter(({ step }) => step < NOTE_PATH.length);
   return {
     body: [
@@ -1758,10 +1897,14 @@ const guitar = (frame: number): PoseFrame => {
     eyes: frame % 6 === 5 ? 'closed' : 'open',
     ...(frame % 4 < 2 ? { mouth: 'open' as const } : {}),
     hides: ['cane'],
-    props: notes.map(({ note, step }) => ({ layer: 'propFront', id: note.name, anchor: 'headTop', offset: NOTE_PATH[step] })),
+    props: [
+      ...notes.map(({ note, step }): PropPart => ({ layer: 'propFront', id: note.name, anchor: 'headTop', offset: NOTE_PATH[step] })),
+      ...(art === 5 ? butterflies(frame) : []),
+    ],
   };
 };
-export const GUITAR_FRAMES: PoseFrame[] = Array.from({ length: 12 }, (_, i) => guitar(i));
+const guitarFrames = (art: MusicArt): PoseFrame[] => Array.from({ length: 12 }, (_, i) => guitar(i, art));
+export const GUITAR_FRAMES: PoseFrame[] = guitarFrames(0);
 
 // --- Painting: the easel at the right, the palette over the left hand, the brush in the right one
 // dabbing at the canvas, which fills in every 3 frames: blank, sky and grass, sun, flower.
@@ -1793,16 +1936,28 @@ export const PAINTING_FRAMES: PoseFrame[] = Array.from({ length: 12 }, (_, i) =>
 /** How long each art lasts in the loop. */
 export const ARTS_PART_MS = 6000;
 
-/** 24 frames (12 s), looped: 6 s of guitar, 6 s of painting. */
-export const ARTS_POSE: Animation = {
-  name: 'pose.arts',
+const artsPose = (name: string, guitarPart: PoseFrame[]): Animation => ({
+  name,
   frames: sequence([
-    { frames: GUITAR_FRAMES, ms: ARTS_PART_MS },
+    { frames: guitarPart, ms: ARTS_PART_MS },
     { frames: PAINTING_FRAMES, ms: ARTS_PART_MS },
   ]),
-};
+});
 
-export const ACTIVITY_ANIMATIONS: Animation[] = [READING_POSE, VIDEO_GAMES_POSE, WORKOUT_POSE, ARTS_POSE];
+/** 24 frames (12 s), looped: 6 s of guitar, 6 s of painting. */
+export const ARTS_POSE: Animation = artsPose('pose.arts', GUITAR_FRAMES);
+/** From Art 3: pink and gold notes. At Art 5: butterflies too (5.6). */
+export const ARTS_ART3_POSE: Animation = artsPose('pose.arts.art3', guitarFrames(3));
+export const ARTS_ART5_POSE: Animation = artsPose('pose.arts.art5', guitarFrames(5));
+
+export const ACTIVITY_ANIMATIONS: Animation[] = [
+  READING_POSE,
+  VIDEO_GAMES_POSE,
+  WORKOUT_POSE,
+  ARTS_POSE,
+  ARTS_ART3_POSE,
+  ARTS_ART5_POSE,
+];
 
 export const ACTIVITY_SPRITES = [
   ARMS_READ,
@@ -1848,6 +2003,11 @@ export const ACTIVITY_SPRITES = [
   ARMS_GUITAR_STRUM_FIT,
   NOTE_1,
   NOTE_2,
+  NOTE_1_PINK,
+  NOTE_1_GOLD,
+  NOTE_2_PINK,
+  NOTE_2_GOLD,
+  ...Object.values(BUTTERFLIES).flat(),
   EASEL,
   CANVAS_1,
   CANVAS_2,

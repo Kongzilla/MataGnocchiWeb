@@ -7,7 +7,7 @@ import type { AgeStage, Appearance, Look, VisualStatuses } from '../render/appea
 import { PixelScreen } from '../render/canvas';
 import { LAYERS, composeAppearance, petParts, pickAnimation, resolvePart } from '../render/compose';
 import type { LayerName } from '../render/compose';
-import { FRAME_MS, PET_SCREEN_ORIGIN, PROP_MAX, SCREEN_HEIGHT, SCREEN_WIDTH } from '../render/constants';
+import { ART_POSES, FRAME_MS, PET_SCREEN_ORIGIN, PROP_MAX, SCREEN_HEIGHT, SCREEN_WIDTH } from '../render/constants';
 import { fitScale } from '../render/layout';
 import { PALETTE, PALETTE_KEYS, RECOLORS } from '../render/palette';
 import type { RecolorName } from '../render/palette';
@@ -80,13 +80,31 @@ interface PoseChoice {
   phase: Phase;
   action: ActionId | null;
   inBed: boolean;
+  /** The pet's Art, for the poses that change with it (`ART_POSES`). */
+  art?: number;
   /** Played as it is: the game picks it from an effect, not from the state (the hatching). */
   direct?: boolean;
 }
+/** An action's Art variants (5.6, 5.8), lowest first, listed under its plain pose. */
+function artVariants(id: ActionId): PoseChoice[] {
+  if (!(ART_POSES.actions as readonly ActionId[]).includes(id)) return [];
+  return [...ART_POSES.fromArt].reverse().map((art) => ({
+    name: `pose.${id}.art${art}`,
+    label: `${id} (Art ${art}+)`,
+    phase: 'alive',
+    action: id,
+    inBed: false,
+    art,
+  }));
+}
+
 const POSE_CHOICES: PoseChoice[] = [
   { name: 'pose.idle', label: 'idle', phase: 'alive', action: null, inBed: false },
   { name: 'pose.sleep', label: 'asleep in bed', phase: 'alive', action: null, inBed: true },
-  ...ACTION_IDS.map((id) => ({ name: `pose.${id}`, label: id, phase: 'alive' as const, action: id, inBed: false })),
+  ...ACTION_IDS.flatMap((id) => [
+    { name: `pose.${id}`, label: id, phase: 'alive' as const, action: id, inBed: false },
+    ...artVariants(id),
+  ]),
   { name: 'pose.egg', label: 'egg (8.1)', phase: 'egg', action: null, inBed: false },
   { name: 'pose.hatch', label: 'hatching (8.1)', phase: 'alive', action: null, inBed: false, direct: true },
   { name: 'pose.farewell', label: 'farewell (8.2)', phase: 'departed', action: null, inBed: false },
@@ -94,12 +112,21 @@ const POSE_CHOICES: PoseChoice[] = [
 ];
 
 /** The situation fields of an appearance for a pose name (any pose not in the list: idle). */
-function situation(poseName: string): Pick<Appearance, 'phase' | 'action' | 'actionStartedAt' | 'inBed' | 'asleep'> {
+function situation(
+  poseName: string,
+): Pick<Appearance, 'phase' | 'action' | 'actionStartedAt' | 'inBed' | 'asleep' | 'art'> {
   const choice = POSE_CHOICES.find((c) => c.name === poseName);
   const action = choice?.action ?? null;
   const inBed = choice?.inBed ?? false;
   const phase = choice?.phase ?? 'alive';
-  return { phase, action, actionStartedAt: action ? 0 : null, inBed, asleep: inBed || action === 'powerNap' };
+  return {
+    phase,
+    action,
+    actionStartedAt: action ? 0 : null,
+    inBed,
+    asleep: inBed || action === 'powerNap',
+    art: choice?.art ?? 0,
+  };
 }
 
 // ---------- DOM helpers ----------
@@ -183,6 +210,7 @@ function baseAppearance(): Appearance {
     inBed: false,
     action: null,
     actionStartedAt: null,
+    art: 0,
     shaking: false,
   };
 }

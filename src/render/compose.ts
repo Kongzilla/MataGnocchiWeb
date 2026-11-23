@@ -1,6 +1,7 @@
 import type { Animation, PoseFrame, PropAnchor, Slot } from './animation';
 import type { Appearance } from './appearance';
-import { SHAKE_CROSS_BESIDE_SULK_LINES } from './constants';
+import type { ActionId } from '../sim/types';
+import { ART_POSES, SHAKE_CROSS_BESIDE_SULK_LINES } from './constants';
 import { RECOLORS } from './palette';
 import type { Recolor } from './palette';
 import { mirrorAround, mirrorSprite, turnAround, turnSprite } from './sprite';
@@ -307,9 +308,18 @@ export function composeAppearance(
 /** The pose of each phase but `alive` (8.1-8.3): the egg's wobble, the farewell, the ghost. */
 const PHASE_POSES = { egg: 'pose.egg', departed: 'pose.farewell', dead: 'pose.ghost' } as const;
 
+/** The names an action's pose may have, best first: its Art variants the pet has reached, then the plain pose. */
+export function actionPoseNames(action: ActionId, art: number): string[] {
+  const base = `pose.${action}`;
+  const byArt = (ART_POSES.actions as readonly ActionId[]).includes(action)
+    ? ART_POSES.fromArt.filter((n) => art >= n).map((n) => `${base}.art${n}`)
+    : [];
+  return [...byArt, base];
+}
+
 /**
- * The animation for an appearance: the phase's pose (egg, farewell, ghost), else the action's pose,
- * else the sleeping pose in bed, else idle. Falls back to idle when a pose isn't drawn yet. Returns
+ * The animation for an appearance: the phase's pose (egg, farewell, ghost), else the action's pose
+ * (in its Art variant, `actionPoseNames`), else the sleeping pose in bed, else idle. Falls back to idle when a pose isn't drawn yet. Returns
  * the animation and when it started.
  */
 export function pickAnimation(
@@ -323,8 +333,10 @@ export function pickAnimation(
     if (anim) return { animation: anim, startedAt: 0 };
   }
   if (a.action) {
-    const anim = animations.get(`pose.${a.action}`);
-    if (anim) return { animation: anim, startedAt: a.actionStartedAt ?? 0 };
+    for (const name of actionPoseNames(a.action, a.art)) {
+      const anim = animations.get(name);
+      if (anim) return { animation: anim, startedAt: a.actionStartedAt ?? 0 };
+    }
   }
   if (a.inBed) {
     const anim = animations.get('pose.sleep');

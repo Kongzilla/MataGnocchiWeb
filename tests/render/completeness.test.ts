@@ -2,14 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { sceneryOf } from '../../src/render/animation';
 import { ageTraits, petRecolor, shownStatuses } from '../../src/render/appearance';
 import type { AgeStage, Look, Appearance, VisualStatuses } from '../../src/render/appearance';
-import { petParts, pickAnimation } from '../../src/render/compose';
+import { actionPoseNames, petParts, pickAnimation } from '../../src/render/compose';
+import { ART_POSES } from '../../src/render/constants';
 import { ANIMATIONS, LIBRARY, SCENERIES } from '../../src/render/sprites';
 import { ACTION_IDS, HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
 import type { ActionId, Phase, PetType } from '../../src/sim/types';
 
 // Milestone 5: every sprite, pose and scenery the game can ask for exists. The test walks every
 // pet type × status preset × age stage × haircut × situation (egg, the farewell, the ghost, idle,
-// asleep in bed, each action) through every frame of the animation it would play, and collects
+// asleep in bed, each action, at each Art level that changes its pose) through every frame of the animation it would play, and collects
 // each id asked for, the scenery of each frame included. The hatching is played by the UI from an
 // effect, not picked from the state: it is walked on its own.
 //
@@ -57,7 +58,7 @@ const STATUS_PRESETS: VisualStatuses[] = [
   { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true },
 ];
 const AGE_STAGES: AgeStage[] = ['young', 'adult', 'old'];
-type Situation = { phase: Phase; action: ActionId | null; inBed: boolean; asleep: boolean };
+type Situation = { phase: Phase; action: ActionId | null; inBed: boolean; asleep: boolean; art?: number };
 const SITUATIONS: Situation[] = [
   { phase: 'egg', action: null, inBed: false, asleep: false },
   { phase: 'dead', action: null, inBed: false, asleep: false },
@@ -66,6 +67,10 @@ const SITUATIONS: Situation[] = [
   { phase: 'alive', action: null, inBed: false, asleep: false },
   { phase: 'alive', action: null, inBed: true, asleep: true },
   ...ACTION_IDS.map((action) => ({ phase: 'alive' as const, action, inBed: false, asleep: action === 'powerNap' })),
+  // The poses that change with Art (5.6, 5.8), at each level.
+  ...ART_POSES.actions.flatMap((action) =>
+    ART_POSES.fromArt.map((art) => ({ phase: 'alive' as const, action, inBed: false, asleep: false, art })),
+  ),
 ];
 
 /** The looks to walk at each age: none shows before 30, then every haircut (with the mustache). */
@@ -90,6 +95,7 @@ function appearance(
     inBed: sit.inBed,
     action: sit.action,
     actionStartedAt: sit.action ? 0 : null,
+    art: sit.art ?? 0,
     shaking: false,
   };
 }
@@ -97,7 +103,7 @@ function appearance(
 /** Every id the game can ask for: best sprite candidates, poses, sceneries and their sprites. */
 function requestedIds(): Set<string> {
   const ids = new Set<string>();
-  for (const action of ACTION_IDS) ids.add(`pose.${action}`);
+  for (const action of ACTION_IDS) for (const name of actionPoseNames(action, 5)) ids.add(name);
   for (const pose of ['pose.sleep', 'pose.egg', 'pose.hatch', 'pose.farewell', 'pose.ghost']) ids.add(pose);
   for (const frame of ANIMATIONS.get('pose.hatch')?.frames ?? []) for (const p of frame.props ?? []) ids.add(p.id);
   for (const type of PET_TYPES) {
