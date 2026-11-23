@@ -213,6 +213,17 @@ export const HYPERPHAGIC_HAPPINESS_CAP = 4;
 export const ACTIVE_CALM_MAX_ENERGY = 3;
 /** Nerd type: every activity takes this much longer (cooldowns unchanged) (6). */
 export const NERD_ACTIVITY_EXTRA_MS = 5 * MINUTE_MS;
+/**
+ * Happiness changes how long an activity takes (5.6), measured at the start and applied after the
+ * type durations: from Happiness `fastFromHappiness` the minutes are multiplied by `fast` and
+ * rounded down, below `slowBelowHappiness` by `slow` and rounded up. Work and cooldowns don't change.
+ */
+export const ACTIVITY_PACE = {
+  fastFromHappiness: 4,
+  fast: { num: 3, den: 4 },
+  slowBelowHappiness: 2,
+  slow: { num: 13, den: 10 },
+} as const;
 /** Nerd type: extra roll after every completed activity (6). */
 export const NERD_ACTIVITY_ROLL = { chance: 0.1, intelligence: 0.5 } as const;
 /** Nerd type walk: p ≤ roll < p + this gives `happiness` instead of nothing (6). */

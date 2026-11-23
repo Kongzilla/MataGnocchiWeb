@@ -1,6 +1,7 @@
 import { isAsleep, isBusy } from './conditions';
 import {
   ACTIVE_CALM_MAX_ENERGY,
+  ACTIVITY_PACE,
   ARTS,
   ARTS_ARTISTIC,
   BATH,
@@ -23,6 +24,7 @@ import {
   MANUAL_LABOR,
   MANUAL_LABOR_ACTIVE,
   MANUAL_LABOR_NERD_HAPPINESS,
+  MINUTE_MS,
   MEAL_HYGIENE_COST,
   NERD_ACTIVITY_EXTRA_MS,
   NERD_ACTIVITY_ROLL,
@@ -78,10 +80,24 @@ export function isActivity(id: ActionId): boolean {
 
 // ---------- Durations, cooldowns, costs ----------
 
-/** How long an action takes, for the current pet type. */
+/**
+ * How long an action takes, for the current pet type and, for activities, the current Happiness
+ * (5.6): the type durations first (the nerd's +5 min), then the Happiness pace.
+ */
 export function actionDurationMs(s: GameState, id: ActionId): number {
   const base = baseDurationMs(s, id);
-  return s.petType === 'nerd' && isActivity(id) ? base + NERD_ACTIVITY_EXTRA_MS : base;
+  if (!isActivity(id)) return base;
+  return pacedDurationMs(s.petType === 'nerd' ? base + NERD_ACTIVITY_EXTRA_MS : base, s.stats.happiness);
+}
+
+/** An activity's duration at this Happiness, in whole minutes, with exact integer arithmetic. */
+function pacedDurationMs(ms: number, happiness: number): number {
+  const minutes = ms / MINUTE_MS;
+  if (!Number.isInteger(minutes)) throw new Error(`An activity lasts whole minutes, not ${minutes}`);
+  const { fast, slow } = ACTIVITY_PACE;
+  if (happiness >= ACTIVITY_PACE.fastFromHappiness) return Math.floor((minutes * fast.num) / fast.den) * MINUTE_MS;
+  if (happiness < ACTIVITY_PACE.slowBelowHappiness) return Math.ceil((minutes * slow.num) / slow.den) * MINUTE_MS;
+  return ms;
 }
 
 function baseDurationMs(s: GameState, id: ActionId): number {

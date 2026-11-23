@@ -116,6 +116,60 @@ describe('5.6 Activities', () => {
   });
 });
 
+describe('5.6 Happiness changes activity durations', () => {
+  // Minutes at Happiness < 2, 2 to 3.5, ≥ 4: the spec 5.6 table.
+  const TABLE: Partial<Record<PetType, Partial<Record<ActionId, readonly [number, number, number]>>>> = {
+    regular: { reading: [16, 12, 9], videoGames: [8, 6, 4], workout: [13, 10, 7], arts: [11, 8, 6], walk: [4, 3, 2] },
+    nerd: {
+      reading: [23, 17, 12],
+      videoGames: [15, 11, 8],
+      workout: [20, 15, 11],
+      arts: [17, 13, 9],
+      walk: [11, 8, 6],
+    },
+    active: { workout: [4, 3, 2] },
+    artistic: { arts: [20, 15, 11] },
+  };
+  const BANDS: readonly (readonly number[])[] = [
+    [0, 1.5],
+    [2, 3.5],
+    [4, 5],
+  ];
+  for (const [type, row] of Object.entries(TABLE) as [PetType, Partial<Record<ActionId, readonly number[]>>][]) {
+    for (const [id, minutes] of Object.entries(row) as [ActionId, readonly number[]][]) {
+      it(`${type} ${id}: ${minutes.join(' / ')} min`, () => {
+        BANDS.forEach((band, i) => {
+          for (const happiness of band) {
+            const s = pet(type, { happiness, hunger: 3, hygiene: 3, energy: 3 });
+            const start = at(s, 1);
+            expect(begin(s, start, id) - start, `Happiness ${happiness}`).toBe(minutes[i]! * MINUTE_MS);
+          }
+        });
+      });
+    }
+  }
+
+  it('measured at the start: a Happiness change mid-activity keeps the end time', () => {
+    const s = pet('regular', { happiness: 4 });
+    const endsAt = begin(s, at(s, 1), 'reading');
+    expect(endsAt - at(s, 1)).toBe(9 * MINUTE_MS);
+    setStats(s, { happiness: 1 });
+    expect(s.action?.endsAt).toBe(endsAt);
+  });
+
+  it('cooldowns and non-activities do not change', () => {
+    const s = pet('regular', { happiness: 5, hunger: 3, hygiene: 3, energy: 3 });
+    const endsAt = begin(s, at(s, 1), 'reading');
+    advanceTo(s, endsAt);
+    expect(s.cooldownUntil.reading).toBe(endsAt + 4 * HOUR_MS);
+    for (const id of ['deskJob', 'manualLabor', 'busking', 'powerNap', 'doctor', 'therapy'] as const) {
+      const sad = pet('regular', { happiness: 1.5, energy: 2, health: 3, money: 9 });
+      const happy = pet('regular', { happiness: 4.5, energy: 2, health: 3, money: 9 });
+      expect(begin(sad, at(sad, 1), id) - at(sad, 1), id).toBe(begin(happy, at(happy, 1), id) - at(happy, 1));
+    }
+  });
+});
+
 describe('4.6 Workout and Fitness', () => {
   it('gives no Fitness if Hunger < 2 at the start, even if Hunger rises during it', () => {
     const s = pet('regular', { hunger: 1.5 });
