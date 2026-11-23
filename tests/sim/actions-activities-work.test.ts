@@ -367,11 +367,13 @@ describe('5.7 Healing', () => {
     });
   });
 
-  it('refused without enough money', () => {
+  it('not enough money: greyed out, no head shake', () => {
     const s = pet('regular', { money: 5 });
-    expect(startAction(s, s.lastSeenAt, 'therapy')).toMatchObject({ reason: 'not-enough-money', headShake: true });
+    expect(actionStatus(s, s.lastSeenAt, 'therapy')).toEqual({ kind: 'unaffordable', cost: 6 });
+    expect(startAction(s, s.lastSeenAt, 'therapy')).toMatchObject({ reason: 'not-enough-money', headShake: false });
     setStats(s, { money: 3 });
-    expect(startAction(s, s.lastSeenAt, 'doctor')).toMatchObject({ reason: 'not-enough-money' });
+    expect(startAction(s, s.lastSeenAt, 'doctor')).toMatchObject({ reason: 'not-enough-money', headShake: false });
+    expect(s.action).toBeNull();
   });
 });
 

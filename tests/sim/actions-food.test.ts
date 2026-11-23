@@ -126,7 +126,10 @@ describe('5.2 Food refusals (head shake)', () => {
         reason: 'anorexic-hunger',
       });
     }
-    expect(refusal(pet('regular', { hunger: 5, money: 4 }), 'coffee')).toMatchObject({ reason: 'not-enough-money' });
+    expect(refusal(pet('regular', { hunger: 5, money: 4 }), 'coffee')).toMatchObject({
+      reason: 'not-enough-money',
+      headShake: false,
+    });
   });
 
   it('Happiness ≤ 1 and Hunger ≥ 1: all food is refused; Happiness 1.5 is enough', () => {
@@ -161,19 +164,27 @@ describe('5.2 Food refusals (head shake)', () => {
     }
   });
 
-  it('not enough money', () => {
+  it('not enough money: greyed out with no head shake', () => {
     for (const id of ['burger', 'cake', 'salad', 'coffee'] as const) {
       const cost = FOOD[id].cost;
-      expect(refusal(pet('regular', { money: cost - 1 }), id)).toMatchObject({
-        reason: 'not-enough-money',
-        headShake: true,
-      });
+      const poor = pet('regular', { money: cost - 1 });
+      expect(actionStatus(poor, poor.lastSeenAt, id)).toEqual({ kind: 'unaffordable', cost });
+      expect(refusal(poor, id)).toMatchObject({ reason: 'not-enough-money', headShake: false });
       expect(refusal(pet('regular', { money: cost }), id).ok).toBe(true);
     }
     for (const id of ['water', 'ketchup'] as const) {
       expect(FOOD[id].cost).toBe(0);
       expect(refusal(pet('regular', { money: 0 }), id).ok).toBe(true);
     }
+  });
+
+  it('not enough money wins over the refusals: greyed out, not a head shake', () => {
+    const full = pet('regular', { hunger: 5, money: 0 });
+    expect(actionStatus(full, full.lastSeenAt, 'burger')).toEqual({ kind: 'unaffordable', cost: 3 });
+    const sad = pet('regular', { happiness: 0, hunger: 2, money: 0 });
+    expect(actionStatus(sad, sad.lastSeenAt, 'coffee')).toEqual({ kind: 'unaffordable', cost: 5 });
+    const anorexic = pet('anorexic', { happiness: 2, hunger: 3, money: 1 });
+    expect(refusal(anorexic, 'cake')).toMatchObject({ reason: 'not-enough-money', headShake: false });
   });
 
   it('money is charged when the meal completes, not when it starts', () => {

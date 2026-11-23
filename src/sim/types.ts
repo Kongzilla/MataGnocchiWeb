@@ -229,10 +229,12 @@ export type CommandResult =
  * - available
  * - unavailable: the menu itself is not offered (not alive, busy, asleep)
  * - cooldown: greyed out with a countdown to `readyAt`
+ * - unaffordable: greyed out with its price, no head shake (not enough money for `cost`)
  * - refused: selectable, but selecting it plays the head shake
  */
 export type ActionStatus =
   | { kind: 'available' }
   | { kind: 'unavailable'; reason: 'not-alive' | 'busy' | 'asleep' }
   | { kind: 'cooldown'; readyAt: number }
+  | { kind: 'unaffordable'; cost: number }
   | { kind: 'refused'; reason: RefusalReason };

@@ -48,6 +48,14 @@ describe('menu buttons follow actionStatus (5.2)', () => {
     expect(itemView(s, s.lastSeenAt, 'burger').state).toEqual({ kind: 'enabled' });
   });
 
+  it('not enough money: greyed out with its price, no countdown', () => {
+    const s = pet('regular', { money: 2 });
+    expect(itemView(s, s.lastSeenAt, 'burger')).toMatchObject({ price: 3, state: { kind: 'unaffordable' } });
+    expect(itemView(s, s.lastSeenAt, 'cake').state).toEqual({ kind: 'enabled' });
+    // The category is still offered.
+    expect(categoryViews(s, s.lastSeenAt).find((c) => c.id === 'food')?.enabled).toBe(true);
+  });
+
   it('cooldown: greyed out with a countdown to readyAt', () => {
     const s = pet('regular', { hygiene: 2 });
     const end = begin(s, s.lastSeenAt, 'washHands');

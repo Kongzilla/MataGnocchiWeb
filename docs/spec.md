@@ -194,13 +194,14 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 | Reason | Behavior |
 |---|---|
 | Cooldown | Button greyed out, with a countdown to when it becomes available |
-| Any other reason (full, not enough money, refused, not allowed by type) | Button still selectable. Selecting it plays a short "no" head shake with no other effect |
+| Not enough money | Button greyed out, with its price and no countdown. Selecting it does nothing (no head shake) |
+| Any other reason (full, refused, not allowed by type) | Button still selectable. Selecting it plays a short "no" head shake with no other effect |
 
-**Food is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ Happiness, OR there isn't enough money.
+**Food is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ Happiness.
 
-**Other refusals (head shake):** power nap at Energy ≥ 4, doctor at Health 5, therapy at Happiness 5, healing without enough money, video games for the artistic type, reading, video games and arts for the active type at Energy > 3 ("too energetic"), activities and work at Hygiene 0 (artistic: except arts and busking, see 4.4), going to bed at Energy ≥ 3, waking up (or cancelling a power nap) at Energy 0.
+**Other refusals (head shake):** power nap at Energy ≥ 4, doctor at Health 5, therapy at Happiness 5, video games for the artistic type, reading, video games and arts for the active type at Energy > 3 ("too energetic"), activities and work at Hygiene 0 (artistic: except arts and busking, see 4.4), going to bed at Energy ≥ 3, waking up (or cancelling a power nap) at Energy 0.
 
-A cooldown is checked before these refusals: a button on cooldown is greyed out even if the action would also be refused. Type refusals are checked before the Hygiene-0 refusal.
+A cooldown is checked first, then the money, then these refusals: a button on cooldown is greyed out even if the action would also be refused, and so is a button the pet can't afford (a burger at Hunger 5 with no money is greyed out, not a head shake). Type refusals are checked before the Hygiene-0 refusal.
 
 ### 5.3 Feeding
 All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** (coffee, water) cost no Hygiene and are allowed at Hunger 5 (Hunger stays clamped at its maximum). They are still refused for the other food reasons.
@@ -469,7 +470,7 @@ What the main screen shows in each phase:
 | Work | Coin | Desk job, manual labor, busking |
 
 - Two levels: the six category icons, then the items of the chosen category, with **Back** and **Close** buttons.
-- Each item shows its icon, its name and its price in coins (when it costs something). An item on cooldown is greyed out with its countdown (5.2): hours and minutes from one hour on ("2h 05m"), minutes and seconds below ("4:59").
+- Each item shows its icon, its name and its price in coins (when it costs something). An item the pet can't afford is greyed out with its price (5.2). An item on cooldown is greyed out with its countdown (5.2): hours and minutes from one hour on ("2h 05m"), minutes and seconds below ("4:59").
 - Selecting an item that starts (or going to bed, or waking up) closes the menu. A refusal plays the head shake and leaves the menu open.
 - **Head shake** (5.2): the whole pet moves 1 px left, right, left, right, one step per 500 ms frame (2 s). It plays over whatever the pet is doing (idle, asleep, power nap), and a new refusal restarts it. What the pet holds (and the Zzz) moves with it; furniture (bed, armchair) and scenery stay still.
 

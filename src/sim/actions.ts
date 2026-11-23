@@ -191,7 +191,10 @@ function refusedWhenDirty(s: GameState, id: ActionId): boolean {
   return !(s.petType === 'artistic' && DIRTY_ALLOWED_ARTISTIC.has(id));
 }
 
-/** Why the pet refuses this action right now (head shake), or null. Ignores busy, asleep and cooldowns. */
+/**
+ * Why the pet refuses this action right now (head shake), or null. Ignores busy, asleep,
+ * cooldowns and money (an action the pet can't afford is greyed out instead, see actionStatus).
+ */
 export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null {
   const { stats } = s;
   if (isFood(id)) {
@@ -222,7 +225,6 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
     return 'too-energetic';
   }
   if (refusedWhenDirty(s, id)) return 'too-dirty';
-  if (stats.money < actionCost(id)) return 'not-enough-money';
   return null;
 }
 
@@ -236,6 +238,9 @@ export function actionStatus(s: GameState, now: number, id: ActionId): ActionSta
   if (isAsleep(s)) return { kind: 'unavailable', reason: 'asleep' };
   const readyAt = s.cooldownUntil[id];
   if (readyAt !== undefined && now < readyAt) return { kind: 'cooldown', readyAt };
+  // Not enough money: greyed out, checked before every refusal, so it wins over them (5.2).
+  const cost = actionCost(id);
+  if (s.stats.money < cost) return { kind: 'unaffordable', cost };
   const reason = actionRefusal(s, id);
   return reason ? { kind: 'refused', reason } : { kind: 'available' };
 }

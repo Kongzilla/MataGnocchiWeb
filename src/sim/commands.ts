@@ -12,13 +12,15 @@ import type { ActionId, CommandResult, GameState, PetType, RefusalReason, SimEve
 
 /**
  * Refusals that don't play the head shake (spec 5.2): the action isn't offered at all
- * (not alive, busy, asleep), it is greyed out (cooldown), or the command has nothing to act on.
+ * (not alive, busy, asleep), it is greyed out (cooldown, not enough money), or the command has
+ * nothing to act on.
  */
 const NO_HEAD_SHAKE: ReadonlySet<RefusalReason> = new Set<RefusalReason>([
   'not-alive',
   'busy',
   'asleep',
   'cooldown',
+  'not-enough-money',
   'not-busy',
   'already-in-bed',
   'not-in-bed',
@@ -74,6 +76,8 @@ export function startAction(s: GameState, now: number, id: ActionId): CommandRes
       return refuse(status.reason, events);
     case 'cooldown':
       return refuse('cooldown', events);
+    case 'unaffordable':
+      return refuse('not-enough-money', events);
     case 'available':
       beginAction(s, id, now, events);
       return { ok: true, events };
