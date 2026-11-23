@@ -101,7 +101,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
       cells.push(iconCanvas(r.icon), el('span', { textContent: r.label }), barCanvas(r.segments, barRecolor(r.stat)));
     }
     cells.push(
-      el('span'),
+      iconCanvas('icon.age'),
       el('span', { textContent: 'Age' }),
       el('span', { className: 'value', textContent: `${stats.ageYears} years` }),
     );

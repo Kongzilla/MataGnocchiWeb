@@ -483,6 +483,7 @@ What the main screen shows in each phase:
 
 ### 9.2 Stats screen
 - Bars for all 0–5 stats, plus Age as a number and Money as a coin count.
+- Each row has its icon: the stat icons of section 2, a coin for Money, and for Age a blue stick figure, slightly hunched, with a cane.
 - The chart button opens it and closes it again.
 
 ### 9.3 Actions menu

@@ -24,6 +24,7 @@ describe('actions menu contents (9.3)', () => {
       ...Object.values(ACTION_ICONS),
       ...Object.values(BED_ICONS),
       ...STAT_ROWS.map((r) => r.icon),
+      'icon.age',
       'icon.coin',
       'icon.chart',
     ];
