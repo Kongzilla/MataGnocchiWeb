@@ -52,7 +52,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 - Game time is real time. The simulation advances in **1-minute steps**.
 - Live play computes elapsed time from `Date.now()` differences, never by counting timer callbacks. That keeps it correct when the browser throttles a background tab.
 - On load, the game simulates every minute from the last saved simulation time up to now, so the result is identical to having kept the game open.
-- If the device clock moved backward (now is earlier than the last saved time), nothing is simulated and the saved time is updated to now. Every saved timestamp (egg start, birth, last simulated minute, the running action, cooldowns, food bonuses, coffees, cakes) moves back by the same amount, so the partial minute, the action's remaining time and the cooldowns stay as they were.
+- If the device clock moved backward (now is earlier than the last saved time), nothing is simulated and the saved time is updated to now. Every saved timestamp (egg start, birth, last simulated minute, the running action, cooldowns, food bonuses, coffees, cakes, the last unpaired busk) moves back by the same amount, so the partial minute, the action's remaining time and the cooldowns stay as they were.
 - The game saves after every state change, on `visibilitychange` and `pagehide`, and every 30 seconds.
 
 ### 3.2 Timer rules
@@ -314,9 +314,10 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 |---|---|---|---|---|---|
 | Desk job | 15 min | 4 h | 2 + floor(Intelligence) coins | −0.5 Energy | Loops between typing on a laptop at a desk, drawing on a whiteboard, and making a coffee at a coffee machine (no effect). No glasses |
 | Manual labor | 15 min | 4 h | 1 + floor(Fitness) − malus coins, never below 0 | −1 Energy (−0.5 if Fitness ≥ 4), −1 Hunger. Counts as exercise (4.6) | Wears a hard hat. Loops between mining and using a jackhammer |
-| Busking | 10 min | 2 h | 0 to 3 coins, by Art (table below), one roll at completion | None | The pet plays the guitar and sings into a microphone on a mic stand, eyes closed, with music notes flying around it. Behind it are a bench and a bush, and a very small Eiffel Tower in the far background. Passers-by walk past in front |
+| Busking | 10 min | 2 h | 0 to 3 coins, by Art (table below), one roll at completion | −0.5 Energy for every second busk within 12 h (see below) | The pet plays the guitar and sings into a microphone on a mic stand, eyes closed, with music notes flying around it. Behind it are a bench and a bush, and a very small Eiffel Tower in the far background. Passers-by walk past in front |
 
 - Desk job pay uses only Intelligence. Manual labor pay uses only Fitness.
+- **Busking Energy comes in pairs:** a busk is free unless it completes less than 12 h after the last free busk that isn't paired yet. Then it costs 0.5 Energy (it overflows and can make the pet collapse, 4.0, 4.5) and pairs with it; otherwise it is free and becomes the unpaired one. So 4 busks within 12 h cost 1 Energy, 3 cost 0.5, and one per 12 h costs nothing. A busk exactly 12 h later counts as free. Cancelled busks don't count.
 - **Busking pay:** one roll at completion, against the chances for the pet's Art. The chance of at least one coin is 40% + 5% per 0.5 Art (90% at Art 5).
 
 | Art | 0 coins | 1 coin | 2 coins | 3 coins |

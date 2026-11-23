@@ -172,6 +172,11 @@ export interface GameState {
   coffeeLog: number[];
   /** Wall-clock ms of each cake completed in the last 12 h, oldest first (cake overindulgence, 5.3). */
   cakeLog: number[];
+  /**
+   * Wall-clock ms of the last busk that cost no Energy and isn't paired yet, or null (busking
+   * Energy comes in pairs, 5.8).
+   */
+  unpairedBuskAt: number | null;
 }
 
 export type StatKey = keyof Stats;

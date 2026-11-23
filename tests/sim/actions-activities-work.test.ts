@@ -537,6 +537,55 @@ describe('5.8 Busking', () => {
   }
 });
 
+describe('5.8 Busking Energy comes in pairs', () => {
+  const LIFE = { health: 5, hunger: 4, hygiene: 4, energy: 4 };
+  /** Busk at `minute` (kept alive until then); returns the Energy that busk cost. */
+  function buskAt(s: GameState, minute: number): number {
+    surviveTo(s, minute, LIFE);
+    return completedChanges(performWithRoll(s, at(s, minute), 'busking', 0.99)).energy ?? 0;
+  }
+
+  it('a busk within 12 h of the last free one costs 0.5 Energy: 4 busks cost 1, 3 cost 0.5', () => {
+    const s = pet();
+    expect(s.unpairedBuskAt).toBeNull();
+    expect(buskAt(s, 0)).toBe(0);
+    expect(s.unpairedBuskAt).toBe(at(s, 10));
+    expect(buskAt(s, 130)).toBe(-0.5); // pairs with the first
+    expect(s.unpairedBuskAt).toBeNull();
+    expect(buskAt(s, 260)).toBe(0); // free again, the new unpaired one
+    expect(buskAt(s, 390)).toBe(-0.5);
+  });
+
+  it('one busk per 12 h is free; a busk exactly 12 h later counts as free', () => {
+    const s = pet();
+    buskAt(s, 0); // completes at minute 10
+    expect(buskAt(s, 720)).toBe(0); // completes at 730, exactly 12 h later
+    expect(s.unpairedBuskAt).toBe(at(s, 730));
+    expect(buskAt(s, 1439)).toBe(-0.5); // completes at 1449, 1 min before 12 h after the second
+  });
+
+  it('a cancelled busk does not count', () => {
+    const s = pet();
+    buskAt(s, 0);
+    surviveTo(s, 130, LIFE);
+    begin(s, at(s, 130), 'busking');
+    cancelAction(s, at(s, 131));
+    expect(s.unpairedBuskAt).toBe(at(s, 10));
+    expect(buskAt(s, 260)).toBe(-0.5);
+  });
+
+  it('the cost overflows and can make the pet collapse, at completion', () => {
+    const s = pet();
+    buskAt(s, 0);
+    surviveTo(s, 130, LIFE);
+    const endsAt = begin(s, at(s, 130), 'busking');
+    setStats(s, { energy: 0.5 });
+    const events = advanceTo(s, endsAt);
+    expect(s.stats.energy).toBe(0);
+    expect(events.map((e) => e.type)).toEqual(['actionCompleted', 'collapsed', 'fellAsleep']);
+  });
+});
+
 describe('Hygiene 0: no activities nor work (artistic: arts and busking still allowed)', () => {
   const ACTIVITIES_AND_WORK: ActionId[] = [
     'reading',

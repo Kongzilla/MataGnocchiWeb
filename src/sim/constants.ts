@@ -200,8 +200,17 @@ export const MANUAL_LABOR_ACTIVE = { energy: -0.5, energyFit: 0 } as const;
 export const MANUAL_LABOR_NERD_HAPPINESS = -0.5;
 /** Artistic type: desk job and manual labor cost this much Happiness (not busking). */
 export const WORK_ARTISTIC_HAPPINESS = -1;
-/** Busking (5.8). Its pay is BUSKING_PAY. */
-export const BUSKING = { durationMs: 10 * MINUTE_MS, cooldownMs: 2 * HOUR_MS } as const;
+/**
+ * Busking (5.8). Its pay is BUSKING_PAY. Energy in pairs: a busk completed less than `pairWindowMs`
+ * after the last unpaired (free) one costs `pairEnergy` and pairs with it; otherwise it is free and
+ * becomes the unpaired one.
+ */
+export const BUSKING = {
+  durationMs: 10 * MINUTE_MS,
+  cooldownMs: 2 * HOUR_MS,
+  pairWindowMs: 12 * HOUR_MS,
+  pairEnergy: -0.5,
+} as const;
 /**
  * Busking pay (5.8): one roll at completion. Each row is the Art level (0, 0.5, ... 5), and gives
  * the percent chance of 0, 1, 2 and 3 coins (each row sums to 100). The chance of at least one coin

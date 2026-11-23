@@ -407,6 +407,20 @@ export function buskingPay(art: number, roll: number): number {
   return 0;
 }
 
+/**
+ * Busking Energy comes in pairs (5.8): a busk within 12 h of the last unpaired free one costs 0.5
+ * Energy (through changeStat, so it overflows and can collapse) and pairs with it; any other busk
+ * is free and becomes the unpaired one. A busk exactly 12 h later counts as free.
+ */
+function buskingEnergy(s: GameState, at: number): void {
+  if (s.unpairedBuskAt !== null && at < s.unpairedBuskAt + BUSKING.pairWindowMs) {
+    changeStat(s, 'energy', BUSKING.pairEnergy);
+    s.unpairedBuskAt = null;
+  } else {
+    s.unpairedBuskAt = at;
+  }
+}
+
 function pay(s: GameState, coins: number): void {
   s.stats.money = Math.max(0, s.stats.money + coins);
 }
@@ -510,11 +524,11 @@ function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEven
     eat(s, a.id, at, events);
     return;
   }
-  applyActionEffects(s, a);
+  applyActionEffects(s, a, at);
   if (isActivity(a.id)) activityTypeRoll(s);
 }
 
-function applyActionEffects(s: GameState, a: ActiveAction): void {
+function applyActionEffects(s: GameState, a: ActiveAction, at: number): void {
   const type = s.petType;
   const id = a.id;
   if (isFood(id)) return;
@@ -586,6 +600,7 @@ function applyActionEffects(s: GameState, a: ActiveAction): void {
     }
     case 'busking':
       pay(s, buskingPay(s.stats.art, randomFloat(s)));
+      buskingEnergy(s, at);
       return;
   }
 }

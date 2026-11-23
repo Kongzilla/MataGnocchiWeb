@@ -216,7 +216,7 @@ describe('Save / load', () => {
     // New actions are available, and the next save is the current version.
     expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(9);
+    expect(SAVE_VERSION).toBe(10);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3, new Hunger-0 drain timer', () => {
@@ -349,6 +349,24 @@ describe('Save / load', () => {
     expect(s.stats.fitness).toBe(4.5); // the first two cakes after the load are free
   });
 
+  it('migrates a version 9 save: no busk waits for its pair, so the first busk is free', () => {
+    const s = deserialize(V6_SAVE)!;
+    expect(s.unpairedBuskAt).toBeNull();
+    const energy = s.stats.energy;
+    expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
+    advanceTo(s, s.action!.endsAt);
+    expect(s.stats.energy).toBe(energy);
+    expect(s.unpairedBuskAt).toBe(s.lastSeenAt);
+  });
+
+  it('rejects an unpaired busk time that is not a number or null', () => {
+    const bad = JSON.parse(serialize(newborn()));
+    bad.state.unpairedBuskAt = 'yesterday';
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
+    delete bad.state.unpairedBuskAt;
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
+  });
+
   it('rejects a cake log that is not a list of numbers', () => {
     const bad = JSON.parse(serialize(newborn()));
     bad.state.cakeLog = [null];
@@ -470,8 +488,15 @@ function fromV6Timers(timers: Record<string, number | null> | null): Record<stri
 }
 
 /** What the migrations after version 6 add to an older save. */
-function fromV6<T extends { timers: Record<string, number | null> | null }>(state: T): T & { cakeLog: number[] } {
-  return { ...state, timers: fromV6Timers(state.timers), cakeLog: [] }; // v8 → v9: empty cake log
+function fromV6<T extends { timers: Record<string, number | null> | null }>(
+  state: T,
+): T & { cakeLog: number[]; unpairedBuskAt: null } {
+  return {
+    ...state,
+    timers: fromV6Timers(state.timers),
+    cakeLog: [], // v8 → v9: empty cake log
+    unpairedBuskAt: null, // v9 → v10: no busk waiting for its pair
+  };
 }
 
 /** What the v5 → v6 migration gives a pet from an older save. */
