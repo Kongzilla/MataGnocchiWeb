@@ -15,7 +15,7 @@ import {
   FIT_THRESHOLD,
   FOOD,
   FOOD_BONUS_WINDOW_MS,
-  FOOD_MIN_HAPPINESS,
+  FOOD_REFUSAL_SAD,
   HUNGER_OVERFLOW_HAPPINESS_ANOREXIC,
   HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC,
   HYPERPHAGIC_HAPPINESS_CAP,
@@ -181,7 +181,10 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
   if (isFood(id)) {
     // Drinks (coffee, water) are allowed at full Hunger.
     if (!FOOD[id].drink && stats.hunger >= STAT_MAX) return 'hunger-full';
-    if (stats.happiness < FOOD_MIN_HAPPINESS) return 'too-sad-to-eat';
+    // Too sad to eat, unless starving (4.3).
+    if (stats.happiness <= FOOD_REFUSAL_SAD.maxHappiness && stats.hunger >= FOOD_REFUSAL_SAD.minHunger) {
+      return 'too-sad-to-eat';
+    }
     if (s.petType === 'anorexic' && stats.hunger >= stats.happiness) return 'anorexic-hunger';
   }
   switch (id) {

@@ -119,7 +119,7 @@ describe('5.2 Food refusals (head shake)', () => {
 
   it('drinks are still refused for the other food reasons', () => {
     for (const id of DRINKS) {
-      expect(refusal(pet('regular', { hunger: 5, happiness: 1.5, money: 99 }), id)).toMatchObject({
+      expect(refusal(pet('regular', { hunger: 5, happiness: 1, money: 99 }), id)).toMatchObject({
         reason: 'too-sad-to-eat',
       });
       expect(refusal(pet('anorexic', { hunger: 3, happiness: 3, money: 99 }), id)).toMatchObject({
@@ -129,10 +129,35 @@ describe('5.2 Food refusals (head shake)', () => {
     expect(refusal(pet('regular', { hunger: 5, money: 4 }), 'coffee')).toMatchObject({ reason: 'not-enough-money' });
   });
 
-  it('Happiness < 2: all food is refused; Happiness 2 is enough', () => {
+  it('Happiness ≤ 1 and Hunger ≥ 1: all food is refused; Happiness 1.5 is enough', () => {
     for (const id of FOODS) {
-      expect(refusal(pet('regular', { happiness: 1.5, money: 99 }), id)).toMatchObject({ reason: 'too-sad-to-eat' });
-      expect(refusal(pet('regular', { happiness: 2, money: 99 }), id).ok).toBe(true);
+      for (const [happiness, hunger] of [
+        [1, 1],
+        [0, 4.5],
+      ]) {
+        expect(refusal(pet('regular', { happiness, hunger, money: 99 }), id)).toMatchObject({
+          reason: 'too-sad-to-eat',
+          headShake: true,
+        });
+      }
+      expect(refusal(pet('regular', { happiness: 1.5, hunger: 1, money: 99 }), id).ok).toBe(true);
+    }
+  });
+
+  it('Hunger < 1: the pet eats whatever its Happiness', () => {
+    for (const id of FOODS) {
+      for (const happiness of [0, 0.5, 1]) {
+        expect(refusal(pet('regular', { happiness, hunger: 0.5, money: 99 }), id).ok).toBe(true);
+      }
+    }
+  });
+
+  it('the anorexic rule still applies at Hunger < 1: at Happiness 0 it can never eat', () => {
+    for (const id of FOODS) {
+      expect(refusal(pet('anorexic', { happiness: 0, hunger: 0, money: 99 }), id)).toMatchObject({
+        reason: 'anorexic-hunger',
+      });
+      expect(refusal(pet('anorexic', { happiness: 1, hunger: 0.5, money: 99 }), id).ok).toBe(true);
     }
   });
 

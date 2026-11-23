@@ -113,7 +113,8 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 | Decay | Fitness < 4 | −0.5 | 12 h |
 | Random sleep | Happiness < 1 and awake | 25% chance to fall asleep in bed (no roll if busy with an action when it fires) | Every 60 min |
 
-- Happiness < 2: the pet refuses food, and sleep energy regen is slower (see 4.5).
+- Happiness ≤ 1: the pet refuses food (5.2), unless Hunger < 1: a starving pet eats whatever its Happiness.
+- Happiness < 2: sleep energy regen is slower (see 4.5).
 - **Type caps (6):** the depressive type's Happiness gains are capped at 3, the hyperphagic type's at 4. A gain that would cross the cap is clamped to it, and a gain while at or above the cap has no effect. Losses are not affected. Each type has its own cap-exempt sources (see 6).
 
 ### 4.4 Hygiene
@@ -195,7 +196,7 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 | Cooldown | Button greyed out, with a countdown to when it becomes available |
 | Any other reason (full, not enough money, refused, not allowed by type) | Button still selectable. Selecting it plays a short "no" head shake with no other effect |
 
-**Food is refused when:** Hunger = 5 (meals only: drinks are allowed), OR Happiness < 2, OR (anorexic) Hunger ≥ Happiness, OR there isn't enough money.
+**Food is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ Happiness, OR there isn't enough money.
 
 **Other refusals (head shake):** power nap at Energy ≥ 4, doctor at Health 5, therapy at Happiness 5, healing without enough money, video games for the artistic type, reading, video games and arts for the active type at Energy > 3 ("too energetic"), activities and work at Hygiene 0 (artistic: except arts and busking, see 4.4), going to bed at Energy ≥ 3, waking up (or cancelling a power nap) at Energy 0.
 
