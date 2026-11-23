@@ -68,7 +68,7 @@ export function startingStats(type: PetType): Stats {
     hunger: 2,
     happiness: type === 'anorexic' ? 3 : 2,
     hygiene: 2,
-    energy: 2,
+    energy: 5,
     fitness: 0,
     intelligence: 0,
     art: 0,

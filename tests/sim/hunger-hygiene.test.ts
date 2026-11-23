@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { goToBed, wakeUp } from '../../src/sim';
-import { at, newborn, runTo, setStats, statAt } from '../helpers';
+import { at, newborn, pet, runTo, setStats, statAt } from '../helpers';
 
 describe('4.2 Hunger', () => {
   it('decays 0.5 every 60 min awake, first one full period after birth', () => {
@@ -11,14 +11,14 @@ describe('4.2 Hunger', () => {
   });
 
   it('decays 0.5 every 180 min asleep', () => {
-    const s = newborn();
+    const s = pet();
     goToBed(s, at(s, 0));
     expect(statAt(s, 179, 'hunger')).toBe(2);
     expect(statAt(s, 180, 'hunger')).toBe(1.5);
   });
 
   it('keeps fractional progress when going to sleep (awake → asleep)', () => {
-    const s = newborn();
+    const s = pet();
     runTo(s, 30); // half of the 60-min period done
     goToBed(s, at(s, 30));
     // The remaining half of a 180-min period is 90 min → fires at minute 120.
@@ -27,7 +27,7 @@ describe('4.2 Hunger', () => {
   });
 
   it('keeps fractional progress when waking up (asleep → awake)', () => {
-    const s = newborn();
+    const s = pet();
     goToBed(s, at(s, 0));
     runTo(s, 90); // half of the 180-min period done
     expect(wakeUp(s, at(s, 90)).ok).toBe(true);
@@ -58,7 +58,7 @@ describe('4.2 Hunger', () => {
     });
 
     it('uses the 180 min rate when asleep', () => {
-      const s = newborn({ type: 'hyperphagic' });
+      const s = pet('hyperphagic');
       goToBed(s, at(s, 0));
       expect(statAt(s, 179, 'hunger')).toBe(2);
       expect(statAt(s, 180, 'hunger')).toBe(1.5);

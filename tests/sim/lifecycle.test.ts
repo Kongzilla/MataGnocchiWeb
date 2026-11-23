@@ -20,33 +20,32 @@ import {
 import type { GameState, HairStyle, PetType, SimEvent } from '../../src/sim';
 import { startNextGeneration } from '../../src/sim/lifecycle';
 import { freshTimers } from '../../src/sim/timers';
-import { T0, at, newborn, rigNextRolls, runTo, setStats, surviveTo, wallMinute } from '../helpers';
+import { T0, at, newborn, pet, rigNextRolls, runTo, setStats, surviveTo, wallMinute } from '../helpers';
 
 describe('newborn left alone', () => {
-  it('dies at hour 15: Hunger 0 at 4 h, collapse at 5 h, H3 at 10 h, H4 at 15 h', () => {
+  it('dies at hour 15: Hunger 0 at 4 h, Hygiene 0 at 6 h, collapse and H3 at 10 h, H4 at 15 h', () => {
     const s = newborn();
     runTo(s, 239);
-    expect(s.stats).toMatchObject({ hunger: 0.5, hygiene: 1, energy: 0.5, health: 2 });
+    expect(s.stats).toMatchObject({ hunger: 0.5, hygiene: 1, energy: 3.5, health: 2 });
 
     runTo(s, 240);
-    expect(s.stats).toMatchObject({ hunger: 0, energy: 0.5, health: 2 }); // H3 and the drain timer start
-
-    runTo(s, 299);
-    expect(s.stats).toMatchObject({ hunger: 0, hygiene: 0.5, energy: 0.5, health: 2 });
-    expect(s.inBed).toBe(false);
-
-    const at5h = runTo(s, 300);
-    // The hunger decay at Hunger 0 does nothing. The energy decay takes Energy to 0: collapse (H5, −1).
-    expect(s.stats).toMatchObject({ hunger: 0, energy: 0, health: 1 });
-    expect(s.inBed).toBe(true);
-    expect(at5h.map((e) => e.type)).toEqual(['collapsed', 'fellAsleep']);
-    expect(s.timers.starvingEnergy).toBeNull(); // asleep: no Hunger-0 drain
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 3.5, health: 2 }); // H3 and the drain timer start
 
     runTo(s, 360);
-    expect(s.stats).toMatchObject({ hygiene: 0, energy: 0.5, health: 1 }); // H4 timer starts
+    expect(s.stats).toMatchObject({ hygiene: 0, energy: 3, health: 2 }); // H4 timer starts
 
-    runTo(s, 600); // H3 fires 6 h after Hunger reached 0
-    expect(s.stats.health).toBe(0.5);
+    runTo(s, 599);
+    // The energy decay (every 75 min) and the Hunger-0 drain (at 7 h) take Energy down to 1.
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 1, health: 2 });
+    expect(s.inBed).toBe(false);
+
+    const at10h = runTo(s, 600);
+    // The energy decay, then the drain, take Energy to 0: collapse (H5, −1). H3 fires 6 h after
+    // Hunger reached 0 (−0.5).
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 0, health: 0.5 });
+    expect(s.inBed).toBe(true);
+    expect(at10h.map((e) => e.type)).toEqual(['collapsed', 'fellAsleep']);
+    expect(s.timers.starvingEnergy).toBeNull(); // asleep: no Hunger-0 drain
 
     runTo(s, 899);
     expect(s.phase).toBe('alive');
@@ -116,7 +115,7 @@ describe('6. Pet types', () => {
         hunger: 2,
         happiness: type === 'anorexic' ? 3 : 2,
         hygiene: 2,
-        energy: 2,
+        energy: 5,
         fitness: 0,
         intelligence: 0,
         art: 0,
@@ -207,7 +206,7 @@ describe('4.8 Age', () => {
   });
 
   it('ages while asleep too', () => {
-    const s = newborn();
+    const s = pet();
     goToBed(s, at(s, 0));
     runTo(s, 240);
     expect(s.inBed).toBe(true);

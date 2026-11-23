@@ -85,13 +85,13 @@ describe('appearanceFromState: type, sleep, action, phase', () => {
   });
 
   it('asleep in bed', () => {
-    const s = newborn();
+    const s = pet();
     goToBed(s, s.lastSeenAt);
     expect(appearanceFromState(s)).toMatchObject({ asleep: true, inBed: true, action: null });
   });
 
   it('a power nap is asleep, not in bed, and is the current action', () => {
-    const s = newborn();
+    const s = pet();
     const now = at(s, 1);
     begin(s, now, 'powerNap');
     expect(appearanceFromState(s)).toMatchObject({

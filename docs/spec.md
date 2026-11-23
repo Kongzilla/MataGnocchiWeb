@@ -37,7 +37,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 | Hunger | 2 | Burger | Higher is better (5 = full stomach) |
 | Happiness | 2 (anorexic: 3) | Blue heart | |
 | Hygiene | 2 | Soap bubble *(proposed)* | |
-| Energy | 2 | Lightning bolt *(proposed)* | |
+| Energy | 5 | Lightning bolt *(proposed)* | |
 | Fitness | 0 | Dumbbell *(proposed)* | |
 | Intelligence | 0 | Book *(proposed)* | Can never decrease |
 | Art | 0 | Paint palette *(proposed)* | Can never decrease |

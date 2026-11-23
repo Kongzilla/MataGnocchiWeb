@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { goToBed } from '../../src/sim';
-import { at, newborn, runTo, setStats, surviveTo } from '../helpers';
+import { at, newborn, pet, runTo, setStats, surviveTo } from '../helpers';
 
 describe('4.3 Happiness', () => {
   describe('decay', () => {
@@ -99,7 +99,7 @@ describe('4.3 Happiness', () => {
     });
 
     it('its timer resets when Happiness goes back to ≥ 1, and is off while asleep', () => {
-      const s = newborn();
+      const s = pet();
       setStats(s, { happiness: 0.5 });
       expect(s.timers.randomSleep).toBe(0);
       runTo(s, 50);
