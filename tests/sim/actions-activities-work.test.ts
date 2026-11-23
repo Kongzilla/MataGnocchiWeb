@@ -73,19 +73,19 @@ describe('5.6 Activities', () => {
     });
   });
 
-  it('arts: 8 min, 2 h cooldown, −0.5 Energy, and a roll under 40% gives +0.5 Art', () => {
-    check(pet(), 'arts', 8, 2, { art: 0.5, energy: -0.5 }, 0.399);
+  it('arts: 8 min, 2 h cooldown, no Energy cost, and a roll under 40% gives +0.5 Art', () => {
+    check(pet(), 'arts', 8, 2, { art: 0.5 }, 0.399);
   });
 
-  it('arts: a failed roll gives nothing but the Energy cost', () => {
-    check(pet(), 'arts', 8, 2, { energy: -0.5 }, 0.4);
+  it('arts: a failed roll gives nothing, and costs nothing', () => {
+    check(pet(), 'arts', 8, 2, {}, 0.4);
   });
 
   it('only reading, video games, working out, arts and walk are activities', () => {
     expect(ACTION_IDS.filter(isActivity)).toEqual(['reading', 'videoGames', 'workout', 'arts', 'walk']);
   });
 
-  it('arts gives Art about 40% of the time, and never Happiness, Intelligence or coins', () => {
+  it('arts gives Art about 40% of the time, and never Happiness, Intelligence, coins or an Energy cost', () => {
     let gotArt = 0;
     const N = 1000;
     for (let seed = 1; seed <= N; seed++) {
@@ -93,7 +93,7 @@ describe('5.6 Activities', () => {
       s.rng = seed;
       const c = completedChanges(perform(s, at(s, 1), 'arts'));
       if (c.art) gotArt++;
-      expect(Object.keys(c).sort()).toEqual(c.art ? ['art', 'energy'] : ['energy']);
+      expect(Object.keys(c).sort()).toEqual(c.art ? ['art'] : []);
     }
     expect(gotArt / N).toBeGreaterThan(0.36);
     expect(gotArt / N).toBeLessThan(0.44);
@@ -452,11 +452,7 @@ describe('Hygiene 0: no activities nor work (artistic: arts and busking still al
 
   it('artistic: arts and busking still work at Hygiene 0, with their usual effects', () => {
     const s = pet('artistic', { hygiene: 0, energy: 3, happiness: 2 });
-    expect(completedChanges(performWithRoll(s, at(s, 1), 'arts', 0))).toEqual({
-      energy: -0.5,
-      art: 0.5,
-      happiness: 0.5,
-    });
+    expect(completedChanges(performWithRoll(s, at(s, 1), 'arts', 0))).toEqual({ art: 0.5, happiness: 0.5 });
     expect(completedChanges(performWithRoll(s, at(s, 20), 'busking', 0))).toEqual({ money: 1 });
     expect(s.stats.hygiene).toBe(0);
   });

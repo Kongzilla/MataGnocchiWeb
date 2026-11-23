@@ -3,7 +3,6 @@ import {
   ACTIVE_CALM_MAX_ENERGY,
   ARTS,
   ARTS_ARTISTIC,
-  ARTS_NERD_ENERGY,
   BATH,
   BUSKING,
   CAKE_HAPPINESS_BONUS,
@@ -488,12 +487,12 @@ function applyActionEffects(s: GameState, a: ActiveAction): void {
       return;
     case 'arts': {
       // One roll, always drawn (even at Art 5). The artistic type gets Happiness on the same roll.
+      // No Energy cost, for every type (5.6).
       const chance = type === 'artistic' ? ARTS_ARTISTIC.chance : ARTS.chance;
       if (randomFloat(s) < chance) {
         changeStat(s, 'art', ARTS.art);
         if (type === 'artistic') gainHappiness(s, ARTS_ARTISTIC.happiness);
       }
-      changeStat(s, 'energy', type === 'nerd' ? ARTS_NERD_ENERGY : ARTS.energy);
       return;
     }
     case 'walk': {

@@ -138,11 +138,10 @@ export const WORKOUT = {
   minHungerForFitness: 2,
 } as const;
 export const WORKOUT_ACTIVE = { durationMs: 3 * MINUTE_MS, energy: 0, happiness: 0.5 } as const;
-/** Arts: one roll at completion. Success gives `art` (and `happiness` for the artistic type). */
+/** Arts: one roll at completion. Success gives `art` (and `happiness` for the artistic type). No Energy cost. */
 export const ARTS = {
   durationMs: 8 * MINUTE_MS,
   cooldownMs: 2 * HOUR_MS,
-  energy: -0.5,
   art: 0.5,
   chance: 0.4,
 } as const;
@@ -152,7 +151,6 @@ export const ARTS_ARTISTIC = {
   chance: 0.6,
   happiness: 0.5,
 } as const;
-export const ARTS_NERD_ENERGY = 0;
 /**
  * Go for a walk (5.6): one roll at completion. Chance = baseChance + chancePerStat for each of
  * `chanceStats` that is >= chanceStatMin. No costs, not exercise.
