@@ -10,7 +10,10 @@
 commit-msg:
   commands:
     commitlint:
-      run: npx --no -- commitlint --edit {1}
+      # Quoted: in a worktree Git passes an absolute path, and this repo's path has a space
+      # ("Claude Projects"), which would split it into several arguments. Single quotes: with
+      # double quotes, lefthook on Windows passes only the part before the first space.
+      run: npx --no -- commitlint --edit '{1}'
 
 pre-commit:
   parallel: true
