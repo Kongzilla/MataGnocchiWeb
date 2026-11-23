@@ -25,6 +25,8 @@ export function tick(s: GameState, events: SimEvent[]): void {
   if (stepTimer(s, 'energyDecay')) changeStat(s, 'energy', -DECAY_STEP);
   if (stepTimer(s, 'starvingEnergy')) changeStat(s, 'energy', -DECAY_STEP); // overflows into Health at Energy 0
   if (stepTimer(s, 'happinessDecay')) changeStat(s, 'happiness', -DECAY_STEP);
+  if (stepTimer(s, 'starvingSad')) changeStat(s, 'happiness', -DECAY_STEP); // Hunger 0
+  if (stepTimer(s, 'filthySad')) changeStat(s, 'happiness', -DECAY_STEP); // Hygiene 0
   if (stepTimer(s, 'fitnessDecay')) changeStat(s, 'fitness', -DECAY_STEP);
   if (stepTimer(s, 'starving')) changeStat(s, 'health', -DECAY_STEP); // H3
   if (stepTimer(s, 'filthy')) changeStat(s, 'health', -DECAY_STEP); // H4

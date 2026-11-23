@@ -103,7 +103,7 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 
 - At Hunger 5, the pet refuses all meals. Drinks (coffee, water) are still allowed, and Hunger stays at 5.
 - At Hunger 0, the hunger decay has no effect (it doesn't overflow into Energy). Instead, starving fatigue takes 0.5 Energy every 3 h while awake, on top of the usual energy decay. Like any conditional rule, its timer starts when Hunger reaches 0 (or the pet wakes up at Hunger 0) and resets when Hunger goes above 0 or the pet falls asleep. At Energy 0, it overflows into Health (4.0).
-- At Hunger 0, H3 also costs 0.5 Health every 6 h, awake or asleep (4.1).
+- At Hunger 0, H3 also costs 0.5 Health every 6 h, awake or asleep (4.1), and the pet loses 0.5 Happiness every 6 h awake, every 12 h asleep (4.3).
 - **Overeating:** if a meal would push Hunger at least 1 point above the maximum, Fitness drops by 0.5 (same for every type, hyperphagic included). Hunger is then clamped to the maximum. The maximum is 5, or the current Happiness for the anorexic type. For the anorexic type, the maximum is the Happiness **before** the meal's own effects (a cake's +0.5 Happiness doesn't raise it, and ketchup's −1 Happiness doesn't lower it).
 - **Hunger overflow (types):** when a **meal** would push Hunger above the maximum by any amount (more than 0), the hyperphagic type gains +0.5 Happiness (exempt from its Happiness cap), and the anorexic type loses 0.5 Happiness. Drinks never trigger it. This is applied after the meal's own effects (so a cake's capped +0.5 comes first), and it doesn't change the maximum used for that meal. The Fitness penalty above is separate and unchanged (at least 1 point over).
 
@@ -111,10 +111,15 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
 | Decay | Always (awake and asleep, whatever the Fitness) | −0.5 | 12 h, from birth |
+| Starving | Hunger = 0, awake | −0.5 | 6 h |
+| Starving (asleep) | Hunger = 0, asleep | −0.5 | 12 h (replaces the awake rate) |
+| Filthy | Hygiene = 0, awake | −0.5 | 6 h |
+| Filthy (asleep) | Hygiene = 0, asleep | −0.5 | 12 h (replaces the awake rate) |
 | Random sleep | Happiness < 1 and awake | 25% chance to fall asleep in bed (no roll if busy with an action when it fires) | Every 60 min |
 
 - Happiness ≤ 1: the pet refuses food (5.2), unless Hunger < 1: a starving pet eats whatever its Happiness.
 - Happiness < 2: sleep energy regen is slower (see 4.5).
+- The Hunger-0 and Hygiene-0 rules are separate conditional rules, so they stack (and stack with the decay). Falling asleep or waking up is a rate change that keeps their progress, like the hunger decay (3.2).
 - **Type caps (6):** the depressive type's Happiness gains are capped at 3, the hyperphagic type's at 4. A gain that would cross the cap is clamped to it, and a gain while at or above the cap has no effect. Losses are not affected. Each type has its own cap-exempt sources (see 6).
 
 ### 4.4 Hygiene
@@ -124,7 +129,7 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 
 - Eating a meal costs −0.5 Hygiene. Drinks (coffee, water) don't count as meals.
 - Working out costs −2 Hygiene.
-- Hygiene doesn't overflow (4.0): at Hygiene 0, its decay and meal costs have no effect. The only Hygiene-0 damage is H4 (−0.5 Health every 9 h, awake or asleep).
+- Hygiene doesn't overflow (4.0): at Hygiene 0, its decay and meal costs have no effect. The only Hygiene-0 damage is H4 (−0.5 Health every 9 h, awake or asleep), and the Hygiene-0 Happiness loss (−0.5 every 6 h awake, every 12 h asleep, 4.3).
 - **Too dirty:** at Hygiene 0, the pet refuses all activities (5.6) and work (5.8) with a head shake. Exception: the artistic type can still do arts and busking. Food, sleeping, bathing and healing stay available. An action already running when Hygiene reaches 0 completes normally.
 
 ### 4.5 Energy

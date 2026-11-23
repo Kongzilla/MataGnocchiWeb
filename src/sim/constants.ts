@@ -33,6 +33,12 @@ export const PERIOD_MIN = {
   starvingEnergy: 3 * 60,
   /** H4: Hygiene = 0, awake or asleep. */
   filthy: 9 * 60,
+  /** Hunger = 0: −0.5 Happiness (4.3), slower asleep (a rate change). */
+  starvingSadAwake: 6 * 60,
+  starvingSadAsleep: 12 * 60,
+  /** Hygiene = 0: −0.5 Happiness (4.3), slower asleep (a rate change). */
+  filthySadAwake: 6 * 60,
+  filthySadAsleep: 12 * 60,
   happinessDecay: 12 * 60,
   fitnessDecay: 24 * 60,
   randomSleep: 60,
