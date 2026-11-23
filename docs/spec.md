@@ -259,7 +259,7 @@ All-or-nothing: cancelling has no effect.
 | Arts | 8 min | 2 h | A 40% chance of +0.5 Art (one roll at completion). No costs (no Energy), no Happiness, no Intelligence, no coins (except the type rolls of 6) | Loops between playing the guitar and painting |
 | Go for a walk | 3 min | 3 h | A chance of +0.5 Happiness (one roll at completion, see below). No costs, no Fitness, not exercise (4.6) | The gnocchi is seen from the side, walking in a park. Trees, flowers, rocks and benches scroll past in both the background and the foreground |
 
-**Walk chance:** 20%, plus 10% for each of Hunger, Energy, Happiness and Hygiene that is ≥ 4 (up to 60%), measured at completion before the walk's own effect.
+**Walk chance:** 20%, plus 10% for each of Hunger, Energy, Happiness and Hygiene that is ≥ 4, plus a bonus when Happiness is low: +80% at Happiness 0, +50% at 0.5, +20% at 1, +10% at 1.5 (none from 2). All measured at completion, before the walk's own effect. The chance can exceed 100%, and then the walk always succeeds.
 
 Random rolls use the seeded RNG. A roll is always made, even when it can't change anything (for example Art already 5). An action's own roll (arts, walk) is drawn first, then the type's extra activity roll (depressive or nerd, see 6).
 

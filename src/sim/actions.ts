@@ -354,10 +354,13 @@ function gainHappiness(s: GameState, amount: number, source: HappinessSource = '
   if (room > 0) changeStat(s, 'happiness', Math.min(amount, room));
 }
 
-/** Walk (5.6): 20% + 10% for each of Hunger, Energy, Happiness and Hygiene at 4 or more. */
+/**
+ * Walk (5.6): 20% + 10% for each of Hunger, Energy, Happiness and Hygiene at 4 or more, plus a
+ * bonus at low Happiness (0: +80%, 0.5: +50%, 1: +20%, 1.5: +10%). Can exceed 100%.
+ */
 export function walkChance(stats: Stats): number {
   const count = WALK.chanceStats.filter((k) => stats[k] >= WALK.chanceStatMin).length;
-  return WALK.baseChance + WALK.chancePerStat * count;
+  return WALK.baseChance + WALK.chancePerStat * count + (WALK.lowHappinessBonus[stats.happiness] ?? 0);
 }
 
 /** Busking (5.8): 40% + 5% per 0.5 Art. */

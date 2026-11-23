@@ -153,7 +153,8 @@ export const ARTS_ARTISTIC = {
 } as const;
 /**
  * Go for a walk (5.6): one roll at completion. Chance = baseChance + chancePerStat for each of
- * `chanceStats` that is >= chanceStatMin. No costs, not exercise.
+ * `chanceStats` that is >= chanceStatMin, plus the low-Happiness bonus for the Happiness at
+ * completion (none from 2). The chance can exceed 100%. No costs, not exercise.
  */
 export const WALK = {
   durationMs: 3 * MINUTE_MS,
@@ -163,6 +164,7 @@ export const WALK = {
   chancePerStat: 0.1,
   chanceStatMin: 4,
   chanceStats: ['hunger', 'energy', 'happiness', 'hygiene'],
+  lowHappinessBonus: { 0: 0.8, 0.5: 0.5, 1: 0.2, 1.5: 0.1 } as Readonly<Partial<Record<number, number>>>,
 } as const;
 
 /** Healing (5.7). Doctor is refused at Health 5, therapy at Happiness 5. */

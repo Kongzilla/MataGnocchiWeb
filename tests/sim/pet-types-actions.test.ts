@@ -331,10 +331,21 @@ describe('6 Nerd', () => {
       expect(completedChanges(performWithRoll(t, at(t, 1), 'walk', [0.5, FAIL]))).toEqual({});
     });
 
-    it('the loss is clamped at 0', () => {
+    it('the bands follow the low-Happiness bonus: at Happiness 1, p = 40%, the loss band is [40%, 70%)', () => {
+      for (const [roll, change] of [
+        [0.398, 0.5],
+        [0.4005, -0.5],
+        [0.7005, 0],
+      ] as const) {
+        const s = pet('nerd', { happiness: 1 });
+        expect(completedChanges(performWithRoll(s, at(s, 1), 'walk', [roll, FAIL])).happiness ?? 0).toBe(change);
+      }
+    });
+
+    it('at Happiness 0, p = 100%: always +0.5, never the loss', () => {
       const s = pet('nerd', { happiness: 0 });
-      performWithRoll(s, at(s, 0), 'walk', [0.3, FAIL]);
-      expect(s.stats.happiness).toBe(0);
+      performWithRoll(s, at(s, 0), 'walk', [0.999, FAIL]);
+      expect(s.stats.happiness).toBe(0.5);
     });
   });
 
