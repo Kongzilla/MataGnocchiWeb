@@ -4,7 +4,7 @@ import type { Scenery } from '../scenery';
 import { defineSprite } from '../sprite';
 import type { Point, Sprite } from '../sprite';
 import { ARMS_GUITAR, ARMS_GUITAR_STRUM, GUITAR, butterflies, musicNote } from './activities';
-import type { MusicArt } from './activities';
+import type { ArtLevel } from './activities';
 import { ARMS_SIP, MUG, MUG_RAISED, STEAM_1 } from './food';
 import { ARMS, LEGS, TRUNK } from './gnocchi';
 import { SIDE_LEGS, SIDE_TRUNK } from './side';
@@ -2676,7 +2676,7 @@ const passerBy = (i: number): PropPart => {
   return onGround('propFront', sprite, [x, y + (j % 2)]);
 };
 
-const busking = (i: number, art: MusicArt): PoseFrame => {
+const busking = (i: number, art: ArtLevel): PoseFrame => {
   // Each note rises for 3 frames, then rests for 3; the four are out of step.
   // From Art 3, the first note of each side is colored (`musicNote`).
   const notes = [
@@ -2711,7 +2711,7 @@ const busking = (i: number, art: MusicArt): PoseFrame => {
   };
 };
 
-const buskingPose = (name: string, art: MusicArt): Animation => ({
+const buskingPose = (name: string, art: ArtLevel): Animation => ({
   name,
   frames: Array.from({ length: PASSING_FRAMES * PASSERS_BY.length }, (_, i) => busking(i, art)),
   scenery: BUSKING.name,

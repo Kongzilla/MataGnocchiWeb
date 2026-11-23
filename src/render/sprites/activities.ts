@@ -1820,8 +1820,8 @@ export const BRUSH_RED = defineSprite({
 
 // --- Music by Art (5.6, 5.8): black notes, pink and gold ones from Art 3, butterflies too at Art 5.
 
-/** The Art levels that change the music (`ART_POSES` in constants.ts): below 3, from 3, at 5. */
-export type MusicArt = 0 | 3 | 5;
+/** The Art levels that change the arts and busking poses (`ART_POSES` in constants.ts): below 3, from 3, at 5. */
+export type ArtLevel = 0 | 3 | 5;
 
 /**
  * The note of a slot (each side has two, rising in turn) at its `rise`-th rise. Below Art 3, both
@@ -1829,7 +1829,7 @@ export type MusicArt = 0 | 3 | 5;
  * is colored instead, changing at every rise (pink ♪ and gold ♫ on the right, gold ♪ and pink ♫ on
  * the left), and the second stays black.
  */
-export function musicNote(art: MusicArt, side: 'right' | 'left', slot: 0 | 1, rise: number): Sprite {
+export function musicNote(art: ArtLevel, side: 'right' | 'left', slot: 0 | 1, rise: number): Sprite {
   const black = side === 'right' ? [NOTE_1, NOTE_2] : [NOTE_2, NOTE_1];
   if (art === 0 || slot === 1) return black[slot]!;
   const colored = side === 'right' ? [NOTE_1_PINK, NOTE_2_GOLD] : [NOTE_1_GOLD, NOTE_2_PINK];
@@ -1881,7 +1881,7 @@ const NOTE_PATH: readonly Point[] = [
   [14, -6],
 ];
 
-const guitar = (frame: number, art: MusicArt): PoseFrame => {
+const guitar = (frame: number, art: ArtLevel): PoseFrame => {
   // Each note rises for 3 frames, then rests for 3; the second one is 3 frames behind.
   const notes = [
     { note: musicNote(art, 'right', 0, Math.floor(frame / 6)), step: frame % 6 },
@@ -1903,7 +1903,7 @@ const guitar = (frame: number, art: MusicArt): PoseFrame => {
     ],
   };
 };
-const guitarFrames = (art: MusicArt): PoseFrame[] => Array.from({ length: 12 }, (_, i) => guitar(i, art));
+const guitarFrames = (art: ArtLevel): PoseFrame[] => Array.from({ length: 12 }, (_, i) => guitar(i, art));
 export const GUITAR_FRAMES: PoseFrame[] = guitarFrames(0);
 
 // --- Painting: the easel at the right, the palette over the left hand, the brush in the right one
