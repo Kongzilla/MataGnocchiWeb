@@ -307,7 +307,10 @@ function spriteCard(sprite: Sprite): HTMLElement {
 
 /** Sprite groups, by id. Every sprite lands in exactly one group (the last one catches the rest). */
 const SPRITE_GROUPS: [string, (name: string) => boolean][] = [
-  ['UI icons and bar segments (9)', (n) => n.startsWith('icon.') || n.startsWith('bar.')],
+  [
+    'UI icons, bar segments and font (9)',
+    (n) => n.startsWith('icon.') || n.startsWith('bar.') || n.startsWith('font.'),
+  ],
   [
     'Egg, hatching, grave and ghost (8.1, 8.3; never palette-swapped)',
     (n) => n === 'egg' || n.startsWith('egg.') || ['fx.pop', 'grave', 'ghost'].includes(n),

@@ -5,6 +5,7 @@ import type { Sprite } from '../sprite';
 import { ACTIVITY_ANIMATIONS, ACTIVITY_SPRITES } from './activities';
 import { BATHING_ANIMATIONS, BATHING_SPRITES } from './bathing';
 import { FAREWELL_ANIMATIONS, FAREWELL_SCENERIES, FAREWELL_SPRITES } from './farewell';
+import { FONT_SPRITES } from './font';
 import { FOOD_ANIMATIONS, FOOD_SPRITES } from './food';
 import { GNOCCHI_ANIMATIONS, GNOCCHI_SPRITES } from './gnocchi';
 import { HEALING_ANIMATIONS, HEALING_SPRITES } from './healing';
@@ -25,6 +26,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...TRAIT_SPRITES,
   ...ICON_SPRITES,
   ...MENU_ICON_SPRITES,
+  ...FONT_SPRITES,
   ...LIFECYCLE_SPRITES,
   ...SLEEP_SPRITES,
   ...FOOD_SPRITES,

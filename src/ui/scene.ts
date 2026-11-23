@@ -16,7 +16,10 @@ import {
   BAR_OFFSET,
   BAR_SEGMENT_STEP,
   GHOST_HIT_MARGIN,
+  FONT_SPACING,
   MAIN_BARS,
+  MINUTES_RIGHT,
+  MINUTES_Y,
   MOON_POSITION,
   NIGHT_BG,
   NIGHT_FILTER,
@@ -25,6 +28,7 @@ import {
 } from './constants';
 import { actionClock, ghostRiseOffset, hatchPopFrame, headShakeOffset, isHeadShaking } from './effects';
 import type { Effects } from './effects';
+import { minutesLeft } from './format';
 import { pieSprite } from './pie';
 
 // The game screen (9.1): everything drawn in the 160×144 canvas, as a list of sprites to draw.
@@ -77,6 +81,18 @@ export function barCommands(stat: BarStat, value: number, x: number, y: number):
     out.push(topLeft(SEGMENT_SPRITES[seg], x + BAR_OFFSET[0] + i * BAR_SEGMENT_STEP, y + BAR_OFFSET[1], recolor));
   });
   return out;
+}
+
+/** A line of the pixel font (`font.<char>`), right-aligned: `right` is the first column after it. */
+export function textCommands(text: string, right: number, y: number): ScreenCommand[] {
+  const glyphs = [...text].map((c) => uiSprite(`font.${c}`));
+  const width = glyphs.reduce((w, g) => w + g.width, 0) + FONT_SPACING * (glyphs.length - 1);
+  let x = right - width;
+  return glyphs.map((sprite) => {
+    const cmd = { sprite, x, y, recolor: null };
+    x += sprite.width + FONT_SPACING;
+    return cmd;
+  });
 }
 
 function statIcon(stat: BarStat): string {
@@ -183,11 +199,15 @@ function worldAndOverlay(input: SceneInput): Pick<Scene, 'world' | 'overlay'> {
   const overlay: ScreenCommand[] = [];
   for (const bar of MAIN_BARS) overlay.push(...barCommands(bar.stat, s.stats[bar.stat], bar.x, bar.y));
   // Sleeping in bed (5.4): the moon. Busy (9.4): the pie clock, for every timed action
-  // (power nap and bath included). Sleeping in bed is not an action, so never both.
+  // (power nap and bath included), and the whole minutes left beside it. Sleeping in bed is not
+  // an action, so never both.
   if (s.inBed) overlay.push(topLeft('icon.moon', ...MOON_POSITION));
   const busy = busyInfo(s, input.gameNow);
-  if (busy)
+  if (busy) {
+    const minutes = minutesLeft(busy.remainingMs);
+    if (minutes) overlay.push(...textCommands(minutes, MINUTES_RIGHT, MINUTES_Y));
     overlay.push({ sprite: pieSprite(busy.fractionRemaining), x: PIE_POSITION[0], y: PIE_POSITION[1], recolor: null });
+  }
   return { world, overlay };
 }
 

@@ -504,6 +504,7 @@ What the main screen shows in each phase:
 ### 9.4 Busy indicator
 - While the pet is busy with a timed action, a **clock symbol** is shown in the top corner of the screen. The clock starts full and disappears in a circular sweep, proportionally to the remaining time, like a pie countdown: the emptied part grows clockwise from 12 o'clock.
 - It's shown for every timed action, including the power nap and bathing (50 s maximum). It is **not** shown while sleeping in bed.
+- To the left of the clock, the whole minutes left (rounded down) and "m", in a small black pixel font: "12m". Nothing is written in the last minute.
 
 ### 9.5 Animation clocks
 - Countdowns and the busy clock follow game time, so the debug time multiplier speeds them up too.

@@ -5,12 +5,22 @@ import type { Scenery } from '../../src/render/scenery';
 import { buildLibrary, defineSprite } from '../../src/render/sprite';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
 import { IDLE } from '../../src/render/sprites/gnocchi';
-import { createGame, goToBed, wakeUp } from '../../src/sim';
+import { MINUTE_MS, createGame, goToBed, wakeUp } from '../../src/sim';
 import type { GameState } from '../../src/sim';
-import { DEPARTURE_MS, MAIN_BARS, NIGHT_BG, NIGHT_FILTER, PIE_STEPS, SCREEN_BG } from '../../src/ui/constants';
+import {
+  DEPARTURE_MS,
+  FONT_HEIGHT,
+  MAIN_BARS,
+  NIGHT_BG,
+  NIGHT_FILTER,
+  PIE_POSITION,
+  PIE_SIZE,
+  PIE_STEPS,
+  SCREEN_BG,
+} from '../../src/ui/constants';
 import { noEffects } from '../../src/ui/effects';
 import type { Effects } from '../../src/ui/effects';
-import { hitGhost, isNight, sceneCommands, sceneLayers } from '../../src/ui/scene';
+import { hitGhost, isNight, sceneCommands, sceneLayers, textCommands } from '../../src/ui/scene';
 import type { ScreenCommand } from '../../src/ui/scene';
 import { T0, begin, pet } from '../helpers';
 import { deadPet, departedPet } from './helpers';
@@ -120,6 +130,37 @@ describe('main screen (9.1)', () => {
       expect(pie((start + end) / 2)?.sprite.name, id).toBe(`ui.pie.${PIE_STEPS / 2}`);
       expect(names(scene(s))).not.toContain('icon.moon');
     }
+  });
+
+  it('busy: the whole minutes left, in game time, right-aligned left of the pie, centered on it (9.4)', () => {
+    const s = pet('regular', { energy: 2 });
+    const end = begin(s, s.lastSeenAt, 'reading');
+    const text = (now: number) =>
+      sceneCommands({ state: s, gameNow: now, realNow: 0, effects: noEffects() }).filter((c) =>
+        c.sprite.name.startsWith('font.'),
+      );
+    const minutes = Math.floor((end - s.lastSeenAt) / MINUTE_MS);
+    const glyphs = text(s.lastSeenAt);
+    expect(names(glyphs)).toEqual([...`${minutes}m`].map((c) => `font.${c}`));
+    const last = glyphs.at(-1)!;
+    expect(last.x + last.sprite.width).toBe(PIE_POSITION[0] - 2);
+    for (const g of glyphs) expect(g.y).toBe(PIE_POSITION[1] + (PIE_SIZE - FONT_HEIGHT) / 2);
+    expect(names(text(end - 3 * MINUTE_MS - 1))).toEqual(['font.3', 'font.m']);
+    expect(names(text(end - MINUTE_MS))).toEqual(['font.1', 'font.m']);
+    expect(text(end - MINUTE_MS + 1)).toEqual([]);
+    // Drawn before the pie, in the overlay.
+    const n = names(scene(s));
+    expect(n.indexOf('font.m')).toBeLessThan(n.findIndex((x) => x.startsWith('ui.pie.')));
+  });
+
+  it('the pixel font: glyphs one pixel apart, the text ending at the right edge given', () => {
+    const cmds = textCommands('10m', 100, 7);
+    expect(cmds.map((c) => [c.sprite.name, c.x, c.y])).toEqual([
+      ['font.1', 87, 7],
+      ['font.0', 91, 7],
+      ['font.m', 95, 7],
+    ]);
+    for (const c of '0123456789m') expect(LIBRARY.get(`font.${c}`)?.height, c).toBe(FONT_HEIGHT);
   });
 
   it('hatching: the bag jumps 2 px, stretched, then pops; the pet and bars come after (8.1)', () => {
