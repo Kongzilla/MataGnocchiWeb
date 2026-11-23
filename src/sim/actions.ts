@@ -1,12 +1,14 @@
 import { isAsleep, isBusy } from './conditions';
 import {
   ACTIVE_CALM_MAX_ENERGY,
+  ACTIVITY_PACE,
   ARTS,
   ARTS_ARTISTIC,
-  ARTS_NERD_ENERGY,
   BATH,
   BUSKING,
+  BUSKING_PAY,
   CAKE_HAPPINESS_BONUS,
+  CAKE_OVERINDULGENCE,
   COFFEE_ENERGY,
   COFFEE_OVERDOSE,
   DEPRESSIVE_ACTIVITY_ROLL,
@@ -16,7 +18,7 @@ import {
   FIT_THRESHOLD,
   FOOD,
   FOOD_BONUS_WINDOW_MS,
-  FOOD_MIN_HAPPINESS,
+  FOOD_REFUSAL_SAD,
   HUNGER_OVERFLOW_HAPPINESS_ANOREXIC,
   HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC,
   HYPERPHAGIC_HAPPINESS_CAP,
@@ -24,6 +26,7 @@ import {
   MANUAL_LABOR,
   MANUAL_LABOR_ACTIVE,
   MANUAL_LABOR_NERD_HAPPINESS,
+  MINUTE_MS,
   MEAL_HYGIENE_COST,
   NERD_ACTIVITY_EXTRA_MS,
   NERD_ACTIVITY_ROLL,
@@ -79,10 +82,24 @@ export function isActivity(id: ActionId): boolean {
 
 // ---------- Durations, cooldowns, costs ----------
 
-/** How long an action takes, for the current pet type. */
+/**
+ * How long an action takes, for the current pet type and, for activities, the current Happiness
+ * (5.6): the type durations first (the nerd's +5 min), then the Happiness pace.
+ */
 export function actionDurationMs(s: GameState, id: ActionId): number {
   const base = baseDurationMs(s, id);
-  return s.petType === 'nerd' && isActivity(id) ? base + NERD_ACTIVITY_EXTRA_MS : base;
+  if (!isActivity(id)) return base;
+  return pacedDurationMs(s.petType === 'nerd' ? base + NERD_ACTIVITY_EXTRA_MS : base, s.stats.happiness);
+}
+
+/** An activity's duration at this Happiness, in whole minutes, with exact integer arithmetic. */
+function pacedDurationMs(ms: number, happiness: number): number {
+  const minutes = ms / MINUTE_MS;
+  if (!Number.isInteger(minutes)) throw new Error(`An activity lasts whole minutes, not ${minutes}`);
+  const { fast, slow } = ACTIVITY_PACE;
+  if (happiness >= ACTIVITY_PACE.fastFromHappiness) return Math.floor((minutes * fast.num) / fast.den) * MINUTE_MS;
+  if (happiness < ACTIVITY_PACE.slowBelowHappiness) return Math.ceil((minutes * slow.num) / slow.den) * MINUTE_MS;
+  return ms;
 }
 
 function baseDurationMs(s: GameState, id: ActionId): number {
@@ -176,13 +193,19 @@ function refusedWhenDirty(s: GameState, id: ActionId): boolean {
   return !(s.petType === 'artistic' && DIRTY_ALLOWED_ARTISTIC.has(id));
 }
 
-/** Why the pet refuses this action right now (head shake), or null. Ignores busy, asleep and cooldowns. */
+/**
+ * Why the pet refuses this action right now (head shake), or null. Ignores busy, asleep,
+ * cooldowns and money (an action the pet can't afford is greyed out instead, see actionStatus).
+ */
 export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null {
   const { stats } = s;
   if (isFood(id)) {
     // Drinks (coffee, water) are allowed at full Hunger.
     if (!FOOD[id].drink && stats.hunger >= STAT_MAX) return 'hunger-full';
-    if (stats.happiness < FOOD_MIN_HAPPINESS) return 'too-sad-to-eat';
+    // Too sad to eat, unless starving (4.3).
+    if (stats.happiness <= FOOD_REFUSAL_SAD.maxHappiness && stats.hunger >= FOOD_REFUSAL_SAD.minHunger) {
+      return 'too-sad-to-eat';
+    }
     if (s.petType === 'anorexic' && stats.hunger >= stats.happiness) return 'anorexic-hunger';
   }
   switch (id) {
@@ -204,7 +227,6 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
     return 'too-energetic';
   }
   if (refusedWhenDirty(s, id)) return 'too-dirty';
-  if (stats.money < actionCost(id)) return 'not-enough-money';
   return null;
 }
 
@@ -218,6 +240,9 @@ export function actionStatus(s: GameState, now: number, id: ActionId): ActionSta
   if (isAsleep(s)) return { kind: 'unavailable', reason: 'asleep' };
   const readyAt = s.cooldownUntil[id];
   if (readyAt !== undefined && now < readyAt) return { kind: 'cooldown', readyAt };
+  // Not enough money: greyed out, checked before every refusal, so it wins over them (5.2).
+  const cost = actionCost(id);
+  if (s.stats.money < cost) return { kind: 'unaffordable', cost };
   const reason = actionRefusal(s, id);
   return reason ? { kind: 'refused', reason } : { kind: 'available' };
 }
@@ -352,15 +377,48 @@ function gainHappiness(s: GameState, amount: number, source: HappinessSource = '
   if (room > 0) changeStat(s, 'happiness', Math.min(amount, room));
 }
 
-/** Walk (5.6): 20% + 10% for each of Hunger, Energy, Happiness and Hygiene at 4 or more. */
+/**
+ * Walk (5.6): 20% + 10% for each of Hunger, Energy, Happiness and Hygiene at 4 or more, plus a
+ * bonus at low Happiness (0: +80%, 0.5: +50%, 1: +20%, 1.5: +10%). Can exceed 100%.
+ */
 export function walkChance(stats: Stats): number {
   const count = WALK.chanceStats.filter((k) => stats[k] >= WALK.chanceStatMin).length;
-  return WALK.baseChance + WALK.chancePerStat * count;
+  return WALK.baseChance + WALK.chancePerStat * count + (WALK.lowHappinessBonus[stats.happiness] ?? 0);
 }
 
-/** Busking (5.8): 40% + 5% per 0.5 Art. */
-export function buskingChance(art: number): number {
-  return BUSKING.baseChance + BUSKING.chancePerArtStep * (art / STAT_STEP);
+/** Busking pay chances (5.8): percent for 0, 1, 2 and 3 coins at this Art. */
+export function buskingPayChances(art: number): readonly [number, number, number, number] {
+  const row = BUSKING_PAY[art / STAT_STEP];
+  if (!row) throw new Error(`No busking pay for Art ${art}`);
+  return row;
+}
+
+/**
+ * Coins one busk pays for a roll in [0, 1) at this Art (5.8). The lowest rolls pay the most: the
+ * 3-coin band comes first, then 2, then 1, and the rest pays nothing.
+ */
+export function buskingPay(art: number, roll: number): number {
+  const chances = buskingPayChances(art);
+  let below = 0;
+  for (let coins = chances.length - 1; coins > 0; coins--) {
+    below += chances[coins]!;
+    if (roll * 100 < below) return coins;
+  }
+  return 0;
+}
+
+/**
+ * Busking Energy comes in pairs (5.8): a busk within 12 h of the last unpaired free one costs 0.5
+ * Energy (through changeStat, so it overflows and can collapse) and pairs with it; any other busk
+ * is free and becomes the unpaired one. A busk exactly 12 h later counts as free.
+ */
+function buskingEnergy(s: GameState, at: number): void {
+  if (s.unpairedBuskAt !== null && at < s.unpairedBuskAt + BUSKING.pairWindowMs) {
+    changeStat(s, 'energy', BUSKING.pairEnergy);
+    s.unpairedBuskAt = null;
+  } else {
+    s.unpairedBuskAt = at;
+  }
 }
 
 function pay(s: GameState, coins: number): void {
@@ -400,6 +458,7 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[]): void {
         gainHappiness(s, CAKE_HAPPINESS_BONUS);
         s.cakeBonusAt = at;
       }
+      eatCake(s, at);
       break;
     case 'salad':
       if (bonusAvailable(s.saladBonusAt, at)) {
@@ -430,6 +489,17 @@ function drinkCoffee(s: GameState, at: number): void {
   s.coffeeLog.push(at);
 }
 
+/**
+ * Cake overindulgence (5.3): with 2+ cakes completed in the previous 12 h, this one costs Fitness.
+ * Every completed cake is logged, the costly ones too. Stacks with the overeating penalty.
+ */
+function eatCake(s: GameState, at: number): void {
+  const since = at - CAKE_OVERINDULGENCE.windowMs;
+  s.cakeLog = s.cakeLog.filter((t) => t > since);
+  if (s.cakeLog.length >= CAKE_OVERINDULGENCE.freeCount) changeStat(s, 'fitness', CAKE_OVERINDULGENCE.fitness);
+  s.cakeLog.push(at);
+}
+
 /** Coffees completed in the 24 h before `now` (what the next coffee's Health cost depends on). */
 export function recentCoffees(s: GameState, now: number): number {
   return s.coffeeLog.filter((t) => t > now - COFFEE_OVERDOSE.windowMs).length;
@@ -454,11 +524,11 @@ function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEven
     eat(s, a.id, at, events);
     return;
   }
-  applyActionEffects(s, a);
+  applyActionEffects(s, a, at);
   if (isActivity(a.id)) activityTypeRoll(s);
 }
 
-function applyActionEffects(s: GameState, a: ActiveAction): void {
+function applyActionEffects(s: GameState, a: ActiveAction, at: number): void {
   const type = s.petType;
   const id = a.id;
   if (isFood(id)) return;
@@ -488,12 +558,12 @@ function applyActionEffects(s: GameState, a: ActiveAction): void {
       return;
     case 'arts': {
       // One roll, always drawn (even at Art 5). The artistic type gets Happiness on the same roll.
+      // No Energy cost, for every type (5.6).
       const chance = type === 'artistic' ? ARTS_ARTISTIC.chance : ARTS.chance;
       if (randomFloat(s) < chance) {
         changeStat(s, 'art', ARTS.art);
         if (type === 'artistic') gainHappiness(s, ARTS_ARTISTIC.happiness);
       }
-      changeStat(s, 'energy', type === 'nerd' ? ARTS_NERD_ENERGY : ARTS.energy);
       return;
     }
     case 'walk': {
@@ -529,7 +599,8 @@ function applyActionEffects(s: GameState, a: ActiveAction): void {
       return;
     }
     case 'busking':
-      if (randomFloat(s) < buskingChance(s.stats.art)) pay(s, BUSKING.coins);
+      pay(s, buskingPay(s.stats.art, randomFloat(s)));
+      buskingEnergy(s, at);
       return;
   }
 }

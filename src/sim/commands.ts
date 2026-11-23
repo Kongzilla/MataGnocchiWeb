@@ -12,13 +12,15 @@ import type { ActionId, CommandResult, GameState, PetType, RefusalReason, SimEve
 
 /**
  * Refusals that don't play the head shake (spec 5.2): the action isn't offered at all
- * (not alive, busy, asleep), it is greyed out (cooldown), or the command has nothing to act on.
+ * (not alive, busy, asleep), it is greyed out (cooldown, not enough money), or the command has
+ * nothing to act on.
  */
 const NO_HEAD_SHAKE: ReadonlySet<RefusalReason> = new Set<RefusalReason>([
   'not-alive',
   'busy',
   'asleep',
   'cooldown',
+  'not-enough-money',
   'not-busy',
   'already-in-bed',
   'not-in-bed',
@@ -74,6 +76,8 @@ export function startAction(s: GameState, now: number, id: ActionId): CommandRes
       return refuse(status.reason, events);
     case 'cooldown':
       return refuse('cooldown', events);
+    case 'unaffordable':
+      return refuse('not-enough-money', events);
     case 'available':
       beginAction(s, id, now, events);
       return { ok: true, events };
@@ -106,12 +110,13 @@ export function sendGhostToHeaven(s: GameState, now: number, forcedType?: PetTyp
 
 /**
  * Called by the UI once the natural-death farewell animation (8.2) has played:
- * reset and start a new egg. `forcedType` is a debug option.
+ * reset and start a new egg, which inherits the old pet's trained stats (8.4).
+ * `forcedType` is a debug option.
  */
 export function finishDeparture(s: GameState, now: number, forcedType?: PetType): CommandResult {
   const events = advanceTo(s, now);
   if (s.phase !== 'departed') return refuse('not-departed', events);
-  startNextGeneration(s, now, events, forcedType);
+  startNextGeneration(s, now, events, forcedType, true);
   return { ok: true, events };
 }
 

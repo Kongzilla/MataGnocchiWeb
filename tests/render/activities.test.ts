@@ -4,7 +4,7 @@ import type { Animation, PoseFrame } from '../../src/render/animation';
 import type { Appearance } from '../../src/render/appearance';
 import { composeAppearance } from '../../src/render/compose';
 import type { DrawCommand } from '../../src/render/compose';
-import { FRAME_MS, PET_SCREEN_ORIGIN } from '../../src/render/constants';
+import { FRAME_MS, PET_SCREEN_ORIGIN, SCREEN_HEIGHT, SCREEN_WIDTH } from '../../src/render/constants';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
 import {
   ARTS_PART_MS,
@@ -19,13 +19,17 @@ import {
   WORKOUT_PART_MS,
   WORKOUT_POSE,
 } from '../../src/render/sprites/activities';
+import { POWER_NAP } from '../../src/render/sprites/sleep';
 import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
 import type { ActionId } from '../../src/sim/types';
+import { noEffects } from '../../src/ui/effects';
+import { sceneLayers } from '../../src/ui/scene';
+import { begin, pet } from '../helpers';
 
 // 5e: the indoor activities (5.6). The eye, mouth and sulk rules over every type, look and status
 // are checked with the other poses in compose.test.ts; the side view and the walk in walk.test.ts.
 
-const ALL: Appearance['statuses'] = { depressed: true, happy: true, fit: true, dirty: true, tired: true };
+const ALL: Appearance['statuses'] = { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true };
 
 function look(overrides: Partial<Appearance> = {}): Appearance {
   return {
@@ -36,18 +40,20 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
     hair: null,
     mustache: false,
     cane: false,
-    statuses: { depressed: false, happy: false, fit: false, dirty: false, tired: false },
+    statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false },
     asleep: false,
     inBed: false,
     action: null,
     actionStartedAt: 0,
+    art: 0,
+    shaking: false,
     ...overrides,
   };
 }
 
 const ACTIVITIES = ['reading', 'videoGames', 'workout', 'arts'] as const;
 const pose = (action: ActionId): Animation => ANIMATIONS.get(`pose.${action}`)!;
-const pixels = (c: DrawCommand) =>
+const pixels = (c: Pick<DrawCommand, 'sprite' | 'x' | 'y'>) =>
   c.sprite.rows.flatMap((row, y) => [...row].flatMap((ch, x) => (ch === '.' ? [] : [[c.x + x, c.y + y] as const])));
 const draw = (a: Appearance, f: PoseFrame, shift?: readonly [number, number]) =>
   composeAppearance(a, f, LIBRARY, PET_SCREEN_ORIGIN, shift ? { shift } : {});
@@ -58,12 +64,12 @@ const distinct = (frames: readonly PoseFrame[]) => [
 ];
 
 describe('activities (5.6)', () => {
-  it('every one is drawn: reading 2 s, video games 4 s, workout and arts 12 s loops', () => {
+  it('every one is drawn: reading 24 s, video games 4 s, workout and arts 12 s loops', () => {
     expect(pose('reading')).toBe(READING_POSE);
     expect(pose('videoGames')).toBe(VIDEO_GAMES_POSE);
     expect(pose('workout')).toBe(WORKOUT_POSE);
     expect(pose('arts')).toBe(ARTS_POSE);
-    expect(ACTIVITIES.map((a) => pose(a).frames.length * FRAME_MS)).toEqual([2000, 4000, 12000, 12000]);
+    expect(ACTIVITIES.map((a) => pose(a).frames.length * FRAME_MS)).toEqual([24000, 4000, 12000, 12000]);
     for (const a of ACTIVITIES) expect(pose(a).scenery, a).toBeUndefined();
   });
 
@@ -97,6 +103,7 @@ describe('activities (5.6)', () => {
       ),
     );
     for (const id of [
+      'prop.powerNap.armchair',
       'prop.videoGames.chair',
       'prop.videoGames.tv',
       'prop.workout.bar',
@@ -139,9 +146,15 @@ describe('activities (5.6)', () => {
   });
 });
 
-describe('reading', () => {
-  it('the open book is held among the body parts, under the hands; no reading glasses', () => {
-    for (const f of READING_POSE.frames) {
+describe('reading (5.6)', () => {
+  const frames = READING_POSE.frames;
+  const THOUGHT = 'prop.reading.thought.';
+  const thoughtIds = (f: PoseFrame) => (f.props ?? []).filter((p) => p.id.startsWith(THOUGHT)).map((p) => p.id);
+  const pageId = (f: PoseFrame) => (f.props ?? []).find((p) => p.id.startsWith('prop.reading.page'))?.id ?? null;
+
+  it('seated in the power-nap armchair, the open book on the lap among the body parts, under the hands', () => {
+    const nap = POWER_NAP.frames[0]!;
+    for (const f of frames) {
       expect(f.body.map((b) => b.id)).toEqual([
         'gnocchi.legs',
         'gnocchi.trunk',
@@ -149,23 +162,112 @@ describe('reading', () => {
         'gnocchi.arms.read',
       ]);
       expect(f.body[2]!.prop).toBe(true);
-      expect((f.props ?? []).every((p) => p.id.startsWith('prop.reading.page'))).toBe(true);
+      expect(f.offset).toEqual(nap.offset);
+      expect(f.props![0]).toEqual({ layer: 'propBack', id: 'prop.powerNap.armchair', anchor: 'ground' });
+      // No reading glasses: the nerd keeps its own.
+      expect((f.props ?? []).every((p) => p.id.startsWith('prop.reading') || p.id === 'prop.powerNap.armchair')).toBe(
+        true,
+      );
     }
   });
 
   it('a page turns every 2 s: it peels up, arches over to the right, falls to the left, then a rest; never above the mouth', () => {
-    expect(READING_POSE.frames.map((f) => f.props?.[0]?.id ?? null)).toEqual([
-      'prop.reading.pagePeel',
-      'prop.reading.pageRight',
-      'prop.reading.pageLeft',
-      null,
-    ]);
-    for (const f of READING_POSE.frames.slice(0, 3)) {
+    expect(frames.map(pageId)).toEqual(
+      frames.map((_, i) => ['prop.reading.pagePeel', 'prop.reading.pageRight', 'prop.reading.pageLeft', null][i % 4]),
+    );
+    for (const f of frames.slice(0, 3)) {
       const cmds = draw(look({ statuses: { ...ALL, happy: false } }), f);
       const mouth = Math.max(...pixels(named(cmds, 'mouth.neutral')!).map(([, y]) => y));
-      const page = pixels(named(cmds, f.props![0]!.id)!);
+      const page = pixels(named(cmds, pageId(f)!)!);
       expect(Math.min(...page.map(([, y]) => y))).toBeGreaterThan(mouth);
     }
+  });
+
+  it('a thought every 6 s: a dot, two dots, the bubble with its topic for 4 s, the pop, a pause; four topics in 24 s', () => {
+    expect(frames.length * FRAME_MS).toBe(24000);
+    const science = ['science.1', 'science.2'];
+    const space = ['space.1', 'space.2'];
+    const love = ['love.1', 'love.1', 'love.2', 'love.3', 'love.4', 'love.5', 'love.6', 'love.7'];
+    const fairyTale = ['fairyTale.1', 'fairyTale.2'];
+    const expected = [science, space, love, fairyTale].flatMap((pictures) => [
+      ['dots.1'],
+      ['dots.2'],
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map((j) => ['bubble', pictures[j % pictures.length]!]),
+      ['pop'],
+      [],
+    ]);
+    expect(frames.map(thoughtIds)).toEqual(expected.map((ids) => ids.map((id) => THOUGHT + id)));
+    // Every thought sprite floats from the head, in front of everything; the pictures sit in the bubble.
+    for (const f of frames)
+      for (const p of (f.props ?? []).filter((q) => q.id.startsWith(THOUGHT))) {
+        expect(p.layer).toBe('propFront');
+        expect(p.anchor).toBe('headTop');
+      }
+  });
+
+  it('a blink every 8 s; the cane is put aside', () => {
+    expect(frames.map((f) => f.eyes)).toEqual(frames.map((_, i) => (i % 16 === 11 ? 'closed' : 'open')));
+    for (const f of frames) expect(f.hides).toEqual(['cane']);
+  });
+
+  it('the pictures stay inside the bubble, never on its outline', () => {
+    const bubbleFrame = frames[2]!;
+    const [bubble, ...pictures] = (bubbleFrame.props ?? []).filter((p) => p.id.startsWith(THOUGHT));
+    const ids = new Set(frames.flatMap((f) => thoughtIds(f).slice(1)).filter((id) => !id.endsWith('pop')));
+    const cmds = draw(look(), bubbleFrame);
+    const b = named(cmds, bubble!.id)!;
+    const offset = pictures[0]!.offset!;
+    const inside = (x: number, y: number) => b.sprite.rows[y - b.y]?.[x - b.x] === 'w';
+    const outside: string[] = [];
+    for (const id of ids) {
+      const sprite = LIBRARY.get(id)!;
+      const x0 = b.x + offset[0] - bubble!.offset![0];
+      const y0 = b.y + offset[1] - bubble!.offset![1];
+      sprite.rows.forEach((row, y) => {
+        [...row].forEach((ch, x) => {
+          if (ch !== '.' && !inside(x0 + x, y0 + y)) outside.push(`${id} ${x},${y}`);
+        });
+      });
+    }
+    expect(outside).toEqual([]);
+  });
+
+  it('the thought never touches the pet: every type × haircut, every status, old with a mustache', () => {
+    const withThought = distinct(frames).filter((f) => thoughtIds(f).length > 0);
+    const touching: string[] = [];
+    for (const petType of PET_TYPES)
+      for (const hair of HAIR_STYLES)
+        for (const f of withThought) {
+          const cmds = draw(look({ petType, hair, ageStage: 'old', mustache: true, statuses: ALL }), f);
+          const pet = new Set(
+            cmds
+              .filter((c) => !c.sprite.name.startsWith('prop.'))
+              .flatMap((c) => pixels(c).map(([x, y]) => x * 1000 + y)),
+          );
+          // The pet's pixels and the 1-px ring around them: the thought may not touch it.
+          const near = new Set([...pet].flatMap((k) => [k, k - 1000, k + 1000, k - 1, k + 1]));
+          for (const c of cmds.filter((d) => d.sprite.name.startsWith(THOUGHT)))
+            for (const [x, y] of pixels(c))
+              if (near.has(x * 1000 + y)) touching.push(`${petType} ${hair} ${c.sprite.name}`);
+        }
+    expect([...new Set(touching)]).toEqual([]);
+  }, 30000);
+
+  it('on screen, the thought stays clear of the bars and the busy clock', () => {
+    const s = pet('regular');
+    begin(s, s.lastTickAt, 'reading');
+    const effects = { ...noEffects(), actionClock: { actionStartedAt: s.action!.startedAt, realStartedAt: 0 } };
+    const clashes: string[] = [];
+    for (let i = 0; i < frames.length; i++) {
+      const scene = sceneLayers({ state: s, gameNow: s.lastTickAt, realNow: i * FRAME_MS, effects });
+      const hud = new Set(scene.overlay.flatMap((c) => pixels(c).map(([x, y]) => x * 1000 + y)));
+      for (const c of scene.world.filter((d) => d.sprite.name.startsWith(THOUGHT)))
+        for (const [x, y] of pixels(c)) {
+          if (x < 0 || y < 0 || x >= SCREEN_WIDTH || y >= SCREEN_HEIGHT) clashes.push(`${i} off screen`);
+          if (hud.has(x * 1000 + y)) clashes.push(`${i} ${c.sprite.name}`);
+        }
+    }
+    expect([...new Set(clashes)]).toEqual([]);
   });
 });
 

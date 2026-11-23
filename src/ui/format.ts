@@ -1,3 +1,11 @@
+const MINUTE_MS = 60_000;
+
+/** The minutes left beside the busy clock (9.4): whole minutes, rounded down, then "m". Null under a minute. */
+export function minutesLeft(remainingMs: number): string | null {
+  const minutes = Math.floor(remainingMs / MINUTE_MS);
+  return minutes >= 1 ? `${minutes}m` : null;
+}
+
 /**
  * A cooldown countdown (5.2), rounded up to the second: "2h 05m" from one hour on, "4:59" below.
  * Zero or less is "0:00".

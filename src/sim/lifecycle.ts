@@ -2,6 +2,7 @@ import {
   BASE_LIFESPAN_YEARS,
   EGG_DURATION_MS,
   FIRST_PET_TYPE,
+  INHERITANCE,
   LIFESPAN_BONUS_YEARS,
   MINUTES_PER_YEAR,
   MUSTACHE_CHANCE,
@@ -12,7 +13,8 @@ import { randomFloat, randomInt } from './rng';
 import type { RngHolder } from './rng';
 import { freshTimers, syncConditionalTimers } from './timers';
 import { HAIR_STYLES, PET_TYPES } from './types';
-import type { GameState, PetType, SimEvent } from './types';
+import type { InheritedStat } from './constants';
+import type { GameState, PetType, SimEvent, Stats } from './types';
 
 // ---------- Age and lifespan (4.8) ----------
 
@@ -85,6 +87,8 @@ function freshLife(petType: PetType, look: Look, now: number): LifeFields {
     cakeBonusAt: null,
     saladBonusAt: null,
     coffeeLog: [],
+    cakeLog: [],
+    unpairedBuskAt: null,
   };
 }
 
@@ -104,13 +108,38 @@ export function rollPetType(s: GameState): PetType {
   return PET_TYPES[randomInt(s, 0, PET_TYPES.length - 1)]!;
 }
 
-/** Reset (8.4): starting values, cleared timers and bonuses, generation + 1, new type and look, new egg. */
-export function startNextGeneration(s: GameState, now: number, events: SimEvent[], forcedType?: PetType): void {
+/**
+ * What a new pet inherits from these stats (8.4): +0.5 in each of Intelligence, Art and Fitness
+ * that is 4 or 4.5, +1 if it is 5.
+ */
+export function inheritedStats(stats: Stats): Partial<Record<InheritedStat, number>> {
+  const out: Partial<Record<InheritedStat, number>> = {};
+  for (const k of INHERITANCE.stats) {
+    const v = stats[k];
+    if (v >= INHERITANCE.fullFrom) out[k] = INHERITANCE.fullBonus;
+    else if (v >= INHERITANCE.from) out[k] = INHERITANCE.bonus;
+  }
+  return out;
+}
+
+/**
+ * Reset (8.4): starting values, cleared timers and bonuses, generation + 1, new type and look, new egg.
+ * `inherit` (after a natural death only): the new pet inherits from the frozen stats of the old one.
+ */
+export function startNextGeneration(
+  s: GameState,
+  now: number,
+  events: SimEvent[],
+  forcedType?: PetType,
+  inherit = false,
+): void {
+  const inherited = inherit ? inheritedStats(s.stats) : {};
   const petType = forcedType ?? rollPetType(s);
   const look = rollLook(s);
   Object.assign(s, freshLife(petType, look, now));
+  for (const [k, bonus] of Object.entries(inherited) as [InheritedStat, number][]) s.stats[k] += bonus;
   s.generation += 1;
-  events.push({ type: 'eggAppeared', at: now, generation: s.generation, petType });
+  events.push({ type: 'eggAppeared', at: now, generation: s.generation, petType, inherited });
 }
 
 export function hatchAt(s: GameState): number {

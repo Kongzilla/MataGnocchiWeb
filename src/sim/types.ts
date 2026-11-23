@@ -58,22 +58,26 @@ export interface Timers {
   hygieneDecay: number;
   /** Counted from birth or the last completed exercise (workout or manual labor). */
   fitnessDecay: number;
+  happinessDecay: number;
   // Conditional
   energyDecay: number | null;
-  happinessDecay: number | null;
   /** H3: Hunger = 0 */
   starving: number | null;
   /** Hunger = 0 and awake: drains Energy (4.2). */
   starvingEnergy: number | null;
   /** H4: Hygiene = 0 */
   filthy: number | null;
+  /** Hunger = 0: drains Happiness, slower asleep (4.3). */
+  starvingSad: number | null;
+  /** Hygiene = 0: drains Happiness, slower asleep (4.3). */
+  filthySad: number | null;
   energyRegen: number | null;
   /** H1 and H2 share this timer; the amount is decided when it fires. */
   healthRegen: number | null;
   randomSleep: number | null;
 }
 export type TimerKey = keyof Timers;
-export type UnconditionalTimerKey = 'hungerDecay' | 'hygieneDecay' | 'fitnessDecay';
+export type UnconditionalTimerKey = 'hungerDecay' | 'hygieneDecay' | 'fitnessDecay' | 'happinessDecay';
 export type ConditionalTimerKey = Exclude<TimerKey, UnconditionalTimerKey>;
 
 /**
@@ -166,6 +170,13 @@ export interface GameState {
   saladBonusAt: number | null;
   /** Wall-clock ms of each coffee completed in the last 24 h, oldest first (too much coffee, 5.3). */
   coffeeLog: number[];
+  /** Wall-clock ms of each cake completed in the last 12 h, oldest first (cake overindulgence, 5.3). */
+  cakeLog: number[];
+  /**
+   * Wall-clock ms of the last busk that cost no Energy and isn't paired yet, or null (busking
+   * Energy comes in pairs, 5.8).
+   */
+  unpairedBuskAt: number | null;
 }
 
 export type StatKey = keyof Stats;
@@ -175,7 +186,14 @@ export type WakeCause = 'player' | 'auto';
 
 /** Things that happened during simulation, with the wall-clock ms they happened at. */
 export type SimEvent =
-  | { type: 'eggAppeared'; at: number; generation: number; petType: PetType }
+  /** `inherited`: what the new pet got from the one that died of old age (8.4), empty otherwise. */
+  | {
+      type: 'eggAppeared';
+      at: number;
+      generation: number;
+      petType: PetType;
+      inherited: Partial<Record<'intelligence' | 'art' | 'fitness', number>>;
+    }
   | { type: 'hatched'; at: number }
   | { type: 'collapsed'; at: number }
   | { type: 'fellAsleep'; at: number; cause: SleepCause }
@@ -229,10 +247,12 @@ export type CommandResult =
  * - available
  * - unavailable: the menu itself is not offered (not alive, busy, asleep)
  * - cooldown: greyed out with a countdown to `readyAt`
+ * - unaffordable: greyed out with its price, no head shake (not enough money for `cost`)
  * - refused: selectable, but selecting it plays the head shake
  */
 export type ActionStatus =
   | { kind: 'available' }
   | { kind: 'unavailable'; reason: 'not-alive' | 'busy' | 'asleep' }
   | { kind: 'cooldown'; readyAt: number }
+  | { kind: 'unaffordable'; cost: number }
   | { kind: 'refused'; reason: RefusalReason };

@@ -16,10 +16,19 @@ export interface Effects {
   ghostRiseAt: number | null;
   /** When the running action's pose started, in real time (9.5). */
   actionClock: ActionClock | null;
+  /** When the idle pose with side trips started, in real time (7.1, 9.5). */
+  idleClock: number | null;
 }
 
 export function noEffects(): Effects {
-  return { headShakeAt: null, popStartedAt: null, departureStartedAt: null, ghostRiseAt: null, actionClock: null };
+  return {
+    headShakeAt: null,
+    popStartedAt: null,
+    departureStartedAt: null,
+    ghostRiseAt: null,
+    actionClock: null,
+    idleClock: null,
+  };
 }
 
 /** The real-time start of an action's pose, for the action that started at `actionStartedAt`. */
@@ -46,12 +55,26 @@ export function actionClock(
   return { actionStartedAt, realStartedAt: realNow - Math.max(0, gameNow - actionStartedAt) };
 }
 
+/**
+ * The clock of the idle pose with side trips (7.1): started when that pose begins, so the pet always
+ * starts in the middle, kept while it plays, dropped (null) while another pose plays.
+ */
+export function idleClock(current: number | null, playing: boolean, realNow: number): number | null {
+  if (!playing) return null;
+  return current ?? realNow;
+}
+
 /** Frame index `elapsed` ms into an effect, or null outside [0, durationMs). */
 function effectFrame(startedAt: number | null, realNow: number, durationMs: number): number | null {
   if (startedAt === null) return null;
   const elapsed = realNow - startedAt;
   if (elapsed < 0 || elapsed >= durationMs) return null;
   return Math.floor(elapsed / FRAME_MS);
+}
+
+/** True while the head shake plays (the pet shuts its eyes and frowns, 5.2). */
+export function isHeadShaking(startedAt: number | null, realNow: number): boolean {
+  return effectFrame(startedAt, realNow, HEAD_SHAKE_MS) !== null;
 }
 
 /** x offset of the whole pet during the head shake, 0 when not shaking. */

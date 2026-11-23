@@ -8,15 +8,18 @@ import {
   startAction,
   wakeUp,
 } from '../sim';
+import { appearanceFromState } from '../render/appearance';
+import { pickAnimation } from '../render/compose';
+import { ANIMATIONS } from '../render/sprites';
 import type { CommandResult, GameState, SimEvent } from '../sim';
 import { DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS } from './constants';
-import { actionClock, noEffects } from './effects';
+import { actionClock, idleClock, noEffects } from './effects';
 import type { Effects } from './effects';
 import { ACTION_LABELS, BED_LABELS } from './menu';
 import type { MenuItemId } from './menu';
 import { MAIN, back, mainButtons, normalizeNav, openCategory, toggleMenu, toggleStats } from './nav';
 import type { CategoryId, Nav } from './nav';
-import { hitGhost, sceneLayers } from './scene';
+import { hitGhost, isIdleTrip, sceneLayers } from './scene';
 import type { Scene, ScreenCommand } from './scene';
 import { controlsView } from './view';
 import type { ControlsView } from './view';
@@ -136,7 +139,7 @@ export class GameController {
   command(label: string, run: (s: GameState, now: number) => CommandResult): CommandResult {
     const result = run(this.state, this.now());
     if (!result.ok && result.headShake) this.effects.headShakeAt = this.deps.realNow();
-    this.syncActionClock();
+    this.syncClocks();
     this.nav = normalizeNav(this.nav, this.state);
     this.save();
     this.notify({ events: result.events, command: { label, result } });
@@ -207,17 +210,21 @@ export class GameController {
   }
 
   /**
-   * Start, keep or drop the clock of the running action's pose (9.5). Run right after every
-   * command, so a pose started by the player begins on its first frame, and before every draw.
+   * Start, keep or drop the clocks of the running action's pose and of the idle pose with side trips
+   * (9.5). Run right after every command, so a pose started by the player begins on its first
+   * frame, and before every draw, so the idle trip restarts in the middle whenever it begins.
    */
-  private syncActionClock(): void {
+  private syncClocks(): void {
     const fx = this.effects;
-    fx.actionClock = actionClock(fx.actionClock, this.state.action?.startedAt ?? null, this.now(), this.deps.realNow());
+    const real = this.deps.realNow();
+    fx.actionClock = actionClock(fx.actionClock, this.state.action?.startedAt ?? null, this.now(), real);
+    const tripping = isIdleTrip(pickAnimation(appearanceFromState(this.state), ANIMATIONS).animation);
+    fx.idleClock = idleClock(fx.idleClock, tripping, real);
   }
 
   /** The game screen right now, layer by layer: background, world, night filter, overlay. */
   sceneLayers(): Scene {
-    this.syncActionClock();
+    this.syncClocks();
     return sceneLayers({
       state: this.state,
       gameNow: this.now(),

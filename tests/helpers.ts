@@ -60,10 +60,13 @@ export function statAt(s: GameState, minute: number, stat: keyof GameState['stat
   return s.stats[stat];
 }
 
-/** A newborn of the given type with some stats set (at minute 0). */
+/**
+ * A newborn of the given type with some stats set (at minute 0). Its Energy is set to 2, a middle
+ * value the action tests build on (a real newborn starts at 5), unless `values` sets it.
+ */
 export function pet(type: PetType = 'regular', values: Partial<Record<DebugField, number>> = {}): GameState {
   const s = newborn({ type });
-  setStats(s, values);
+  setStats(s, { energy: 2, ...values });
   return s;
 }
 

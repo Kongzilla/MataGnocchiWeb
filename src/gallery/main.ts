@@ -7,7 +7,7 @@ import type { AgeStage, Appearance, Look, VisualStatuses } from '../render/appea
 import { PixelScreen } from '../render/canvas';
 import { LAYERS, composeAppearance, petParts, pickAnimation, resolvePart } from '../render/compose';
 import type { LayerName } from '../render/compose';
-import { FRAME_MS, PET_SCREEN_ORIGIN, PROP_MAX, SCREEN_HEIGHT, SCREEN_WIDTH } from '../render/constants';
+import { ART_POSES, FRAME_MS, PET_SCREEN_ORIGIN, PROP_MAX, SCREEN_HEIGHT, SCREEN_WIDTH } from '../render/constants';
 import { fitScale } from '../render/layout';
 import { PALETTE, PALETTE_KEYS, RECOLORS } from '../render/palette';
 import type { RecolorName } from '../render/palette';
@@ -15,7 +15,7 @@ import { sceneryCommands } from '../render/scenery';
 import type { Scenery } from '../render/scenery';
 import type { Point, Sprite } from '../render/sprite';
 import { ALL_ANIMATIONS, ALL_SCENERIES, ALL_SPRITES, ANIMATIONS, LIBRARY, SCENERIES } from '../render/sprites';
-import { headShakeOffset } from '../ui/effects';
+import { headShakeOffset, isHeadShaking } from '../ui/effects';
 import { pieSprite } from '../ui/pie';
 
 // Sprite gallery (spec 7.1): development only. Not part of the production build.
@@ -29,7 +29,14 @@ const PREVIEW_H = PROP_MAX[1] + 4;
 const PREVIEW_ORIGIN: Point = [PROP_MAX[0] / 2, PROP_MAX[1]];
 /** Long poses (sub-sequences) only show their first frames in the filmstrip. */
 const MAX_FILMSTRIP = 24;
-const NO_STATUS: VisualStatuses = { depressed: false, happy: false, fit: false, dirty: false, tired: false };
+const NO_STATUS: VisualStatuses = {
+  depressed: false,
+  happy: false,
+  blush: false,
+  fit: false,
+  dirty: false,
+  tired: false,
+};
 const DEFAULT_LOOK: Look = { hair: 'crew', mustache: false };
 
 const view = {
@@ -45,7 +52,7 @@ const composer = {
   /** The look rolled for the pet (7.3), shown from the adult stage. */
   hair: DEFAULT_LOOK.hair as HairStyle,
   mustache: DEFAULT_LOOK.mustache,
-  statuses: { depressed: false, happy: false, fit: false, dirty: false, tired: false } as VisualStatuses,
+  statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false } as VisualStatuses,
   hidden: new Set<LayerName>(),
 };
 
@@ -73,13 +80,33 @@ interface PoseChoice {
   phase: Phase;
   action: ActionId | null;
   inBed: boolean;
-  /** Played as it is: the game picks it from an effect, not from the state (the hatching). */
+  /** The pet's Art, for the poses that change with it (`ART_POSES`). */
+  art?: number;
+  /** Played as it is, whatever the state would pick (the hatching, from an effect; plain idle). */
   direct?: boolean;
 }
+/** An action's Art variants (5.6, 5.8), lowest first, listed under its plain pose. */
+function artVariants(id: ActionId): PoseChoice[] {
+  if (!(ART_POSES.actions as readonly ActionId[]).includes(id)) return [];
+  return [...ART_POSES.fromArt].reverse().map((art) => ({
+    name: `pose.${id}.art${art}`,
+    label: `${id} (Art ${art}+)`,
+    phase: 'alive',
+    action: id,
+    inBed: false,
+    art,
+  }));
+}
+
 const POSE_CHOICES: PoseChoice[] = [
-  { name: 'pose.idle', label: 'idle', phase: 'alive', action: null, inBed: false },
+  // Plain idle as it is (a depressed pet's); the trips as the game plays them from an idle start at 0.
+  { name: 'pose.idle', label: 'idle', phase: 'alive', action: null, inBed: false, direct: true },
+  { name: 'pose.idle.trip', label: 'idle with side trips (7.1)', phase: 'alive', action: null, inBed: false },
   { name: 'pose.sleep', label: 'asleep in bed', phase: 'alive', action: null, inBed: true },
-  ...ACTION_IDS.map((id) => ({ name: `pose.${id}`, label: id, phase: 'alive' as const, action: id, inBed: false })),
+  ...ACTION_IDS.flatMap((id) => [
+    { name: `pose.${id}`, label: id, phase: 'alive' as const, action: id, inBed: false },
+    ...artVariants(id),
+  ]),
   { name: 'pose.egg', label: 'egg (8.1)', phase: 'egg', action: null, inBed: false },
   { name: 'pose.hatch', label: 'hatching (8.1)', phase: 'alive', action: null, inBed: false, direct: true },
   { name: 'pose.farewell', label: 'farewell (8.2)', phase: 'departed', action: null, inBed: false },
@@ -87,12 +114,21 @@ const POSE_CHOICES: PoseChoice[] = [
 ];
 
 /** The situation fields of an appearance for a pose name (any pose not in the list: idle). */
-function situation(poseName: string): Pick<Appearance, 'phase' | 'action' | 'actionStartedAt' | 'inBed' | 'asleep'> {
+function situation(
+  poseName: string,
+): Pick<Appearance, 'phase' | 'action' | 'actionStartedAt' | 'inBed' | 'asleep' | 'art'> {
   const choice = POSE_CHOICES.find((c) => c.name === poseName);
   const action = choice?.action ?? null;
   const inBed = choice?.inBed ?? false;
   const phase = choice?.phase ?? 'alive';
-  return { phase, action, actionStartedAt: action ? 0 : null, inBed, asleep: inBed || action === 'powerNap' };
+  return {
+    phase,
+    action,
+    actionStartedAt: action ? 0 : null,
+    inBed,
+    asleep: inBed || action === 'powerNap',
+    art: choice?.art ?? 0,
+  };
 }
 
 // ---------- DOM helpers ----------
@@ -171,11 +207,13 @@ function baseAppearance(): Appearance {
     hair: null,
     mustache: false,
     cane: false,
-    statuses: { depressed: false, happy: false, fit: false, dirty: false, tired: false },
+    statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false },
     asleep: false,
     inBed: false,
     action: null,
     actionStartedAt: null,
+    art: 0,
+    shaking: false,
   };
 }
 
@@ -186,6 +224,7 @@ function petAppearance(
   statuses: VisualStatuses,
   poseName: string,
   look: Look = DEFAULT_LOOK,
+  shaking = false,
 ): Appearance {
   return {
     ...baseAppearance(),
@@ -195,12 +234,14 @@ function petAppearance(
     ...ageTraits(ageStage, statuses.fit, look),
     ...situation(poseName),
     statuses: { ...shownStatuses(situation(poseName).phase, statuses) },
+    shaking,
   };
 }
 
-function composerAppearance(): Appearance {
+function composerAppearance(now: number): Appearance {
   const look = { hair: composer.hair, mustache: composer.mustache };
-  return petAppearance(composer.petType, composer.ageStage, composer.statuses, player.pose, look);
+  const shaking = isHeadShaking(player.shakeAt, now);
+  return petAppearance(composer.petType, composer.ageStage, composer.statuses, player.pose, look, shaking);
 }
 
 /** The pose actually played for an appearance (idle when its pose isn't drawn yet). */
@@ -296,7 +337,10 @@ function spriteCard(sprite: Sprite): HTMLElement {
 
 /** Sprite groups, by id. Every sprite lands in exactly one group (the last one catches the rest). */
 const SPRITE_GROUPS: [string, (name: string) => boolean][] = [
-  ['UI icons and bar segments (9)', (n) => n.startsWith('icon.') || n.startsWith('bar.')],
+  [
+    'UI icons, bar segments and font (9)',
+    (n) => n.startsWith('icon.') || n.startsWith('bar.') || n.startsWith('font.'),
+  ],
   [
     'Egg, hatching, grave and ghost (8.1, 8.3; never palette-swapped)',
     (n) => n === 'egg' || n.startsWith('egg.') || ['fx.pop', 'grave', 'ghost'].includes(n),
@@ -414,7 +458,7 @@ function playerControls(onChange: () => void): { box: HTMLElement; tick: (now: n
   );
 
   const tick = (now: number) => {
-    const anim = playedAnimation(composerAppearance());
+    const anim = playedAnimation(composerAppearance(now));
     const cycle = anim.frames.length * FRAME_MS;
     const t = playerTime(now);
     scrub.max = String(cycle - FRAME_MS);
@@ -442,8 +486,7 @@ function composerSection(): HTMLElement {
   screenBox.append(st.box);
   const partsTable = el('table');
 
-  function renderParts(frame: PoseFrame): void {
-    const a = composerAppearance();
+  function renderParts(a: Appearance, frame: PoseFrame): void {
     const rows = petParts(a, frame).map((req) => {
       const sprite = resolvePart(req, LIBRARY);
       const hidden = composer.hidden.has(req.layer);
@@ -481,15 +524,15 @@ function composerSection(): HTMLElement {
   const refreshParts = () => (lastKey = '');
   const playerUi = playerControls(refreshParts);
   animationTicks.push((now) => {
-    const a = composerAppearance();
+    const a = composerAppearance(now);
     const anim = playedAnimation(a);
     const t = playerTime(now);
     drawScene(st, a, anim, t, { hidden: composer.hidden, shift: [headShakeOffset(player.shakeAt, now), 0] });
     playerUi.tick(now);
-    const key = `${anim.name}:${frameIndex(anim.frames.length, t)}`;
+    const key = `${anim.name}:${frameIndex(anim.frames.length, t)}:${a.shaking}`;
     if (key !== lastKey) {
       lastKey = key;
-      renderParts(frameAt(anim, 0, t));
+      renderParts(a, frameAt(anim, 0, t));
     }
   });
 
@@ -574,18 +617,18 @@ const MATRIX_PRESETS: { label: string; ageStage: AgeStage; statuses: Partial<Vis
   {
     label: 'all statuses',
     ageStage: 'young',
-    statuses: { depressed: true, happy: true, fit: true, dirty: true, tired: true },
+    statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true },
   },
   {
     label: 'happy, adult (side sweep)',
     ageStage: 'adult',
-    statuses: { happy: true },
+    statuses: { happy: true, blush: true },
     look: { hair: 'sideSweep', mustache: false },
   },
   {
-    label: 'adult (side ponytail, mustache)',
+    label: 'blushing, adult (side ponytail, mustache)',
     ageStage: 'adult',
-    statuses: {},
+    statuses: { blush: true },
     look: { hair: 'sidePonytail', mustache: true },
   },
   { label: 'depressed, dirty, tired', ageStage: 'young', statuses: { depressed: true, dirty: true, tired: true } },
@@ -624,7 +667,15 @@ function matrixSection(): HTMLElement {
     if (key === lastKey) return;
     lastKey = key;
     for (const { st, type, preset } of cells) {
-      const a = petAppearance(type, preset.ageStage, { ...NO_STATUS, ...preset.statuses }, player.pose, preset.look);
+      const statuses = { ...NO_STATUS, ...preset.statuses };
+      const a = petAppearance(
+        type,
+        preset.ageStage,
+        statuses,
+        player.pose,
+        preset.look,
+        isHeadShaking(player.shakeAt, now),
+      );
       const anim = playedAnimation(a);
       drawPet(st, a, frameAt(anim, 0, t), PREVIEW_ORIGIN, { shift });
     }

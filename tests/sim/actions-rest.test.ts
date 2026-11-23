@@ -31,19 +31,20 @@ describe('5.4 Power nap', () => {
     expect(s.inBed).toBe(false);
     expect(s.timers.energyDecay).toBeNull();
     expect(s.timers.energyRegen).toBe(0);
-    expect(timerInfo(s, 'hungerDecay').periodMin).toBe(180);
+    expect(timerInfo(s, 'hungerDecay').periodMin).toBe(90);
     advanceTo(s, at(s, 16));
     expect(isAsleep(s)).toBe(false);
     expect(s.timers.energyRegen).toBeNull();
     expect(s.timers.energyDecay).toBe(0);
   });
 
-  it('hunger progress is kept across the rate change (60 → 180 → 60 min)', () => {
+  it('hunger progress is kept across the rate change (45 → 90 → 45 min)', () => {
     const s = pet();
-    perform(s, at(s, 1), 'powerNap'); // minutes 2–16 asleep: 15 min at a third of the rate
-    runTo(s, 69);
+    // Minute 1 awake, minutes 2–16 asleep at half the rate: 8.5 of 45 min done, so 36.5 to go → minute 53.
+    perform(s, at(s, 1), 'powerNap');
+    runTo(s, 52);
     expect(s.stats.hunger).toBe(2);
-    runTo(s, 70);
+    runTo(s, 53);
     expect(s.stats.hunger).toBe(1.5);
   });
 

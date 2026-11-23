@@ -9,6 +9,7 @@ import {
   advanceTo,
   ageYears,
   createGame,
+  debugNewEgg,
   debugSetLook,
   finishDeparture,
   goToBed,
@@ -20,33 +21,31 @@ import {
 import type { GameState, HairStyle, PetType, SimEvent } from '../../src/sim';
 import { startNextGeneration } from '../../src/sim/lifecycle';
 import { freshTimers } from '../../src/sim/timers';
-import { T0, at, newborn, rigNextRolls, runTo, setStats, surviveTo, wallMinute } from '../helpers';
+import { T0, at, newborn, pet, rigNextRolls, runTo, setStats, surviveTo, wallMinute } from '../helpers';
 
 describe('newborn left alone', () => {
-  it('dies at hour 15: Hunger 0 at 4 h, collapse at 5 h, H3 at 10 h, H4 at 15 h', () => {
+  it('dies at hour 15: Hunger 0 at 3 h, Hygiene 0 at 6 h, H3 at 9 h, collapse at 10 h, H4 at 15 h', () => {
     const s = newborn();
-    runTo(s, 239);
-    expect(s.stats).toMatchObject({ hunger: 0.5, hygiene: 1, energy: 0.5, health: 2 });
+    runTo(s, 179);
+    expect(s.stats).toMatchObject({ hunger: 0.5, hygiene: 1.5, energy: 4, health: 2 });
 
-    runTo(s, 240);
-    expect(s.stats).toMatchObject({ hunger: 0, energy: 0.5, health: 2 }); // H3 and the drain timer start
-
-    runTo(s, 299);
-    expect(s.stats).toMatchObject({ hunger: 0, hygiene: 0.5, energy: 0.5, health: 2 });
-    expect(s.inBed).toBe(false);
-
-    const at5h = runTo(s, 300);
-    // The hunger decay at Hunger 0 does nothing. The energy decay takes Energy to 0: collapse (H5, −1).
-    expect(s.stats).toMatchObject({ hunger: 0, energy: 0, health: 1 });
-    expect(s.inBed).toBe(true);
-    expect(at5h.map((e) => e.type)).toEqual(['collapsed', 'fellAsleep']);
-    expect(s.timers.starvingEnergy).toBeNull(); // asleep: no Hunger-0 drain
+    runTo(s, 180);
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 4, health: 2 }); // H3 and the drain timer start
 
     runTo(s, 360);
-    expect(s.stats).toMatchObject({ hygiene: 0, energy: 0.5, health: 1 }); // H4 timer starts
+    // The energy decay (every 75 min) and the Hunger-0 drain (at 6 h) take Energy down.
+    expect(s.stats).toMatchObject({ hygiene: 0, energy: 2.5, health: 2 }); // H4 timer starts
 
-    runTo(s, 600); // H3 fires 6 h after Hunger reached 0
-    expect(s.stats.health).toBe(0.5);
+    runTo(s, 540); // H3 fires 6 h after Hunger reached 0; the drain fires again
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 0.5, health: 1.5 });
+    expect(s.inBed).toBe(false);
+
+    const at10h = runTo(s, 600);
+    // The energy decay takes Energy to 0: collapse (H5, −1).
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 0, health: 0.5 });
+    expect(s.inBed).toBe(true);
+    expect(at10h.map((e) => e.type)).toEqual(['collapsed', 'fellAsleep']);
+    expect(s.timers.starvingEnergy).toBeNull(); // asleep: no Hunger-0 drain
 
     runTo(s, 899);
     expect(s.phase).toBe('alive');
@@ -78,7 +77,7 @@ describe('8.1 Egg phase', () => {
     advanceTo(s, T0 + 2 * 60 * MINUTE_MS); // back 2 h later
     expect(s.bornAt).toBe(T0 + EGG_DURATION_MS);
     expect(s.minutesAlive).toBe(119);
-    expect(s.stats.hunger).toBe(1.5);
+    expect(s.stats.hunger).toBe(1); // decayed at minutes 45 and 90
   });
 
   it('hatching animation: pending when back within 10 min of birth', () => {
@@ -116,7 +115,7 @@ describe('6. Pet types', () => {
         hunger: 2,
         happiness: type === 'anorexic' ? 3 : 2,
         hygiene: 2,
-        energy: 2,
+        energy: 5,
         fitness: 0,
         intelligence: 0,
         art: 0,
@@ -207,7 +206,7 @@ describe('4.8 Age', () => {
   });
 
   it('ages while asleep too', () => {
-    const s = newborn();
+    const s = pet();
     goToBed(s, at(s, 0));
     runTo(s, 240);
     expect(s.inBed).toBe(true);
@@ -361,6 +360,66 @@ describe('4.8 / 8.2 Natural death', () => {
     expect(s.generation).toBe(2);
     expect(s.eggStartedAt).toBe(later);
   });
+
+  describe('stat inheritance (8.4)', () => {
+    /** A pet that died of old age, its frozen stats set to `values`. */
+    function departed(values: Parameters<typeof setStats>[1]): GameState {
+      const s = nearlyOld();
+      surviveTo(s, 120 + 24 * 60);
+      expect(s.phase).toBe('departed');
+      setStats(s, values);
+      return s;
+    }
+
+    it('+0.5 for Intelligence, Art or Fitness at 4 or 4.5, +1 at 5, nothing below 4', () => {
+      for (const [old, inherited] of [
+        [3.5, 0],
+        [4, 0.5],
+        [4.5, 0.5],
+        [5, 1],
+      ] as const) {
+        const s = departed({ intelligence: old, art: old, fitness: old });
+        const events = finishDeparture(s, s.lastSeenAt).events;
+        const start = startingStats(s.petType);
+        expect(s.stats).toEqual({
+          ...start,
+          intelligence: inherited,
+          art: inherited,
+          fitness: inherited,
+        });
+        const expected = inherited ? { intelligence: inherited, art: inherited, fitness: inherited } : {};
+        expect(events).toContainEqual(expect.objectContaining({ type: 'eggAppeared', inherited: expected }));
+      }
+    });
+
+    it('each stat on its own, from the frozen stats; the other stats start as usual', () => {
+      const s = departed({ intelligence: 5, art: 3, fitness: 4.5, money: 99, happiness: 5 });
+      finishDeparture(s, s.lastSeenAt);
+      expect(s.stats).toEqual({ ...startingStats(s.petType), intelligence: 1, fitness: 0.5 });
+    });
+
+    it('the new pet keeps it when it hatches', () => {
+      const s = departed({ art: 5 });
+      finishDeparture(s, s.lastSeenAt);
+      advanceTo(s, s.eggStartedAt + EGG_DURATION_MS);
+      expect(s.phase).toBe('alive');
+      expect(s.stats.art).toBe(1);
+    });
+
+    it('never after a health death or a debug new egg', () => {
+      const dead = newborn();
+      setStats(dead, { intelligence: 5, art: 5, fitness: 5 });
+      setStats(dead, { health: 0 });
+      runTo(dead, 1);
+      expect(dead.phase).toBe('dead');
+      sendGhostToHeaven(dead, dead.lastSeenAt);
+      expect(dead.stats).toEqual(startingStats(dead.petType));
+
+      const s = departed({ intelligence: 5, art: 5, fitness: 5 });
+      debugNewEgg(s, s.lastSeenAt);
+      expect(s.stats).toEqual(startingStats(s.petType));
+    });
+  });
 });
 
 describe('8.3 Death from health / 8.4 Reset', () => {
@@ -396,6 +455,7 @@ describe('8.3 Death from health / 8.4 Reset', () => {
       at: now,
       generation: 2,
       petType: s.petType,
+      inherited: {}, // a health death passes nothing on
     });
     expect(s).toMatchObject({
       generation: 2,

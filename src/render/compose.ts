@@ -1,8 +1,10 @@
 import type { Animation, PoseFrame, PropAnchor, Slot } from './animation';
 import type { Appearance } from './appearance';
+import type { ActionId } from '../sim/types';
+import { ART_POSES, SHAKE_CROSS_BESIDE_SULK_LINES } from './constants';
 import { RECOLORS } from './palette';
 import type { Recolor } from './palette';
-import { turnAround, turnSprite } from './sprite';
+import { mirrorAround, mirrorSprite, turnAround, turnSprite } from './sprite';
 import type { AnchorName, Point, Sprite, SpriteLibrary, Turn } from './sprite';
 
 /**
@@ -103,12 +105,13 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
     parts.push({ layer, ids: side ? list.map((id) => `${id}.side`) : list, anchor, slot: slotName });
   };
 
-  // Face.
-  slot('eyes', 'eyes', a.asleep || frame.eyes === 'closed' ? 'eyes.closed' : `eyes.${frame.eyes}`, 'eyes');
+  // Face. Shaking its head, the pet shuts its eyes (a squint stays a squint).
+  const closed = a.asleep || frame.eyes === 'closed' || (a.shaking && frame.eyes === 'open');
+  slot('eyes', 'eyes', closed ? 'eyes.closed' : `eyes.${frame.eyes}`, 'eyes');
   const mouth = frame.mouth ? `mouth.${frame.mouth}` : st.happy ? ['mouth.smile', 'mouth.neutral'] : 'mouth.neutral';
   slot('mouth', 'mouth', mouth, 'mouth');
-  const cheeks = a.petType === 'hyperphagic' ? 'cheeks.round' : a.petType === 'anorexic' ? 'cheeks.hollow' : null;
-  slot('cheeks', 'cheeks', cheeks ? [cheeks, 'cheeks.blush'] : 'cheeks.blush', 'cheeks');
+  const cheeks = cheeksSprite(a.petType, st.blush);
+  if (cheeks) slot('cheeks', 'cheeks', cheeks, 'cheeks');
 
   // Age traits (7.3).
   if (a.hair) slot('hair', 'ageTrait', `trait.hair.${a.hair}`, 'headTop');
@@ -124,8 +127,8 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   }
 
   // Status overlays (7.2). Happy and fit are drawn by the mouth and body variants above. The sad
-  // eyebrows are on the skin.
-  if (st.depressed) slot('sulk', 'status', 'status.sulk.brows', 'headTop');
+  // eyebrows are on the skin; the pet frowns with them while shaking its head too (5.2).
+  if (st.depressed || a.shaking) slot('sulk', 'status', 'status.sulk.brows', 'headTop');
   if (st.dirty) slot('dust', 'status', 'status.dust', 'cheeks');
   if (st.tired) slot('darkCircles', 'status', 'status.darkCircles', 'eyes');
   // The sulk lines, last of the statuses: they float over the head, over the accessories and the
@@ -141,10 +144,38 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
       upright: true,
     });
   }
+  // The head shake's red cross (5.2), at the upper right, opposite the sulk lines, after them.
+  // Upright like them; lying down, beside them on the head-end side.
+  if (a.shaking && !hidden.has('shakeCross')) {
+    parts.push({
+      layer: 'status',
+      ids: ['status.shake.cross'],
+      anchor: 'headTop',
+      offset: frame.turn ? besideSulkLines(frame.sulkLines ?? [0, 0], frame.turn) : undefined,
+      slot: 'shakeCross',
+      upright: true,
+    });
+  }
 
   // Props: the frame's own (they can change from frame to frame).
   parts.push(...frameProps(a, frame));
   return parts;
+}
+
+/** Lying down, the cross goes beside the sulk lines, on the head-end side (5.2). */
+function besideSulkLines(sulkLines: Point, turn: Turn): Point {
+  const [dx, dy] = SHAKE_CROSS_BESIDE_SULK_LINES[turn];
+  return [sulkLines[0] + dx, sulkLines[1] + dy];
+}
+
+/**
+ * The cheeks: the blush comes with Happiness (7.2). The hyperphagic's puffed cheek has a version
+ * without it, and the anorexic's hollow cheeks never blush (6).
+ */
+function cheeksSprite(petType: Appearance['petType'], blush: boolean): string | null {
+  if (petType === 'hyperphagic') return blush ? 'cheeks.round' : 'cheeks.round.plain';
+  if (petType === 'anorexic') return 'cheeks.hollow';
+  return blush ? 'cheeks.blush' : null;
 }
 
 /** The frame's own props, minus those this pet type doesn't get. */
@@ -172,6 +203,10 @@ export function resolvePart(req: PartRequest, library: SpriteLibrary): Sprite | 
  * With a `turn` (lying down), the pet is laid out standing, then turned a quarter around `origin`:
  * pet-layer sprites turn with it; props attached to the pet go to its turned anchor but stay
  * upright, offset included; `ground` props don't move.
+ *
+ * With `flip` (a side view facing left), the pet is laid out as usual, then everything attached to
+ * it (pet parts and props, the upright sulk lines included) is mirrored across the column of
+ * `origin`, pixel for pixel; `ground` props don't move. A flip and a turn never go together.
  */
 export function composePet(
   requests: readonly PartRequest[],
@@ -180,7 +215,9 @@ export function composePet(
   recolor: Recolor | null = null,
   ground: Point = origin,
   turn: Turn | null = null,
+  flip = false,
 ): DrawCommand[] {
+  if (turn && flip) throw new Error('A frame can be turned or flipped, not both');
   const order = (r: PartRequest) => LAYERS.indexOf(r.layer);
   const sorted = [...requests].sort((a, b) => order(a) - order(b));
 
@@ -210,24 +247,35 @@ export function composePet(
     const sprite = resolvePart(req, library);
     const base = req.anchor === 'origin' ? origin : req.anchor === 'ground' ? ground : anchors[req.anchor];
     if (!sprite || !base) continue;
-    if (!turn || req.anchor === 'ground') {
+    // Where the sprite's origin lands untransformed.
+    const at: Point = [base[0] + (req.offset?.[0] ?? 0), base[1] + (req.offset?.[1] ?? 0)];
+    if (req.anchor === 'ground') {
       commands.push(place(req, sprite, base));
-    } else if (isPetPart(req) && !req.upright) {
-      // The sprite's origin lands where it would standing, turned around the pet origin.
-      const at = turnAround(origin, [base[0] + (req.offset?.[0] ?? 0), base[1] + (req.offset?.[1] ?? 0)], turn);
-      const turned = turnSprite(sprite, turn);
-      commands.push({
-        layer: req.layer,
-        sprite: turned,
-        x: at[0] - turned.origin[0],
-        y: at[1] - turned.origin[1],
-        recolor,
-      });
-    } else {
+    } else if (flip) {
+      // Mirrored across the pet origin, the sprite mirrored with it.
+      commands.push(transformed(req, mirrorSprite(sprite), mirrorAround(origin, at)));
+    } else if (turn && isPetPart(req) && !req.upright) {
+      // Turned around the pet origin, the sprite turned with it.
+      commands.push(transformed(req, turnSprite(sprite, turn), turnAround(origin, at, turn)));
+    } else if (turn) {
+      // Upright: at the turned anchor, plus the offset in screen directions.
       commands.push(place(req, sprite, turnAround(origin, base, turn)));
+    } else {
+      commands.push(place(req, sprite, base));
     }
   }
   return commands;
+
+  /** A transformed sprite with its (transformed) origin on `at`. */
+  function transformed(req: PartRequest, sprite: Sprite, at: Point): DrawCommand {
+    return {
+      layer: req.layer,
+      sprite,
+      x: at[0] - sprite.origin[0],
+      y: at[1] - sprite.origin[1],
+      recolor: isPetPart(req) ? recolor : null,
+    };
+  }
 }
 
 export interface ComposeOptions {
@@ -253,16 +301,27 @@ export function composeAppearance(
     origin[0] + (frame.offset?.[0] ?? 0) + (shift?.[0] ?? 0),
     origin[1] + (frame.offset?.[1] ?? 0) + (shift?.[1] ?? 0),
   ];
-  return composePet(requests, library, o, a.recolor ? RECOLORS[a.recolor] : null, origin, frame.turn ?? null);
+  const recolor = a.recolor ? RECOLORS[a.recolor] : null;
+  return composePet(requests, library, o, recolor, origin, frame.turn ?? null, frame.flip ?? false);
 }
 
 /** The pose of each phase but `alive` (8.1-8.3): the egg's wobble, the farewell, the ghost. */
 const PHASE_POSES = { egg: 'pose.egg', departed: 'pose.farewell', dead: 'pose.ghost' } as const;
 
+/** The names an action's pose may have, best first: its Art variants the pet has reached, then the plain pose. */
+export function actionPoseNames(action: ActionId, art: number): string[] {
+  const base = `pose.${action}`;
+  const byArt = (ART_POSES.actions as readonly ActionId[]).includes(action)
+    ? ART_POSES.fromArt.filter((n) => art >= n).map((n) => `${base}.art${n}`)
+    : [];
+  return [...byArt, base];
+}
+
 /**
- * The animation for an appearance: the phase's pose (egg, farewell, ghost), else the action's pose,
- * else the sleeping pose in bed, else idle. Falls back to idle when a pose isn't drawn yet. Returns
- * the animation and when it started.
+ * The animation for an appearance: the phase's pose (egg, farewell, ghost), else the action's pose
+ * (in its Art variant, `actionPoseNames`), else the sleeping pose in bed, else idle: with side trips
+ * (`pose.idle.trip`), or plain when depressed. Falls back to plain idle when a pose isn't drawn yet.
+ * Returns the animation and when it started (the trip's start comes from the UI's idle clock).
  */
 export function pickAnimation(
   a: Appearance,
@@ -275,12 +334,15 @@ export function pickAnimation(
     if (anim) return { animation: anim, startedAt: 0 };
   }
   if (a.action) {
-    const anim = animations.get(`pose.${a.action}`);
-    if (anim) return { animation: anim, startedAt: a.actionStartedAt ?? 0 };
+    for (const name of actionPoseNames(a.action, a.art)) {
+      const anim = animations.get(name);
+      if (anim) return { animation: anim, startedAt: a.actionStartedAt ?? 0 };
+    }
   }
   if (a.inBed) {
     const anim = animations.get('pose.sleep');
     if (anim) return { animation: anim, startedAt: 0 };
   }
-  return { animation: idle, startedAt: 0 };
+  const trip = a.statuses.depressed ? undefined : animations.get('pose.idle.trip');
+  return { animation: trip ?? idle, startedAt: 0 };
 }

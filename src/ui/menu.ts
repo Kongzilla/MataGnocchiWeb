@@ -86,11 +86,13 @@ export const BED_ICONS = { sleep: 'icon.item.bed', wake: 'icon.item.wakeUp' } as
  * How a menu button behaves (5.2):
  * - enabled: selectable. If the pet refuses, the result asks for a head shake.
  * - cooldown: greyed out, with a countdown to `readyAt`.
+ * - unaffordable: greyed out with its price, no countdown; selecting it does nothing.
  * - disabled: not offered right now (asleep, busy, not alive).
  */
 export type ItemState =
   | { kind: 'enabled' }
   | { kind: 'cooldown'; readyAt: number; countdown: string }
+  | { kind: 'unaffordable' }
   | { kind: 'disabled' };
 
 export interface MenuItemView {
@@ -119,9 +121,11 @@ export function itemView(s: GameState, now: number, id: MenuItemId): MenuItemVie
   const state: ItemState =
     st.kind === 'cooldown'
       ? { kind: 'cooldown', readyAt: st.readyAt, countdown: formatCountdown(st.readyAt - now) }
-      : st.kind === 'unavailable'
-        ? { kind: 'disabled' }
-        : { kind: 'enabled' }; // available, or refused: still selectable (head shake)
+      : st.kind === 'unaffordable'
+        ? { kind: 'unaffordable' }
+        : st.kind === 'unavailable'
+          ? { kind: 'disabled' }
+          : { kind: 'enabled' }; // available, or refused: still selectable (head shake)
   const cost = actionCost(id);
   return { id, label: ACTION_LABELS[id], icon: ACTION_ICONS[id], price: cost > 0 ? cost : null, state };
 }

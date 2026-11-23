@@ -202,16 +202,11 @@ describe('Save / load', () => {
     expect(s.stats).toEqual({ ...old.stats, art: 0 });
     expect(s.action).toEqual({ ...old.action, laborPayMalus: 0 });
     expect(s.cooldownUntil).toEqual(old.cooldownUntil);
-    expect(s.timers).toEqual(v3TimersToV4(old.timers)); // then through the v3 → v4 migration
+    expect(s.timers).toEqual(fromV6Timers(v3TimersToV4(old.timers))); // then through the v3 → v4 migration
     expect(s.coffeeLog).toEqual([]); // and v4 → v5
-    expect({ ...s, stats: null, action: null, timers: null }).toEqual({
-      ...old,
-      stats: null,
-      action: null,
-      timers: null,
-      coffeeLog: [],
-      ...V6_LOOK,
-    });
+    expect({ ...s, stats: null, action: null, timers: null }).toEqual(
+      fromV6({ ...old, stats: null, action: null, timers: null, coffeeLog: [], ...V6_LOOK }),
+    );
 
     // It plays on: the manual labor in progress completes with the new rules.
     const events = advanceTo(s, old.action.endsAt);
@@ -221,7 +216,7 @@ describe('Save / load', () => {
     // New actions are available, and the next save is the current version.
     expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(6);
+    expect(SAVE_VERSION).toBe(10);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3, new Hunger-0 drain timer', () => {
@@ -229,8 +224,8 @@ describe('Save / load', () => {
     expect(loaded).not.toBeNull();
     const s = loaded!;
     const old = JSON.parse(V3_SAVE).state;
-    expect(s.timers).toEqual(v3TimersToV4(old.timers));
-    expect({ ...s, timers: null }).toEqual({ ...old, timers: null, coffeeLog: [], ...V6_LOOK });
+    expect(s.timers).toEqual(fromV6Timers(v3TimersToV4(old.timers)));
+    expect({ ...s, timers: null }).toEqual(fromV6({ ...old, timers: null, coffeeLog: [], ...V6_LOOK }));
 
     // The fraction of each period is kept. H4 was half-way through 4 h; now half-way through 9 h.
     expect(timerInfo(s, 'filthy')).toMatchObject({ periodMin: 540, fraction: 0.5, minutesUntilFire: 270 });
@@ -257,7 +252,7 @@ describe('Save / load', () => {
     const s = loaded!;
     const old = JSON.parse(V4_SAVE).state;
     expect(s.coffeeLog).toEqual([]);
-    expect({ ...s, coffeeLog: null }).toEqual({ ...old, coffeeLog: null, ...V6_LOOK });
+    expect({ ...s, coffeeLog: null }).toEqual(fromV6({ ...old, coffeeLog: null, ...V6_LOOK }));
 
     // The reading started under the old rules (8 min) still ends at its stored time,
     // and the cooldown stored under the old rules is kept as is.
@@ -288,9 +283,47 @@ describe('Save / load', () => {
     const s = loaded!;
     const old = JSON.parse(V5_SAVE).state;
     expect({ hair: s.hair, mustache: s.mustache }).toEqual(V6_LOOK);
-    expect({ ...s, hair: null, mustache: null }).toEqual({ ...old, hair: null, mustache: null });
+    expect({ ...s, hair: null, mustache: null }).toEqual(fromV6({ ...old, hair: null, mustache: null }));
     expect(s.rng).toBe(old.rng); // the look of an existing pet costs no RNG draw
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('migrates a version 6 save (before balance update 4): the happiness decay timer of a fit pet starts', () => {
+    const loaded = deserialize(V6_SAVE);
+    expect(loaded).not.toBeNull();
+    const s = loaded!;
+    const old = JSON.parse(V6_SAVE).state;
+    expect(old.timers.happinessDecay).toBeNull(); // off at Fitness ≥ 4 under the old rule
+    expect(s.timers.happinessDecay).toBe(0);
+    expect(s).toEqual(fromV6(old));
+
+    // It now decays at Fitness 4.5: a full 12 h period after the last simulated minute.
+    const minute = (m: number) => old.lastTickAt + m * MINUTE_MS;
+    advanceTo(s, minute(719));
+    expect(s.stats.happiness).toBe(4);
+    advanceTo(s, minute(720));
+    expect(s.stats.happiness).toBe(3.5);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('migrates a version 7 save: the Hunger-0 and Hygiene-0 Happiness timers start as inactive', () => {
+    // A version 6 save goes through v6 → v7, then v7 → v8.
+    const s = deserialize(V6_SAVE)!;
+    expect(s.timers).toMatchObject({ starvingSad: null, filthySad: null });
+    // Hygiene 0 from the load: the timer starts at the first simulated minute, a full 6 h period.
+    const old = JSON.parse(V6_SAVE).state;
+    setStats(s, { hygiene: 0, happiness: 3 });
+    expect(s.timers.filthySad).toBe(0);
+    advanceTo(s, old.lastSeenAt + 359 * MINUTE_MS);
+    expect(s.stats.happiness).toBe(3);
+    advanceTo(s, old.lastSeenAt + 360 * MINUTE_MS);
+    expect(s.stats.happiness).toBe(2.5);
+  });
+
+  it('rejects a save whose happiness decay timer is off (it is unconditional from version 7)', () => {
+    const bad = JSON.parse(serialize(newborn()));
+    bad.state.timers.happinessDecay = null;
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
   });
 
   it('rejects an unknown haircut or a missing mustache', () => {
@@ -301,6 +334,45 @@ describe('Save / load', () => {
     const noMustache = JSON.parse(serialize(s));
     delete noMustache.state.mustache;
     expect(deserialize(JSON.stringify(noMustache))).toBeNull();
+  });
+
+  it('migrates a version 8 save: the cake log starts empty', () => {
+    // A version 6 save goes through v8 → v9 too. Its pet had a cake 400 h before: not counted.
+    const s = deserialize(V6_SAVE)!;
+    expect(s.cakeLog).toEqual([]);
+    setStats(s, { hunger: 0, money: 10 });
+    for (let i = 0; i < 2; i++) {
+      expect(startAction(s, s.lastSeenAt, 'cake').ok).toBe(true);
+      advanceTo(s, s.action!.endsAt);
+    }
+    expect(s.cakeLog).toHaveLength(2);
+    expect(s.stats.fitness).toBe(4.5); // the first two cakes after the load are free
+  });
+
+  it('migrates a version 9 save: no busk waits for its pair, so the first busk is free', () => {
+    const s = deserialize(V6_SAVE)!;
+    expect(s.unpairedBuskAt).toBeNull();
+    const energy = s.stats.energy;
+    expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
+    advanceTo(s, s.action!.endsAt);
+    expect(s.stats.energy).toBe(energy);
+    expect(s.unpairedBuskAt).toBe(s.lastSeenAt);
+  });
+
+  it('rejects an unpaired busk time that is not a number or null', () => {
+    const bad = JSON.parse(serialize(newborn()));
+    bad.state.unpairedBuskAt = 'yesterday';
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
+    delete bad.state.unpairedBuskAt;
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
+  });
+
+  it('rejects a cake log that is not a list of numbers', () => {
+    const bad = JSON.parse(serialize(newborn()));
+    bad.state.cakeLog = [null];
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
+    delete bad.state.cakeLog;
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
   });
 
   it('rejects a coffee log that is not a list of numbers', () => {
@@ -346,6 +418,86 @@ describe('Debug clock', () => {
     expect(reloaded.now()).toBe(1_060_000 + H);
   });
 });
+
+/**
+ * A save written by milestone 5 (save version 6): a fit 45-year-old pet, so its happiness decay
+ * timer is off (null), with a haircut and the mustache.
+ */
+const V6_SAVE = JSON.stringify({
+  version: 6,
+  state: {
+    rng: 135792468,
+    generation: 4,
+    petType: 'nerd',
+    hair: 'sidePart',
+    mustache: true,
+    phase: 'alive',
+    eggStartedAt: T0,
+    bornAt: born,
+    endedAt: null,
+    lastTickAt: born + 5400 * MINUTE_MS,
+    lastSeenAt: born + 5400 * MINUTE_MS + 20_000,
+    minutesAlive: 5400,
+    stats: {
+      health: 5,
+      hunger: 5,
+      happiness: 4,
+      hygiene: 5,
+      energy: 5,
+      fitness: 4.5,
+      intelligence: 3,
+      art: 1,
+      money: 12,
+    },
+    inBed: false,
+    timers: {
+      hungerDecay: 7200,
+      hygieneDecay: 3600,
+      fitnessDecay: 10800,
+      energyDecay: 1440,
+      happinessDecay: null,
+      starving: null,
+      starvingEnergy: null,
+      filthy: null,
+      energyRegen: null,
+      healthRegen: null,
+      randomSleep: null,
+    },
+    pendingCollapse: false,
+    autoWakeAtMinute: null,
+    fitnessBonusActive: false,
+    naturalDeathAtMinute: null,
+    hatchAnimationPending: false,
+    action: null,
+    cooldownUntil: { workout: born + 5500 * MINUTE_MS },
+    cakeBonusAt: born + 5000 * MINUTE_MS,
+    saladBonusAt: null,
+    coffeeLog: [],
+  },
+});
+
+/** What the migrations after version 6 add to the timers of an older save. */
+function fromV6Timers(timers: Record<string, number | null> | null): Record<string, number | null> | null {
+  if (timers === null) return null;
+  return {
+    ...timers,
+    happinessDecay: timers.happinessDecay ?? 0, // v6 → v7: unconditional
+    starvingSad: null, // v7 → v8
+    filthySad: null,
+  };
+}
+
+/** What the migrations after version 6 add to an older save. */
+function fromV6<T extends { timers: Record<string, number | null> | null }>(
+  state: T,
+): T & { cakeLog: number[]; unpairedBuskAt: null } {
+  return {
+    ...state,
+    timers: fromV6Timers(state.timers),
+    cakeLog: [], // v8 → v9: empty cake log
+    unpairedBuskAt: null, // v9 → v10: no busk waiting for its pair
+  };
+}
 
 /** What the v5 → v6 migration gives a pet from an older save. */
 const V6_LOOK = { hair: 'crew', mustache: false };

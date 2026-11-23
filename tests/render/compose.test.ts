@@ -3,12 +3,14 @@ import type { Animation, PoseFrame } from '../../src/render/animation';
 import type { Appearance } from '../../src/render/appearance';
 import { LAYERS, composeAppearance, composePet, petParts, pickAnimation } from '../../src/render/compose';
 import type { PartRequest } from '../../src/render/compose';
+import { ART_POSES } from '../../src/render/constants';
 import { RECOLORS } from '../../src/render/palette';
-import { buildLibrary, defineSprite, turnAround } from '../../src/render/sprite';
+import { buildLibrary, defineSprite, mirrorAround, turnAround } from '../../src/render/sprite';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
 import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
 import { IDLE } from '../../src/render/sprites/gnocchi';
 import { POWER_NAP, SLEEP } from '../../src/render/sprites/sleep';
+import { WALK_POSE } from '../../src/render/sprites/walk';
 
 const UP = IDLE.frames[0]!;
 const DOWN = IDLE.frames[1]!;
@@ -22,11 +24,13 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
     hair: null,
     mustache: false,
     cane: false,
-    statuses: { depressed: false, happy: false, fit: false, dirty: false, tired: false },
+    statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false },
     asleep: false,
     inBed: false,
     action: null,
     actionStartedAt: null,
+    art: 0,
+    shaking: false,
     ...overrides,
   };
 }
@@ -148,15 +152,40 @@ describe('composePet', () => {
 });
 
 describe('petParts: what each appearance asks for', () => {
-  it('base pet: legs, trunk, arms, open eyes, neutral mouth, blush', () => {
+  it('base pet: legs, trunk, arms, open eyes, neutral mouth, no blush', () => {
     expect(ids(look())).toEqual([
       'body:gnocchi.legs@origin',
       'body:gnocchi.trunk@origin',
       'body:gnocchi.arms@origin',
       'eyes:eyes.open@eyes',
       'mouth:mouth.neutral@mouth',
-      'cheeks:cheeks.blush@cheeks',
     ]);
+  });
+
+  it('the blush (7.2): pink cheeks, the puffed cheek with or without pink, the hollow cheeks never pink', () => {
+    const cheeks = (petType: Appearance['petType'], blush: boolean, frame: PoseFrame = UP) =>
+      ids(look({ petType, statuses: { ...look().statuses, blush } }), frame).filter((i) => i.startsWith('cheeks:'));
+    expect(cheeks('regular', true)).toEqual(['cheeks:cheeks.blush@cheeks']);
+    expect(cheeks('regular', false)).toEqual([]);
+    expect(cheeks('hyperphagic', true)).toEqual(['cheeks:cheeks.round@cheeks']);
+    expect(cheeks('hyperphagic', false)).toEqual(['cheeks:cheeks.round.plain@cheeks']);
+    expect(cheeks('anorexic', true)).toEqual(['cheeks:cheeks.hollow@cheeks']);
+    expect(cheeks('anorexic', false)).toEqual(['cheeks:cheeks.hollow@cheeks']);
+    const side: PoseFrame = { ...UP, body: [{ id: 'gnocchi.side.trunk' }], view: 'side' };
+    expect(cheeks('regular', true, side)).toEqual(['cheeks:cheeks.blush.side@cheeks']);
+    expect(cheeks('hyperphagic', false, side)).toEqual(['cheeks:cheeks.round.plain.side@cheeks']);
+  });
+
+  it('the plain puffed cheek is the puffed cheek without its pink, front and side', () => {
+    for (const [round, plain] of [
+      ['cheeks.round', 'cheeks.round.plain'],
+      ['cheeks.round.side', 'cheeks.round.plain.side'],
+    ] as const) {
+      const r = LIBRARY.get(round)!;
+      const p = LIBRARY.get(plain)!;
+      expect(p.rows).toEqual(r.rows.map((row) => row.replaceAll('p', '.')));
+      expect(p.origin).toEqual(r.origin);
+    }
   });
 
   it('closed eyes on a blink frame and while asleep', () => {
@@ -165,7 +194,9 @@ describe('petParts: what each appearance asks for', () => {
   });
 
   it('a frame can open the mouth (biting, sipping), over the smile, and screw the eyes shut', () => {
-    const happy = look({ statuses: { depressed: false, happy: true, fit: false, dirty: false, tired: false } });
+    const happy = look({
+      statuses: { depressed: false, happy: true, blush: true, fit: false, dirty: false, tired: false },
+    });
     expect(ids(happy, { ...UP, mouth: 'open' })).toContain('mouth:mouth.open@mouth');
     expect(ids(happy, { ...UP, mouth: 'open' }).filter((i) => i.startsWith('mouth:'))).toHaveLength(1);
     expect(ids(happy)).toContain('mouth:mouth.smile|mouth.neutral@mouth');
@@ -175,7 +206,7 @@ describe('petParts: what each appearance asks for', () => {
   });
 
   it('statuses (7.2): sulk lines, dust, dark circles, smile, fit body variants', () => {
-    const all = look({ statuses: { depressed: true, happy: true, fit: true, dirty: true, tired: true } });
+    const all = look({ statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true } });
     expect(ids(all)).toEqual(
       expect.arrayContaining([
         'status:status.sulk.brows@headTop',
@@ -206,8 +237,8 @@ describe('petParts: what each appearance asks for', () => {
     expect(ids(look({ petType: 'artistic' }))).toEqual(
       expect.arrayContaining(['typeTrait:trait.beret@headTop', 'typeTrait:trait.eyebrowRing@eyes']),
     );
-    expect(ids(look({ petType: 'hyperphagic' }))).toContain('cheeks:cheeks.round|cheeks.blush@cheeks');
-    expect(ids(look({ petType: 'anorexic' }))).toContain('cheeks:cheeks.hollow|cheeks.blush@cheeks');
+    expect(ids(look({ petType: 'hyperphagic' }))).toContain('cheeks:cheeks.round.plain@cheeks');
+    expect(ids(look({ petType: 'anorexic' }))).toContain('cheeks:cheeks.hollow@cheeks');
     expect(ids(look({ petType: 'depressive', recolor: 'pale' }))).toEqual(ids(look()));
     expect(ids(look({ petType: 'regular' })).some((i) => i.startsWith('typeTrait'))).toBe(false);
   });
@@ -243,7 +274,7 @@ describe('petParts: what each appearance asks for', () => {
       petType: 'active',
       mustache: true,
       cane: true,
-      statuses: { depressed: true, happy: false, fit: false, dirty: true, tired: true },
+      statuses: { depressed: true, happy: false, blush: false, fit: false, dirty: true, tired: true },
     });
     const all = petParts(everything, UP);
     expect(all.filter((r) => r.layer !== 'body').every((r) => r.slot !== undefined)).toBe(true);
@@ -261,14 +292,14 @@ describe('petParts: what each appearance asks for', () => {
       petType: 'hyperphagic',
       mustache: true,
       cane: true,
-      statuses: { depressed: true, happy: true, fit: true, dirty: true, tired: true },
+      statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true },
     });
     const side: PoseFrame = { ...UP, body: [{ id: 'gnocchi.side.trunk' }], view: 'side' };
     expect(ids(everything, side)).toEqual([
       'body:gnocchi.side.trunk.fit|gnocchi.side.trunk@origin',
       'eyes:eyes.open.side@eyes',
       'mouth:mouth.smile.side|mouth.neutral.side@mouth',
-      'cheeks:cheeks.round.side|cheeks.blush.side@cheeks',
+      'cheeks:cheeks.round.side@cheeks',
       'ageTrait:trait.mustache.side@mouth',
       'ageTrait:trait.cane.side@handR',
       'status:status.sulk.brows.side@headTop',
@@ -281,7 +312,7 @@ describe('petParts: what each appearance asks for', () => {
 
   it('a frame with no body parts asks only for its props (the egg, the grave and ghost)', () => {
     const egg: PoseFrame = { body: [], eyes: 'open', props: [{ layer: 'propFront', id: 'egg', anchor: 'origin' }] };
-    const all = { depressed: true, happy: true, fit: true, dirty: true, tired: true };
+    const all = { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true };
     expect(ids(look({ phase: 'egg', statuses: all, cane: true, hair: 'bob' }), egg)).toEqual(['propFront:egg@origin']);
   });
 
@@ -299,8 +330,10 @@ describe('petParts: what each appearance asks for', () => {
 });
 
 describe('composeAppearance with the real sprites', () => {
+  const blushing = look({ statuses: { ...look().statuses, blush: true } });
+
   it('draws the base gnocchi, with the face on the trunk anchors', () => {
-    const out = composeAppearance(look(), UP, LIBRARY, [80, 120]);
+    const out = composeAppearance(blushing, UP, LIBRARY, [80, 120]);
     expect(out.map((c) => c.sprite.name)).toEqual([
       'gnocchi.legs',
       'gnocchi.trunk',
@@ -315,8 +348,8 @@ describe('composeAppearance with the real sprites', () => {
   });
 
   it('the face follows the body when it bobs, the feet stay', () => {
-    const up = composeAppearance(look(), UP, LIBRARY, [80, 120]);
-    const down = composeAppearance(look(), DOWN, LIBRARY, [80, 120]);
+    const up = composeAppearance(blushing, UP, LIBRARY, [80, 120]);
+    const down = composeAppearance(blushing, DOWN, LIBRARY, [80, 120]);
     for (const name of ['gnocchi.trunk', 'gnocchi.arms', 'eyes.open', 'mouth.neutral', 'cheeks.blush']) {
       const a = up.find((c) => c.sprite.name === name)!;
       const b = down.find((c) => c.sprite.name === name)!;
@@ -331,7 +364,7 @@ describe('composeAppearance with the real sprites', () => {
       petType: 'nerd',
       mustache: true,
       cane: true,
-      statuses: { depressed: true, happy: true, fit: true, dirty: true, tired: true },
+      statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true },
     });
     // Fit: only the arms have a fit variant (7.2), the trunk and legs fall back to their own.
     expect(composeAppearance(everything, UP, LIBRARY, [0, 0]).map((c) => c.sprite.name)).toEqual([
@@ -390,8 +423,8 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
 
   const presets: Partial<Appearance>[] = [
     {},
-    { statuses: { depressed: true, happy: true, fit: true, dirty: true, tired: true } },
-    { statuses: { depressed: true, happy: false, fit: false, dirty: true, tired: true } },
+    { statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true } },
+    { statuses: { depressed: true, happy: false, blush: false, fit: false, dirty: true, tired: true } },
   ];
   // Young, then every haircut from 30 on, without and with the rare mustache and the cane.
   const ages: Partial<Appearance>[] = [
@@ -461,7 +494,15 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
         const allowed = sulk
           ? ['status.sulk.lines']
           : c.layer === 'mouth'
-            ? [c.sprite.name, 'trait.mustache', 'cheeks.round', 'trait.mustache.side', 'cheeks.round.side']
+            ? [
+                c.sprite.name,
+                'trait.mustache',
+                'cheeks.round',
+                'cheeks.round.plain',
+                'trait.mustache.side',
+                'cheeks.round.side',
+                'cheeks.round.plain.side',
+              ]
             : [c.sprite.name];
         c.sprite.rows.forEach((row, y) => {
           for (let x = 0; x < row.length; x++) {
@@ -482,7 +523,14 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
     for (const petType of PET_TYPES) {
       for (const preset of presets) {
         for (const age of ages) {
-          const situations = [
+          const situations: {
+            asleep: boolean;
+            inBed: boolean;
+            action: Appearance['action'];
+            frames: readonly PoseFrame[];
+            pose: string;
+            art?: number;
+          }[] = [
             { asleep: false, inBed: false, action: null, frames: IDLE.frames, pose: IDLE.name },
             { asleep: true, inBed: false, action: null, frames: IDLE.frames, pose: IDLE.name },
             { asleep: true, inBed: true, action: null, frames: SLEEP.frames, pose: SLEEP.name },
@@ -491,9 +539,25 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
               const anim = ANIMATIONS.get(`pose.${action}`)!;
               return { asleep: false, inBed: false, action, frames: anim.frames, pose: anim.name };
             }),
+            // The Art variants (5.6, 5.8): the pink and gold notes, the butterflies.
+            ...ART_POSES.actions.flatMap((action) =>
+              ART_POSES.fromArt.map((art) => {
+                const anim = ANIMATIONS.get(`pose.${action}.art${art}`)!;
+                return { asleep: false, inBed: false, action, frames: anim.frames, pose: anim.name, art };
+              }),
+            ),
           ];
-          for (const { asleep, inBed, action, frames, pose } of situations) {
-            const a = look({ petType, ...preset, ...age, asleep, inBed, action, actionStartedAt: action ? 0 : null });
+          for (const { asleep, inBed, action, frames, pose, art = 0 } of situations) {
+            const a = look({
+              petType,
+              ...preset,
+              ...age,
+              asleep,
+              inBed,
+              action,
+              actionStartedAt: action ? 0 : null,
+              art,
+            });
             const label = `${petType} ${pose} ${JSON.stringify({ ...preset, ...age, asleep })}`;
             for (const frame of distinct(frames)) check(composeAppearance(a, frame, LIBRARY, [80, 120]), label);
           }
@@ -613,7 +677,7 @@ describe('lying down: a quarter turn (7.1)', () => {
     petType: 'artistic',
     hair: 'sidePonytail',
     mustache: true,
-    statuses: { depressed: true, happy: true, fit: true, dirty: true, tired: true },
+    statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true },
   });
   const props: PoseFrame['props'] = [
     { layer: 'propBack', id: 'test.bed', anchor: 'ground', offset: [-3, 1] },
@@ -660,6 +724,185 @@ describe('lying down: a quarter turn (7.1)', () => {
     expect([zzz.x, zzz.y]).toEqual([96, 87]);
     expect(find(lying, 'gnocchi.trunk').recolor).toBe(RECOLORS.pale);
     expect(zzz.recolor).toBeNull();
+  });
+});
+
+describe('facing left: a mirror (7.1)', () => {
+  const prop = (name: string) => defineSprite({ name, origin: [0, 1], rows: ['rr', 'rR'] });
+  const propLib = buildLibrary([...LIBRARY.values(), prop('test.bed'), prop('test.held')]);
+  const old = look({
+    petType: 'depressive',
+    recolor: 'pale',
+    ageStage: 'old',
+    hair: 'sidePonytail',
+    mustache: true,
+    cane: true,
+    statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true },
+  });
+  const props: PoseFrame['props'] = [
+    { layer: 'propBack', id: 'test.bed', anchor: 'ground', offset: [-3, 1] },
+    { layer: 'propFront', id: 'test.held', anchor: 'handR', offset: [2, -5] },
+  ];
+  /** Screen pixel → palette key and recolor of everything not on `ground`. */
+  function pixels(cmds: ReturnType<typeof composeAppearance>): Map<string, string> {
+    const out = new Map<string, string>();
+    for (const c of cmds.filter((x) => x.sprite.name !== 'test.bed')) {
+      c.sprite.rows.forEach((row, y) => {
+        [...row].forEach((ch, x) => {
+          if (ch !== '.') out.set(`${c.x + x},${c.y + y}`, `${ch}${c.recolor ? '*' : ''}`);
+        });
+      });
+    }
+    return out;
+  }
+
+  it.each(WALK_POSE.frames.map((f, i) => ({ f, i })))(
+    'draws walk frame $i mirrored across the pet origin, pixel for pixel, props included',
+    ({ f }) => {
+      const o = [80, 120] as const;
+      const frame: PoseFrame = { ...f, props, offset: [-7, 2] };
+      const facingRight = composeAppearance(old, frame, propLib, o);
+      const facingLeft = composeAppearance(old, { ...frame, flip: true }, propLib, o);
+      // The offset moves the pet in screen directions: the mirror is across the moved origin.
+      const pivot = [o[0] - 7, o[1] + 2] as const;
+      const expected = new Map(
+        [...pixels(facingRight)].map(([p, v]) => {
+          const [x, y] = p.split(',').map(Number) as [number, number];
+          return [mirrorAround(pivot, [x, y]).join(','), v];
+        }),
+      );
+      expect(pixels(facingLeft)).toEqual(expected);
+      // Same draw order, and the furniture on the ground doesn't move.
+      expect(facingLeft.map((c) => c.sprite.name)).toEqual(facingRight.map((c) => c.sprite.name));
+      const bed = (cmds: typeof facingLeft) => cmds.find((c) => c.sprite.name === 'test.bed');
+      expect(bed(facingLeft)).toEqual(bed(facingRight));
+    },
+  );
+
+  it('a frame is never turned and flipped at once', () => {
+    expect(() => composeAppearance(old, { ...UP, turn: 'cw', flip: true }, LIBRARY, [80, 120])).toThrow();
+    for (const anim of ANIMATIONS.values()) {
+      for (const f of anim.frames) expect(f.turn && f.flip, anim.name).toBeFalsy();
+    }
+  });
+});
+
+describe('the head shake look (5.2)', () => {
+  const shaking = (overrides: Partial<Appearance> = {}) => look({ shaking: true, ...overrides });
+  const cross = 'status:status.shake.cross@headTop';
+
+  it('shuts the eyes (a squint stays a squint), adds the sad eyebrows and the cross, last of the statuses', () => {
+    const parts = ids(shaking());
+    expect(parts).toContain('eyes:eyes.closed@eyes');
+    expect(parts).toContain('status:status.sulk.brows@headTop');
+    expect(parts.at(-1)).toBe(cross);
+    expect(ids(shaking(), { ...UP, eyes: 'squint' })).toContain('eyes:eyes.squint@eyes');
+    expect(ids(look())).not.toContain(cross);
+    expect(ids(look()).some((i) => i.includes('sulk'))).toBe(false);
+  });
+
+  it('a depressed pet frowns once, the cross comes after the sulk lines', () => {
+    const parts = ids(shaking({ statuses: { ...look().statuses, depressed: true } }));
+    expect(parts.filter((i) => i.includes('status.sulk.brows'))).toHaveLength(1);
+    expect(parts.slice(-2)).toEqual(['status:status.sulk.lines@headTop', cross]);
+  });
+
+  it('side view: the side eyebrows and the same cross; a frame can hide the cross', () => {
+    const side: PoseFrame = { ...UP, body: [{ id: 'gnocchi.side.trunk' }], view: 'side' };
+    expect(ids(shaking(), side)).toEqual(
+      expect.arrayContaining(['eyes:eyes.closed.side@eyes', 'status:status.sulk.brows.side@headTop', cross]),
+    );
+    expect(ids(shaking(), { ...UP, hides: ['shakeCross'] })).not.toContain(cross);
+  });
+
+  /** Screen pixels of each command, by sprite name. */
+  const pixelSet = (c: ReturnType<typeof composeAppearance>[number]) => {
+    const out = new Set<string>();
+    c.sprite.rows.forEach((row, y) => {
+      [...row].forEach((ch, x) => {
+        if (ch !== '.') out.add(`${c.x + x},${c.y + y}`);
+      });
+    });
+    return out;
+  };
+  const bounds = (px: Set<string>) => {
+    const xs = [...px].map((p) => Number(p.split(',')[0]));
+    const ys = [...px].map((p) => Number(p.split(',')[1]));
+    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  };
+  const sulkyShaking = (petType: Appearance['petType'], hair: Appearance['hair']) =>
+    shaking({
+      petType,
+      hair,
+      mustache: true,
+      statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true },
+    });
+
+  it('floats at the upper right, clear of the pet and everything on it, front and side, every type and haircut', () => {
+    const frames = [...IDLE.frames, ...WALK_POSE.frames];
+    const overlaps: string[] = [];
+    for (const petType of PET_TYPES) {
+      for (const hair of [null, ...HAIR_STYLES]) {
+        for (const frame of frames) {
+          const cmds = composeAppearance(sulkyShaking(petType, hair), frame, LIBRARY, [16, 31]); // cell coordinates
+          const x = cmds.find((c) => c.sprite.name === 'status.shake.cross')!;
+          const mine = pixelSet(x);
+          const b = bounds(mine);
+          // Columns 26-34, rows 1-9 of the cell, moved with the bob.
+          expect([b.x0, b.x1], `${petType} ${hair}`).toEqual([26, 34]);
+          expect(b.y1 - b.y0).toBe(8);
+          for (const c of cmds.filter((other) => other !== x)) {
+            for (const p of pixelSet(c)) if (mine.has(p)) overlaps.push(`${petType} ${hair} ${c.sprite.name} ${p}`);
+          }
+        }
+      }
+    }
+    expect(overlaps.slice(0, 10)).toEqual([]);
+  });
+
+  it('lying down, it stays upright beside the sulk lines on the head-end side, clear of everything', () => {
+    // Each distinct lying frame once (the workout repeats its loops).
+    const lying = [...ANIMATIONS.values()].flatMap((anim) => [
+      ...new Map(anim.frames.filter((f) => f.turn).map((f) => [JSON.stringify(f), { anim, f }] as const)).values(),
+    ]);
+    expect(new Set(lying.map(({ anim }) => anim.name))).toEqual(
+      new Set(['pose.sleep', 'pose.therapy', 'pose.workout']),
+    );
+    const upright = LIBRARY.get('status.shake.cross')!.rows;
+    const overlaps: string[] = [];
+    for (const petType of PET_TYPES) {
+      for (const hair of [null, 'sidePonytail', 'topBun'] as const) {
+        for (const { anim, f } of lying) {
+          const inBed = anim.name === 'pose.sleep';
+          const action = inBed ? null : anim.name === 'pose.therapy' ? 'therapy' : 'workout';
+          const a = { ...sulkyShaking(petType, hair), asleep: inBed, inBed, action, actionStartedAt: 0 } as const;
+          const cmds = composeAppearance(a, f, LIBRARY, [80, 120]);
+          const x = cmds.find((c) => c.sprite.name === 'status.shake.cross')!;
+          expect(x.sprite.rows).toEqual(upright);
+          const mine = pixelSet(x);
+          const lines = bounds(pixelSet(cmds.find((c) => c.sprite.name === 'status.sulk.lines')!));
+          const b = bounds(mine);
+          // Beside the lines, 2 px away, on the head-end side; its bottom 2 px above theirs, on screen.
+          if (f.turn === 'cw') expect(b.x0 - lines.x1, anim.name).toBe(3);
+          else expect(lines.x0 - b.x1, anim.name).toBe(3);
+          expect(lines.y1 - b.y1, anim.name).toBe(2);
+          expect(b.y0, anim.name).toBeGreaterThanOrEqual(0);
+          for (const c of cmds.filter((other) => other !== x)) {
+            for (const p of pixelSet(c))
+              if (mine.has(p)) overlaps.push(`${anim.name} ${petType} ${c.sprite.name} ${p}`);
+          }
+        }
+      }
+    }
+    expect(overlaps.slice(0, 10)).toEqual([]);
+  });
+
+  it('a prop in front covers it, like the rest of the pet', () => {
+    const front = defineSprite({ name: 'test.front', origin: [0, 0], rows: ['r'] });
+    const lib = buildLibrary([...LIBRARY.values(), front]);
+    const frame: PoseFrame = { ...UP, props: [{ layer: 'propFront', id: 'test.front', anchor: 'ground' }] };
+    const order = composeAppearance(shaking(), frame, lib, [80, 120]).map((c) => c.sprite.name);
+    expect(order.indexOf('status.shake.cross')).toBeLessThan(order.indexOf('test.front'));
   });
 });
 
@@ -926,9 +1169,12 @@ describe('pickAnimation', () => {
   const sleep: Animation = { name: 'pose.sleep', frames: [UP] };
   const all = new Map([...ANIMATIONS, ['pose.reading', reading], ['pose.sleep', sleep]]);
 
-  it('idle by default, and when the pose is not drawn yet', () => {
+  it('idle with side trips by default, plain idle when depressed, and when the pose is not drawn yet', () => {
     const idleOnly = new Map([['pose.idle', IDLE]]);
-    expect(pickAnimation(look(), ANIMATIONS).animation.name).toBe('pose.idle');
+    expect(pickAnimation(look(), ANIMATIONS)).toEqual({ animation: ANIMATIONS.get('pose.idle.trip'), startedAt: 0 });
+    const depressed = { ...look().statuses, depressed: true };
+    expect(pickAnimation(look({ statuses: depressed }), ANIMATIONS).animation.name).toBe('pose.idle');
+    expect(pickAnimation(look(), idleOnly).animation.name).toBe('pose.idle');
     expect(pickAnimation(look({ action: 'reading', actionStartedAt: 5 }), idleOnly).animation.name).toBe('pose.idle');
     expect(pickAnimation(look({ inBed: true }), idleOnly).animation.name).toBe('pose.idle');
   });

@@ -9,6 +9,7 @@ import { sceneryCommands } from '../render/scenery';
 import type { Scenery } from '../render/scenery';
 import type { Point, Sprite, SpriteLibrary } from '../render/sprite';
 import { ANIMATIONS, LIBRARY, SCENERIES } from '../render/sprites';
+import { idleTripFrame } from '../render/sprites/idleTrip';
 import { busyInfo } from '../sim';
 import type { BarStat, GameState } from '../sim';
 import { SEGMENT_SPRITES, barRecolor, barSegments } from './bars';
@@ -16,15 +17,19 @@ import {
   BAR_OFFSET,
   BAR_SEGMENT_STEP,
   GHOST_HIT_MARGIN,
+  FONT_SPACING,
   MAIN_BARS,
+  MINUTES_RIGHT,
+  MINUTES_Y,
   MOON_POSITION,
   NIGHT_BG,
   NIGHT_FILTER,
   PIE_POSITION,
   SCREEN_BG,
 } from './constants';
-import { actionClock, ghostRiseOffset, hatchPopFrame, headShakeOffset } from './effects';
+import { actionClock, ghostRiseOffset, hatchPopFrame, headShakeOffset, idleClock, isHeadShaking } from './effects';
 import type { Effects } from './effects';
+import { minutesLeft } from './format';
 import { pieSprite } from './pie';
 
 // The game screen (9.1): everything drawn in the 160×144 canvas, as a list of sprites to draw.
@@ -79,6 +84,18 @@ export function barCommands(stat: BarStat, value: number, x: number, y: number):
   return out;
 }
 
+/** A line of the pixel font (`font.<char>`), right-aligned: `right` is the first column after it. */
+export function textCommands(text: string, right: number, y: number): ScreenCommand[] {
+  const glyphs = [...text].map((c) => uiSprite(`font.${c}`));
+  const width = glyphs.reduce((w, g) => w + g.width, 0) + FONT_SPACING * (glyphs.length - 1);
+  let x = right - width;
+  return glyphs.map((sprite) => {
+    const cmd = { sprite, x, y, recolor: null };
+    x += sprite.width + FONT_SPACING;
+    return cmd;
+  });
+}
+
 function statIcon(stat: BarStat): string {
   return `icon.${stat}`;
 }
@@ -92,16 +109,26 @@ interface PetMoment {
 
 /**
  * Every pose plays on real time, so it stays watchable at any debug speed (9.5). Idle, sleeping,
- * the egg and the ghost loop; an action pose is timed from the action's start, through its
- * `actionClock`; the farewell from the moment the pet left. A pose's scenery follows the same clock.
+ * the egg and the ghost loop; idle with side trips plays from its `idleClock`, one cycle
+ * at a time; an action pose is timed from the action's start, through its `actionClock`; the
+ * farewell from the moment the pet left. A pose's scenery follows the same clock.
  */
 function petMoment(a: Appearance, input: SceneInput, animations: ReadonlyMap<string, Animation>): PetMoment {
   const { animation, startedAt } = pickAnimation(a, animations);
   const { effects, realNow } = input;
+  if (isIdleTrip(animation)) {
+    const start = idleClock(effects.idleClock, true, realNow)!;
+    return { animation, frame: idleTripFrame(start, realNow - start), elapsedMs: realNow - start };
+  }
   const actionPose = a.action !== null && animation.name !== 'pose.idle';
   const clock = actionPose ? actionClock(effects.actionClock, startedAt, input.gameNow, realNow) : null;
   const start = a.phase === 'departed' ? (effects.departureStartedAt ?? realNow) : (clock?.realStartedAt ?? 0);
   return { animation, frame: frameAt(animation, start, realNow), elapsedMs: realNow - start };
+}
+
+/** The idle pose with side trips (7.1), which plays on its own clock. */
+export function isIdleTrip(animation: Animation): boolean {
+  return animation.name === 'pose.idle.trip';
 }
 
 /** The game screen in drawing order: background, world, night filter, overlay. */
@@ -144,7 +171,8 @@ export function sceneCommands(input: SceneInput): ScreenCommand[] {
 function worldAndOverlay(input: SceneInput): Pick<Scene, 'world' | 'overlay'> {
   const { state: s, realNow, effects } = input;
   const { library, animations, sceneries } = input.assets ?? GAME_ASSETS;
-  const a = appearanceFromState(s);
+  // Shaking its head (5.2), the pet also shuts its eyes, frowns and shows a red cross.
+  const a = { ...appearanceFromState(s), shaking: isHeadShaking(effects.headShakeAt, realNow) };
   const [ox, oy] = PET_SCREEN_ORIGIN;
   const { animation, frame, elapsedMs } = petMoment(a, input, animations);
   const origin: Point = [ox, oy];
@@ -182,11 +210,15 @@ function worldAndOverlay(input: SceneInput): Pick<Scene, 'world' | 'overlay'> {
   const overlay: ScreenCommand[] = [];
   for (const bar of MAIN_BARS) overlay.push(...barCommands(bar.stat, s.stats[bar.stat], bar.x, bar.y));
   // Sleeping in bed (5.4): the moon. Busy (9.4): the pie clock, for every timed action
-  // (power nap and bath included). Sleeping in bed is not an action, so never both.
+  // (power nap and bath included), and the whole minutes left beside it. Sleeping in bed is not
+  // an action, so never both.
   if (s.inBed) overlay.push(topLeft('icon.moon', ...MOON_POSITION));
   const busy = busyInfo(s, input.gameNow);
-  if (busy)
+  if (busy) {
+    const minutes = minutesLeft(busy.remainingMs);
+    if (minutes) overlay.push(...textCommands(minutes, MINUTES_RIGHT, MINUTES_Y));
     overlay.push({ sprite: pieSprite(busy.fractionRemaining), x: PIE_POSITION[0], y: PIE_POSITION[1], recolor: null });
+  }
   return { world, overlay };
 }
 

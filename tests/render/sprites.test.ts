@@ -5,6 +5,8 @@ import {
   ANCHOR_NAMES,
   buildLibrary,
   defineSprite,
+  mirrorAround,
+  mirrorSprite,
   turnAround,
   turnSprite,
   validateSprite,
@@ -95,6 +97,35 @@ describe('quarter turn (lying poses)', () => {
     expect(turnAround([10, 10], [10, 5], 'cw')).toEqual([15, 10]); // above → right
     expect(turnAround([10, 10], [10, 5], 'ccw')).toEqual([5, 10]); // above → left
     expect(turnAround([10, 10], [10, 10], 'cw')).toEqual([10, 10]);
+  });
+});
+
+describe('mirror (facing left)', () => {
+  const s = defineSprite({
+    name: 't',
+    origin: [2, 1],
+    anchors: { eyes: [0, 0], headTop: [1, 1] },
+    rows: ['kwb', 'rgu'],
+  });
+
+  it('mirrors the pixels, the origin and the anchors, keeping the name', () => {
+    const m = mirrorSprite(s);
+    expect(m.rows).toEqual(['bwk', 'ugr']);
+    expect([m.width, m.height, m.name]).toEqual([3, 2, 't']);
+    expect(m.origin).toEqual([0, 1]); // the 'u' pixel
+    expect(m.anchors).toEqual({ eyes: [2, 0], headTop: [1, 1] }); // the 'k' and 'g' pixels
+    expect(validateSprite(m)).toEqual([]);
+  });
+
+  it('two mirrors give the sprite back; mirrored copies are cached', () => {
+    const back = mirrorSprite(mirrorSprite(s));
+    expect([back.rows, back.origin, back.anchors]).toEqual([s.rows, s.origin, s.anchors]);
+    expect(mirrorSprite(s)).toBe(mirrorSprite(s));
+  });
+
+  it('mirrorAround mirrors a point across the pivot column', () => {
+    expect(mirrorAround([10, 10], [13, 5])).toEqual([7, 5]);
+    expect(mirrorAround([10, 10], [10, 2])).toEqual([10, 2]);
   });
 });
 

@@ -18,9 +18,9 @@ export const TIMER_UNITS = 21_600;
 
 /** Rule periods in minutes (section 4). */
 export const PERIOD_MIN = {
-  hungerAwake: 60,
-  hungerAsleep: 180,
-  hungerHyperphagic: 45,
+  hungerAwake: 45,
+  hungerAsleep: 90,
+  hungerHyperphagic: 36,
   hygiene: 90,
   energyDecay: 75,
   energyDecayVeryFit: 90,
@@ -33,6 +33,12 @@ export const PERIOD_MIN = {
   starvingEnergy: 3 * 60,
   /** H4: Hygiene = 0, awake or asleep. */
   filthy: 9 * 60,
+  /** Hunger = 0: −0.5 Happiness (4.3), slower asleep (a rate change). */
+  starvingSadAwake: 6 * 60,
+  starvingSadAsleep: 12 * 60,
+  /** Hygiene = 0: −0.5 Happiness (4.3), slower asleep (a rate change). */
+  filthySadAwake: 6 * 60,
+  filthySadAsleep: 12 * 60,
   happinessDecay: 12 * 60,
   fitnessDecay: 24 * 60,
   randomSleep: 60,
@@ -58,6 +64,19 @@ export const NATURAL_DEATH_WINDOW_MIN = 24 * 60;
 
 export const FIRST_PET_TYPE: PetType = 'regular';
 
+/**
+ * Stat inheritance (8.2, 8.4): after a natural death only, the new pet starts with `bonus` more in
+ * each of `stats` that was at least `from` in the previous pet, `fullBonus` if it was `fullFrom`.
+ */
+export const INHERITANCE = {
+  stats: ['intelligence', 'art', 'fitness'],
+  from: 4,
+  bonus: 0.5,
+  fullFrom: 5,
+  fullBonus: 1,
+} as const;
+export type InheritedStat = (typeof INHERITANCE.stats)[number];
+
 /** Chance that a new pet gets the rare mustache (7.3), rolled when its egg appears. */
 export const MUSTACHE_CHANCE = 0.1;
 
@@ -68,7 +87,7 @@ export function startingStats(type: PetType): Stats {
     hunger: 2,
     happiness: type === 'anorexic' ? 3 : 2,
     hygiene: 2,
-    energy: 2,
+    energy: 5,
     fitness: 0,
     intelligence: 0,
     art: 0,
@@ -98,8 +117,10 @@ export const COFFEE_ENERGY = 1;
 /** Too much coffee (5.3): a coffee completed with this many already in the window costs `health`. */
 export const COFFEE_OVERDOSE = { freeCount: 4, windowMs: 24 * HOUR_MS, health: -0.5 } as const;
 export const KETCHUP_HAPPINESS = -1;
-/** Food is refused when Happiness is below this (4.3). */
-export const FOOD_MIN_HAPPINESS = 2;
+/** Cake overindulgence (5.3): a cake completed with this many already in the window costs `fitness`. */
+export const CAKE_OVERINDULGENCE = { freeCount: 2, windowMs: 12 * HOUR_MS, fitness: -0.5 } as const;
+/** Too sad to eat (4.3): food is refused at Happiness <= maxHappiness, unless Hunger is below minHunger. */
+export const FOOD_REFUSAL_SAD = { maxHappiness: 1, minHunger: 1 } as const;
 export const CAKE_HAPPINESS_BONUS = 0.5;
 export const SALAD_HEALTH_BONUS = 0.5;
 export const FOOD_BONUS_WINDOW_MS = 24 * HOUR_MS;
@@ -138,11 +159,10 @@ export const WORKOUT = {
   minHungerForFitness: 2,
 } as const;
 export const WORKOUT_ACTIVE = { durationMs: 3 * MINUTE_MS, energy: 0, happiness: 0.5 } as const;
-/** Arts: one roll at completion. Success gives `art` (and `happiness` for the artistic type). */
+/** Arts: one roll at completion. Success gives `art` (and `happiness` for the artistic type). No Energy cost. */
 export const ARTS = {
   durationMs: 8 * MINUTE_MS,
   cooldownMs: 2 * HOUR_MS,
-  energy: -0.5,
   art: 0.5,
   chance: 0.4,
 } as const;
@@ -152,10 +172,10 @@ export const ARTS_ARTISTIC = {
   chance: 0.6,
   happiness: 0.5,
 } as const;
-export const ARTS_NERD_ENERGY = 0;
 /**
  * Go for a walk (5.6): one roll at completion. Chance = baseChance + chancePerStat for each of
- * `chanceStats` that is >= chanceStatMin. No costs, not exercise.
+ * `chanceStats` that is >= chanceStatMin, plus the low-Happiness bonus for the Happiness at
+ * completion (none from 2). The chance can exceed 100%. No costs, not exercise.
  */
 export const WALK = {
   durationMs: 3 * MINUTE_MS,
@@ -165,6 +185,7 @@ export const WALK = {
   chancePerStat: 0.1,
   chanceStatMin: 4,
   chanceStats: ['hunger', 'energy', 'happiness', 'hygiene'],
+  lowHappinessBonus: { 0: 0.8, 0.5: 0.5, 1: 0.2, 1.5: 0.1 } as Readonly<Partial<Record<number, number>>>,
 } as const;
 
 /** Healing (5.7). Doctor is refused at Health 5, therapy at Happiness 5. */
@@ -192,14 +213,36 @@ export const MANUAL_LABOR_ACTIVE = { energy: -0.5, energyFit: 0 } as const;
 export const MANUAL_LABOR_NERD_HAPPINESS = -0.5;
 /** Artistic type: desk job and manual labor cost this much Happiness (not busking). */
 export const WORK_ARTISTIC_HAPPINESS = -1;
-/** Busking: one roll at completion for `coins`, chance = baseChance + chancePerArtStep per 0.5 Art. */
+/**
+ * Busking (5.8). Its pay is BUSKING_PAY. Energy in pairs: a busk completed less than `pairWindowMs`
+ * after the last unpaired (free) one costs `pairEnergy` and pairs with it; otherwise it is free and
+ * becomes the unpaired one.
+ */
 export const BUSKING = {
   durationMs: 10 * MINUTE_MS,
   cooldownMs: 2 * HOUR_MS,
-  coins: 1,
-  baseChance: 0.4,
-  chancePerArtStep: 0.05,
+  pairWindowMs: 12 * HOUR_MS,
+  pairEnergy: -0.5,
 } as const;
+/**
+ * Busking pay (5.8): one roll at completion. Each row is the Art level (0, 0.5, ... 5), and gives
+ * the percent chance of 0, 1, 2 and 3 coins (each row sums to 100). The chance of at least one coin
+ * is 40% + 5% per 0.5 Art.
+ */
+// biome-ignore format: one row per Art level
+export const BUSKING_PAY: readonly (readonly [number, number, number, number])[] = [
+  [60, 30, 10, 0], // Art 0
+  [55, 30, 15, 0], // 0.5
+  [50, 25, 20, 5], // 1
+  [45, 25, 25, 5], // 1.5
+  [40, 20, 35, 5], // 2
+  [35, 15, 40, 10], // 2.5
+  [30, 15, 45, 10], // 3
+  [25, 15, 45, 15], // 3.5
+  [20, 15, 50, 15], // 4
+  [15, 15, 50, 20], // 4.5
+  [10, 15, 50, 25], // 5
+];
 
 /** Fitness from which the pet counts as "fit" (4.6). */
 export const FIT_THRESHOLD = 4;
@@ -213,6 +256,17 @@ export const HYPERPHAGIC_HAPPINESS_CAP = 4;
 export const ACTIVE_CALM_MAX_ENERGY = 3;
 /** Nerd type: every activity takes this much longer (cooldowns unchanged) (6). */
 export const NERD_ACTIVITY_EXTRA_MS = 5 * MINUTE_MS;
+/**
+ * Happiness changes how long an activity takes (5.6), measured at the start and applied after the
+ * type durations: from Happiness `fastFromHappiness` the minutes are multiplied by `fast` and
+ * rounded down, below `slowBelowHappiness` by `slow` and rounded up. Work and cooldowns don't change.
+ */
+export const ACTIVITY_PACE = {
+  fastFromHappiness: 4,
+  fast: { num: 3, den: 4 },
+  slowBelowHappiness: 2,
+  slow: { num: 13, den: 10 },
+} as const;
 /** Nerd type: extra roll after every completed activity (6). */
 export const NERD_ACTIVITY_ROLL = { chance: 0.1, intelligence: 0.5 } as const;
 /** Nerd type walk: p ≤ roll < p + this gives `happiness` instead of nothing (6). */

@@ -148,6 +148,22 @@ export const ICON_ART = icon('icon.art', [
   '............',
 ]);
 
+/** Age: a blue stick figure, its legs one trunk, slightly hunched over a cane. */
+export const ICON_AGE = icon('icon.age', [
+  '.....cu.....',
+  '....cuuu....',
+  '....uuuu....',
+  '.....uu.....',
+  '...cuu......',
+  '...uu.uu..n.',
+  '...uu...un.n',
+  '...uu....n.n',
+  '...uu....n..',
+  '...uu....n..',
+  '...uu....n..',
+  '..uuuu...n..',
+]);
+
 /** Money, and the Work category (9.3): coin. */
 export const ICON_COIN = icon('icon.coin', [
   '............',
@@ -213,6 +229,7 @@ export const ICON_SPRITES: readonly Sprite[] = [
   ICON_FITNESS,
   ICON_INTELLIGENCE,
   ICON_ART,
+  ICON_AGE,
   ICON_COIN,
   ICON_CHART,
 ];

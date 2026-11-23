@@ -121,6 +121,36 @@ export function turnSprite(sprite: Sprite, turn: Turn): Sprite {
   return turned;
 }
 
+/** A pixel `p` mirrored left to right across the column of the pixel `pivot` (both on the screen). */
+export function mirrorAround(pivot: Point, p: Point): Point {
+  return [2 * pivot[0] - p[0], p[1]];
+}
+
+const mirroredSprites = new WeakMap<Sprite, Sprite>();
+
+/**
+ * The sprite mirrored left to right, with its origin and anchors. Same name (it is the same art),
+ * cached, so the mirrored copy of a sprite is always the same object (the canvas cache keys on it).
+ */
+export function mirrorSprite(sprite: Sprite): Sprite {
+  const cached = mirroredSprites.get(sprite);
+  if (cached) return cached;
+  const w = sprite.width;
+  const flipX = ([x, y]: Point): Point => [w - 1 - x, y];
+  const mirrored: Sprite = {
+    name: sprite.name,
+    width: w,
+    height: sprite.height,
+    rows: sprite.rows.map((row) => [...row].reverse().join('')),
+    origin: flipX(sprite.origin),
+    anchors: Object.fromEntries(
+      Object.entries(sprite.anchors).map(([name, p]) => [name, flipX(p!)]),
+    ) as Sprite['anchors'],
+  };
+  mirroredSprites.set(sprite, mirrored);
+  return mirrored;
+}
+
 export type SpriteLibrary = ReadonlyMap<string, Sprite>;
 
 /** Index sprites by name. Throws on a duplicate name. */

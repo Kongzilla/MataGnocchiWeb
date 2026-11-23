@@ -1,26 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { advanceTo, createGame, goToBed, wakeUp } from '../../src/sim';
 import type { SimEvent } from '../../src/sim';
-import { T0, at, newborn, runTo, setStats, statAt, surviveTo } from '../helpers';
+import { T0, at, newborn, pet, runTo, setStats, statAt, surviveTo } from '../helpers';
 
 describe('4.5 Energy', () => {
   describe('decay', () => {
     it('−0.5 every 75 min awake', () => {
-      const s = newborn();
+      const s = pet();
       expect(statAt(s, 74, 'energy')).toBe(2);
       expect(statAt(s, 75, 'energy')).toBe(1.5);
       expect(statAt(s, 150, 'energy')).toBe(1);
     });
 
     it('every 90 min with Fitness 5', () => {
-      const s = newborn();
+      const s = pet();
       setStats(s, { fitness: 5 });
       expect(statAt(s, 89, 'energy')).toBe(2);
       expect(statAt(s, 90, 'energy')).toBe(1.5);
     });
 
     it('keeps fractional progress when Fitness reaches 5 (rate change)', () => {
-      const s = newborn();
+      const s = pet();
       runTo(s, 45); // 45/75 = 0.6 of a period
       setStats(s, { fitness: 5 });
       // Remaining 0.4 × 90 = 36 min → fires at minute 81.
@@ -29,14 +29,14 @@ describe('4.5 Energy', () => {
     });
 
     it('does not happen while asleep', () => {
-      const s = newborn();
+      const s = pet();
       goToBed(s, at(s, 0));
       expect(s.timers.energyDecay).toBeNull();
       expect(statAt(s, 75, 'energy')).toBe(2.5); // only regen
     });
 
     it('resets when the pet goes to bed (conditional on being awake)', () => {
-      const s = newborn();
+      const s = pet();
       runTo(s, 70);
       goToBed(s, at(s, 70));
       runTo(s, 80);
@@ -50,14 +50,14 @@ describe('4.5 Energy', () => {
 
   describe('sleep regen', () => {
     it('+0.5 every 60 min asleep with Happiness ≥ 2', () => {
-      const s = newborn();
+      const s = pet();
       goToBed(s, at(s, 0));
       expect(statAt(s, 59, 'energy')).toBe(2);
       expect(statAt(s, 60, 'energy')).toBe(2.5);
     });
 
     it('+0.5 every 90 min asleep with Happiness < 2', () => {
-      const s = newborn();
+      const s = pet();
       setStats(s, { happiness: 1.5 });
       goToBed(s, at(s, 0));
       expect(statAt(s, 89, 'energy')).toBe(2);
@@ -65,7 +65,7 @@ describe('4.5 Energy', () => {
     });
 
     it('keeps fractional progress when Happiness drops below 2 (rate change)', () => {
-      const s = newborn();
+      const s = pet();
       goToBed(s, at(s, 0));
       runTo(s, 30); // half of 60
       setStats(s, { happiness: 1.5 });
@@ -83,7 +83,7 @@ describe('4.5 Energy', () => {
     });
 
     it('resets when the pet wakes up (conditional on being asleep)', () => {
-      const s = newborn();
+      const s = pet();
       setStats(s, { happiness: 3 }); // stays ≥ 2 after the tired-wake Happiness cost
       goToBed(s, at(s, 0));
       runTo(s, 50);
@@ -96,7 +96,7 @@ describe('4.5 Energy', () => {
     });
 
     it('is capped at 5', () => {
-      const s = newborn();
+      const s = pet();
       setStats(s, { health: 5 });
       goToBed(s, at(s, 0));
       runTo(s, 380); // reaches 5 at 360; auto-wake can't happen before 390
@@ -137,7 +137,7 @@ describe('Sleeping in bed and waking up', () => {
   });
 
   it('a sad pet (Happiness < 1) can still be woken by the player', () => {
-    const s = newborn();
+    const s = pet();
     setStats(s, { happiness: 0.5 });
     goToBed(s, at(s, 0));
     expect(wakeUp(s, at(s, 0)).ok).toBe(true);
@@ -170,7 +170,7 @@ describe('Sleeping in bed and waking up', () => {
     });
 
     it('auto-wake costs nothing', () => {
-      const s = newborn();
+      const s = pet();
       setStats(s, { health: 5, happiness: 3 });
       goToBed(s, at(s, 0));
       const events = runTo(s, 600);
@@ -211,7 +211,7 @@ describe('Sleeping in bed and waking up', () => {
       const delays: number[] = [];
       for (let seed = 1; seed <= 40; seed++) {
         const s = newborn({ seed });
-        setStats(s, { health: 5 });
+        setStats(s, { health: 5, energy: 2 });
         goToBed(s, at(s, 0));
         runTo(s, 359);
         expect(s.stats.energy).toBe(4.5);
@@ -242,7 +242,7 @@ describe('Sleeping in bed and waking up', () => {
     });
 
     it('is cleared when the player wakes the pet', () => {
-      const s = newborn();
+      const s = pet();
       setStats(s, { health: 5 });
       goToBed(s, at(s, 0));
       runTo(s, 360);
@@ -253,7 +253,7 @@ describe('Sleeping in bed and waking up', () => {
   });
 
   it('live play with commands between minutes catches up before applying them', () => {
-    const s = newborn();
+    const s = pet();
     advanceTo(s, at(s, 30) + 25_000);
     expect(goToBed(s, at(s, 30) + 25_000).ok).toBe(true);
     expect(s.minutesAlive).toBe(30);

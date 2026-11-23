@@ -1,20 +1,24 @@
 import type { Animation, BodyPart, PoseFrame, PropPart } from '../animation';
 import { sequence } from '../animation';
 import { defineSprite } from '../sprite';
+import type { PaletteKey } from '../palette';
 import type { Point, Sprite } from '../sprite';
 import { LEGS, TRUNK } from './gnocchi';
+import { ARMCHAIR, SEATED_OFFSET } from './sleep';
 import { SIDE_LEGS, SIDE_TRUNK } from './side';
 import { walkStep } from './walk';
 
 // The indoor activities (spec 5.6, agreed with the user for 5e). The walk is in walk.ts.
-// - Reading: an open book lying flat, held low by its outer edges; a page turns every 2 s. No
-//   reading glasses.
+// - Reading: seated in the power nap's armchair, an open book lying flat on the lap, held by its
+//   outer edges; a page turns every 2 s. A thought bubble shows what the book is about: science,
+//   science fiction, a love story, a fairy tale. No reading glasses.
 // - Video games: seated in a racing chair, a controller in both hands, a TV on a cabinet at the
 //   right whose screen changes color every 1 s, its light on the floor.
 // - Workout (12 s loop, 4 s each): pull-ups (front), bench press (side view, lying on the back),
 //   treadmill (side view, the walk cycle on a moving belt).
-// - Arts (12 s loop, 6 s each): playing the guitar and singing, then painting a canvas on an easel.
-// Furniture (chair, TV, bar, bench, treadmill, easel) stands on the ground: it doesn't move in the
+// - Arts (12 s loop, 6 s each): playing the guitar and singing, then painting a canvas on an easel
+//   (bigger from Art 3: a landscape; at Art 5: the Mona Lisa).
+// Furniture (armchair, chair, TV, bar, bench, treadmill, easel) stands on the ground: it doesn't move in the
 // head shake. Held props follow the pet; the book, the controller and the guitar are drawn among
 // the body parts, so the hands go over them. The cane is put aside except on the treadmill.
 // Nothing covers the eyes or the mouth (the pull-up top hides the mouth: it is behind the bar).
@@ -126,7 +130,7 @@ export const BOOK = defineSprite({
     '...kkkkwwwwkkwwwwkkkk...',
     'kkkwwwwwwwwggwwwwwwwwkkk',
     'kwwwwwwwwwwwwwwwwwwwwwwk',
-    'krrrrrrrrrrrrrrrrrrrrrrk',
+    'kuuuuuuuuuuuuuuuuuuuuuuk',
     '.kkkkkkkkkkkkkkkkkkkkkk.',
     '........................',
     '........................',
@@ -193,18 +197,718 @@ export const PAGE_LEFT = defineSprite({
   ],
 });
 
-/** The book under the hands; the turning page (or none) on top. */
-const reading = (page: Sprite | null): PoseFrame => ({
-  body: front(ARMS_READ, [{ id: BOOK.name, prop: true }]),
-  eyes: 'open',
-  hides: ['cane'],
-  props: page ? [{ layer: 'propFront', id: page.name, anchor: 'origin' }] : [],
+/** The thought rising: a dot above the head. Origin: the top-left corner of the bubble canvas. */
+export const THOUGHT_DOTS_1 = defineSprite({
+  name: 'prop.reading.thought.dots.1',
+  origin: [0, 0],
+  rows: [
+    '.....................................................', // 0
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................', // 5
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................', // 10
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................', // 15
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................', // 20
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................', // 25
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................', // 30
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................', // 35
+    '.....................................................',
+    '...k.................................................',
+  ],
 });
 
-/** 4 frames (2 s), looped: the page peels up, arches over the spine, falls to the left, then a rest. */
+/** Then a second, bigger dot. */
+export const THOUGHT_DOTS_2 = defineSprite({
+  name: 'prop.reading.thought.dots.2',
+  origin: [0, 0],
+  rows: [
+    '.....................................................', // 0
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................', // 5
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................', // 10
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................', // 15
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................', // 20
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................', // 25
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................', // 30
+    '.....................................................',
+    '.....kk..............................................',
+    '.....kk..............................................',
+    '.....................................................',
+    '.....................................................', // 35
+    '.....................................................',
+    '...k.................................................',
+  ],
+});
+
+/** The thought bubble: a white ellipse with an outline, the dots leading down to the head. */
+export const THOUGHT_BUBBLE = defineSprite({
+  name: 'prop.reading.thought.bubble',
+  origin: [0, 0],
+  rows: [
+    '......................kkkkkkkkkkk....................', // 0
+    '.................kkkkkwwwwwwwwwwwkkkkk...............',
+    '..............kkkwwwwwwwwwwwwwwwwwwwwwkkk............',
+    '...........kkkwwwwwwwwwwwwwwwwwwwwwwwwwwwkkk.........',
+    '.........kkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkk.......',
+    '........kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk......', // 5
+    '.......kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk.....',
+    '......kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk....',
+    '.....kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk...',
+    '....kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk..',
+    '...kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk.', // 10
+    '...kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk.',
+    '..kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk',
+    '..kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk',
+    '..kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk',
+    '..kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk', // 15
+    '..kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk',
+    '...kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk.',
+    '...kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk.',
+    '....kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk..',
+    '.....kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk...', // 20
+    '......kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk....',
+    '.......kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk.....',
+    '........kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk......',
+    '.........kkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkk.......',
+    '...........kkkwwwwwwwwwwwwwwwwwwwwwwwwwwwkkk.........', // 25
+    '..............kkkwwwwwwwwwwwwwwwwwwwwwkkk............',
+    '.........kk......kkkkkwwwwwwwwwwwkkkkk...............',
+    '........kwwk..........kkkkkkkkkkk....................',
+    '........kwwk.........................................',
+    '.........kk..........................................', // 30
+    '.....................................................',
+    '.....kk..............................................',
+    '.....kk..............................................',
+    '.....................................................',
+    '.....................................................', // 35
+    '.....................................................',
+    '...k.................................................',
+  ],
+});
+
+/** The bubble pops: short strokes bursting out from its middle. */
+export const THOUGHT_POP = defineSprite({
+  name: 'prop.reading.thought.pop',
+  origin: [0, 0],
+  rows: [
+    '.....................................................', // 0
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '...................kk............kk..................',
+    '....................k............k...................', // 5
+    '.....................k..........k....................',
+    '......................k........k.....................',
+    '......................k........k.....................',
+    '.....................................................',
+    '.........kkkkk..........................kkkkk........', // 10
+    '..............kkk....................kkk.............',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................', // 15
+    '..............kkk....................kkk.............',
+    '.........kkkkk..........................kkkkk........',
+    '.....................................................',
+    '......................k........k.....................',
+    '......................k........k.....................', // 20
+    '.....................k..........k....................',
+    '....................k............k...................',
+    '...................kk............kk..................',
+    '.....................................................',
+    '.....................................................', // 25
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................', // 30
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................',
+    '.....................................................', // 35
+    '.....................................................',
+    '.....................................................',
+  ],
+});
+
+/** Science: E = mc² in blue ink beside a round flask of green liquid. Origin: the top-left corner of the bubble's inside. */
+export const THOUGHT_SCIENCE_1 = defineSprite({
+  name: 'prop.reading.thought.science.1',
+  origin: [0, 0],
+  rows: [
+    '.................................................', // 0
+    '.................................................',
+    '.................................................',
+    '.................................................',
+    '.................................................',
+    '.................................................', // 5
+    '..................................kkkk...........',
+    '..................................kwgk...........',
+    '..................................kwgk...........',
+    '..................................kwgk...........',
+    '.................................kkwgkk..........', // 10
+    '........................uu.....kkwwwwwgkk........',
+    '..........................u...kwwwwwwwwwgk.......',
+    '......uuu................u....kllllllllllk.......',
+    '......u...uuu...........uuu..klwlllllllllLk......',
+    '......uu......uuuu...uu......kllllllwllllLk......', // 15
+    '......u...uuu.u.u.u.u........kllllllllllLLk......',
+    '......uuu.....u.u.u..uu.......kllllllllLLk.......',
+    '..............................kLLlllllLLLk.......',
+    '...............................kkLLLLLLkk........',
+    '.................................kkkkkk..........', // 20
+    '.................................................',
+    '.................................................',
+    '.................................................',
+    '.................................................',
+    '.................................................', // 25
+    '.................................................',
+  ],
+});
+
+/** A bubble rises out of the flask's neck. */
+export const THOUGHT_SCIENCE_2 = defineSprite({
+  name: 'prop.reading.thought.science.2',
+  origin: [0, 0],
+  rows: [
+    '.................................................', // 0
+    '.................................................',
+    '.................................................',
+    '.................................................',
+    '.................................................',
+    '.................................................', // 5
+    '...................................c.............',
+    '..................................kkkk...........',
+    '..................................kwgk...........',
+    '..................................kwgk...........',
+    '.................................kkwgkk..........', // 10
+    '........................uu.....kkwwwwwgkk........',
+    '..........................u...kwwwwwlwwwgk.......',
+    '......uuu................u....kllllllllllk.......',
+    '......u...uuu...........uuu..kllllwllllllLk......',
+    '......uu......uuuu...uu......klwlllllllllLk......', // 15
+    '......u...uuu.u.u.u.u........kllllllllllLLk......',
+    '......uuu.....u.u.u..uu.......kllllllllLLk.......',
+    '..............................kLLlllllLLLk.......',
+    '...............................kkLLLLLLkk........',
+    '.................................kkkkkk..........', // 20
+    '.................................................',
+    '.................................................',
+    '.................................................',
+    '.................................................',
+    '.................................................', // 25
+    '.................................................',
+  ],
+});
+
+/** Science fiction: a spaceship flying through space, stars twinkling, a ringed planet, a blue glow below. */
+export const THOUGHT_SPACE_1 = defineSprite({
+  name: 'prop.reading.thought.space.1',
+  origin: [0, 0],
+  rows: [
+    '...................kkkkkkkkkkk...................', // 0
+    '..............kkkkckkkkkkkkkkkkkkkk..............',
+    '...........kkkkkkcwckkkkkkkkkkkkkkkkkk...........',
+    '........kkkkwkkkkkckkkkkkkkkkkkkkckkkkkkk........',
+    '......kkkkkkkkkkkkkkkkkkkkkkkkkkcwckkkkkkkk......',
+    '.....ckkkkkkkkkkkkkkkkkkkwkkkkkkkckkkkkkkkkk.....', // 5
+    '....cwckkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk....',
+    '...kkckkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk...',
+    '..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..',
+    '.kkkkkkkkkkkkkkkkkkkkwkkkkrrkkkkkkkkkkkkkkwkkkkk.',
+    '.kkkkkkkkkkkkkkkkkkkkkkkkkrRwwkkkkkkkkkkkkkkkkkk.', // 10
+    'kkkkkkkkkkkkkkkkkkkkkkkkkgwwwwwwwwwkkkkkkkkkkkkkk',
+    'kkkkkkkkkkkkkkkkkkkkkkoygwwwwwwcuwwwrkkkkkkkkkkkk',
+    'kkkkkkkkkkkkkkkkkkkkkoyygwwwwwwuuwwwrrkkkkkkkkkkk',
+    'kkkkkkyyyookkkkkkkkkkkkokggggggggggrkkkkkkkkkkkkk',
+    'kkkkkyyyooookkkkkkkkkkkkkkrRggkkkkkkkkkkkkkkwkkkk', // 15
+    '.kkkyyyooooookkkkkkkkkkkkkrrkkkkkkkkkkkkkkkkkkkk.',
+    '.ukkyyoooooonwwwkukkkukkkukkkukkkukkkukkkukkkukk.',
+    '..wwyoooooonnkkwwkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..',
+    '...uoooooonnneeekkkukkkukkkukkkukkkukkkukkkukk...',
+    '....eeeeeeeeeekukukukukukukukukukukukckukukuk....', // 20
+    '.....ooonnnnkkkkkkkkkkkkkkkkkkkkkkkkcwckkkkk.....',
+    '......onnnnukukukukukukukukukukukukukckukuk......',
+    '........ukukukukukukukukukukwkukukukukuku........',
+    '...........ukukukukukukukukukukukukuku...........',
+    '..............ukukukukukukukukukuku..............', // 25
+    '...................ukukukukuku...................',
+  ],
+});
+
+/** The flame flares, the ship moves on 1 px, other stars twinkle. */
+export const THOUGHT_SPACE_2 = defineSprite({
+  name: 'prop.reading.thought.space.2',
+  origin: [0, 0],
+  rows: [
+    '...................kkkkkkkkkkk...................', // 0
+    '..............kkkkkkkkkkkkkkkkkkkkk..............',
+    '...........kkkkkkkwkkkkkkkkkkkkkkkkkkk...........',
+    '........kkkkwkkkkkkkkkkkkkkkkkkkkkkkkkkkk........',
+    '......kkkkkkkkkkkkkkkkkkkkkkkkkkkwkkkkkkkkk......',
+    '.....kkkkkkkkkkkkkkkkkkkkwkkkkkkkkkkkkkkkkkk.....', // 5
+    '....kwkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk....',
+    '...kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk...',
+    '..kkkkkkkkkkkkkkkkkkkckkkkkkkkkkkkkkkkkkkkkkkkk..',
+    '.kkkkkkkkkkkkkkkkkkkcwckkkkrrkkkkkkkkkkkkkwkkkkk.',
+    '.kkkkkkkkkkkkkkkkkkkkckkkkkrRwwkkkkkkkkkkkkkkkkk.', // 10
+    'kkkkkkkkkkkkkkkkkkkkkkkkkkgwwwwwwwwwkkkkkkkkkkkkk',
+    'kkkkkkkkkkkkkkkkkkkkkooyygwwwwwwcuwwwrkkkkkkkkkkk',
+    'kkkkkkkkkkkkkkkkkkkkkoyyygwwwwwwuuwwwrrkkkkkkkkkk',
+    'kkkkkkyyyookkkkkkkkkkkooykggggggggggrkkkkkkkkkkkk',
+    'kkkkkyyyooookkkkkkkkkkkkkkkrRggkkkkkkkkkkkkkwkkkk', // 15
+    '.kkkyyyooooookkkkkkkkkkkkkkrrkkkkkkkkkkkkkkkkkkk.',
+    '.ukkyyoooooonwwwkukkkukkkukkkukkkukkkukkkukkkukk.',
+    '..wwyoooooonnkkwwkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..',
+    '...uoooooonnneeekkkukkkukkkukkkukkkukkkukkkukk...',
+    '....eeeeeeeeeekukukukukukukukukukukukukukukuk....', // 20
+    '.....ooonnnnkkkkkkkkkkkkkkkkkkkkkkkkkwkkkkkk.....',
+    '......onnnnukukukukukukukukucukukukukukukuk......',
+    '........ukukukukukukukukukucwcukukukukuku........',
+    '...........ukukukukukukukukucukukukuku...........',
+    '..............ukukukukukukukukukuku..............', // 25
+    '...................ukukukukuku...................',
+  ],
+});
+
+/** A love story: a couple dancing the tango, cheek to cheek, their joined hands held out, her back leg stretched out on the floor; beside them, a heart. */
+export const THOUGHT_LOVE_1 = defineSprite({
+  name: 'prop.reading.thought.love.1',
+  origin: [0, 0],
+  rows: [
+    '.................................................', // 0
+    '.................................................',
+    '.............nnn.NNNN............................',
+    '............nnee.eeNN............................',
+    '.............nee.eeN.............................',
+    '.......ekkkkk.e...e..............................', // 5
+    '.......eeeeeerrrrkwkk............................',
+    '.............rrrRkwkkk...........................',
+    '.............rrrRkkkkk...........RRR...RRR.......',
+    '............kkrrRkkkkG..........RrrrR.RrrrR......',
+    '..............rR.kkkkG.........RrwprrRrrrrrR.....', // 10
+    '..............rR.kkkkG.........RrprrrrrrrrrR.....',
+    '.............rrRR.kkkk.........RrrrrrrrrrrrR.....',
+    '............rrrrR.kkkkk.........RrrrrrrrrrR......',
+    '...........rrrrRRR.kk.kk.........RrrrrrrrR.......',
+    '..........rrrrRRRe.kk.kk..........RrrrrrR........', // 15
+    '.........rrrRRR.ee.kk..kk..........RrrrR.........',
+    '.........RRR...e.e.kk..kk...........RrR..........',
+    '..............e..e.kk...kk...........R...........',
+    '.............e...e.kk...kk.......................',
+    '............e....e.kk....kk......................', // 20
+    '...........e.....e.kk....kk......................',
+    '.........RRe....RR.kkk...kkk.....................',
+    '.................................................',
+    '.................................................',
+    '.................................................', // 25
+    '.................................................',
+  ],
+});
+
+/** She kicks her leg up behind her; the heart cracks. */
+export const THOUGHT_LOVE_2 = defineSprite({
+  name: 'prop.reading.thought.love.2',
+  origin: [0, 0],
+  rows: [
+    '.................................................', // 0
+    '.................................................',
+    '.............nnn.NNNN............................',
+    '............nnee.eeNN............................',
+    '.............nee.eeN.............................',
+    '.......ekkkkk.e...e..............................', // 5
+    '.......eeeeeerrrrkwkk............................',
+    '.............rrrRkwkkk...........................',
+    '.............rrrRkkkkk...........RRR...RRR.......',
+    '............kkrrRkkkkG..........RrrrR.RrrrR......',
+    '..............rR.kkkkG.........RrwprrkrrrrrR.....', // 10
+    '..............rR.kkkkG.........RrprrkrrrrrrR.....',
+    '.............rrRR.kkkk.........RrrrrrkrrrrrR.....',
+    '............rrrrR.kkkkk.........RrrrrrkrrrR......',
+    '...........rrrrRRR.kk.kk.........RrrrkrrrR.......',
+    '..........rrrrRRRe.kk.kk..........RrkrrrR........', // 15
+    '.......R.rrrRRR..e.kk..kk..........RrkrR.........',
+    '........eRRR.....e.kk..kk...........RkR..........',
+    '.........ee......e.kk...kk...........R...........',
+    '.................e.kk...kk.......................',
+    '.................e.kk....kk......................', // 20
+    '.................e.kk....kk......................',
+    '................RR.kkk...kkk.....................',
+    '.................................................',
+    '.................................................',
+    '.................................................', // 25
+    '.................................................',
+  ],
+});
+
+/** The heart breaks in two. */
+export const THOUGHT_LOVE_3 = defineSprite({
+  name: 'prop.reading.thought.love.3',
+  origin: [0, 0],
+  rows: [
+    '.................................................', // 0
+    '.................................................',
+    '.............nnn.NNNN............................',
+    '............nnee.eeNN............................',
+    '.............nee.eeN.............................',
+    '.......ekkkkk.e...e..............................', // 5
+    '.......eeeeeerrrrkwkk............................',
+    '.............rrrRkwkkk...........................',
+    '.............rrrRkkkkk...................RRR.....',
+    '............kkrrRkkkkG..........RRR.....RrrrR....',
+    '..............rR.kkkkG.........RrrrR....RrrrrR...', // 10
+    '..............rR.kkkkG........RrwprR...RrrrrrR...',
+    '.............rrRR.kkkk........RrprR.....RrrrrR...',
+    '............rrrrR.kkkkk.......RrrrrR.....RrrR....',
+    '...........rrrrRRR.kk.kk.......RrrrrR...RrrR.....',
+    '..........rrrrRRRe.kk.kk........RrrR...RrrR......', // 15
+    '.......R.rrrRRR..e.kk..kk........RR.....RR.......',
+    '........eRRR.....e.kk..kk.........RR....R........',
+    '.........ee......e.kk...kk.........R.............',
+    '.................e.kk...kk.......................',
+    '.................e.kk....kk......................', // 20
+    '.................e.kk....kk......................',
+    '................RR.kkk...kkk.....................',
+    '.................................................',
+    '.................................................',
+    '.................................................', // 25
+    '.................................................',
+  ],
+});
+
+/** She steps back down. */
+export const THOUGHT_LOVE_4 = defineSprite({
+  name: 'prop.reading.thought.love.4',
+  origin: [0, 0],
+  rows: [
+    '.................................................', // 0
+    '.................................................',
+    '.............nnn.NNNN............................',
+    '............nnee.eeNN............................',
+    '.............nee.eeN.............................',
+    '.......ekkkkk.e...e..............................', // 5
+    '.......eeeeeerrrrkwkk............................',
+    '.............rrrRkwkkk...........................',
+    '.............rrrRkkkkk...................RRR.....',
+    '............kkrrRkkkkG..........RRR.....RrrrR....',
+    '..............rR.kkkkG.........RrrrR....RrrrrR...', // 10
+    '..............rR.kkkkG........RrwprR...RrrrrrR...',
+    '.............rrRR.kkkk........RrprR.....RrrrrR...',
+    '............rrrrR.kkkkk.......RrrrrR.....RrrR....',
+    '...........rrrrRRR.kk.kk.......RrrrrR...RrrR.....',
+    '..........rrrrRRRe.kk.kk........RrrR...RrrR......', // 15
+    '.........rrrRRR.ee.kk..kk........RR.....RR.......',
+    '.........RRR...e.e.kk..kk.........RR....R........',
+    '..............e..e.kk...kk.........R.............',
+    '.............e...e.kk...kk.......................',
+    '............e....e.kk....kk......................', // 20
+    '...........e.....e.kk....kk......................',
+    '.........RRe....RR.kkk...kkk.....................',
+    '.................................................',
+    '.................................................',
+    '.................................................', // 25
+    '.................................................',
+  ],
+});
+
+/** The heart cracks again, mending. */
+export const THOUGHT_LOVE_5 = defineSprite({
+  name: 'prop.reading.thought.love.5',
+  origin: [0, 0],
+  rows: [
+    '.................................................', // 0
+    '.................................................',
+    '.............nnn.NNNN............................',
+    '............nnee.eeNN............................',
+    '.............nee.eeN.............................',
+    '.......ekkkkk.e...e..............................', // 5
+    '.......eeeeeerrrrkwkk............................',
+    '.............rrrRkwkkk...........................',
+    '.............rrrRkkkkk...........RRR...RRR.......',
+    '............kkrrRkkkkG..........RrrrR.RrrrR......',
+    '..............rR.kkkkG.........RrwprrkrrrrrR.....', // 10
+    '..............rR.kkkkG.........RrprrkrrrrrrR.....',
+    '.............rrRR.kkkk.........RrrrrrkrrrrrR.....',
+    '............rrrrR.kkkkk.........RrrrrrkrrrR......',
+    '...........rrrrRRR.kk.kk.........RrrrkrrrR.......',
+    '..........rrrrRRRe.kk.kk..........RrkrrrR........', // 15
+    '.........rrrRRR.ee.kk..kk..........RrkrR.........',
+    '.........RRR...e.e.kk..kk...........RkR..........',
+    '..............e..e.kk...kk...........R...........',
+    '.............e...e.kk...kk.......................',
+    '............e....e.kk....kk......................', // 20
+    '...........e.....e.kk....kk......................',
+    '.........RRe....RR.kkk...kkk.....................',
+    '.................................................',
+    '.................................................',
+    '.................................................', // 25
+    '.................................................',
+  ],
+});
+
+/** The heart is whole again, two sparkles around it; she kicks. */
+export const THOUGHT_LOVE_6 = defineSprite({
+  name: 'prop.reading.thought.love.6',
+  origin: [0, 0],
+  rows: [
+    '.................................................', // 0
+    '.................................................',
+    '.............nnn.NNNN............................',
+    '............nnee.eeNN............................',
+    '.............nee.eeN.............................',
+    '.......ekkkkk.e...e..............................', // 5
+    '.......eeeeeerrrrkwkk......................y.....',
+    '.............rrrRkwkkk....................yoy....',
+    '.............rrrRkkkkk...........RRR...RRR.y.....',
+    '............kkrrRkkkkG..........RrrrR.RrrrR......',
+    '..............rR.kkkkG.........RrwprrRrrrrrR.....', // 10
+    '..............rR.kkkkG.........RrprrrrrrrrrR.....',
+    '.............rrRR.kkkk.........RrrrrrrrrrrrR.....',
+    '............rrrrR.kkkkk.........RrrrrrrrrrR......',
+    '...........rrrrRRR.kk.kk.........RrrrrrrrR.......',
+    '..........rrrrRRRe.kk.kk..........RrrrrrR........', // 15
+    '.......R.rrrRRR..e.kk..kk..........RrrrR.........',
+    '........eRRR.....e.kk..kk.....y.....RrR..........',
+    '.........ee......e.kk...kk...yoy.....R...........',
+    '.................e.kk...kk....y..................',
+    '.................e.kk....kk......................', // 20
+    '.................e.kk....kk......................',
+    '................RR.kkk...kkk.....................',
+    '.................................................',
+    '.................................................',
+    '.................................................', // 25
+    '.................................................',
+  ],
+});
+
+/** The sparkles fade. */
+export const THOUGHT_LOVE_7 = defineSprite({
+  name: 'prop.reading.thought.love.7',
+  origin: [0, 0],
+  rows: [
+    '.................................................', // 0
+    '.................................................',
+    '.............nnn.NNNN............................',
+    '............nnee.eeNN............................',
+    '.............nee.eeN.............................',
+    '.......ekkkkk.e...e..............................', // 5
+    '.......eeeeeerrrrkwkk............................',
+    '.............rrrRkwkkk...........................',
+    '.............rrrRkkkkk...........RRR...RRR.......',
+    '............kkrrRkkkkG..........RrrrR.RrrrR......',
+    '..............rR.kkkkG.........RrwprrRrrrrrR.....', // 10
+    '..............rR.kkkkG.........RrprrrrrrrrrR.....',
+    '.............rrRR.kkkk.........RrrrrrrrrrrrR.....',
+    '............rrrrR.kkkkk.........RrrrrrrrrrR......',
+    '...........rrrrRRR.kk.kk.........RrrrrrrrR.......',
+    '..........rrrrRRRe.kk.kk..........RrrrrrR........', // 15
+    '.......R.rrrRRR..e.kk..kk..........RrrrR.........',
+    '........eRRR.....e.kk..kk...........RrR..........',
+    '.........ee......e.kk...kk...........R...........',
+    '.................e.kk...kk.......................',
+    '.................e.kk....kk......................', // 20
+    '.................e.kk....kk......................',
+    '................RR.kkk...kkk.....................',
+    '.................................................',
+    '.................................................',
+    '.................................................', // 25
+    '.................................................',
+  ],
+});
+
+/** A fairy tale: a knight in armor and a blue surcoat, his lance raised with its pennant, galloping a bay horse toward a castle on a hill. */
+export const THOUGHT_FAIRY_TALE_1 = defineSprite({
+  name: 'prop.reading.thought.fairyTale.1',
+  origin: [0, 0],
+  rows: [
+    '.................................................', // 0
+    '....................G......rrr...................',
+    '....................nrrr.wggGrr..................',
+    '.................n..nrr..kkgG....................',
+    '.................nk..n...gggG....................',
+    '.......r........nnnk.nn..cuuu....................', // 5
+    '.......rr.......nnnnk.n..guuu....................',
+    '.......G.......nknnnnknngcuuu....................',
+    '......GrG.....nnnnnnnnkn.yyyy....................',
+    '.....GrrRG...nnnnnnnnnnnncuuu....................',
+    '...G.GgwgG.G.nnnnnnnnnnnngggcccnnnn..............', // 10
+    '..GrGGgggGGrnNnn..nnnnnnugguuuunnnnnkk...........',
+    '..GggGgGgGggGN....nnnnnnuGguuuunnnnNkkkk.........',
+    '..GggGgggGggG.....nnnnnnyGgyyyynnnnN.kkk.........',
+    '..GggGgNgGggG......NnnnnGGnnnnnnnnnN..kk.........',
+    '..GggGgNgGggG......NNNNnnnnnnnnnNNNN..kk.........', // 15
+    '..GGGGGGGGGGG.......nnnNNNNNNNNNnnNN..kk.........',
+    '..lllLLLLLlll......nnnnNNNNNNNNNnnnNN..k.........',
+    '..LLLLLLLLLLLllll.nnn.NN........nnnNN............',
+    '...LLLLLLLLLLLLLLlkknlNNlllllllllnnnkNllllllll...',
+    '....LLLLLLLLLLLLkkknLLkNLLLLLLLLLnkkNkkLLLLLL....', // 20
+    '.....lllllllllllGllllklllllllllllllkkllGllll.....',
+    '......LlLLlLLlLLlLLlLklLLlLLlLLlLLlLkGLLlLL......',
+    '........LLLLLLLLLLLLLGLLLLLLLLLLLLLLLLLLL........',
+    '...........LLLLLLLLLLLLLLLLLLLLLLLLLLL...........',
+    '..............LLLLLLLLLLLLLLLLLLLLL..............', // 25
+    '...................LLLLLLLLLLL...................',
+  ],
+});
+
+/** The horse gathers its legs, the castle flag flaps. */
+export const THOUGHT_FAIRY_TALE_2 = defineSprite({
+  name: 'prop.reading.thought.fairyTale.2',
+  origin: [0, 0],
+  rows: [
+    '.................................................', // 0
+    '....................G......rrr...................',
+    '....................nrrr.wggGrr..................',
+    '.................n..nrr..kkgG....................',
+    '.................nk..n...gggG....................',
+    '.......rr.......nnnk.nn..cuuu....................', // 5
+    '.......r........nnnnk.n..guuu....................',
+    '.......G.......nknnnnknngcuuu....................',
+    '......GrG.....nnnnnnnnkn.yyyy....................',
+    '.....GrrRG...nnnnnnnnnnnncuuu....................',
+    '...G.GgwgG.G.nnnnnnnnnnnngggcccnnnn..............', // 10
+    '..GrGGgggGGrnNnn..nnnnnnugguuuunnnnnkk...........',
+    '..GggGgGgGggGN....nnnnnnuGguuuunnnnNkkkk.........',
+    '..GggGgggGggG.....nnnnnnyGgyyyynnnnN.kkk.........',
+    '..GggGgNgGggG......NnnnnGGnnnnnnnnnN..kk.........',
+    '..GggGgNgGggG......NNNNnnnnnnnnnNNNN..kk.........', // 15
+    '..GGGGGGGGGGG.......nnnNNNNNNNNnnnNN..kk.........',
+    '..lllLLLLLlll.......nnnNNNNNNNNnnnNN...k.........',
+    '..LLLLLLLLLLLllll...nnNN......nnnNN..............',
+    '...LLLLLLLLLLLLLLlllnnklllllllnnnNNlllllllllll...',
+    '....LLLLLLLLLLLLLLLLnkLLLLLLLLkkLkkLLLLLLLLLL....', // 20
+    '.....llllllllllllllllkllllllllkllkllllllllll.....',
+    '......LlLLlLLlLLlLLlLklLLlLLlkLlLklLLlLLlLL......',
+    '........LLLLLLLLLLLLLGLLLLLLLGLLLGLLLLLLL........',
+    '...........LLLLLLLLLLLLLLLLLLLLLLLLLLL...........',
+    '..............LLLLLLLLLLLLLLLLLLLLL..............', // 25
+    '...................LLLLLLLLLLL...................',
+  ],
+});
+
+/** The bubble canvas's top-left corner, from the head top: the first dot just above the head, to the right. */
+const THOUGHT_OFFSET: Point = [7, -41];
+/** The top-left corner of the bubble's inside, in the bubble canvas: where the scenes go. */
+const THOUGHT_INSIDE: Point = [3, 1];
+/** The topics, in order, each a list of pictures played during the bubble's 8 frames. */
+const TOPICS: readonly (readonly Sprite[])[] = [
+  [THOUGHT_SCIENCE_1, THOUGHT_SCIENCE_2],
+  [THOUGHT_SPACE_1, THOUGHT_SPACE_2],
+  // The couple steps and kicks; the heart beside them cracks, breaks, then mends itself.
+  [
+    THOUGHT_LOVE_1,
+    THOUGHT_LOVE_1,
+    THOUGHT_LOVE_2,
+    THOUGHT_LOVE_3,
+    THOUGHT_LOVE_4,
+    THOUGHT_LOVE_5,
+    THOUGHT_LOVE_6,
+    THOUGHT_LOVE_7,
+  ],
+  [THOUGHT_FAIRY_TALE_1, THOUGHT_FAIRY_TALE_2],
+];
+/** Frames per topic: a dot, two dots, the bubble for 4 s, the pop, a pause. */
+const TOPIC_FRAMES = 12;
+const PAGES = [PAGE_PEEL, PAGE_RIGHT, PAGE_LEFT, null] as const;
+
+const thoughtProp = (sprite: Sprite, [dx, dy]: Point = [0, 0]): PropPart => ({
+  layer: 'propFront',
+  id: sprite.name,
+  anchor: 'headTop',
+  offset: [THOUGHT_OFFSET[0] + dx, THOUGHT_OFFSET[1] + dy],
+});
+
+/** The thought on frame `i`: the dots, the bubble and its picture, or the pop. */
+const thought = (i: number): PropPart[] => {
+  const pictures = TOPICS[Math.floor(i / TOPIC_FRAMES) % TOPICS.length]!;
+  const j = i % TOPIC_FRAMES;
+  if (j === 0) return [thoughtProp(THOUGHT_DOTS_1)];
+  if (j === 1) return [thoughtProp(THOUGHT_DOTS_2)];
+  if (j < TOPIC_FRAMES - 2) {
+    return [thoughtProp(THOUGHT_BUBBLE), thoughtProp(pictures[(j - 2) % pictures.length]!, THOUGHT_INSIDE)];
+  }
+  if (j === TOPIC_FRAMES - 2) return [thoughtProp(THOUGHT_POP)];
+  return [];
+};
+
+/**
+ * Frame `i`: seated in the armchair, the book on the lap under the hands, the turning page (or
+ * none) on top, the thought above. A blink every 8 s.
+ */
+const reading = (i: number): PoseFrame => {
+  const page = PAGES[i % PAGES.length]!;
+  return {
+    body: front(ARMS_READ, [{ id: BOOK.name, prop: true }]),
+    eyes: i % 16 === 11 ? 'closed' : 'open',
+    // Seated in the power nap's armchair, as in the nap; the book on its lap.
+    offset: SEATED_OFFSET,
+    hides: ['cane'],
+    props: [
+      { layer: 'propBack', id: ARMCHAIR.name, anchor: 'ground' },
+      ...(page ? [{ layer: 'propFront' as const, id: page.name, anchor: 'origin' as const }] : []),
+      ...thought(i),
+    ],
+  };
+};
+
+/**
+ * 48 frames (24 s), looped: a page turns every 2 s (it peels up, arches over the spine, falls to
+ * the left, then a rest); a thought rises every 6 s: one dot, two, the bubble with a topic for
+ * 4 s, the pop, a pause.
+ */
 export const READING_POSE: Animation = {
   name: 'pose.reading',
-  frames: [reading(PAGE_PEEL), reading(PAGE_RIGHT), reading(PAGE_LEFT), reading(null)],
+  frames: Array.from({ length: TOPICS.length * TOPIC_FRAMES }, (_, i) => reading(i)),
 };
 
 // =====================================================================================
@@ -1418,6 +2122,92 @@ export const NOTE_2 = defineSprite({
   ],
 });
 
+// From Art 3 (5.6), some notes are pink or gold: no black outline, 2-px strokes in the color with
+// a darker side (purple on the pink, orange on the gold) and a white glint on the heads. Bigger
+// than the black ones; the origin is still the bottom left.
+
+/** F: the color, D: its shade, W: the glint. */
+const EIGHTH_NOTE = [
+  '..FD..',
+  '..FFD.',
+  '..FD.D',
+  '..FD..',
+  '..FD..',
+  'WFFD..',
+  'FFDD..',
+  '.DD...',
+];
+const BEAMED_NOTES = [
+  '.FFFFFD',
+  '.FDDDFD',
+  '.FD..FD',
+  '.FD..FD',
+  'WFD.WFD',
+  'FFD.FFD',
+  '.DD..DD',
+];
+const NOTE_COLORS = {
+  pink: { F: 'p', D: 'm', W: 'w' },
+  gold: { F: 'y', D: 'o', W: 'w' },
+} as const;
+
+/** A template's rows with its placeholder letters replaced by palette keys. */
+const paint = (rows: readonly string[], colors: Readonly<Record<string, string>>): string[] =>
+  rows.map((r) => [...r].map((c) => colors[c] ?? c).join(''));
+
+const colorNote = (name: string, rows: readonly string[], color: keyof typeof NOTE_COLORS): Sprite =>
+  defineSprite({ name, origin: [0, rows.length - 1], rows: paint(rows, NOTE_COLORS[color]) });
+
+export const NOTE_1_PINK = colorNote('prop.arts.note.1.pink', EIGHTH_NOTE, 'pink');
+export const NOTE_1_GOLD = colorNote('prop.arts.note.1.gold', EIGHTH_NOTE, 'gold');
+export const NOTE_2_PINK = colorNote('prop.arts.note.2.pink', BEAMED_NOTES, 'pink');
+export const NOTE_2_GOLD = colorNote('prop.arts.note.2.gold', BEAMED_NOTES, 'gold');
+
+// At Art 5 (5.6), butterflies flutter around the music: wings open, then beating (smaller), every
+// other frame. Origin at the middle of the body.
+
+const butterfly = (name: string, rows: readonly string[], colors: Readonly<Record<string, string>>): Sprite =>
+  defineSprite({ name, origin: [4, 4], rows: paint(rows, colors) });
+
+/** O: the wings, Y: their spots, W: the white tips. */
+const BUTTERFLY_OPEN = [
+  '.k.....k.',
+  '..k...k..',
+  '.kkk.kkk.',
+  'kWOOkOOWk',
+  'kOYOkOYOk',
+  '.kkOkOkk.',
+  '..kOkOk..',
+  '...k.k...',
+];
+const BUTTERFLY_BEAT = [
+  '.........',
+  '..k...k..',
+  '...k.k...',
+  '..kk.kk..',
+  '.kOOkOOk.',
+  '.kOYkYOk.',
+  '..kOkOk..',
+  '...k.k...',
+];
+const BUTTERFLY_COLORS = {
+  orange: { O: 'o', Y: 'y', W: 'w' },
+  blue: { O: 'c', Y: 'u', W: 'w' },
+  pink: { O: 'p', Y: 'm', W: 'w' },
+} as const;
+type ButterflyColor = keyof typeof BUTTERFLY_COLORS;
+
+/** Each butterfly with its wings open, then beating. */
+const butterflyPair = (color: ButterflyColor): readonly [Sprite, Sprite] => [
+  butterfly(`prop.arts.butterfly.${color}`, BUTTERFLY_OPEN, BUTTERFLY_COLORS[color]),
+  butterfly(`prop.arts.butterfly.${color}.beat`, BUTTERFLY_BEAT, BUTTERFLY_COLORS[color]),
+];
+export const BUTTERFLIES: Record<ButterflyColor, readonly [Sprite, Sprite]> = {
+  orange: butterflyPair('orange'),
+  blue: butterflyPair('blue'),
+  pink: butterflyPair('pink'),
+};
+
 /** An easel standing at the right, a blank canvas on it (no left outline, like the painted ones). */
 export const EASEL = defineSprite({
   name: 'prop.arts.easel',
@@ -1516,6 +2306,296 @@ export const CANVAS_3 = defineSprite({
     'llllllllllllllll',
     'llllllllllllllll',
   ],
+});
+
+/** From Art 3 (5.6): a landscape filling in: the sky and the mountains, then the hills, the lake and a tree, then the sun, a house and flowers. */
+export const CANVAS_ART3_1 = defineSprite({
+  name: 'prop.arts.canvas.art3.1',
+  origin: [0, 0],
+  rows: [
+    'cccccccccccccccccccccccccccc', // 0
+    'cccccccccccccccccccccccccccc',
+    'ccwwwccccccccccccccccccccccc',
+    'cwwwwwwccccccccccccccccccccc',
+    'cccccccccccgcccccccccccccccc',
+    'ccccccccccgwgccccccccccccccc', // 5
+    'cccccgcccgwwgGccccgccccccccc',
+    'ccccgwgGgggwgGGGcgggGccccccc',
+    'gggggggGggggggGGGggggGGccccc',
+    'ggggggggGgggggggGGgggGGGGGGc',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww', // 10
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww', // 15
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwww',
+  ],
+});
+
+export const CANVAS_ART3_2 = defineSprite({
+  name: 'prop.arts.canvas.art3.2',
+  origin: [0, 0],
+  rows: [
+    'cccccccccccccccccccccccccccc', // 0
+    'cccccccccccccccccccccccccccc',
+    'ccwwwccccccccccccccccccccccc',
+    'cwwwwwwccccccccccccccccccccc',
+    'cccccccccccgcccccccccccccccc',
+    'ccccccccccgwgccccccccccccccc', // 5
+    'cccccgcccgwwgGccccgccccccccc',
+    'ccccgwgGgggwgGGGcgggGccccccc',
+    'cLLggggGggggggGGGggggGGccccc',
+    'LlLLggggGgggggggGGgggcGccccc',
+    'LlLLlllgggggggGGllllllllllll', // 10
+    'LLLLllllllllllllllllllllllll',
+    'LLLLllllluuuuuuuulllllllllll',
+    'llllllllucuuuuuuuullllllllll',
+    'llllllllluuuuuucuullllllllll',
+    'llllllllllllllllllllllllllll', // 15
+    'lllllllLlllllllllllllllllLll',
+    'lLlLllllllllllllLlllllllllll',
+    'llllllLlllllllllllllLlllllll',
+    'llllllllllllLllllllllllllLll',
+  ],
+});
+
+export const CANVAS_ART3_3 = defineSprite({
+  name: 'prop.arts.canvas.art3.3',
+  origin: [0, 0],
+  rows: [
+    'cccccccccccccccccccccccccccc', // 0
+    'ccccccccccccccccccccccyyyccc',
+    'ccwwwccccccccccccccccyyyyycc',
+    'cwwwwwwccccccccccccccyyyyocc',
+    'cccccccccccgccccccccccyooccc',
+    'ccccccccccgwgccccccccccccccc', // 5
+    'cccccgcccgwwgGccccgccccccccc',
+    'ccccgwgGgggwgGGGcgggGccccccc',
+    'cLLggggGggggggGGGggggGGccccc',
+    'LlLLggggGgggggggGGggggGrRccc',
+    'LlLLlllgggggggGGlllllrrrRlll', // 10
+    'LLLLlllllllllllllllllrrrrRRl',
+    'LLLLllllluuuuuuuullllwwwwell',
+    'lnllllllucuuuuuuuulllwncwell',
+    'lnllllllluuuuuucuullllnwwell',
+    'llllllllllllllllllllllllllll', // 15
+    'llrllllLllllllllpllllllllLll',
+    'lLyLllllllllllllLlllyllllrll',
+    'llllllLllllllwllllllLlllllll',
+    'llllllllllllLllllllllllllLll',
+  ],
+});
+
+/**
+ * At Art 5 (5.6): the Mona Lisa, 30×44, turned slightly to the left, lit from the upper left, the
+ * in-between tones dithered (checkers of two palette colors). It fills in: the hazy landscape
+ * (crags, a lake, a winding road, a bridge), then her dark hair, dark dress and golden sleeves around
+ * a blank face, neck and hands, then the face (heavy-lidded eyes, the nose's shadow, the smile), the
+ * neck and chest, and the folded hands.
+ */
+export const CANVAS_ART5_1 = defineSprite({
+  name: 'prop.arts.canvas.art5.1',
+  origin: [0, 0],
+  rows: [
+    'cecececececececececececececece', // 0
+    'ececececececececececececececec',
+    'cecececececececececececececece',
+    'ecececececececwwececececeeecec',
+    'cecececececwwwwwwwcececeewcece',
+    'ecececececwwwwwwwwwcwcecwcwcec', // 5
+    'cececececwwwwwwwwwwwewcwcLeeee',
+    'ececececewwwwwwwwwwweeeeLgeewc',
+    'cececececwwwwwwwwwwwweeegLgwcw',
+    'ececececwwwwwwwwwwwwwcwgLgecLe',
+    'cececeeewwwwwwwwwwwwwLcLgLgLge', // 10
+    'ecwceewewwwwwwwwwwwwwgLgLgLgLc',
+    'cwewcwcwwwwwwwwwwwwwwwgLgLgLgL',
+    'eeeewcLcwwwwwwwwwwwwwwLgLgLgLg',
+    'eegeeLcLewwwwwwwwwwwwLgLgLgLgL',
+    'wgLgecLgewwwwwwwwwwwwgLgLgLgLg', // 15
+    'cLgLcLgLwwwwwwwwwwwwwwLLLLLLgL',
+    'LgLgLgLgwwwwwwwwwwwwwwNLLgNLLg',
+    'gLgLgLgLwwwwwwwwwwwwwwLLLNLLLL',
+    'wewewewewwwwwwwwwwwwwwNLNLLLNL',
+    'ewewewewwwwwwwwwwwwwwwLnnnnnnn', // 20
+    'NLNLneNwwwwwwwwwwwwwwwwnnnnnnn',
+    'LNLNewLwwwwwwwwwwwwwwwwwNnnNnn',
+    'NLNwwwwwwwwwwwwwwwwwwwwwwwNNNN',
+    'LnwwwwwwwwwwwwwwwwwwwwwwwwwNNN',
+    'nwwwwwwwwwwwwwwwwwwwwwwwwwwwNN', // 25
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwN',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww', // 30
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww', // 35
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww', // 40
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+  ],
+});
+
+export const CANVAS_ART5_2 = defineSprite({
+  name: 'prop.arts.canvas.art5.2',
+  origin: [0, 0],
+  rows: [
+    'cecececececececececececececece', // 0
+    'ececececececececececececececec',
+    'cecececececececececececececece',
+    'ecececececececkkececececeeecec',
+    'cecececececNkNkkkkcececeewcece',
+    'ecececececNkNkkkkkkcwcecwcwcec', // 5
+    'cececececnkNNwwwwkkkewcwcLeeee',
+    'ececececeNNkwwwwwwkkeeeeLgeewc',
+    'cececececNkNwwwwwwwkkeeegLgwcw',
+    'ececececNkNwwwwwwwwkkcwgLgecLe',
+    'cececeeekNNwwwwwwwwkkLcLgLgLge', // 10
+    'ecwceeweNkNwwwwwwwwkkgLgLgLgLc',
+    'cwewcwcwkkNwwwwwwwwkkkgLgLgLgL',
+    'eeeewcLckNNwwwwwwwwkkkLgLgLgLg',
+    'eegeeLcLeNNwwwwwwwwkkLgLgLgLgL',
+    'wgLgecLgekNwwwwwwwwkkgLgLgLgLg', // 15
+    'cLgLcLgLNkkNwwwwwwkkkkLLLLLLgL',
+    'LgLgLgLgkkkkwwwwwwkkkkNLLgNLLg',
+    'gLgLgLgLkkkkwwwwwNkkkkLLLNLLLL',
+    'wewewewekkkkwwwwwwkkkkNLNLLLNL',
+    'ewewewewkkkwwwwwwwkkkkLnnnnnnn', // 20
+    'NLNLneNkkwwwwwwwwwwwkkknnnnnnn',
+    'LNLNeNLkwwwwwwwwwwwwwkkNNnnNnn',
+    'NLNNNNnwwwwwwwwwwwwwwwnNNNNNNN',
+    'LnNNNNNonwwwwwwwwwwwnoNNNNNNNN',
+    'nNNNNNNNnnnwwwwwwwnnnNNNNNNNNN', // 25
+    'NNNnNNNNNNnononononNNNNNNnNNNN',
+    'NNneNNNNNNNNNnnnNNNNNNNkNnnkNk',
+    'NneNNNNNNNNNNNNNNNNNNNNNkNNNkN',
+    'nenNNNNNNNNNNNNNNNNNNNNkNknenk',
+    'ennNNNNNNNNNNNNNNNNNNNNNkNenNn', // 30
+    'enneNNNNNNNNNNNNNNNNNNNkNknNnn',
+    'nneennNNNNNNNNNNNNNNNNNNkNNNnn',
+    'neeennneNNNNNNNNNNNNNNNkNkNNnn',
+    'eeennnnneeNNNNwwwwNNNNNNkNkNNn',
+    'NeeennneenneNwwwwwwwNNNkNkNNne', // 35
+    'NNNnnneennewwwwwwwwwwwkNkNknen',
+    'NNNNNNnnnenwwwwwwwwwwwNkNkNnnN',
+    'NNNNNNNNeennwwwwwwwwwnenneenne',
+    'NNNNNNNNNNnnnwwwwwwwwwneennnne',
+    'NNNNNNNNNNNNNwwwwwwwwwweennnee', // 40
+    'NNNNNNNNNNNNNNwwwwwwwwwennnnne',
+    'NNNNNNNNNNNNNNNNNNNNNNkNkNkNkN',
+    'NNNNNNNNNNNNNNNNNNNNNNNkNkNkNk',
+  ],
+});
+
+export const CANVAS_ART5_3 = defineSprite({
+  name: 'prop.arts.canvas.art5.3',
+  origin: [0, 0],
+  rows: [
+    'cecececececececececececececece', // 0
+    'ececececececececececececececec',
+    'cecececececececececececececece',
+    'ecececececececkkececececeeecec',
+    'cecececececNkNkkkkcececeewcece',
+    'ecececececNkNkkkkkkcwcecwcwcec', // 5
+    'cececececnkNNeeeekkkewcwcLeeee',
+    'ececececeNNkeeeeeekkeeeeLgeewc',
+    'cececececNkNeeeeeeekkeeegLgwcw',
+    'ececececNkNnneeennnkkcwgLgecLe',
+    'cececeeekNNnNeeeeNekkLcLgLgLge', // 10
+    'ecwceeweNkNeeeeeeenkkgLgLgLgLc',
+    'cwewcwcwkkNeeeeneeekkkgLgLgLgL',
+    'eeeewcLckNNeeeeeeenkkkLgLgLgLg',
+    'eegeeLcLeNNeeneeneekkLgLgLgLgL',
+    'wgLgecLgekNeeenneenkkgLgLgLgLg', // 15
+    'cLgLcLgLNkkNeeeeenkkkkLLLLLLgL',
+    'LgLgLgLgkkkkneeennkkkkNLLgNLLg',
+    'gLgLgLgLkkkkennnnNkkkkLLLNLLLL',
+    'wewewewekkkkeenennkkkkNLNLLLNL',
+    'ewewewewkkkeeeenenkkkkLnnnnnnn', // 20
+    'NLNLneNkkeeeeeeeeenekkknnnnnnn',
+    'LNLNeNLkeeeeeeeeeeenekkNNnnNnn',
+    'NLNNNNneneeeeeeeeenenenNNNNNNN',
+    'LnNNNNNonneeeeeeenennoNNNNNNNN',
+    'nNNNNNNNnnneeeeeeennnNNNNNNNNN', // 25
+    'NNNnNNNNNNnononononNNNNNNnNNNN',
+    'NNneNNNNNNNNNnnnNNNNNNNkNnnkNk',
+    'NneNNNNNNNNNNNNNNNNNNNNNkNNNkN',
+    'nenNNNNNNNNNNNNNNNNNNNNkNknenk',
+    'ennNNNNNNNNNNNNNNNNNNNNNkNenNn', // 30
+    'enneNNNNNNNNNNNNNNNNNNNkNknNnn',
+    'nneennNNNNNNNNNNNNNNNNNNkNNNnn',
+    'neeennneNNNNNNNNNNNNNNNkNkNNnn',
+    'eeennnnneeNNNNeneeNNNNNNkNkNNn',
+    'NeeennneenneNeeeeeeeNNNkNkNNne', // 35
+    'NNNnnneenneneeeeeeeeenkNkNknen',
+    'NNNNNNnnneneeeeeeeeennNkNkNnnN',
+    'NNNNNNNNeennnnnnnnnnnnenneenne',
+    'NNNNNNNNNNnnneeeeeeennneennnne',
+    'NNNNNNNNNNNNNneeeeeeeeeeennnee', // 40
+    'NNNNNNNNNNNNNNnenenennnennnnne',
+    'NNNNNNNNNNNNNNNNNNNNNNkNkNkNkN',
+    'NNNNNNNNNNNNNNNNNNNNNNNkNkNkNk',
+  ],
+});
+
+/**
+ * A bigger easel for a bigger canvas (from Art 3), drawn like the small one: the mast over the top,
+ * the canvas outlined at the top, right and bottom (`canvasRows` rows in all), then the ledge and
+ * the three legs spreading out.
+ */
+function easelRows(width: number, height: number, legs: number): string[] {
+  const w = width + 3; // a blank column, the canvas, its outline, a blank column
+  const mast = Math.floor(w / 2) - 1;
+  const row = (fill: (x: number) => string) => Array.from({ length: w }, (_, x) => fill(x)).join('');
+  const edge = row((x) => (x > 0 && x < w - 1 ? 'k' : '.'));
+  return [
+    row((x) => (x === mast ? 'N' : '.')),
+    row((x) => (x === mast ? 'N' : '.')),
+    edge,
+    ...Array.from({ length: height }, () => row((x) => (x === 0 || x === w - 1 ? '.' : x === w - 2 ? 'k' : 'w'))),
+    edge,
+    row(() => 'n'),
+    row(() => 'N'),
+    ...Array.from({ length: legs }, (_, j) => {
+      const spread = Math.floor((j * 3) / legs);
+      return row((x) =>
+        x === 3 - spread || x === w - 4 + spread || (spread === 2 && x === w - 3) ? 'n' : x === mast ? 'N' : '.',
+      );
+    }),
+  ];
+}
+/** The mast, the canvas and its outline: the rows above the ledge. */
+const canvasRows = (height: number) => height + 4;
+
+/** From Art 3: a landscape canvas, 28×20. */
+export const EASEL_ART3 = defineSprite({ name: 'prop.arts.easel.art3', origin: [0, 0], rows: easelRows(28, 20, 12) });
+
+const ART5_ROWS = easelRows(30, 44, 13);
+/**
+ * At Art 5: a portrait canvas, 30×44. Too tall for one prop (`PROP_MAX`), so the easel is in two
+ * pieces: the mast and the canvas, then the stand (the ledge and the legs) right under it.
+ */
+export const EASEL_ART5 = defineSprite({
+  name: 'prop.arts.easel.art5',
+  origin: [0, 0],
+  rows: ART5_ROWS.slice(0, canvasRows(44)),
+});
+export const EASEL_ART5_STAND = defineSprite({
+  name: 'prop.arts.easel.art5.stand',
+  origin: [0, 0],
+  rows: ART5_ROWS.slice(canvasRows(44)),
 });
 
 /** The left arm down with the palette, the right one reaching to the canvas. */
@@ -1696,41 +2776,71 @@ export const PALETTE_BOARD = defineSprite({
 });
 
 /** The brush in the right hand, its tip in the color being painted. */
-export const BRUSH_BLUE = defineSprite({
-  name: 'prop.arts.brush.u',
-  origin: [0, 4],
-  rows: [
-    '....u',
-    '...g.',
-    '..n..',
-    '.n...',
-    'n....',
-  ],
-});
+const brush = (color: PaletteKey): Sprite =>
+  defineSprite({
+    name: `prop.arts.brush.${color}`,
+    origin: [0, 4],
+    rows: [`....${color}`, '...g.', '..n..', '.n...', 'n....'],
+  });
+export const BRUSH_BLUE = brush('u');
+export const BRUSH_YELLOW = brush('y');
+export const BRUSH_RED = brush('r');
+export const BRUSH_GREEN = brush('l');
+export const BRUSH_DARK = brush('N');
+export const BRUSH_SKIN = brush('e');
 
-export const BRUSH_YELLOW = defineSprite({
-  name: 'prop.arts.brush.y',
-  origin: [0, 4],
-  rows: [
-    '....y',
-    '...g.',
-    '..n..',
-    '.n...',
-    'n....',
-  ],
-});
+// --- Music by Art (5.6, 5.8): black notes, pink and gold ones from Art 3, butterflies too at Art 5.
 
-export const BRUSH_RED = defineSprite({
-  name: 'prop.arts.brush.r',
-  origin: [0, 4],
-  rows: [
-    '....r',
-    '...g.',
-    '..n..',
-    '.n...',
-    'n....',
-  ],
-});
+/** The Art levels that change the arts and busking poses (`ART_POSES` in constants.ts): below 3, from 3, at 5. */
+export type ArtLevel = 0 | 3 | 5;
+
+/**
+ * The note of a slot (each side has two, rising in turn) at its `rise`-th rise. Below Art 3, both
+ * are black: ♪ then ♫ on the right, ♫ then ♪ on the left. From Art 3 the first slot of each side
+ * is colored instead, changing at every rise (pink ♪ and gold ♫ on the right, gold ♪ and pink ♫ on
+ * the left), and the second stays black.
+ */
+export function musicNote(art: ArtLevel, side: 'right' | 'left', slot: 0 | 1, rise: number): Sprite {
+  const black = side === 'right' ? [NOTE_1, NOTE_2] : [NOTE_2, NOTE_1];
+  if (art === 0 || slot === 1) return black[slot]!;
+  const colored = side === 'right' ? [NOTE_1_PINK, NOTE_2_GOLD] : [NOTE_1_GOLD, NOTE_2_PINK];
+  return colored[rise % 2]!;
+}
+
+/**
+ * The butterflies' loops, from the pet's place on the ground (so the head shake doesn't move them):
+ * an orange one at the upper left, a blue one at the upper right, a pink one high over the head,
+ * each going around its loop in 12 frames (6 s), out of step, the blue one the other way round.
+ */
+const LOOP: readonly Point[] = [
+  [10, 0],
+  [9, 2],
+  [5, 3],
+  [0, 4],
+  [-5, 3],
+  [-9, 2],
+  [-10, 0],
+  [-9, -2],
+  [-5, -3],
+  [0, -4],
+  [5, -3],
+  [9, -2],
+];
+const FLIGHTS: readonly { color: keyof typeof BUTTERFLIES; center: Point; start: number; reverse: boolean }[] = [
+  { color: 'orange', center: [-40, -50], start: 0, reverse: false },
+  { color: 'blue', center: [40, -48], start: 5, reverse: true },
+  { color: 'pink', center: [0, -62], start: 9, reverse: false },
+];
+
+/** The butterflies at frame `i`: each beats its wings every other frame, out of step with the next. */
+export function butterflies(i: number): PropPart[] {
+  return FLIGHTS.map(({ color, center, start, reverse }, n) => {
+    const step = (reverse ? LOOP.length - (i % LOOP.length) : i) + start;
+    const [dx, dy] = LOOP[step % LOOP.length]!;
+    const sprite = BUTTERFLIES[color][(i + n) % 2]!;
+    return { layer: 'propFront', id: sprite.name, anchor: 'ground', offset: [center[0] + dx, center[1] + dy] };
+  });
+}
 
 // --- Guitar: the guitar between the trunk and the arms, both on the front layer, so the hands
 // are over it. Two notes rise on the right, one after the other, and the pet sings.
@@ -1742,11 +2852,11 @@ const NOTE_PATH: readonly Point[] = [
   [14, -6],
 ];
 
-const guitar = (frame: number): PoseFrame => {
+const guitar = (frame: number, art: ArtLevel): PoseFrame => {
   // Each note rises for 3 frames, then rests for 3; the second one is 3 frames behind.
   const notes = [
-    { note: NOTE_1, step: frame % 6 },
-    { note: NOTE_2, step: (frame + 3) % 6 },
+    { note: musicNote(art, 'right', 0, Math.floor(frame / 6)), step: frame % 6 },
+    { note: musicNote(art, 'right', 1, Math.floor((frame + 3) / 6)), step: (frame + 3) % 6 },
   ].filter(({ step }) => step < NOTE_PATH.length);
   return {
     body: [
@@ -1758,51 +2868,103 @@ const guitar = (frame: number): PoseFrame => {
     eyes: frame % 6 === 5 ? 'closed' : 'open',
     ...(frame % 4 < 2 ? { mouth: 'open' as const } : {}),
     hides: ['cane'],
-    props: notes.map(({ note, step }) => ({ layer: 'propFront', id: note.name, anchor: 'headTop', offset: NOTE_PATH[step] })),
+    props: [
+      ...notes.map(({ note, step }): PropPart => ({ layer: 'propFront', id: note.name, anchor: 'headTop', offset: NOTE_PATH[step] })),
+      ...(art === 5 ? butterflies(frame) : []),
+    ],
   };
 };
-export const GUITAR_FRAMES: PoseFrame[] = Array.from({ length: 12 }, (_, i) => guitar(i));
+const guitarFrames = (art: ArtLevel): PoseFrame[] => Array.from({ length: 12 }, (_, i) => guitar(i, art));
+export const GUITAR_FRAMES: PoseFrame[] = guitarFrames(0);
 
 // --- Painting: the easel at the right, the palette over the left hand, the brush in the right one
-// dabbing at the canvas, which fills in every 3 frames: blank, sky and grass, sun, flower.
+// dabbing at the canvas, which fills in every 3 frames. The canvas grows with Art (5.6): a small
+// one (sky and grass, sun, flower), from Art 3 a landscape, at Art 5 the Mona Lisa (dithered: the
+// only sprite with more than one shade per material). Each starts
+// at the brush's tip, clear of the pet.
 
-/** The easel's and the canvas's top-left corners, from the pet's place. */
-const EASEL_OFFSET: Point = [17, -31];
-const CANVAS_OFFSET: Point = [18, -28];
-const CANVAS = [null, CANVAS_1, CANVAS_2, CANVAS_3] as const;
-/** The brush's tip is in the color being painted: blue (the sky), yellow (the sun), red (the flower). */
-const BRUSHES = [BRUSH_BLUE, BRUSH_YELLOW, BRUSH_RED, BRUSH_RED] as const;
+interface Painting {
+  easel: Sprite;
+  /** The easel's lower piece, right under it, when it is too tall for one prop. */
+  stand?: Sprite;
+  /** The easel's top-left corner, from the pet's place; the canvas is 1 px right and 3 px down. */
+  offset: Point;
+  /** The canvas at each stage after the blank one. */
+  stages: readonly [Sprite, Sprite, Sprite];
+  /** The brush's tip is in the color about to be painted, at each stage from the blank one. */
+  brushes: readonly [Sprite, Sprite, Sprite, Sprite];
+}
+const PAINTINGS: Record<ArtLevel, Painting> = {
+  0: {
+    easel: EASEL,
+    offset: [17, -31],
+    stages: [CANVAS_1, CANVAS_2, CANVAS_3],
+    brushes: [BRUSH_BLUE, BRUSH_YELLOW, BRUSH_RED, BRUSH_RED],
+  },
+  3: {
+    easel: EASEL_ART3,
+    offset: [17, -38],
+    stages: [CANVAS_ART3_1, CANVAS_ART3_2, CANVAS_ART3_3],
+    brushes: [BRUSH_BLUE, BRUSH_GREEN, BRUSH_RED, BRUSH_RED],
+  },
+  5: {
+    easel: EASEL_ART5,
+    stand: EASEL_ART5_STAND,
+    offset: [17, -63],
+    stages: [CANVAS_ART5_1, CANVAS_ART5_2, CANVAS_ART5_3],
+    brushes: [BRUSH_BLUE, BRUSH_DARK, BRUSH_SKIN, BRUSH_SKIN],
+  },
+};
 
-const painting = (frame: number): PoseFrame => {
+const painting = (frame: number, art: ArtLevel): PoseFrame => {
+  const { easel, stand, offset, stages, brushes } = PAINTINGS[art];
   const stage = Math.floor(frame / 3);
-  const canvas = CANVAS[stage];
+  const canvas = stage > 0 ? stages[stage - 1] : undefined;
   return {
     body: front(frame % 2 ? ARMS_PAINT_DAB : ARMS_PAINT),
     eyes: 'open',
     hides: ['cane'],
     props: [
-      { layer: 'propBack', id: EASEL.name, anchor: 'ground', offset: EASEL_OFFSET },
-      ...(canvas ? [{ layer: 'propBack', id: canvas.name, anchor: 'ground', offset: CANVAS_OFFSET } as PropPart] : []),
-      { layer: 'propFront', id: BRUSHES[stage]!.name, anchor: 'handR' },
+      { layer: 'propBack', id: easel.name, anchor: 'ground', offset },
+      ...(stand
+        ? [{ layer: 'propBack', id: stand.name, anchor: 'ground', offset: [offset[0], offset[1] + easel.rows.length] } as PropPart]
+        : []),
+      ...(canvas
+        ? [{ layer: 'propBack', id: canvas.name, anchor: 'ground', offset: [offset[0] + 1, offset[1] + 3] } as PropPart]
+        : []),
+      { layer: 'propFront', id: brushes[stage]!.name, anchor: 'handR' },
       { layer: 'propFront', id: PALETTE_BOARD.name, anchor: 'handL' },
     ],
   };
 };
-export const PAINTING_FRAMES: PoseFrame[] = Array.from({ length: 12 }, (_, i) => painting(i));
+const paintingFrames = (art: ArtLevel): PoseFrame[] => Array.from({ length: 12 }, (_, i) => painting(i, art));
+export const PAINTING_FRAMES: PoseFrame[] = paintingFrames(0);
 
 /** How long each art lasts in the loop. */
 export const ARTS_PART_MS = 6000;
 
-/** 24 frames (12 s), looped: 6 s of guitar, 6 s of painting. */
-export const ARTS_POSE: Animation = {
-  name: 'pose.arts',
+const artsPose = (name: string, guitarPart: PoseFrame[], paintingPart: PoseFrame[]): Animation => ({
+  name,
   frames: sequence([
-    { frames: GUITAR_FRAMES, ms: ARTS_PART_MS },
-    { frames: PAINTING_FRAMES, ms: ARTS_PART_MS },
+    { frames: guitarPart, ms: ARTS_PART_MS },
+    { frames: paintingPart, ms: ARTS_PART_MS },
   ]),
-};
+});
 
-export const ACTIVITY_ANIMATIONS: Animation[] = [READING_POSE, VIDEO_GAMES_POSE, WORKOUT_POSE, ARTS_POSE];
+/** 24 frames (12 s), looped: 6 s of guitar, 6 s of painting. */
+export const ARTS_POSE: Animation = artsPose('pose.arts', GUITAR_FRAMES, PAINTING_FRAMES);
+/** From Art 3: pink and gold notes, a landscape. At Art 5: butterflies too, the Mona Lisa (5.6). */
+export const ARTS_ART3_POSE: Animation = artsPose('pose.arts.art3', guitarFrames(3), paintingFrames(3));
+export const ARTS_ART5_POSE: Animation = artsPose('pose.arts.art5', guitarFrames(5), paintingFrames(5));
+
+export const ACTIVITY_ANIMATIONS: Animation[] = [
+  READING_POSE,
+  VIDEO_GAMES_POSE,
+  WORKOUT_POSE,
+  ARTS_POSE,
+  ARTS_ART3_POSE,
+  ARTS_ART5_POSE,
+];
 
 export const ACTIVITY_SPRITES = [
   ARMS_READ,
@@ -1811,6 +2973,23 @@ export const ACTIVITY_SPRITES = [
   PAGE_PEEL,
   PAGE_RIGHT,
   PAGE_LEFT,
+  THOUGHT_DOTS_1,
+  THOUGHT_DOTS_2,
+  THOUGHT_BUBBLE,
+  THOUGHT_POP,
+  THOUGHT_SCIENCE_1,
+  THOUGHT_SCIENCE_2,
+  THOUGHT_SPACE_1,
+  THOUGHT_SPACE_2,
+  THOUGHT_LOVE_1,
+  THOUGHT_LOVE_2,
+  THOUGHT_LOVE_3,
+  THOUGHT_LOVE_4,
+  THOUGHT_LOVE_5,
+  THOUGHT_LOVE_6,
+  THOUGHT_LOVE_7,
+  THOUGHT_FAIRY_TALE_1,
+  THOUGHT_FAIRY_TALE_2,
   ARMS_GAME,
   ARMS_GAME_FIT,
   CONTROLLER,
@@ -1848,10 +3027,24 @@ export const ACTIVITY_SPRITES = [
   ARMS_GUITAR_STRUM_FIT,
   NOTE_1,
   NOTE_2,
+  NOTE_1_PINK,
+  NOTE_1_GOLD,
+  NOTE_2_PINK,
+  NOTE_2_GOLD,
+  ...Object.values(BUTTERFLIES).flat(),
   EASEL,
   CANVAS_1,
   CANVAS_2,
   CANVAS_3,
+  EASEL_ART3,
+  CANVAS_ART3_1,
+  CANVAS_ART3_2,
+  CANVAS_ART3_3,
+  EASEL_ART5,
+  EASEL_ART5_STAND,
+  CANVAS_ART5_1,
+  CANVAS_ART5_2,
+  CANVAS_ART5_3,
   ARMS_PAINT,
   ARMS_PAINT_FIT,
   ARMS_PAINT_DAB,
@@ -1860,4 +3053,7 @@ export const ACTIVITY_SPRITES = [
   BRUSH_BLUE,
   BRUSH_YELLOW,
   BRUSH_RED,
+  BRUSH_GREEN,
+  BRUSH_DARK,
+  BRUSH_SKIN,
 ];

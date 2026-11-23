@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EGG_DURATION_MS, HATCH_ANIMATION_WINDOW_MS, HOUR_MS, MINUTE_MS, advanceTo, createGame } from '../../src/sim';
 import { DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS } from '../../src/ui/constants';
+import { PET_SCREEN_ORIGIN } from '../../src/render/constants';
 import { T0, pet } from '../helpers';
 import { deadPet, departedPet, harness } from './helpers';
 
@@ -140,7 +141,8 @@ describe('actions menu and head shake (5.1, 5.2)', () => {
   });
 
   it('a refusal plays the head shake and leaves the menu open, with no other effect', () => {
-    const h = harness(pet('regular', { hunger: 5 }));
+    // Depressed, so it idles in place (no side trip, 7.1): only the shake moves it.
+    const h = harness(pet('regular', { hunger: 5, happiness: 1.5 }));
     h.controller.press({ kind: 'actions' });
     h.controller.press({ kind: 'category', id: 'food' });
     const before = structuredClone(h.controller.state);
@@ -220,6 +222,30 @@ describe('actions menu and head shake (5.1, 5.2)', () => {
     h.controller.update();
     h.controller.scene();
     expect(h.controller.effects.actionClock).toBeNull();
+  });
+
+  it('the idle trip starts in the middle whenever its pose begins: at first, and again after an action (7.1, 9.5)', () => {
+    const h = harness(pet('regular', { energy: 4, happiness: 3 }));
+    h.controller.scene();
+    const first = h.controller.effects.idleClock;
+    expect(first).toBe(h.real.t);
+    h.advance(MINUTE_MS, 30_000);
+    h.controller.update();
+    h.controller.scene();
+    expect(h.controller.effects.idleClock).toBe(first); // kept while it plays
+    h.controller.press({ kind: 'item', id: 'walk' });
+    expect(h.controller.effects.idleClock).toBeNull();
+    h.advance(20 * MINUTE_MS, 20_000); // the walk is over
+    h.controller.update();
+    const trunk = h.controller.scene().find((c) => c.sprite.name === 'gnocchi.trunk')!;
+    expect(h.controller.effects.idleClock).toBe(h.real.t);
+    expect(trunk.x).toBe(PET_SCREEN_ORIGIN[0] - 16); // back in the middle, front view
+  });
+
+  it('a depressed pet stays put: plain idle, no idle clock', () => {
+    const h = harness(pet('regular', { happiness: 1.5 }));
+    h.controller.scene();
+    expect(h.controller.effects.idleClock).toBeNull();
   });
 
   it('a pose found already running (a reload) resumes where the action is in game time', () => {

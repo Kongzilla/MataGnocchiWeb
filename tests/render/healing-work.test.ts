@@ -27,7 +27,14 @@ import type { ActionId } from '../../src/sim/types';
 // 5f: healing (5.7) and work (5.8). The eye, mouth and sulk rules over every type, look and status
 // are checked with the other poses in compose.test.ts.
 
-const NO_STATUS: Appearance['statuses'] = { depressed: false, happy: false, fit: false, dirty: false, tired: false };
+const NO_STATUS: Appearance['statuses'] = {
+  depressed: false,
+  happy: false,
+  blush: false,
+  fit: false,
+  dirty: false,
+  tired: false,
+};
 
 function look(overrides: Partial<Appearance> = {}): Appearance {
   return {
@@ -43,6 +50,8 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
     inBed: false,
     action: null,
     actionStartedAt: 0,
+    art: 0,
+    shaking: false,
     ...overrides,
   };
 }

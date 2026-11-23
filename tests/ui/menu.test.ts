@@ -24,6 +24,7 @@ describe('actions menu contents (9.3)', () => {
       ...Object.values(ACTION_ICONS),
       ...Object.values(BED_ICONS),
       ...STAT_ROWS.map((r) => r.icon),
+      'icon.age',
       'icon.coin',
       'icon.chart',
     ];
@@ -46,6 +47,14 @@ describe('menu buttons follow actionStatus (5.2)', () => {
   it('refused: still enabled (selecting it plays the head shake)', () => {
     const s = pet('regular', { hunger: 5 });
     expect(itemView(s, s.lastSeenAt, 'burger').state).toEqual({ kind: 'enabled' });
+  });
+
+  it('not enough money: greyed out with its price, no countdown', () => {
+    const s = pet('regular', { money: 2 });
+    expect(itemView(s, s.lastSeenAt, 'burger')).toMatchObject({ price: 3, state: { kind: 'unaffordable' } });
+    expect(itemView(s, s.lastSeenAt, 'cake').state).toEqual({ kind: 'enabled' });
+    // The category is still offered.
+    expect(categoryViews(s, s.lastSeenAt).find((c) => c.id === 'food')?.enabled).toBe(true);
   });
 
   it('cooldown: greyed out with a countdown to readyAt', () => {

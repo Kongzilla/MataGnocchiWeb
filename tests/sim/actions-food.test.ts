@@ -10,7 +10,7 @@ import {
   startAction,
 } from '../../src/sim';
 import type { ActionId, GameState } from '../../src/sim';
-import { at, begin, completedChanges, perform, pet, setStats, surviveTo } from '../helpers';
+import { at, begin, completedChanges, perform, pet, runTo, setStats, surviveTo } from '../helpers';
 
 const FOODS = ['burger', 'cake', 'salad', 'coffee', 'water', 'ketchup'] as const;
 const MEALS = ['burger', 'cake', 'salad', 'ketchup'] as const;
@@ -119,36 +119,72 @@ describe('5.2 Food refusals (head shake)', () => {
 
   it('drinks are still refused for the other food reasons', () => {
     for (const id of DRINKS) {
-      expect(refusal(pet('regular', { hunger: 5, happiness: 1.5, money: 99 }), id)).toMatchObject({
+      expect(refusal(pet('regular', { hunger: 5, happiness: 1, money: 99 }), id)).toMatchObject({
         reason: 'too-sad-to-eat',
       });
       expect(refusal(pet('anorexic', { hunger: 3, happiness: 3, money: 99 }), id)).toMatchObject({
         reason: 'anorexic-hunger',
       });
     }
-    expect(refusal(pet('regular', { hunger: 5, money: 4 }), 'coffee')).toMatchObject({ reason: 'not-enough-money' });
+    expect(refusal(pet('regular', { hunger: 5, money: 4 }), 'coffee')).toMatchObject({
+      reason: 'not-enough-money',
+      headShake: false,
+    });
   });
 
-  it('Happiness < 2: all food is refused; Happiness 2 is enough', () => {
+  it('Happiness ≤ 1 and Hunger ≥ 1: all food is refused; Happiness 1.5 is enough', () => {
     for (const id of FOODS) {
-      expect(refusal(pet('regular', { happiness: 1.5, money: 99 }), id)).toMatchObject({ reason: 'too-sad-to-eat' });
-      expect(refusal(pet('regular', { happiness: 2, money: 99 }), id).ok).toBe(true);
+      for (const [happiness, hunger] of [
+        [1, 1],
+        [0, 4.5],
+      ]) {
+        expect(refusal(pet('regular', { happiness, hunger, money: 99 }), id)).toMatchObject({
+          reason: 'too-sad-to-eat',
+          headShake: true,
+        });
+      }
+      expect(refusal(pet('regular', { happiness: 1.5, hunger: 1, money: 99 }), id).ok).toBe(true);
     }
   });
 
-  it('not enough money', () => {
+  it('Hunger < 1: the pet eats whatever its Happiness', () => {
+    for (const id of FOODS) {
+      for (const happiness of [0, 0.5, 1]) {
+        expect(refusal(pet('regular', { happiness, hunger: 0.5, money: 99 }), id).ok).toBe(true);
+      }
+    }
+  });
+
+  it('the anorexic rule still applies at Hunger < 1: at Happiness 0 it can never eat', () => {
+    for (const id of FOODS) {
+      expect(refusal(pet('anorexic', { happiness: 0, hunger: 0, money: 99 }), id)).toMatchObject({
+        reason: 'anorexic-hunger',
+      });
+      expect(refusal(pet('anorexic', { happiness: 1, hunger: 0.5, money: 99 }), id).ok).toBe(true);
+    }
+  });
+
+  it('not enough money: greyed out with no head shake', () => {
     for (const id of ['burger', 'cake', 'salad', 'coffee'] as const) {
       const cost = FOOD[id].cost;
-      expect(refusal(pet('regular', { money: cost - 1 }), id)).toMatchObject({
-        reason: 'not-enough-money',
-        headShake: true,
-      });
+      const poor = pet('regular', { money: cost - 1 });
+      expect(actionStatus(poor, poor.lastSeenAt, id)).toEqual({ kind: 'unaffordable', cost });
+      expect(refusal(poor, id)).toMatchObject({ reason: 'not-enough-money', headShake: false });
       expect(refusal(pet('regular', { money: cost }), id).ok).toBe(true);
     }
     for (const id of ['water', 'ketchup'] as const) {
       expect(FOOD[id].cost).toBe(0);
       expect(refusal(pet('regular', { money: 0 }), id).ok).toBe(true);
     }
+  });
+
+  it('not enough money wins over the refusals: greyed out, not a head shake', () => {
+    const full = pet('regular', { hunger: 5, money: 0 });
+    expect(actionStatus(full, full.lastSeenAt, 'burger')).toEqual({ kind: 'unaffordable', cost: 3 });
+    const sad = pet('regular', { happiness: 0, hunger: 2, money: 0 });
+    expect(actionStatus(sad, sad.lastSeenAt, 'coffee')).toEqual({ kind: 'unaffordable', cost: 5 });
+    const anorexic = pet('anorexic', { happiness: 2, hunger: 3, money: 1 });
+    expect(refusal(anorexic, 'cake')).toMatchObject({ reason: 'not-enough-money', headShake: false });
   });
 
   it('money is charged when the meal completes, not when it starts', () => {
@@ -195,6 +231,84 @@ describe('Anorexic and ketchup', () => {
     expect(s.stats).toMatchObject({ hunger: 3, happiness: 2 });
     // Now Hunger ≥ Happiness: food is refused.
     expect(startAction(s, s.lastSeenAt, 'ketchup')).toMatchObject({ reason: 'anorexic-hunger' });
+  });
+});
+
+describe('5.3 Cake overindulgence: from the 3rd cake within 12 h, −0.5 Fitness each', () => {
+  // Hunger 0 and +1.5 per cake: three cakes stay under 5, so no overeating penalty.
+  const refill = { health: 4, hunger: 0, hygiene: 4, energy: 2, happiness: 3 };
+
+  /** Eat `n` cakes from `start`, `gapMs` apart (back to back by default). Returns each completion time. */
+  function cakes(s: GameState, start: number, n: number, gapMs = 0): number[] {
+    const done: number[] = [];
+    let t = start;
+    for (let i = 0; i < n; i++) {
+      t = begin(s, t, 'cake');
+      advanceTo(s, t);
+      done.push(t);
+      t += gapMs;
+    }
+    return done;
+  }
+
+  it('the first 2 are free, the 3rd and later cost 0.5 Fitness each', () => {
+    const s = pet('regular', { hunger: 0, fitness: 3, money: 100 });
+    const done = cakes(s, at(s, 1), 2);
+    expect(s.stats.fitness).toBe(3);
+    expect(s.cakeLog).toEqual(done);
+    const third = completedChanges(perform(s, s.lastSeenAt, 'cake'));
+    expect(third).toMatchObject({ hunger: 1.5, money: -2, fitness: -0.5 });
+    expect(s.cakeLog).toHaveLength(3);
+  });
+
+  it('stacks with the overeating penalty, and is never refused', () => {
+    const s = pet('regular', { hunger: 0, fitness: 3, money: 100 });
+    cakes(s, at(s, 1), 3); // Hunger 4.5, Fitness 2.5
+    expect(actionStatus(s, s.lastSeenAt, 'cake')).toEqual({ kind: 'available' });
+    const fourth = completedChanges(perform(s, s.lastSeenAt, 'cake')); // 6 is 1 over 5: overeating
+    expect(fourth.fitness).toBe(-1);
+    expect(s.stats.fitness).toBe(1.5);
+  });
+
+  it('a cake leaves the window exactly 12 h after it completed', () => {
+    const s = pet('regular', { hunger: 0, fitness: 3, money: 100 });
+    const [first] = cakes(s, at(s, 1), 2);
+    surviveTo(s, 720, refill);
+    setStats(s, { fitness: 3 });
+    // Completes 1 ms before the first cake is 12 h old: it still counts.
+    perform(s, first! + 12 * HOUR_MS - 10_001, 'cake');
+    expect(s.stats.fitness).toBe(2.5);
+
+    const t = pet('regular', { hunger: 0, fitness: 3, money: 100 });
+    const [first2] = cakes(t, at(t, 1), 2, 60_000);
+    surviveTo(t, 720, refill);
+    setStats(t, { fitness: 3 });
+    // Completes exactly 12 h after the first: only 1 left in the window, free.
+    perform(t, first2! + 12 * HOUR_MS - 10_000, 'cake');
+    expect(t.stats.fitness).toBe(3);
+    expect(t.cakeLog).toHaveLength(2); // the first one was pruned
+    // That makes 2 again: the next one costs.
+    perform(t, t.lastSeenAt, 'cake');
+    expect(t.stats.fitness).toBe(2.5);
+  });
+
+  it('costly cakes count in the window too, and a cancelled cake does not', () => {
+    const s = pet('regular', { hunger: 0, fitness: 3, money: 100 });
+    cakes(s, at(s, 1), 3); // the 3rd costs
+    begin(s, s.lastSeenAt, 'cake');
+    cancelAction(s, s.lastSeenAt + 1_000);
+    expect(s.cakeLog).toHaveLength(3);
+    expect(s.stats.money).toBe(94);
+  });
+
+  it('a new pet starts with an empty log', () => {
+    const s = pet('regular', { hunger: 0, money: 100 });
+    cakes(s, at(s, 0), 2);
+    setStats(s, { health: 0 }); // the pet dies at the next minute
+    runTo(s, 1);
+    expect(s.phase).toBe('dead');
+    sendGhostToHeaven(s, s.lastSeenAt);
+    expect(s.cakeLog).toEqual([]);
   });
 });
 

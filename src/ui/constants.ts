@@ -46,6 +46,17 @@ export const MOON_POSITION = [SCREEN_WIDTH - 4 - ICON_SIZE, 4] as const;
 /** The pie sweeps in this many steps (one sprite per step, built once). */
 export const PIE_STEPS = 60;
 
+/** The pixel font (`font.*`): glyphs are this high, with this gap between two of them. */
+export const FONT_HEIGHT = 5;
+export const FONT_SPACING = 1;
+/**
+ * The minutes left (9.4): right-aligned this far left of the pie, vertically centered on it.
+ * MINUTES_RIGHT is the first column after the text.
+ */
+export const MINUTES_GAP = 2;
+export const MINUTES_RIGHT = PIE_POSITION[0] - MINUTES_GAP;
+export const MINUTES_Y = PIE_POSITION[1] + (PIE_SIZE - FONT_HEIGHT) / 2;
+
 /** Head shake (5.2): the whole pet moves by these x offsets, one per frame (4 × 500 ms = 2 s). */
 export const HEAD_SHAKE_OFFSETS = [-1, 1, -1, 1] as const;
 export const HEAD_SHAKE_MS = HEAD_SHAKE_OFFSETS.length * FRAME_MS;

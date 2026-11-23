@@ -6,7 +6,7 @@ import type { GameState } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 10;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -38,6 +38,27 @@ const MIGRATIONS: Record<number, Migration> = {
   5: (state) => {
     state.hair = 'crew';
     state.mustache = false;
+  },
+  // v6 → v7 (balance update 4): the happiness decay no longer stops at Fitness ≥ 4, so its timer
+  // is unconditional. A fit pet's timer was off (null): it starts now, a full period from the load.
+  6: (state) => {
+    if (isRecord(state.timers) && state.timers.happinessDecay === null) state.timers.happinessDecay = 0;
+  },
+  // v7 → v8 (balance update 4): the Hunger-0 and Hygiene-0 Happiness timers start as inactive; the
+  // first simulated minute starts them if their stat is 0.
+  7: (state) => {
+    if (!isRecord(state.timers)) return;
+    state.timers.starvingSad = null;
+    state.timers.filthySad = null;
+  },
+  // v8 → v9 (balance update 4): the cake log starts empty, so cakes are counted from the load.
+  8: (state) => {
+    state.cakeLog = [];
+  },
+  // v9 → v10 (balance update 4): busking Energy comes in pairs; no busk is waiting for its pair yet,
+  // so the first busk after the load is free.
+  9: (state) => {
+    state.unpairedBuskAt = null;
   },
 };
 
@@ -123,6 +144,9 @@ function isGameState(v: unknown): v is GameState {
     isNumOrNull(v.saladBonusAt) &&
     Array.isArray(v.coffeeLog) &&
     v.coffeeLog.every(isNum) &&
+    Array.isArray(v.cakeLog) &&
+    v.cakeLog.every(isNum) &&
+    isNumOrNull(v.unpairedBuskAt) &&
     BAR_STATS.every((k) => isNum(stats[k])) &&
     isNum(stats.money) &&
     ALL_TIMERS.every((k) =>

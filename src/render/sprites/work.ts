@@ -3,7 +3,8 @@ import { sequence } from '../animation';
 import type { Scenery } from '../scenery';
 import { defineSprite } from '../sprite';
 import type { Point, Sprite } from '../sprite';
-import { ARMS_GUITAR, ARMS_GUITAR_STRUM, GUITAR, NOTE_1, NOTE_2 } from './activities';
+import { ARMS_GUITAR, ARMS_GUITAR_STRUM, GUITAR, butterflies, musicNote } from './activities';
+import type { ArtLevel } from './activities';
 import { ARMS_SIP, MUG, MUG_RAISED, STEAM_1 } from './food';
 import { ARMS, LEGS, TRUNK } from './gnocchi';
 import { SIDE_LEGS, SIDE_TRUNK } from './side';
@@ -2648,6 +2649,8 @@ const NOTE_LEFT: readonly Point[] = [
   [-21, -4],
   [-20, -8],
 ];
+/** The pink and gold notes (from Art 3) are 2 px wider: on the left, they start further out. */
+const NOTE_LEFT_BIG: readonly Point[] = NOTE_LEFT.map(([x, y]) => [x - 2, y]);
 /** The coin and the music loop every 12 frames (6 s). */
 const BUSKING_LOOP = 12;
 
@@ -2673,13 +2676,14 @@ const passerBy = (i: number): PropPart => {
   return onGround('propFront', sprite, [x, y + (j % 2)]);
 };
 
-const busking = (i: number): PoseFrame => {
+const busking = (i: number, art: ArtLevel): PoseFrame => {
   // Each note rises for 3 frames, then rests for 3; the four are out of step.
+  // From Art 3, the first note of each side is colored (`musicNote`).
   const notes = [
-    { note: NOTE_1, path: NOTE_RIGHT, step: i % 6 },
-    { note: NOTE_2, path: NOTE_RIGHT, step: (i + 3) % 6 },
-    { note: NOTE_2, path: NOTE_LEFT, step: (i + 1) % 6 },
-    { note: NOTE_1, path: NOTE_LEFT, step: (i + 4) % 6 },
+    { note: musicNote(art, 'right', 0, Math.floor(i / 6)), path: NOTE_RIGHT, step: i % 6 },
+    { note: musicNote(art, 'right', 1, Math.floor((i + 3) / 6)), path: NOTE_RIGHT, step: (i + 3) % 6 },
+    { note: musicNote(art, 'left', 0, Math.floor((i + 1) / 6)), path: art === 0 ? NOTE_LEFT : NOTE_LEFT_BIG, step: (i + 1) % 6 },
+    { note: musicNote(art, 'left', 1, Math.floor((i + 4) / 6)), path: NOTE_LEFT, step: (i + 4) % 6 },
   ].filter(({ step }) => step < 3);
   const c = i % BUSKING_LOOP;
   return {
@@ -2701,19 +2705,31 @@ const busking = (i: number): PoseFrame => {
       ...notes.map(
         ({ note, path, step }): PropPart => ({ layer: 'propFront', id: note.name, anchor: 'headTop', offset: path[step] }),
       ),
+      ...(art === 5 ? butterflies(i) : []),
       passerBy(i),
     ],
   };
 };
 
-/** 48 frames (24 s), looped: the music and the coin every 6 s, a new passer-by every 6 s. */
-export const BUSKING_POSE: Animation = {
-  name: 'pose.busking',
-  frames: Array.from({ length: PASSING_FRAMES * PASSERS_BY.length }, (_, i) => busking(i)),
+const buskingPose = (name: string, art: ArtLevel): Animation => ({
+  name,
+  frames: Array.from({ length: PASSING_FRAMES * PASSERS_BY.length }, (_, i) => busking(i, art)),
   scenery: BUSKING.name,
-};
+});
 
-export const WORK_ANIMATIONS: Animation[] = [DESK_JOB_POSE, MANUAL_LABOR_POSE, BUSKING_POSE];
+/** 48 frames (24 s), looped: the music and the coin every 6 s, a new passer-by every 6 s. */
+export const BUSKING_POSE: Animation = buskingPose('pose.busking', 0);
+/** From Art 3: pink and gold notes. At Art 5: butterflies too (5.8). */
+export const BUSKING_ART3_POSE: Animation = buskingPose('pose.busking.art3', 3);
+export const BUSKING_ART5_POSE: Animation = buskingPose('pose.busking.art5', 5);
+
+export const WORK_ANIMATIONS: Animation[] = [
+  DESK_JOB_POSE,
+  MANUAL_LABOR_POSE,
+  BUSKING_POSE,
+  BUSKING_ART3_POSE,
+  BUSKING_ART5_POSE,
+];
 
 export const WORK_SPRITES = [
   DESK,

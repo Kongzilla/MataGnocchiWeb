@@ -58,6 +58,7 @@ export const SLOTS = [
   'beret',
   'eyebrowRing',
   'sulk',
+  'shakeCross',
   'dust',
   'darkCircles',
 ] as const;
@@ -86,6 +87,12 @@ export interface PoseFrame {
    * (the Zzz still rises); `ground` props don't move. The frame offset moves the turned pet.
    */
   turn?: Turn;
+  /**
+   * Mirrored left to right (a side view facing left): everything attached to the pet, props
+   * included, is mirrored across its origin's column; `ground` props don't move. The frame offset
+   * moves the mirrored pet in screen directions. Never combined with `turn`.
+   */
+  flip?: boolean;
   /**
    * Lying down: where the sulk lines go, from the turned head top. They stay upright (vertical, in
    * the upper corner on the head's side) while the sad eyebrows turn with the face.
