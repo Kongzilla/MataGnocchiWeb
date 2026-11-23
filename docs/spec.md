@@ -85,13 +85,13 @@ Actions are timed to the exact millisecond, not rounded to minutes (a 5-second c
 ### 4.1 Health
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
-| H1 Regen | Hunger ≥ 1 AND Happiness ≥ 1 AND (Hunger ≥ 3 OR Happiness = 5), and Hunger < 5 | +0.5 | 60 min |
-| H2 Full regen | Hunger = 5 AND Happiness ≥ 1 (replaces H1) | +1 | 60 min |
+| H1 Regen | Hunger ≥ 2.5 (whatever the Happiness) | +0.5 | 2 h |
+| H2 Full regen | Hunger = 5 AND Happiness ≥ 2 (replaces H1) | +1 | 60 min |
 | H3 Starving | Hunger = 0 | −0.5 | 6 h |
 | H4 Filthy | Hygiene = 0 | −0.5 | 9 h |
 | H5 Exhausted | Energy goes from above 0 to 0 | −1 | Once, at the moment it reaches 0 |
 
-Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of H3 and H5. When Health reaches 0, the pet dies (see 8.4).
+Health rules apply both awake and asleep. Below Hunger 2.5 there is no passive regen (only the salad and the doctor heal); at Hunger 5 and Happiness < 2 it is H1. H1 and H2 share one timer: switching between them is a rate change that keeps the progress, and the amount is the one that applies when it fires. Overflow damage (4.0) stacks on top of H3 and H5. When Health reaches 0, the pet dies (see 8.4).
 
 ### 4.2 Hunger
 | Rule | Condition | Effect | Period |

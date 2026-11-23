@@ -4,17 +4,18 @@ import { at, newborn, pet, runTo, setStats, statAt } from '../helpers';
 
 describe('4.1 Health', () => {
   describe('H1 regen', () => {
-    it('+0.5 every 60 min with Hunger ≥ 3 and Happiness ≥ 1', () => {
+    it('+0.5 every 2 h with Hunger ≥ 2.5', () => {
       const s = newborn();
-      setStats(s, { hunger: 3.5 }); // decays to 3 at minute 60, still ≥ 3
-      expect(statAt(s, 59, 'health')).toBe(2);
-      expect(statAt(s, 60, 'health')).toBe(2.5);
+      setStats(s, { hunger: 4.5 }); // decays to 3.5 at minute 90, still ≥ 2.5 at 120
+      expect(statAt(s, 119, 'health')).toBe(2);
+      expect(statAt(s, 120, 'health')).toBe(2.5);
     });
 
-    it('+0.5 every 60 min with Happiness 5 and Hunger ≥ 1', () => {
+    it('whatever the Happiness', () => {
       const s = newborn();
-      setStats(s, { hunger: 1.5, happiness: 5 });
-      expect(statAt(s, 60, 'health')).toBe(2.5);
+      setStats(s, { hunger: 4.5, happiness: 0 });
+      expect(statAt(s, 119, 'health')).toBe(2);
+      expect(statAt(s, 120, 'health')).toBe(2.5);
     });
 
     it('not with Hunger 2 and Happiness 2 (the newborn)', () => {
@@ -22,16 +23,19 @@ describe('4.1 Health', () => {
       expect(statAt(s, 239, 'health')).toBe(2);
     });
 
-    it('not when Happiness < 1', () => {
+    it('not below Hunger 2.5, even with Happiness 5', () => {
       const s = newborn();
-      setStats(s, { hunger: 4, happiness: 0.5 });
-      expect(statAt(s, 120, 'health')).toBe(2);
+      setStats(s, { hunger: 2, happiness: 5 });
+      expect(statAt(s, 239, 'health')).toBe(2);
+      expect(s.timers.healthRegen).toBeNull();
     });
 
-    it('not when Hunger < 1, even with Happiness 5', () => {
+    it('stops when Hunger decays below 2.5', () => {
       const s = newborn();
-      setStats(s, { hunger: 0.5, happiness: 5 }); // hunger hits 0 at minute 60, before gains
-      expect(statAt(s, 60, 'health')).toBe(2);
+      setStats(s, { hunger: 3 }); // 2.5 at minute 45, 2 at 90: the timer resets before it fires
+      runTo(s, 89);
+      expect(s.timers.healthRegen).not.toBeNull();
+      expect(statAt(s, 239, 'health')).toBe(2);
     });
   });
 
@@ -42,20 +46,30 @@ describe('4.1 Health', () => {
       setStats(s, { hunger: 5 });
       expect(statAt(s, 59, 'health')).toBe(2);
       expect(statAt(s, 60, 'health')).toBe(3);
-      // At 90 hunger drops to 4.5: from then on the same timer gives H1's +0.5.
+      // At 90 hunger drops to 4.5, before that minute's gain: H1's rate and amount from then on.
+      // Minutes 61-89 at H2's rate fill 29/60 of the period; the rest takes 62 minutes at H1's (90-151).
       expect(statAt(s, 90, 'hunger')).toBe(4.5);
-      expect(statAt(s, 119, 'health')).toBe(3);
-      expect(statAt(s, 120, 'health')).toBe(3.5);
+      expect(statAt(s, 150, 'health')).toBe(3);
+      expect(statAt(s, 151, 'health')).toBe(3.5);
     });
 
-    it('shares its timer with H1: switching H1 → H2 keeps the progress', () => {
+    it('needs Happiness ≥ 2: at Hunger 5 and Happiness 1.5 it is H1', () => {
+      const s = pet();
+      goToBed(s, at(s, 0));
+      setStats(s, { hunger: 5, happiness: 1.5 });
+      expect(statAt(s, 60, 'health')).toBe(2);
+      expect(statAt(s, 119, 'health')).toBe(2);
+      expect(statAt(s, 120, 'health')).toBe(2.5);
+    });
+
+    it('shares its timer with H1: switching H1 → H2 is a rate change that keeps the progress', () => {
       const s = pet();
       goToBed(s, at(s, 0));
       setStats(s, { hunger: 3.5 }); // H1 timer starts at minute 0
-      runTo(s, 30);
-      setStats(s, { hunger: 5 }); // now H2
-      expect(statAt(s, 59, 'health')).toBe(2);
-      expect(statAt(s, 60, 'health')).toBe(3); // fires at 60 (not 90) with the H2 amount
+      runTo(s, 30); // a quarter of H1's 2 h
+      setStats(s, { hunger: 5 }); // now H2: the other three quarters of 60 min
+      expect(statAt(s, 74, 'health')).toBe(2);
+      expect(statAt(s, 75, 'health')).toBe(3); // with the H2 amount
     });
   });
 
@@ -123,9 +137,9 @@ describe('4.1 Health', () => {
     it('applies while asleep too', () => {
       const s = pet();
       goToBed(s, at(s, 0));
-      // Hunger 5: no H3. Happiness < 1: no health regen, and the slow sleep regen keeps it in bed
-      // (Energy only reaches 5 at minute 540, so no auto-wake before).
-      setStats(s, { health: 4, hygiene: 0, hunger: 5, happiness: 0.5 });
+      // Hunger 2: no health regen, and asleep it only reaches 0 at minute 360 (H3 would first hit at 720).
+      // Happiness < 2: the slow sleep regen keeps it in bed (Energy only reaches 5 at minute 540).
+      setStats(s, { health: 4, hygiene: 0, hunger: 2, happiness: 0.5 });
       expect(statAt(s, 539, 'health')).toBe(4);
       expect(s.inBed).toBe(true);
       expect(statAt(s, 540, 'health')).toBe(3.5);

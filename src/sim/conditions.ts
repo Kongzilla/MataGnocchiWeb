@@ -1,4 +1,4 @@
-import { PERIOD_MIN } from './constants';
+import { HEALTH_REGEN, PERIOD_MIN, STAT_MAX } from './constants';
 import type { GameState, TimerKey } from './types';
 
 /** "Awake" means not sleeping in bed and not in a power nap. */
@@ -13,13 +13,13 @@ export function isBusy(s: GameState): boolean {
 
 /**
  * Health regen amount if a regen tick fired right now: +1 for H2, +0.5 for H1, 0 if neither applies.
- * H1: Hunger ≥ 1 AND Happiness ≥ 1 AND (Hunger ≥ 3 OR Happiness = 5) AND Hunger < 5
- * H2: Hunger = 5 AND Happiness ≥ 1 (replaces H1)
+ * H1: Hunger ≥ 2.5, whatever the Happiness (so Hunger 5 with Happiness < 2 is H1)
+ * H2: Hunger = 5 AND Happiness ≥ 2 (replaces H1)
  */
 export function healthRegenAmount(s: GameState): number {
   const { hunger, happiness } = s.stats;
-  if (hunger === 5 && happiness >= 1) return 1;
-  if (hunger >= 1 && happiness >= 1 && (hunger >= 3 || happiness === 5) && hunger < 5) return 0.5;
+  if (hunger === STAT_MAX && happiness >= HEALTH_REGEN.h2MinHappiness) return 1;
+  if (hunger >= HEALTH_REGEN.h1MinHunger) return 0.5;
   return 0;
 }
 
@@ -59,8 +59,12 @@ export function currentPeriod(s: GameState, key: TimerKey): number | null {
     case 'energyRegen':
       if (!asleep) return null;
       return stats.happiness >= 2 ? PERIOD_MIN.energyRegen : PERIOD_MIN.energyRegenSad;
-    case 'healthRegen':
-      return healthRegenAmount(s) > 0 ? PERIOD_MIN.healthRegen : null;
+    case 'healthRegen': {
+      // H1 and H2 share the timer: switching between them is a rate change that keeps the progress.
+      const amount = healthRegenAmount(s);
+      if (amount === 0) return null;
+      return amount === 1 ? PERIOD_MIN.healthRegenH2 : PERIOD_MIN.healthRegenH1;
+    }
     case 'randomSleep':
       // Being busy doesn't reset this timer: a roll that lands during an action is skipped.
       return stats.happiness < 1 && !asleep ? PERIOD_MIN.randomSleep : null;
