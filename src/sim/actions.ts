@@ -8,6 +8,7 @@ import {
   BUSKING,
   BUSKING_PAY,
   CAKE_HAPPINESS_BONUS,
+  CAKE_OVERINDULGENCE,
   COFFEE_ENERGY,
   COFFEE_OVERDOSE,
   DEPRESSIVE_ACTIVITY_ROLL,
@@ -443,6 +444,7 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[]): void {
         gainHappiness(s, CAKE_HAPPINESS_BONUS);
         s.cakeBonusAt = at;
       }
+      eatCake(s, at);
       break;
     case 'salad':
       if (bonusAvailable(s.saladBonusAt, at)) {
@@ -471,6 +473,17 @@ function drinkCoffee(s: GameState, at: number): void {
   s.coffeeLog = s.coffeeLog.filter((t) => t > since);
   if (s.coffeeLog.length >= COFFEE_OVERDOSE.freeCount) changeStat(s, 'health', COFFEE_OVERDOSE.health);
   s.coffeeLog.push(at);
+}
+
+/**
+ * Cake overindulgence (5.3): with 2+ cakes completed in the previous 12 h, this one costs Fitness.
+ * Every completed cake is logged, the costly ones too. Stacks with the overeating penalty.
+ */
+function eatCake(s: GameState, at: number): void {
+  const since = at - CAKE_OVERINDULGENCE.windowMs;
+  s.cakeLog = s.cakeLog.filter((t) => t > since);
+  if (s.cakeLog.length >= CAKE_OVERINDULGENCE.freeCount) changeStat(s, 'fitness', CAKE_OVERINDULGENCE.fitness);
+  s.cakeLog.push(at);
 }
 
 /** Coffees completed in the 24 h before `now` (what the next coffee's Health cost depends on). */

@@ -216,7 +216,7 @@ describe('Save / load', () => {
     // New actions are available, and the next save is the current version.
     expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(8);
+    expect(SAVE_VERSION).toBe(9);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3, new Hunger-0 drain timer', () => {
@@ -336,6 +336,27 @@ describe('Save / load', () => {
     expect(deserialize(JSON.stringify(noMustache))).toBeNull();
   });
 
+  it('migrates a version 8 save: the cake log starts empty', () => {
+    // A version 6 save goes through v8 → v9 too. Its pet had a cake 400 h before: not counted.
+    const s = deserialize(V6_SAVE)!;
+    expect(s.cakeLog).toEqual([]);
+    setStats(s, { hunger: 0, money: 10 });
+    for (let i = 0; i < 2; i++) {
+      expect(startAction(s, s.lastSeenAt, 'cake').ok).toBe(true);
+      advanceTo(s, s.action!.endsAt);
+    }
+    expect(s.cakeLog).toHaveLength(2);
+    expect(s.stats.fitness).toBe(4.5); // the first two cakes after the load are free
+  });
+
+  it('rejects a cake log that is not a list of numbers', () => {
+    const bad = JSON.parse(serialize(newborn()));
+    bad.state.cakeLog = [null];
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
+    delete bad.state.cakeLog;
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
+  });
+
   it('rejects a coffee log that is not a list of numbers', () => {
     const s = newborn();
     const bad = JSON.parse(serialize(s));
@@ -449,8 +470,8 @@ function fromV6Timers(timers: Record<string, number | null> | null): Record<stri
 }
 
 /** What the migrations after version 6 add to an older save. */
-function fromV6<T extends { timers: Record<string, number | null> | null }>(state: T): T {
-  return { ...state, timers: fromV6Timers(state.timers) };
+function fromV6<T extends { timers: Record<string, number | null> | null }>(state: T): T & { cakeLog: number[] } {
+  return { ...state, timers: fromV6Timers(state.timers), cakeLog: [] }; // v8 → v9: empty cake log
 }
 
 /** What the v5 → v6 migration gives a pet from an older save. */

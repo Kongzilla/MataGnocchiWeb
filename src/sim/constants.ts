@@ -104,6 +104,8 @@ export const COFFEE_ENERGY = 1;
 /** Too much coffee (5.3): a coffee completed with this many already in the window costs `health`. */
 export const COFFEE_OVERDOSE = { freeCount: 4, windowMs: 24 * HOUR_MS, health: -0.5 } as const;
 export const KETCHUP_HAPPINESS = -1;
+/** Cake overindulgence (5.3): a cake completed with this many already in the window costs `fitness`. */
+export const CAKE_OVERINDULGENCE = { freeCount: 2, windowMs: 12 * HOUR_MS, fitness: -0.5 } as const;
 /** Too sad to eat (4.3): food is refused at Happiness <= maxHappiness, unless Hunger is below minHunger. */
 export const FOOD_REFUSAL_SAD = { maxHappiness: 1, minHunger: 1 } as const;
 export const CAKE_HAPPINESS_BONUS = 0.5;

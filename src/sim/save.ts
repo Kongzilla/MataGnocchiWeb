@@ -6,7 +6,7 @@ import type { GameState } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -50,6 +50,10 @@ const MIGRATIONS: Record<number, Migration> = {
     if (!isRecord(state.timers)) return;
     state.timers.starvingSad = null;
     state.timers.filthySad = null;
+  },
+  // v8 → v9 (balance update 4): the cake log starts empty, so cakes are counted from the load.
+  8: (state) => {
+    state.cakeLog = [];
   },
 };
 
@@ -135,6 +139,8 @@ function isGameState(v: unknown): v is GameState {
     isNumOrNull(v.saladBonusAt) &&
     Array.isArray(v.coffeeLog) &&
     v.coffeeLog.every(isNum) &&
+    Array.isArray(v.cakeLog) &&
+    v.cakeLog.every(isNum) &&
     BAR_STATS.every((k) => isNum(stats[k])) &&
     isNum(stats.money) &&
     ALL_TIMERS.every((k) =>

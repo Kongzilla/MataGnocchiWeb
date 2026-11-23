@@ -170,6 +170,8 @@ export interface GameState {
   saladBonusAt: number | null;
   /** Wall-clock ms of each coffee completed in the last 24 h, oldest first (too much coffee, 5.3). */
   coffeeLog: number[];
+  /** Wall-clock ms of each cake completed in the last 12 h, oldest first (cake overindulgence, 5.3). */
+  cakeLog: number[];
 }
 
 export type StatKey = keyof Stats;
