@@ -4,11 +4,12 @@ import type { Appearance } from '../../src/render/appearance';
 import { LAYERS, composeAppearance, composePet, petParts, pickAnimation } from '../../src/render/compose';
 import type { PartRequest } from '../../src/render/compose';
 import { RECOLORS } from '../../src/render/palette';
-import { buildLibrary, defineSprite, turnAround } from '../../src/render/sprite';
+import { buildLibrary, defineSprite, mirrorAround, turnAround } from '../../src/render/sprite';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
 import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
 import { IDLE } from '../../src/render/sprites/gnocchi';
 import { POWER_NAP, SLEEP } from '../../src/render/sprites/sleep';
+import { WALK_POSE } from '../../src/render/sprites/walk';
 
 const UP = IDLE.frames[0]!;
 const DOWN = IDLE.frames[1]!;
@@ -660,6 +661,66 @@ describe('lying down: a quarter turn (7.1)', () => {
     expect([zzz.x, zzz.y]).toEqual([96, 87]);
     expect(find(lying, 'gnocchi.trunk').recolor).toBe(RECOLORS.pale);
     expect(zzz.recolor).toBeNull();
+  });
+});
+
+describe('facing left: a mirror (7.1)', () => {
+  const prop = (name: string) => defineSprite({ name, origin: [0, 1], rows: ['rr', 'rR'] });
+  const propLib = buildLibrary([...LIBRARY.values(), prop('test.bed'), prop('test.held')]);
+  const old = look({
+    petType: 'depressive',
+    recolor: 'pale',
+    ageStage: 'old',
+    hair: 'sidePonytail',
+    mustache: true,
+    cane: true,
+    statuses: { depressed: true, happy: true, fit: true, dirty: true, tired: true },
+  });
+  const props: PoseFrame['props'] = [
+    { layer: 'propBack', id: 'test.bed', anchor: 'ground', offset: [-3, 1] },
+    { layer: 'propFront', id: 'test.held', anchor: 'handR', offset: [2, -5] },
+  ];
+  /** Screen pixel → palette key and recolor of everything not on `ground`. */
+  function pixels(cmds: ReturnType<typeof composeAppearance>): Map<string, string> {
+    const out = new Map<string, string>();
+    for (const c of cmds.filter((x) => x.sprite.name !== 'test.bed')) {
+      c.sprite.rows.forEach((row, y) => {
+        [...row].forEach((ch, x) => {
+          if (ch !== '.') out.set(`${c.x + x},${c.y + y}`, `${ch}${c.recolor ? '*' : ''}`);
+        });
+      });
+    }
+    return out;
+  }
+
+  it.each(WALK_POSE.frames.map((f, i) => ({ f, i })))(
+    'draws walk frame $i mirrored across the pet origin, pixel for pixel, props included',
+    ({ f }) => {
+      const o = [80, 120] as const;
+      const frame: PoseFrame = { ...f, props, offset: [-7, 2] };
+      const facingRight = composeAppearance(old, frame, propLib, o);
+      const facingLeft = composeAppearance(old, { ...frame, flip: true }, propLib, o);
+      // The offset moves the pet in screen directions: the mirror is across the moved origin.
+      const pivot = [o[0] - 7, o[1] + 2] as const;
+      const expected = new Map(
+        [...pixels(facingRight)].map(([p, v]) => {
+          const [x, y] = p.split(',').map(Number) as [number, number];
+          return [mirrorAround(pivot, [x, y]).join(','), v];
+        }),
+      );
+      expect(pixels(facingLeft)).toEqual(expected);
+      // Same draw order, and the furniture on the ground doesn't move.
+      expect(facingLeft.map((c) => c.sprite.name)).toEqual(facingRight.map((c) => c.sprite.name));
+      const bed = (cmds: typeof facingLeft) => cmds.find((c) => c.sprite.name === 'test.bed');
+      expect(bed(facingLeft)).toEqual(bed(facingRight));
+    },
+  );
+
+  it('a frame is never turned and flipped at once', () => {
+    expect(() => composeAppearance(old, { ...UP, turn: 'cw', flip: true }, LIBRARY, [80, 120])).toThrow();
+    for (const anim of ANIMATIONS.values()) {
+      for (const f of anim.frames) expect(f.turn && f.flip, anim.name).toBeFalsy();
+    }
   });
 });
 
