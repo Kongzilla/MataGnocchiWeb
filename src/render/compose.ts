@@ -319,8 +319,9 @@ export function actionPoseNames(action: ActionId, art: number): string[] {
 
 /**
  * The animation for an appearance: the phase's pose (egg, farewell, ghost), else the action's pose
- * (in its Art variant, `actionPoseNames`), else the sleeping pose in bed, else idle. Falls back to idle when a pose isn't drawn yet. Returns
- * the animation and when it started.
+ * (in its Art variant, `actionPoseNames`), else the sleeping pose in bed, else idle: with side trips
+ * (`pose.idle.trip`), or plain when depressed. Falls back to plain idle when a pose isn't drawn yet.
+ * Returns the animation and when it started (the trip's start comes from the UI's idle clock).
  */
 export function pickAnimation(
   a: Appearance,
@@ -342,5 +343,6 @@ export function pickAnimation(
     const anim = animations.get('pose.sleep');
     if (anim) return { animation: anim, startedAt: 0 };
   }
-  return { animation: idle, startedAt: 0 };
+  const trip = a.statuses.depressed ? undefined : animations.get('pose.idle.trip');
+  return { animation: trip ?? idle, startedAt: 0 };
 }

@@ -42,6 +42,24 @@ export const VISUAL_STATUS = {
 } as const;
 
 /**
+ * The idle side trip (7.1): cycles of a wait in the middle, a walk to one side, a stay there and
+ * the walk back. A depressed pet stays put (plain idle).
+ */
+export const IDLE_TRIP = {
+  /** The wait in the middle and the stay at the far end: 2 to 8 s, in whole frames. */
+  waitFrames: [4, 16],
+  /** Walking speed, px per frame (one step). */
+  pxPerFrame: 4,
+  /**
+   * Steps out (and back): from 2 up to the farthest the widest look (the side sweep, the cane, the
+   * head shake's cross, shaking 1 px) stays clear of both screen edges: 14 steps, 56 px (tested).
+   */
+  steps: [2, 14],
+  /** Cycles in the sample animation the gallery plays (`pose.idle.trip`). */
+  sampleCycles: 12,
+} as const;
+
+/**
  * The head shake's cross (5.2) on a lying pet: upright, beside the sulk lines on the head-end side
  * (over the pillow in bed), 2 px from them, its bottom 2 px above theirs. The face side is taken by the Zzz in
  * bed and by the thought bubble in therapy. Offset of the cross from the frame's `sulkLines`.

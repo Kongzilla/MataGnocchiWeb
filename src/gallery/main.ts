@@ -82,7 +82,7 @@ interface PoseChoice {
   inBed: boolean;
   /** The pet's Art, for the poses that change with it (`ART_POSES`). */
   art?: number;
-  /** Played as it is: the game picks it from an effect, not from the state (the hatching). */
+  /** Played as it is, whatever the state would pick (the hatching, from an effect; plain idle). */
   direct?: boolean;
 }
 /** An action's Art variants (5.6, 5.8), lowest first, listed under its plain pose. */
@@ -99,7 +99,9 @@ function artVariants(id: ActionId): PoseChoice[] {
 }
 
 const POSE_CHOICES: PoseChoice[] = [
-  { name: 'pose.idle', label: 'idle', phase: 'alive', action: null, inBed: false },
+  // Plain idle as it is (a depressed pet's); the trips as the game plays them from an idle start at 0.
+  { name: 'pose.idle', label: 'idle', phase: 'alive', action: null, inBed: false, direct: true },
+  { name: 'pose.idle.trip', label: 'idle with side trips (7.1)', phase: 'alive', action: null, inBed: false },
   { name: 'pose.sleep', label: 'asleep in bed', phase: 'alive', action: null, inBed: true },
   ...ACTION_IDS.flatMap((id) => [
     { name: `pose.${id}`, label: id, phase: 'alive' as const, action: id, inBed: false },

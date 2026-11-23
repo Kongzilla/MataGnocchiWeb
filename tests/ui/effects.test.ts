@@ -1,6 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { DEPARTURE_MS, GHOST_RISE_MS, GHOST_RISE_OFFSETS, HATCH_POP_MS } from '../../src/ui/constants';
-import { actionClock, ghostRiseOffset, hatchPopFrame, headShakeOffset, isHeadShaking } from '../../src/ui/effects';
+import {
+  actionClock,
+  ghostRiseOffset,
+  hatchPopFrame,
+  headShakeOffset,
+  idleClock,
+  isHeadShaking,
+} from '../../src/ui/effects';
+
+describe('idleClock (7.1, 9.5)', () => {
+  it('starts when the idle trip pose begins, is kept while it plays, and is dropped for any other pose', () => {
+    expect(idleClock(null, true, 50)).toBe(50);
+    expect(idleClock(50, true, 999_999)).toBe(50);
+    expect(idleClock(50, false, 60)).toBeNull();
+    expect(idleClock(null, false, 60)).toBeNull();
+  });
+});
 
 describe('actionClock (9.5)', () => {
   it('starts a new action’s pose now, or as far back as it has run in game time', () => {

@@ -59,10 +59,10 @@ describe('main screen (9.1)', () => {
     expect(energy.every((c) => c.recolor?.l === 'y')).toBe(true);
   });
 
-  it('the pet is drawn on its screen origin, idle frames follow real time', () => {
+  it('the pet is drawn on its screen origin, idle frames follow real time from the idle clock', () => {
     const s = pet();
-    const up = trunk(scene(s, {}, 0));
-    const down = trunk(scene(s, {}, 500));
+    const up = trunk(scene(s, { idleClock: 0 }, 0));
+    const down = trunk(scene(s, { idleClock: 0 }, 500));
     expect(down.y).toBe(up.y + 1);
     expect(up.x).toBe(PET_SCREEN_ORIGIN[0] - 16);
   });

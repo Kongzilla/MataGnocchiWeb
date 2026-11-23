@@ -405,6 +405,7 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 - Face: two small black eyes (1×2 px), a 2-px mouth, and pink blush on the cheeks while Happiness ≥ 3 (7.2).
 - Short single-line arms ending in small round white hands, and short single-line legs ending in flat white oval feet with the toes pointing out.
 - **Idle animation:** 8 frames (4 s loop). The body sinks by 1 px on every other frame while the feet stay on the ground, and the pet blinks once per loop.
+- **Side trips:** unless depressed (Happiness < 2: it stays put with the plain idle animation), the idle pet keeps wandering, one trip after the other. Each trip: it idles in the middle of the screen for 2 to 8 s, walks to the left or the right (side view, facing the way it goes, the walk's steps at 4 px per frame) for 2 to 14 steps (8 to 56 px: the farthest it goes, the widest look stays clear of both screen edges, even while shaking its head), stays there 2 to 8 s in front view (the idle bob and blink), then walks back to the middle, and the next trip starts. Waits and stays are whole frames (500 ms); every value, side and number of steps is equally likely. The choice is purely visual: it comes from the time the idle animation started and the trip's number (no game randomness, nothing saved). The idle animation restarts in the middle whenever the pet becomes idle (after an action, on waking, on loading the game, when it stops being depressed).
 
 ### 7.2 Visual statuses
 These can combine. They also show while asleep (in bed or during a power nap), with the dark circles under the closed eyes.
@@ -514,7 +515,7 @@ What the main screen shows in each phase:
 
 ### 9.5 Animation clocks
 - Countdowns and the busy clock follow game time, so the debug time multiplier speeds them up too.
-- Purely visual animations (idle, sleeping, every action's animation and its scenery, the head shake, the egg's wobble, the hatching, the farewell, the ghost's bob and rise) follow real time, so they keep their speed at any debug multiplier. An action's animation starts with the action and plays from there in real time; when the game is reloaded mid-action, it picks up as far in as the action has run. At a high multiplier the action may end before its animation has played through. Both come from elapsed time, never from counting frames (3.1).
+- Purely visual animations (idle, sleeping, every action's animation and its scenery, the head shake, the egg's wobble, the hatching, the farewell, the ghost's bob and rise) follow real time, so they keep their speed at any debug multiplier. The idle animation with side trips (7.1) starts when the pet becomes idle. An action's animation starts with the action and plays from there in real time; when the game is reloaded mid-action, it picks up as far in as the action has run. At a high multiplier the action may end before its animation has played through. Both come from elapsed time, never from counting frames (3.1).
 
 ---
 

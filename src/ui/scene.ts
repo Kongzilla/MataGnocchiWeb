@@ -9,6 +9,7 @@ import { sceneryCommands } from '../render/scenery';
 import type { Scenery } from '../render/scenery';
 import type { Point, Sprite, SpriteLibrary } from '../render/sprite';
 import { ANIMATIONS, LIBRARY, SCENERIES } from '../render/sprites';
+import { idleTripFrame } from '../render/sprites/idleTrip';
 import { busyInfo } from '../sim';
 import type { BarStat, GameState } from '../sim';
 import { SEGMENT_SPRITES, barRecolor, barSegments } from './bars';
@@ -26,7 +27,7 @@ import {
   PIE_POSITION,
   SCREEN_BG,
 } from './constants';
-import { actionClock, ghostRiseOffset, hatchPopFrame, headShakeOffset, isHeadShaking } from './effects';
+import { actionClock, ghostRiseOffset, hatchPopFrame, headShakeOffset, idleClock, isHeadShaking } from './effects';
 import type { Effects } from './effects';
 import { minutesLeft } from './format';
 import { pieSprite } from './pie';
@@ -108,16 +109,26 @@ interface PetMoment {
 
 /**
  * Every pose plays on real time, so it stays watchable at any debug speed (9.5). Idle, sleeping,
- * the egg and the ghost loop; an action pose is timed from the action's start, through its
- * `actionClock`; the farewell from the moment the pet left. A pose's scenery follows the same clock.
+ * the egg and the ghost loop; idle with side trips plays from its `idleClock`, one cycle
+ * at a time; an action pose is timed from the action's start, through its `actionClock`; the
+ * farewell from the moment the pet left. A pose's scenery follows the same clock.
  */
 function petMoment(a: Appearance, input: SceneInput, animations: ReadonlyMap<string, Animation>): PetMoment {
   const { animation, startedAt } = pickAnimation(a, animations);
   const { effects, realNow } = input;
+  if (isIdleTrip(animation)) {
+    const start = idleClock(effects.idleClock, true, realNow)!;
+    return { animation, frame: idleTripFrame(start, realNow - start), elapsedMs: realNow - start };
+  }
   const actionPose = a.action !== null && animation.name !== 'pose.idle';
   const clock = actionPose ? actionClock(effects.actionClock, startedAt, input.gameNow, realNow) : null;
   const start = a.phase === 'departed' ? (effects.departureStartedAt ?? realNow) : (clock?.realStartedAt ?? 0);
   return { animation, frame: frameAt(animation, start, realNow), elapsedMs: realNow - start };
+}
+
+/** The idle pose with side trips (7.1), which plays on its own clock. */
+export function isIdleTrip(animation: Animation): boolean {
+  return animation.name === 'pose.idle.trip';
 }
 
 /** The game screen in drawing order: background, world, night filter, overlay. */

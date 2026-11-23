@@ -1169,9 +1169,12 @@ describe('pickAnimation', () => {
   const sleep: Animation = { name: 'pose.sleep', frames: [UP] };
   const all = new Map([...ANIMATIONS, ['pose.reading', reading], ['pose.sleep', sleep]]);
 
-  it('idle by default, and when the pose is not drawn yet', () => {
+  it('idle with side trips by default, plain idle when depressed, and when the pose is not drawn yet', () => {
     const idleOnly = new Map([['pose.idle', IDLE]]);
-    expect(pickAnimation(look(), ANIMATIONS).animation.name).toBe('pose.idle');
+    expect(pickAnimation(look(), ANIMATIONS)).toEqual({ animation: ANIMATIONS.get('pose.idle.trip'), startedAt: 0 });
+    const depressed = { ...look().statuses, depressed: true };
+    expect(pickAnimation(look({ statuses: depressed }), ANIMATIONS).animation.name).toBe('pose.idle');
+    expect(pickAnimation(look(), idleOnly).animation.name).toBe('pose.idle');
     expect(pickAnimation(look({ action: 'reading', actionStartedAt: 5 }), idleOnly).animation.name).toBe('pose.idle');
     expect(pickAnimation(look({ inBed: true }), idleOnly).animation.name).toBe('pose.idle');
   });

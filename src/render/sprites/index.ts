@@ -10,6 +10,7 @@ import { FOOD_ANIMATIONS, FOOD_SPRITES } from './food';
 import { GNOCCHI_ANIMATIONS, GNOCCHI_SPRITES } from './gnocchi';
 import { HEALING_ANIMATIONS, HEALING_SPRITES } from './healing';
 import { ICON_SPRITES } from './icons';
+import { IDLE_TRIP_ANIMATIONS } from './idleTrip';
 import { LIFECYCLE_ANIMATIONS, LIFECYCLE_SPRITES } from './lifecycle';
 import { MENU_ICON_SPRITES } from './menuIcons';
 import { SIDE_SPRITES } from './side';
@@ -42,6 +43,7 @@ export const LIBRARY = buildLibrary(ALL_SPRITES);
 
 export const ALL_ANIMATIONS: readonly Animation[] = [
   ...GNOCCHI_ANIMATIONS,
+  ...IDLE_TRIP_ANIMATIONS,
   ...SLEEP_ANIMATIONS,
   ...FOOD_ANIMATIONS,
   ...BATHING_ANIMATIONS,
