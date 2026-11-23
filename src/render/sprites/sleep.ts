@@ -298,7 +298,7 @@ export const SLEEP: Animation = {
 // ---------- Power nap: nodding off in the armchair ----------
 
 /** Seated: the pet sits 9 px above the ground, its feet dangling in front of the seat cushion. */
-const SEATED_OFFSET = [0, -9] as const;
+export const SEATED_OFFSET = [0, -9] as const;
 /** The Zzz floats right of the armchair's back. */
 const NAP_ZZZ_OFFSET = [18, -2] as const;
 
