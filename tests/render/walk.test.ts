@@ -15,7 +15,7 @@ import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
 // 5e: the side view (7.1), the walk and the park (5.6). The eye, mouth and sulk rules over every
 // type, look and status are checked with the other poses in compose.test.ts.
 
-const ALL: Appearance['statuses'] = { depressed: true, happy: true, fit: true, dirty: true, tired: true };
+const ALL: Appearance['statuses'] = { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true };
 
 function look(overrides: Partial<Appearance> = {}): Appearance {
   return {
@@ -26,7 +26,7 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
     hair: null,
     mustache: false,
     cane: false,
-    statuses: { depressed: false, happy: false, fit: false, dirty: false, tired: false },
+    statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false },
     asleep: false,
     inBed: false,
     action: null,
@@ -87,7 +87,10 @@ describe('the side view (7.1)', () => {
   });
 
   it('faces right: the eye, mouth and cheek are on the front (right) half', () => {
-    const cmds = draw(look({ petType: 'hyperphagic' }), WALK_POSE.frames[1]!);
+    const cmds = draw(
+      look({ petType: 'hyperphagic', statuses: { ...look().statuses, blush: true } }),
+      WALK_POSE.frames[1]!,
+    );
     const trunk = cmds.find((c) => c.sprite.name === 'gnocchi.side.trunk')!;
     const middle = trunk.x + 16;
     for (const name of ['eyes.open.side', 'mouth.neutral.side', 'cheeks.round.side']) {

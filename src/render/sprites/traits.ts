@@ -109,6 +109,18 @@ export const CHEEKS_ROUND = defineSprite({
   ],
 });
 
+/** Hyperphagic, not blushing (Happiness < 3): the same puffed cheek, without the pink. */
+export const CHEEKS_ROUND_PLAIN = defineSprite({
+  name: 'cheeks.round.plain',
+  origin: [7, 1],
+  rows: [
+    '.........k....', // 17
+    '........kk....', // 18: mouth
+    '.........k....',
+    '..........k...', // 20
+  ],
+});
+
 /** Anorexic: no blush, a shaded hollow under each cheekbone (rows 18-20). */
 export const CHEEKS_HOLLOW = defineSprite({
   name: 'cheeks.hollow',
@@ -458,6 +470,7 @@ export const TRAIT_SPRITES: readonly Sprite[] = [
   STATUS_DUST,
   STATUS_DARK_CIRCLES,
   CHEEKS_ROUND,
+  CHEEKS_ROUND_PLAIN,
   CHEEKS_HOLLOW,
   TRAIT_GLASSES,
   TRAIT_HEADBAND,

@@ -29,7 +29,14 @@ const PREVIEW_H = PROP_MAX[1] + 4;
 const PREVIEW_ORIGIN: Point = [PROP_MAX[0] / 2, PROP_MAX[1]];
 /** Long poses (sub-sequences) only show their first frames in the filmstrip. */
 const MAX_FILMSTRIP = 24;
-const NO_STATUS: VisualStatuses = { depressed: false, happy: false, fit: false, dirty: false, tired: false };
+const NO_STATUS: VisualStatuses = {
+  depressed: false,
+  happy: false,
+  blush: false,
+  fit: false,
+  dirty: false,
+  tired: false,
+};
 const DEFAULT_LOOK: Look = { hair: 'crew', mustache: false };
 
 const view = {
@@ -45,7 +52,7 @@ const composer = {
   /** The look rolled for the pet (7.3), shown from the adult stage. */
   hair: DEFAULT_LOOK.hair as HairStyle,
   mustache: DEFAULT_LOOK.mustache,
-  statuses: { depressed: false, happy: false, fit: false, dirty: false, tired: false } as VisualStatuses,
+  statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false } as VisualStatuses,
   hidden: new Set<LayerName>(),
 };
 
@@ -171,7 +178,7 @@ function baseAppearance(): Appearance {
     hair: null,
     mustache: false,
     cane: false,
-    statuses: { depressed: false, happy: false, fit: false, dirty: false, tired: false },
+    statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false },
     asleep: false,
     inBed: false,
     action: null,
@@ -574,18 +581,18 @@ const MATRIX_PRESETS: { label: string; ageStage: AgeStage; statuses: Partial<Vis
   {
     label: 'all statuses',
     ageStage: 'young',
-    statuses: { depressed: true, happy: true, fit: true, dirty: true, tired: true },
+    statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true },
   },
   {
     label: 'happy, adult (side sweep)',
     ageStage: 'adult',
-    statuses: { happy: true },
+    statuses: { happy: true, blush: true },
     look: { hair: 'sideSweep', mustache: false },
   },
   {
-    label: 'adult (side ponytail, mustache)',
+    label: 'blushing, adult (side ponytail, mustache)',
     ageStage: 'adult',
-    statuses: {},
+    statuses: { blush: true },
     look: { hair: 'sidePonytail', mustache: true },
   },
   { label: 'depressed, dirty, tired', ageStage: 'young', statuses: { depressed: true, dirty: true, tired: true } },

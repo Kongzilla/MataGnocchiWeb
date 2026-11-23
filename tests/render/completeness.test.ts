@@ -43,11 +43,18 @@ const FALLBACKS: Record<string, string> = {
  */
 const NOT_DRAWN_YET: Record<string, string> = {};
 
-const NO_STATUS: VisualStatuses = { depressed: false, happy: false, fit: false, dirty: false, tired: false };
+const NO_STATUS: VisualStatuses = {
+  depressed: false,
+  happy: false,
+  blush: false,
+  fit: false,
+  dirty: false,
+  tired: false,
+};
 const STATUS_PRESETS: VisualStatuses[] = [
   NO_STATUS,
   ...(Object.keys(NO_STATUS) as (keyof VisualStatuses)[]).map((k) => ({ ...NO_STATUS, [k]: true })),
-  { depressed: true, happy: true, fit: true, dirty: true, tired: true },
+  { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true },
 ];
 const AGE_STAGES: AgeStage[] = ['young', 'adult', 'old'];
 type Situation = { phase: Phase; action: ActionId | null; inBed: boolean; asleep: boolean };

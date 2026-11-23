@@ -31,6 +31,8 @@ export const VISUAL_STATUS = {
   depressedBelowHappiness: 2,
   /** Happy: Happiness at or above this. */
   happyFromHappiness: 4,
+  /** Blushing: Happiness at or above this. */
+  blushFromHappiness: 3,
   /** Fit: Fitness at or above this (same threshold as the fit rules of 4.6). */
   fitFromFitness: FIT_THRESHOLD,
   /** Dirty: Hygiene below this. */

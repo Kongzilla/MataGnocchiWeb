@@ -361,7 +361,7 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 |---|---|---|
 | Regular | None | None |
 | Depressive | Slightly paler | Happiness gains are capped at 3 (4.3), except therapy, walks and the extra activity roll. Therapy gives +2 Happiness. Every completed activity (reading, video games, working out, arts, walk; never work) has an extra 15% roll for +0.5 Happiness, exempt from the cap |
-| Anorexic | Slightly hollowed cheeks | Starts with Happiness 3. Hunger can't exceed Happiness: food is refused when Hunger ≥ Happiness, and Hunger is clamped to Happiness after eating. A meal whose Hunger overflows the maximum by any amount costs −0.5 Happiness (4.2) |
+| Anorexic | Slightly hollowed cheeks, never any blush | Starts with Happiness 3. Hunger can't exceed Happiness: food is refused when Hunger ≥ Happiness, and Hunger is clamped to Happiness after eating. A meal whose Hunger overflows the maximum by any amount costs −0.5 Happiness (4.2) |
 | Hyperphagic | One puffed cheek (a slight arc at the end of a longer mouth line) | When awake with Happiness < 3, Hunger decays every 36 min. Happiness gains are capped at 4 (4.3), except therapy and the hunger overflow: a meal pushing Hunger above 5 by any amount gives +0.5 Happiness (4.2) |
 | Nerd | Round glasses | Every activity takes 5 min longer (reading 17, video games 11, working out 15, arts 13, walk 8; cooldowns unchanged), before the Happiness pace (5.6). Every completed activity has an extra 10% roll for +0.5 Intelligence. Video games: +1 Happiness. Walk: the single walk roll r gives +0.5 Happiness if r < p, −0.5 Happiness if p ≤ r < p + 30%, and nothing otherwise (p = the walk chance). Manual labor costs −0.5 Happiness |
 | Active | White sweatband with a blue stripe across the forehead | Working out takes 3 min, costs no Energy, and gives +0.5 Happiness. Refuses reading, video games and arts while Energy > 3 (head shake). Manual labor costs −0.5 Energy, or none if Fitness ≥ 4 |
@@ -396,7 +396,7 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 **The base gnocchi**
 - A pasta-yellow pillow shape (22×18 px) with a black outline, a small highlight spot at the top left, and a darker shade line along the bottom.
 - **Ridges:** three on each side, each a 1-px notch in the outline with a short groove and a highlight line under it, hinting at the ridges running across its back. None on the front, so the face stays clear.
-- Face: two small black eyes (1×2 px), a 2-px mouth, and pink blush on the cheeks.
+- Face: two small black eyes (1×2 px), a 2-px mouth, and pink blush on the cheeks while Happiness ≥ 3 (7.2).
 - Short single-line arms ending in small round white hands, and short single-line legs ending in flat white oval feet with the toes pointing out.
 - **Idle animation:** 8 frames (4 s loop). The body sinks by 1 px on every other frame while the feet stay on the ground, and the pet blinks once per loop.
 
@@ -407,6 +407,7 @@ These can combine. They also show while asleep (in bed or during a power nap), w
 |---|---|---|
 | Depressed | Happiness < 2 | Japanese-style sulking lines: vertical bluish lines floating at the upper left of its head, drawn over the pet and everything on it (accessories, raised arms, the towel), and small sad eyebrows on the face. A prop in front of the pet (furniture like the pull-up bar) covers both, as it covers the rest of the pet. Lying down, the lines stay upright, over the top of the head (7.1) |
 | Happy | Happiness ≥ 4 | Visible smile |
+| Blushing | Happiness ≥ 3 | Pink blush on the cheeks (the hyperphagic's puffed cheek is drawn with or without it; the anorexic type never blushes) |
 | Fit | Fitness ≥ 4 | Slightly thicker arms with tiny bulges (the trunk and legs don't change) |
 | Dirty | Hygiene < 2 | A few discreet grey dust spots on its face |
 | Tired | Energy < 2 | Discreet dark circles under its eyes |
@@ -439,7 +440,7 @@ Age is in whole years: 30 to 50 includes both 30 and 50, and the cane appears at
 ### 8.2 Natural death
 - Happens at the scheduled moment (see 4.8).
 - Animation (the farewell, 17.5 s, in side view): the pet walks down a street of houses (3 s, the street scrolling past), buys a bag of gnocchi pasta at the supermarket (4 s: in the doorway, the sliding doors close over it, a coin pops up, the doors open on it holding the bag), then comes home (10.5 s: in from the left carrying the bag in front of it, puts it down on its own spot, blinks, and walks off to the right, behind the bag).
-- The pet looks as it does, its type traits, haircut, mustache and cane (if not fit) included, but shows no status (7.2), and it is awake even if it left from its bed.
+- The pet looks as it does, its type traits, haircut, mustache and cane (if not fit) included, but shows no status (7.2) except the blush, like the ghost, and it is awake even if it left from its bed.
 - Then the game resets (8.4) and a new egg phase begins: the bag on the floor is the new egg, on the same spot. The new pet inherits the old one's trained stats (8.4).
 
 ### 8.3 Death from health

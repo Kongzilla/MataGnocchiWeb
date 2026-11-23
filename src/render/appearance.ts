@@ -11,15 +11,18 @@ export type AgeStage = 'young' | 'adult' | 'old';
 export interface VisualStatuses {
   depressed: boolean;
   happy: boolean;
+  /** Pink cheeks (the anorexic type never blushes). */
+  blush: boolean;
   fit: boolean;
   dirty: boolean;
   tired: boolean;
 }
 
-/** No visual status at all: the farewell shows none (8.2). */
+/** No visual status at all. */
 export const NO_VISUAL_STATUS: VisualStatuses = {
   depressed: false,
   happy: false,
+  blush: false,
   fit: false,
   dirty: false,
   tired: false,
@@ -74,22 +77,26 @@ export function visualStatuses(stats: GameState['stats']): VisualStatuses {
   return {
     depressed: stats.happiness < VISUAL_STATUS.depressedBelowHappiness,
     happy: stats.happiness >= VISUAL_STATUS.happyFromHappiness,
+    blush: stats.happiness >= VISUAL_STATUS.blushFromHappiness,
     fit: stats.fitness >= VISUAL_STATUS.fitFromFitness,
     dirty: stats.hygiene < VISUAL_STATUS.dirtyBelowHygiene,
     tired: stats.energy < VISUAL_STATUS.tiredBelowEnergy,
   };
 }
 
-/** The statuses drawn: all of them, except in the farewell, which shows none (8.2, agreed for 5g). */
+/** The farewell's statuses (8.2): the blush, like the ghost, and nothing else. */
+export const FAREWELL_STATUSES: VisualStatuses = { ...NO_VISUAL_STATUS, blush: true };
+
+/** The statuses drawn: all of them, except in the farewell, which shows only the blush (8.2). */
 export function shownStatuses(phase: Phase, statuses: VisualStatuses): VisualStatuses {
-  return phase === 'departed' ? NO_VISUAL_STATUS : statuses;
+  return phase === 'departed' ? FAREWELL_STATUSES : statuses;
 }
 
 /**
  * What to draw for this game state. Read-only.
  *
- * A pet that left (8.2) plays the farewell: awake, out of bed, with no status showing (agreed with
- * the user for 5g). Its traits, haircut and mustache stay, and the cane still follows its fitness.
+ * A pet that left (8.2) plays the farewell: awake, out of bed, blushing, with no other status
+ * showing (agreed with the user for 5g and 5h). Its traits, haircut and mustache stay, and the cane still follows its fitness.
  */
 export function appearanceFromState(s: GameState): Appearance {
   const statuses = visualStatuses(s.stats);

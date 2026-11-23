@@ -16,6 +16,11 @@ describe('appearanceFromState: visual statuses (7.2)', () => {
     expect(statuses({ happiness: 4 }).happy).toBe(true);
   });
 
+  it('blush: Happiness ≥ 3', () => {
+    expect(statuses({ happiness: 2.5 }).blush).toBe(false);
+    expect(statuses({ happiness: 3 }).blush).toBe(true);
+  });
+
   it('fit: Fitness ≥ 4', () => {
     expect(statuses({ fitness: 3.5 }).fit).toBe(false);
     expect(statuses({ fitness: 4 }).fit).toBe(true);
@@ -35,10 +40,27 @@ describe('appearanceFromState: visual statuses (7.2)', () => {
     expect(statuses({ happiness: 1, fitness: 5, hygiene: 0, energy: 0.5 })).toEqual({
       depressed: true,
       happy: false,
+      blush: false,
       fit: true,
       dirty: true,
       tired: true,
     });
+  });
+});
+
+describe('appearanceFromState: the farewell (8.2)', () => {
+  it('shows the blush and no other status, whatever the stats', () => {
+    for (const happiness of [0, 5]) {
+      const s = { ...pet('regular', { happiness, fitness: 5, hygiene: 0, energy: 0 }), phase: 'departed' as const };
+      expect(appearanceFromState(s).statuses).toEqual({
+        depressed: false,
+        happy: false,
+        blush: true,
+        fit: false,
+        dirty: false,
+        tired: false,
+      });
+    }
   });
 });
 

@@ -651,6 +651,18 @@ export const CHEEKS_ROUND_SIDE = defineSprite({
   ],
 });
 
+/** Hyperphagic, not blushing: the puffed cheek alone. */
+export const CHEEKS_ROUND_PLAIN_SIDE = defineSprite({
+  name: 'cheeks.round.plain.side',
+  origin: [2, 1],
+  rows: [
+    '..k.',
+    '...k',
+    '...k',
+    '..k.',
+  ],
+});
+
 /** Anorexic: the crease under the cheekbone. */
 export const CHEEKS_HOLLOW_SIDE = defineSprite({
   name: 'cheeks.hollow.side',
@@ -1009,6 +1021,7 @@ export const SIDE_SPRITES = [
   MOUTH_SMILE_SIDE,
   CHEEKS_BLUSH_SIDE,
   CHEEKS_ROUND_SIDE,
+  CHEEKS_ROUND_PLAIN_SIDE,
   CHEEKS_HOLLOW_SIDE,
   SULK_BROWS_SIDE,
   DUST_SIDE,

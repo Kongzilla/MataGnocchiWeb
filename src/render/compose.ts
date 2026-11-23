@@ -107,8 +107,8 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   slot('eyes', 'eyes', a.asleep || frame.eyes === 'closed' ? 'eyes.closed' : `eyes.${frame.eyes}`, 'eyes');
   const mouth = frame.mouth ? `mouth.${frame.mouth}` : st.happy ? ['mouth.smile', 'mouth.neutral'] : 'mouth.neutral';
   slot('mouth', 'mouth', mouth, 'mouth');
-  const cheeks = a.petType === 'hyperphagic' ? 'cheeks.round' : a.petType === 'anorexic' ? 'cheeks.hollow' : null;
-  slot('cheeks', 'cheeks', cheeks ? [cheeks, 'cheeks.blush'] : 'cheeks.blush', 'cheeks');
+  const cheeks = cheeksSprite(a.petType, st.blush);
+  if (cheeks) slot('cheeks', 'cheeks', cheeks, 'cheeks');
 
   // Age traits (7.3).
   if (a.hair) slot('hair', 'ageTrait', `trait.hair.${a.hair}`, 'headTop');
@@ -145,6 +145,16 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   // Props: the frame's own (they can change from frame to frame).
   parts.push(...frameProps(a, frame));
   return parts;
+}
+
+/**
+ * The cheeks: the blush comes with Happiness (7.2). The hyperphagic's puffed cheek has a version
+ * without it, and the anorexic's hollow cheeks never blush (6).
+ */
+function cheeksSprite(petType: Appearance['petType'], blush: boolean): string | null {
+  if (petType === 'hyperphagic') return blush ? 'cheeks.round' : 'cheeks.round.plain';
+  if (petType === 'anorexic') return 'cheeks.hollow';
+  return blush ? 'cheeks.blush' : null;
 }
 
 /** The frame's own props, minus those this pet type doesn't get. */
