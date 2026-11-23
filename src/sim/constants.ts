@@ -192,14 +192,27 @@ export const MANUAL_LABOR_ACTIVE = { energy: -0.5, energyFit: 0 } as const;
 export const MANUAL_LABOR_NERD_HAPPINESS = -0.5;
 /** Artistic type: desk job and manual labor cost this much Happiness (not busking). */
 export const WORK_ARTISTIC_HAPPINESS = -1;
-/** Busking: one roll at completion for `coins`, chance = baseChance + chancePerArtStep per 0.5 Art. */
-export const BUSKING = {
-  durationMs: 10 * MINUTE_MS,
-  cooldownMs: 2 * HOUR_MS,
-  coins: 1,
-  baseChance: 0.4,
-  chancePerArtStep: 0.05,
-} as const;
+/** Busking (5.8). Its pay is BUSKING_PAY. */
+export const BUSKING = { durationMs: 10 * MINUTE_MS, cooldownMs: 2 * HOUR_MS } as const;
+/**
+ * Busking pay (5.8): one roll at completion. Each row is the Art level (0, 0.5, ... 5), and gives
+ * the percent chance of 0, 1, 2 and 3 coins (each row sums to 100). The chance of at least one coin
+ * is 40% + 5% per 0.5 Art.
+ */
+// biome-ignore format: one row per Art level
+export const BUSKING_PAY: readonly (readonly [number, number, number, number])[] = [
+  [60, 30, 10, 0], // Art 0
+  [55, 30, 15, 0], // 0.5
+  [50, 25, 20, 5], // 1
+  [45, 25, 25, 5], // 1.5
+  [40, 20, 35, 5], // 2
+  [35, 15, 40, 10], // 2.5
+  [30, 15, 45, 10], // 3
+  [25, 15, 45, 15], // 3.5
+  [20, 15, 50, 15], // 4
+  [15, 15, 50, 20], // 4.5
+  [10, 15, 50, 25], // 5
+];
 
 /** Fitness from which the pet counts as "fit" (4.6). */
 export const FIT_THRESHOLD = 4;

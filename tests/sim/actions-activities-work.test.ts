@@ -11,7 +11,8 @@ import {
   walkChance,
 } from '../../src/sim';
 import type { ActionId, DebugField, GameState, PetType } from '../../src/sim';
-import { buskingChance, manualLaborMalus } from '../../src/sim/actions';
+import { BUSKING_PAY } from '../../src/sim/constants';
+import { buskingPay, buskingPayChances, manualLaborMalus } from '../../src/sim/actions';
 import {
   at,
   begin,
@@ -468,46 +469,70 @@ describe('5.8 Work', () => {
 });
 
 describe('5.8 Busking', () => {
-  it('10 min, 2 h cooldown, no Energy cost; at Art 0 a roll under 40% pays 1 coin', () => {
-    check(pet(), 'busking', 10, 2, { money: 1 }, 0.399);
+  it('10 min, 2 h cooldown, no Energy cost; at Art 0 a roll under 10% pays 2 coins', () => {
+    check(pet(), 'busking', 10, 2, { money: 2 }, 0.099);
   });
 
-  it('at Art 0 a roll of 40% or more pays nothing', () => {
+  it('at Art 0: 2 coins under 10%, 1 coin under 40%, nothing from 40%', () => {
+    check(pet(), 'busking', 10, 2, { money: 1 }, 0.1);
+    check(pet(), 'busking', 10, 2, { money: 1 }, 0.399);
     check(pet(), 'busking', 10, 2, {}, 0.4);
   });
 
-  it('at Art 5 the chance is 90%', () => {
-    check(pet('regular', { art: 5 }), 'busking', 10, 2, { money: 1 }, 0.899);
-    check(pet('regular', { art: 5 }), 'busking', 10, 2, {}, 0.9);
+  it('at Art 5: 3 coins under 25%, 2 under 75%, 1 under 90%, nothing from 90%', () => {
+    for (const [roll, coins] of [
+      [0, 3],
+      [0.249, 3],
+      [0.25, 2],
+      [0.749, 2],
+      [0.75, 1],
+      [0.899, 1],
+      [0.9, 0],
+      [0.999, 0],
+    ] as const) {
+      expect(buskingPay(5, roll), `roll ${roll}`).toBe(coins);
+    }
+    check(pet('regular', { art: 5 }), 'busking', 10, 2, { money: 3 }, 0.2);
   });
 
-  it('chance = 40% + 5% per 0.5 Art', () => {
-    expect(buskingChance(0)).toBeCloseTo(0.4);
-    expect(buskingChance(0.5)).toBeCloseTo(0.45);
-    expect(buskingChance(2.5)).toBeCloseTo(0.65);
-    expect(buskingChance(5)).toBeCloseTo(0.9);
+  it('the pay table: one row per 0.5 Art, each summing to 100%', () => {
+    expect(BUSKING_PAY).toHaveLength(11);
+    for (const row of BUSKING_PAY) expect(row.reduce((a, b) => a + b, 0)).toBe(100);
+    expect(buskingPayChances(0)).toEqual([60, 30, 10, 0]);
+    expect(buskingPayChances(2.5)).toEqual([35, 15, 40, 10]);
+    expect(buskingPayChances(5)).toEqual([10, 15, 50, 25]);
   });
 
-  for (const [art, low, high] of [
-    [0, 0.36, 0.44],
-    [5, 0.87, 0.93],
+  it('the chance of at least one coin is still 40% + 5% per 0.5 Art', () => {
+    for (let step = 0; step <= 10; step++) {
+      const art = step * 0.5;
+      expect(100 - buskingPayChances(art)[0], `Art ${art}`).toBe(40 + 5 * step);
+      // The same through the roll: just under the chance pays, the chance itself doesn't.
+      expect(buskingPay(art, (40 + 5 * step) / 100 - 0.001)).toBeGreaterThan(0);
+      expect(buskingPay(art, (40 + 5 * step) / 100)).toBe(0);
+    }
+  });
+
+  for (const [art, mean] of [
+    [0, 0.5],
+    [5, 1.9],
   ] as const) {
-    it(`pays about ${Math.round(buskingChance(art) * 100)}% of the time at Art ${art}`, () => {
-      let paid = 0;
+    it(`pays about ${mean} coins on average at Art ${art}`, () => {
+      let coins = 0;
       const N = 1000;
       for (let seed = 1; seed <= N; seed++) {
         const s = pet('regular', { art });
         s.rng = seed;
-        if (completedChanges(perform(s, at(s, 1), 'busking')).money === 1) paid++;
+        coins += completedChanges(perform(s, at(s, 1), 'busking')).money ?? 0;
       }
-      expect(paid / N).toBeGreaterThan(low);
-      expect(paid / N).toBeLessThan(high);
+      expect(coins / N).toBeGreaterThan(mean - 0.1);
+      expect(coins / N).toBeLessThan(mean + 0.1);
     });
   }
 
   for (const type of ['artistic', 'nerd', 'active'] as PetType[]) {
     it(`${type}: no type changes (no Happiness cost)`, () => {
-      check(pet(type, { art: 5 }), 'busking', 10, 2, { money: 1 }, 0);
+      check(pet(type, { art: 5 }), 'busking', 10, 2, { money: 3 }, 0);
     });
   }
 });
@@ -546,7 +571,7 @@ describe('Hygiene 0: no activities nor work (artistic: arts and busking still al
   it('artistic: arts and busking still work at Hygiene 0, with their usual effects', () => {
     const s = pet('artistic', { hygiene: 0, energy: 3, happiness: 2 });
     expect(completedChanges(performWithRoll(s, at(s, 1), 'arts', 0))).toEqual({ art: 0.5, happiness: 0.5 });
-    expect(completedChanges(performWithRoll(s, at(s, 20), 'busking', 0))).toEqual({ money: 1 });
+    expect(completedChanges(performWithRoll(s, at(s, 20), 'busking', 0.3))).toEqual({ money: 1 });
     expect(s.stats.hygiene).toBe(0);
   });
 

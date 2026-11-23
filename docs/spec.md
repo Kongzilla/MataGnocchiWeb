@@ -156,7 +156,7 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 
 ### 4.7 Intelligence and Art
 - Intelligence never decreases. Increased by reading and, for the nerd type, a 10% roll after every completed activity (6).
-- Art never decreases. Increased only by arts (a random roll, see 5.6). It raises the busking pay chance (5.8).
+- Art never decreases. Increased only by arts (a random roll, see 5.6). It raises the busking pay (5.8).
 
 ### 4.8 Age and lifespan
 - Age increases by 1 year every 120 minutes after birth, awake or asleep. Base lifespan is 60 years (5 real days).
@@ -307,9 +307,25 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 |---|---|---|---|---|---|
 | Desk job | 15 min | 4 h | 2 + floor(Intelligence) coins | −0.5 Energy | Loops between typing on a laptop at a desk, drawing on a whiteboard, and making a coffee at a coffee machine (no effect). No glasses |
 | Manual labor | 15 min | 4 h | 1 + floor(Fitness) − malus coins, never below 0 | −1 Energy (−0.5 if Fitness ≥ 4), −1 Hunger. Counts as exercise (4.6) | Wears a hard hat. Loops between mining and using a jackhammer |
-| Busking | 10 min | 2 h | 1 coin with a chance of 40% + 5% per 0.5 Art (90% at Art 5), one roll at completion | None | The pet plays the guitar and sings into a microphone on a mic stand, eyes closed, with music notes flying around it. Behind it are a bench and a bush, and a very small Eiffel Tower in the far background. Passers-by walk past in front |
+| Busking | 10 min | 2 h | 0 to 3 coins, by Art (table below), one roll at completion | None | The pet plays the guitar and sings into a microphone on a mic stand, eyes closed, with music notes flying around it. Behind it are a bench and a bush, and a very small Eiffel Tower in the far background. Passers-by walk past in front |
 
 - Desk job pay uses only Intelligence. Manual labor pay uses only Fitness.
+- **Busking pay:** one roll at completion, against the chances for the pet's Art. The chance of at least one coin is 40% + 5% per 0.5 Art (90% at Art 5).
+
+| Art | 0 coins | 1 coin | 2 coins | 3 coins |
+|---|---|---|---|---|
+| 0 | 60% | 30% | 10% | 0% |
+| 0.5 | 55% | 30% | 15% | 0% |
+| 1 | 50% | 25% | 20% | 5% |
+| 1.5 | 45% | 25% | 25% | 5% |
+| 2 | 40% | 20% | 35% | 5% |
+| 2.5 | 35% | 15% | 40% | 10% |
+| 3 | 30% | 15% | 45% | 10% |
+| 3.5 | 25% | 15% | 45% | 15% |
+| 4 | 20% | 15% | 50% | 15% |
+| 4.5 | 15% | 15% | 50% | 20% |
+| 5 | 10% | 15% | 50% | 25% |
+
 - **Manual labor malus:** −1 coin per full point of Energy below 2, measured when the job starts: Energy 1.5 → no malus, 1 or 0.5 → −1, 0 → −2.
 
 **What they look like** (nothing covers the eyes or the mouth; the furniture, the ground and the passers-by stay still in the head shake):

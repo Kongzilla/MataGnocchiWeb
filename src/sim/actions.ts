@@ -6,6 +6,7 @@ import {
   ARTS_ARTISTIC,
   BATH,
   BUSKING,
+  BUSKING_PAY,
   CAKE_HAPPINESS_BONUS,
   COFFEE_ENERGY,
   COFFEE_OVERDOSE,
@@ -384,9 +385,25 @@ export function walkChance(stats: Stats): number {
   return WALK.baseChance + WALK.chancePerStat * count + (WALK.lowHappinessBonus[stats.happiness] ?? 0);
 }
 
-/** Busking (5.8): 40% + 5% per 0.5 Art. */
-export function buskingChance(art: number): number {
-  return BUSKING.baseChance + BUSKING.chancePerArtStep * (art / STAT_STEP);
+/** Busking pay chances (5.8): percent for 0, 1, 2 and 3 coins at this Art. */
+export function buskingPayChances(art: number): readonly [number, number, number, number] {
+  const row = BUSKING_PAY[art / STAT_STEP];
+  if (!row) throw new Error(`No busking pay for Art ${art}`);
+  return row;
+}
+
+/**
+ * Coins one busk pays for a roll in [0, 1) at this Art (5.8). The lowest rolls pay the most: the
+ * 3-coin band comes first, then 2, then 1, and the rest pays nothing.
+ */
+export function buskingPay(art: number, roll: number): number {
+  const chances = buskingPayChances(art);
+  let below = 0;
+  for (let coins = chances.length - 1; coins > 0; coins--) {
+    below += chances[coins]!;
+    if (roll * 100 < below) return coins;
+  }
+  return 0;
 }
 
 function pay(s: GameState, coins: number): void {
@@ -555,7 +572,7 @@ function applyActionEffects(s: GameState, a: ActiveAction): void {
       return;
     }
     case 'busking':
-      if (randomFloat(s) < buskingChance(s.stats.art)) pay(s, BUSKING.coins);
+      pay(s, buskingPay(s.stats.art, randomFloat(s)));
       return;
   }
 }
