@@ -10,13 +10,25 @@
 // - pushing to main (explicit refspec, or a bare push while on main)
 // - committing while on main
 // - git reset --hard, git clean -f
+// - in this project only: npm ci and deleting node_modules. Both empty node_modules first, and
+//   a running dev server locks native files (the Rolldown binding), so they fail halfway and
+//   leave it empty. npm install repairs it in place and is allowed; so is anything elsewhere
+//   (a scratch folder to try another package version).
 //
 // Test by piping a hook payload:
 //   echo '{"tool_name":"Bash","cwd":".","tool_input":{"command":"git commit --no-verify"}}' | node scripts/claude-guard-git.mjs
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { basename, dirname, relative, resolve } from 'node:path';
 import { homedir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+const PROJECT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+// Inside the project, the project itself included. Windows paths compare without case.
+const inProject = (p) => {
+  const rel = relative(PROJECT.toLowerCase(), p.toLowerCase());
+  return !rel.startsWith('..') && !/^[a-z]:/i.test(rel);
+};
 
 let input;
 try {
@@ -188,6 +200,36 @@ function checkPush(args, dir) {
   }
 }
 
+const NPM_CI = new Set(['ci', 'clean-install', 'ic', 'install-clean', 'isntall-clean']);
+const DELETE = /^(rm|rmdir|rd|del|erase|ri|remove-item)$/i;
+
+function checkNodeModules(all, dir) {
+  // The command word: skip VAR=value prefixes and PowerShell's call operator.
+  const words = all.slice(all.findIndex((w) => !/^[A-Za-z_]\w*=/.test(w) && w !== '&'));
+  const npm = /(^|[\\/])npm(\.cmd|\.exe)?$/i.test(words[0] ?? '') ? 0 : -1;
+  if (npm >= 0) {
+    // npm --prefix <dir> ci, npm -C <dir> ci
+    let at = dir;
+    let i = npm + 1;
+    for (; i < words.length && words[i].startsWith('-'); i++) {
+      if (/^(--prefix|-C)$/.test(words[i])) at = toPath(at, words[++i] ?? '.');
+    }
+    if (NPM_CI.has(words[i]) && inProject(at)) {
+      block('npm ci empties node_modules, and a running dev server makes it fail halfway. Run npm install instead.');
+    }
+  }
+  if (!DELETE.test(words[0] ?? '')) return;
+  for (const w of words.slice(1)) {
+    if (w.startsWith('-')) continue;
+    const p = toPath(dir, w.replace(/[\\/]+$/, ''));
+    if (basename(p).toLowerCase() === 'node_modules' && inProject(p)) {
+      block(
+        'deleting node_modules leaves the project unusable (a dev server may lock files). Run npm install instead.',
+      );
+    }
+  }
+}
+
 const segs = segments(text);
 if (!segs) process.exit(0); // unbalanced quotes: let the shell report it
 
@@ -199,6 +241,7 @@ for (const words of segs) {
     if (target) dir = toPath(dir, target);
     continue;
   }
+  checkNodeModules(words, dir);
   const g = words.findIndex((w) => /(^|[\\/])git(\.exe)?$/i.test(w));
   if (g < 0) continue;
 
