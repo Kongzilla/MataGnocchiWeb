@@ -85,14 +85,15 @@ Actions are timed to the exact millisecond, not rounded to minutes (a 5-second c
 ### 4.1 Health
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
-| H1 Regen | Hunger ≥ 2.5 AND Happiness ≥ 0.5 AND Energy ≥ 2 | +0.5 | 2 h |
+| H1 Regen | Hunger ≥ 2.5 AND Happiness ≥ 0.5 AND Energy ≥ 2 | +0.5 | 60 min |
+| H1b Slow regen | Hunger ≥ 2.5 AND Happiness ≥ 0.5 AND Energy < 2 | +0.5 | 2 h |
 | H2 Full regen | Hunger = 5 AND Happiness ≥ 2 AND Energy ≥ 2 (replaces H1) | +1 | 60 min |
 | H3 Starving | Hunger = 0 | −0.5 | 4 h |
 | H4 Filthy | Hygiene = 0 | −0.5 | 12 h |
 | H5 Exhausted | Energy goes from above 0 to 0 | −1 | Once, at the moment it reaches 0 |
 | H6 Miserable | Happiness = 0 | −0.5 | 9 h |
 
-Health rules apply both awake and asleep. Below Hunger 2.5, at Happiness 0 or below Energy 2 there is no passive regen (only the salad and the doctor heal); at Hunger 5 and Happiness 0.5 to 1.5 it is H1. A pet asleep in bed with Energy below 2 doesn't heal until the sleep regen brings it back to 2. Like any conditional rule, the regen timer resets when its conditions stop holding (3.2). H1 and H2 share one timer: switching between them is a rate change that keeps the progress, and the amount is the one that applies when it fires. Overflow damage (4.0) from actions stacks on top of H3, H5 and H6. When Health reaches 0, the pet dies (see 8.4).
+Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 there is no passive regen (only the salad and the doctor heal); at Hunger 5 and Happiness 0.5 to 1.5 it is H1. Below Energy 2 the pet still heals, at half H1's pace (H1b, whatever the Hunger above 2.5 and the Happiness above 0), so a pet asleep in bed at low Energy heals slowly until the sleep regen brings it back to 2. Like any conditional rule, the regen timer resets when its conditions stop holding (3.2). H1, H1b and H2 share one timer: switching between them (Energy crossing 2, Hunger reaching or leaving 5) is a rate change that keeps the progress, and the amount is the one that applies when it fires. Overflow damage (4.0) from actions stacks on top of H3, H5 and H6. When Health reaches 0, the pet dies (see 8.4).
 
 ### 4.2 Hunger
 | Rule | Condition | Effect | Period |

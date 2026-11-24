@@ -26,8 +26,9 @@ export const PERIOD_MIN = {
   energyDecayVeryFit: 90,
   energyRegen: 60,
   energyRegenSad: 90,
-  /** H1 (+0.5) and H2 (+1) share one timer: switching between them is a rate change (4.1). */
-  healthRegenH1: 2 * 60,
+  /** H1 (+0.5), H1b (+0.5) and H2 (+1) share one timer: switching between them is a rate change (4.1). */
+  healthRegenH1: 60,
+  healthRegenH1b: 2 * 60,
   healthRegenH2: 60,
   /** H3: Hunger = 0, awake or asleep. */
   starving: 4 * 60,
@@ -61,8 +62,9 @@ export const HAPPINESS_DECAY_CUT = {
 } as const;
 
 /**
- * Health regen conditions (4.1): no regen below `minEnergy`; H1 from `h1MinHunger` and
- * `h1MinHappiness`; H2 at Hunger 5 from `h2MinHappiness`.
+ * Health regen conditions (4.1): no regen below `h1MinHunger` or `h1MinHappiness`; from there,
+ * H1 at `minEnergy` or more, else H1b (the slow regen); H2 at Hunger 5 from `h2MinHappiness`, at
+ * `minEnergy` or more.
  */
 export const HEALTH_REGEN = { minEnergy: 2, h1MinHunger: 2.5, h1MinHappiness: 0.5, h2MinHappiness: 2 } as const;
 

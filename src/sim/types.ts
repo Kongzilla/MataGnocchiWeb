@@ -69,7 +69,7 @@ export interface Timers {
   /** H6: Happiness = 0 */
   miserable: number | null;
   energyRegen: number | null;
-  /** H1 and H2 share this timer; the amount is decided when it fires. */
+  /** H1, H1b and H2 share this timer; the amount is decided when it fires. */
   healthRegen: number | null;
   randomSleep: number | null;
 }

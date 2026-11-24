@@ -31,7 +31,7 @@ export function tick(s: GameState, events: SimEvent[]): void {
 
   // 3. Passive gains.
   if (stepTimer(s, 'energyRegen')) changeStat(s, 'energy', DECAY_STEP);
-  if (stepTimer(s, 'healthRegen')) changeStat(s, 'health', healthRegenAmount(s)); // H1 / H2
+  if (stepTimer(s, 'healthRegen')) changeStat(s, 'health', healthRegenAmount(s)); // H1 / H1b / H2
 
   // 4. State checks: energy collapse, auto-wake, random sleep, health death, natural death.
   checkCollapse(s, at, events);

@@ -20,18 +20,27 @@ export function isBusy(s: GameState): boolean {
   return s.action !== null;
 }
 
+/** The health regen rule that applies right now (4.1), or null for none. */
+export type HealthRegenRule = 'h2' | 'h1' | 'h1b';
+
 /**
- * Health regen amount if a regen tick fired right now: +1 for H2, +0.5 for H1, 0 if neither applies.
- * Both need Energy ≥ 2.
- * H1: Hunger ≥ 2.5 AND Happiness ≥ 0.5 (so Hunger 5 with Happiness 0.5 to 1.5 is H1)
- * H2: Hunger = 5 AND Happiness ≥ 2 (replaces H1)
+ * The health regen rule that applies right now (4.1), best first:
+ * H2: Hunger = 5 AND Happiness ≥ 2 AND Energy ≥ 2 (+1 every hour)
+ * H1: Hunger ≥ 2.5 AND Happiness ≥ 0.5 AND Energy ≥ 2 (+0.5 every hour; so Hunger 5 with
+ *     Happiness 0.5 to 1.5 is H1)
+ * H1b: the same as H1 below Energy 2 (+0.5 every 2 h; Hunger 5 and Happiness ≥ 2 too)
  */
-export function healthRegenAmount(s: GameState): number {
+export function healthRegenRule(s: GameState): HealthRegenRule | null {
   const { hunger, happiness, energy } = s.stats;
-  if (energy < HEALTH_REGEN.minEnergy) return 0;
-  if (hunger === STAT_MAX && happiness >= HEALTH_REGEN.h2MinHappiness) return 1;
-  if (hunger >= HEALTH_REGEN.h1MinHunger && happiness >= HEALTH_REGEN.h1MinHappiness) return 0.5;
-  return 0;
+  if (hunger < HEALTH_REGEN.h1MinHunger || happiness < HEALTH_REGEN.h1MinHappiness) return null;
+  if (energy < HEALTH_REGEN.minEnergy) return 'h1b';
+  return hunger === STAT_MAX && happiness >= HEALTH_REGEN.h2MinHappiness ? 'h2' : 'h1';
+}
+
+/** Health regen amount if a regen tick fired right now: +1 for H2, +0.5 for H1 and H1b, else 0. */
+export function healthRegenAmount(s: GameState): number {
+  const rule = healthRegenRule(s);
+  return rule === null ? 0 : rule === 'h2' ? 1 : 0.5;
 }
 
 /**
@@ -101,10 +110,14 @@ export function currentPeriod(s: GameState, key: TimerKey): number | null {
       if (!asleep) return null;
       return stats.happiness >= 2 ? PERIOD_MIN.energyRegen : PERIOD_MIN.energyRegenSad;
     case 'healthRegen': {
-      // H1 and H2 share the timer: switching between them is a rate change that keeps the progress.
-      const amount = healthRegenAmount(s);
-      if (amount === 0) return null;
-      return amount === 1 ? PERIOD_MIN.healthRegenH2 : PERIOD_MIN.healthRegenH1;
+      // H1, H1b and H2 share the timer: switching between them is a rate change that keeps the progress.
+      const rule = healthRegenRule(s);
+      if (rule === null) return null;
+      return rule === 'h2'
+        ? PERIOD_MIN.healthRegenH2
+        : rule === 'h1'
+          ? PERIOD_MIN.healthRegenH1
+          : PERIOD_MIN.healthRegenH1b;
     }
     case 'randomSleep':
       // Being busy doesn't reset this timer: a roll that lands during an action is skipped.
