@@ -24,6 +24,7 @@ export {
   happinessCap,
   isActivity,
   recentCoffees,
+  videoGamesHappiness,
   walkChance,
   type BusyInfo,
 } from './actions';

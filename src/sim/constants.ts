@@ -176,8 +176,26 @@ export const READING = {
   intelligence: 0.5,
   happiness: 0.5,
 } as const;
-export const VIDEO_GAMES = { durationMs: 6 * MINUTE_MS, cooldownMs: 3 * HOUR_MS, happiness: 0.5 } as const;
-export const VIDEO_GAMES_NERD = { happiness: 1 } as const;
+/**
+ * Video games (5.6): one roll at completion against `happiness`, a list of bands (chance, Happiness)
+ * that sum to 1, the biggest gain first: the lowest rolls give the most (like the busking pay).
+ */
+export const VIDEO_GAMES = {
+  durationMs: 6 * MINUTE_MS,
+  cooldownMs: 90 * MINUTE_MS,
+  happiness: [
+    { chance: 0.4, happiness: 1 },
+    { chance: 0.6, happiness: 0.5 },
+  ],
+} as const;
+/** Nerd type: its own video-game bands (6). */
+export const VIDEO_GAMES_NERD = {
+  happiness: [
+    { chance: 0.1, happiness: 1.5 },
+    { chance: 0.6, happiness: 1 },
+    { chance: 0.3, happiness: 0.5 },
+  ],
+} as const;
 export const WORKOUT = {
   durationMs: 10 * MINUTE_MS,
   cooldownMs: 6 * HOUR_MS,

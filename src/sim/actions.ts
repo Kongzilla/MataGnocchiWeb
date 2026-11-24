@@ -410,6 +410,20 @@ export function walkChance(stats: Stats): number {
   return WALK.baseChance + WALK.chancePerStat * count + (WALK.lowHappinessBonus[stats.happiness] ?? 0);
 }
 
+/**
+ * Happiness one video-game session gives for a roll in [0, 1) (5.6): the bands of the pet's type,
+ * the biggest gain first, so the lowest rolls give the most.
+ */
+export function videoGamesHappiness(type: PetType, roll: number): number {
+  const bands = type === 'nerd' ? VIDEO_GAMES_NERD.happiness : VIDEO_GAMES.happiness;
+  let below = 0;
+  for (const band of bands) {
+    below += band.chance;
+    if (roll < below) return band.happiness;
+  }
+  return bands[bands.length - 1]!.happiness; // rounding: a roll just under 1
+}
+
 /** Busking pay chances (5.8): percent for 0, 1, 2 and 3 coins at this Art. */
 export function buskingPayChances(art: number): readonly [number, number, number, number] {
   const row = BUSKING_PAY[art / STAT_STEP];
@@ -576,7 +590,8 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       gainHappiness(s, READING.happiness);
       return;
     case 'videoGames':
-      gainHappiness(s, type === 'nerd' ? VIDEO_GAMES_NERD.happiness : VIDEO_GAMES.happiness);
+      // One roll, always drawn; the type caps apply (5.6, 6).
+      gainHappiness(s, videoGamesHappiness(type, randomFloat(s)));
       return;
     case 'workout':
       if (a.workoutGivesFitness) changeStat(s, 'fitness', WORKOUT.fitness);
