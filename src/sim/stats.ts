@@ -10,11 +10,11 @@ export function clampStat(value: number): number {
 /** Overflow (4.0): a decrease below 0 passes the remainder on to the next stat. */
 const OVERFLOW_INTO: Partial<Record<BarStat, BarStat>> = { hunger: 'energy', energy: 'health' };
 
-/** Stats that never decrease. */
-const NEVER_DECREASES: ReadonlySet<BarStat> = new Set<BarStat>(['intelligence', 'art']);
+/** Stats that never decrease. Intelligence only decreases through the Happiness overdraft (4.3). */
+const NEVER_DECREASES: ReadonlySet<BarStat> = new Set<BarStat>(['art']);
 
 /**
- * Change a bar stat by `delta`, clamped. Intelligence and Art never decrease.
+ * Change a bar stat by `delta`, clamped. Art never decreases.
  * A decrease below 0 of Hunger overflows into Energy, and of Energy into Health.
  * Energy going from above 0 to 0 flags a pending collapse (handled at the next state check).
  */

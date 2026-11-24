@@ -64,6 +64,12 @@ export const HAPPINESS_DECAY_CUT = {
 export const HEALTH_REGEN = { h1MinHunger: 2.5, h2MinHappiness: 2 } as const;
 
 export const DECAY_STEP = 0.5;
+
+/**
+ * Happiness overdraft (4.3): an action's Happiness cost that would take Happiness strictly below 0
+ * also costs this much Intelligence, flat, at most once per action.
+ */
+export const HAPPINESS_OVERDRAFT_INTELLIGENCE = -0.5;
 export const H5_EXHAUSTED_LOSS = 1;
 
 export const RANDOM_SLEEP_CHANCE = 0.25; // 4.3

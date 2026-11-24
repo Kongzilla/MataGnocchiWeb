@@ -39,7 +39,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 | Hygiene | 2 | Soap bubble *(proposed)* | |
 | Energy | 5 | Lightning bolt *(proposed)* | |
 | Fitness | 0 | Dumbbell *(proposed)* | |
-| Intelligence | 0 | Book *(proposed)* | Can never decrease |
+| Intelligence | 0 | Book *(proposed)* | Decreases only through the Happiness overdraft (4.3) |
 | Art | 0 | Paint palette *(proposed)* | Can never decrease |
 | Age | 0 years | Shown as a number | Not a bar |
 | Money | 5 coins | Coin | Whole coins, no maximum |
@@ -126,6 +126,10 @@ Health rules apply both awake and asleep. Below Hunger 2.5 there is no passive r
 
 - It is one timer: a change of period (Hunger reaching 0, Hygiene dropping below 2, falling asleep or waking up) is a rate change that keeps the progress (3.2).
 - Happiness 0: H6 costs 0.5 Health every 9 h, awake or asleep (4.1).
+- **Overdraft:** when an action's Happiness cost would take Happiness strictly below 0, the action also costs 0.5 Intelligence, flat (not the remainder), at most once per action, applied with the action's effects at completion. At Happiness 0.5, a −0.5 cost that lands on 0 doesn't count; at Happiness 0, any cost does. Intelligence stops at 0.
+  - Actions only (food, activities, work): ketchup (−1), the nerd's bad walk (−0.5, which in practice can't overdraw: the walk always succeeds at Happiness 0, and at 0.5 the loss lands on 0), the artistic type's desk job and manual labor (−1), the nerd's manual labor (−0.5). Not the tired wake (4.5) nor any passive decay.
+  - The anorexic type's food is exempt (ketchup and its own hunger-overflow loss), not its activities or work.
+  - The desk job's pay is computed before its costs, so it uses the Intelligence from before the loss.
 - **Type caps (6):** the depressive type's Happiness gains are capped at 3, the hyperphagic type's at 4. A gain that would cross the cap is clamped to it, and a gain while at or above the cap has no effect. Losses are not affected. Each type has its own cap-exempt sources (see 6).
 
 ### 4.4 Hygiene
@@ -169,7 +173,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 there is no passive r
 - Fitness = 5: energy decays every 90 minutes instead of 75.
 
 ### 4.7 Intelligence and Art
-- Intelligence never decreases. Increased by reading and, for the nerd type, a 10% roll after every completed activity (6).
+- Intelligence is increased by reading and, for the nerd type, a 10% roll after every completed activity (6). It decreases only through the Happiness overdraft (4.3). The desk job's pay (5.8) and the inheritance (8.4) read it as it is at that moment.
 - Art never decreases. Increased only by arts (a random roll, see 5.6). It raises the busking pay (5.8).
 
 ### 4.8 Age and lifespan
@@ -178,7 +182,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 there is no passive r
 
 | Bonus | Activation | Duration |
 |---|---|---|
-| +12 years | Intelligence reaches 5 | Permanent |
+| +12 years | Intelligence = 5 | Active while Intelligence = 5 (it can drop through the Happiness overdraft, 4.3) |
 | +12 years | Fitness reaches 5 | Active while Fitness ≥ 4. Once lost, Fitness must reach 5 again to reactivate it |
 | +12 years | Happiness ≥ 4 | Active while Happiness ≥ 4 |
 
@@ -225,7 +229,7 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 | Burger | Meal | 30 s | 3 | None | +3.5 Hunger |
 | Cake | Meal | 10 s | 2 | None | +1.5 Hunger. +0.5 Happiness, at most once per 24 h (the cake itself stays available). The 24 h count starts at the cake that got the bonus, even if Happiness was already at its cap. −0.5 Fitness from the 3rd cake within 12 h (see below) |
 | Salad bowl | Meal | 20 s | 1 | None | +2.5 Hunger. +0.5 Health, at most once per 24 h (the salad itself stays available). The 24 h count starts at the salad that got the bonus, even if Health was already 5 |
-| Ketchup | Meal | 5 s | Free | None | +1 Hunger, −1 Happiness |
+| Ketchup | Meal | 5 s | Free | None | +1 Hunger, −1 Happiness (below 0, also −0.5 Intelligence, 4.3; not for the anorexic type) |
 | Coffee | Drink | 5 s | 5 | None | +0.5 Hunger, +1 Energy. From the 4th coffee within 24 h, a 6 h coffee rush; from the 5th, −0.5 Health (see below) |
 | Water | Drink | 5 s | Free | 4 h | +0.5 Hunger |
 
@@ -379,11 +383,11 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 |---|---|---|
 | Regular | None | None |
 | Depressive | Slightly paler | Happiness gains are capped at 3 (4.3), except therapy, walks and the extra activity roll. Therapy gives +2 Happiness. Every completed activity (reading, video games, working out, arts, walk; never work) has an extra 15% roll for +0.5 Happiness, exempt from the cap |
-| Anorexic | Slightly hollowed cheeks, never any blush | Starts with Happiness 3. Hunger can't exceed Happiness: food is refused when Hunger ≥ Happiness, and Hunger is clamped to Happiness after eating. A meal whose Hunger overflows the maximum by any amount costs −0.5 Happiness (4.2) |
+| Anorexic | Slightly hollowed cheeks, never any blush | Starts with Happiness 3. Hunger can't exceed Happiness: food is refused when Hunger ≥ Happiness, and Hunger is clamped to Happiness after eating. A meal whose Hunger overflows the maximum by any amount costs −0.5 Happiness (4.2). Its food never takes Intelligence through the Happiness overdraft (4.3); its activities and work still can |
 | Hyperphagic | One puffed cheek (a slight arc at the end of a longer mouth line) | When awake with Happiness < 3, Hunger decays every 36 min. Happiness gains are capped at 4 (4.3), except therapy and the hunger overflow: a meal pushing Hunger above 5 by any amount gives +0.5 Happiness (4.2) |
-| Nerd | Round glasses | Every activity takes 5 min longer (reading 17, video games 11, working out 15, arts 13, walk 8; cooldowns unchanged), before the Happiness pace (5.6). Every completed activity has an extra 10% roll for +0.5 Intelligence. Video games: +1 Happiness. Walk: the single walk roll r gives +0.5 Happiness if r < p, −0.5 Happiness if p ≤ r < p + 30%, and nothing otherwise (p = the walk chance). Manual labor costs −0.5 Happiness |
+| Nerd | Round glasses | Every activity takes 5 min longer (reading 17, video games 11, working out 15, arts 13, walk 8; cooldowns unchanged), before the Happiness pace (5.6). Every completed activity has an extra 10% roll for +0.5 Intelligence. Video games: +1 Happiness. Walk: the single walk roll r gives +0.5 Happiness if r < p, −0.5 Happiness if p ≤ r < p + 30%, and nothing otherwise (p = the walk chance). Manual labor costs −0.5 Happiness. Both losses can overdraw Happiness and take Intelligence (4.3) |
 | Active | White sweatband with a blue stripe across the forehead | Working out takes 3 min, costs no Energy, and gives +0.5 Happiness. Refuses reading, video games and arts while Energy > 3 (head shake). Manual labor costs −0.5 Energy, or none if Fitness ≥ 4 |
-| Artistic | Mini black French artist's béret, tilted to the right and slightly to the front, and a small silver ring through its left eyebrow | Arts: 15 min, 1.5 h cooldown, and a single 60% roll that gives both +0.5 Art and +0.5 Happiness (neither if it fails; the Happiness even at Art 5). No coins, no Intelligence. Desk job and manual labor cost −1 Happiness (busking doesn't). Can't play video games (head shake). Can still do arts and busking at Hygiene 0 (4.4) |
+| Artistic | Mini black French artist's béret, tilted to the right and slightly to the front, and a small silver ring through its left eyebrow | Arts: 15 min, 1.5 h cooldown, and a single 60% roll that gives both +0.5 Art and +0.5 Happiness (neither if it fails; the Happiness even at Art 5). No coins, no Intelligence. Desk job and manual labor cost −1 Happiness (busking doesn't), which can overdraw Happiness and take Intelligence (4.3). Can't play video games (head shake). Can still do arts and busking at Hygiene 0 (4.4) |
 
 - Extra type rolls are drawn after the action's own roll, and are always drawn, even when they can't change anything (Happiness or Intelligence already 5).
 

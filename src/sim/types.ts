@@ -40,6 +40,7 @@ export interface Stats {
   hygiene: number;
   energy: number;
   fitness: number;
+  /** Raised by reading; lowered only by the Happiness overdraft (4.3). */
   intelligence: number;
   /** Never decreases. Raised by arts. */
   art: number;

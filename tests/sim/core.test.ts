@@ -52,13 +52,16 @@ describe('stats', () => {
     expect(clampStat(2.26)).toBe(2.5);
   });
 
-  it('intelligence can never decrease (4.7)', () => {
+  it('art can never decrease; intelligence can (only the Happiness overdraft lowers it, 4.7)', () => {
     const s = newborn();
+    s.stats.art = 3;
+    changeStat(s, 'art', -0.5);
+    expect(s.stats.art).toBe(3);
+    changeStat(s, 'art', 0.5);
+    expect(s.stats.art).toBe(3.5);
     s.stats.intelligence = 3;
     changeStat(s, 'intelligence', -0.5);
-    expect(s.stats.intelligence).toBe(3);
-    changeStat(s, 'intelligence', 0.5);
-    expect(s.stats.intelligence).toBe(3.5);
+    expect(s.stats.intelligence).toBe(2.5);
   });
 });
 

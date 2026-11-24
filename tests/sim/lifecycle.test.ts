@@ -21,7 +21,7 @@ import {
 import type { GameState, HairStyle, PetType, SimEvent } from '../../src/sim';
 import { startNextGeneration } from '../../src/sim/lifecycle';
 import { freshTimers } from '../../src/sim/timers';
-import { T0, at, newborn, pet, rigNextRolls, runTo, setStats, surviveTo, wallMinute } from '../helpers';
+import { T0, at, newborn, perform, pet, rigNextRolls, runTo, setStats, surviveTo, wallMinute } from '../helpers';
 
 describe('newborn left alone', () => {
   it('dies at 11 h: Hunger 0 at 3 h, H3 at 7 h, collapse at 10.6 h, H3 again at 11 h', () => {
@@ -217,11 +217,14 @@ describe('4.8 Lifespan bonuses', () => {
     expect(lifespanYears(newborn())).toBe(60);
   });
 
-  it('+12 when Intelligence reaches 5 (permanent)', () => {
+  it('+12 while Intelligence is 5 (it can drop through the Happiness overdraft, 4.3)', () => {
     const s = newborn();
     setStats(s, { intelligence: 5 });
     expect(lifespanBonuses(s).intelligence).toBe(true);
     expect(lifespanYears(s)).toBe(72);
+    setStats(s, { intelligence: 4.5 });
+    expect(lifespanBonuses(s).intelligence).toBe(false);
+    expect(lifespanYears(s)).toBe(60);
   });
 
   it('+12 while Happiness ≥ 4', () => {
@@ -327,7 +330,24 @@ describe('4.8 / 8.2 Natural death', () => {
     });
   });
 
-  it('the permanent intelligence bonus cancels it as well', () => {
+  it('losing the intelligence bonus to a Happiness overdraft schedules a death', () => {
+    const s = nearlyOld();
+    setStats(s, { intelligence: 5 }); // lifespan 72
+    surviveTo(s, 240, { health: 5, hunger: 4, hygiene: 4, energy: 4 }); // age 61
+    expect(s.naturalDeathAtMinute).toBeNull();
+    // Ketchup at Happiness 0.5 overdraws: Intelligence 4.5, lifespan 60 < age 61.
+    setStats(s, { happiness: 0.5, hunger: 0 });
+    perform(s, at(s, 240), 'ketchup');
+    expect(s.stats.intelligence).toBe(4.5);
+    const events = runTo(s, 241);
+    expect(events).toContainEqual({
+      type: 'naturalDeathScheduled',
+      at: at(s, 241),
+      atMinute: s.naturalDeathAtMinute!,
+    });
+  });
+
+  it('the intelligence bonus cancels it as well', () => {
     const s = nearlyOld();
     surviveTo(s, 120);
     setStats(s, { intelligence: 5 });

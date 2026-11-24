@@ -23,7 +23,7 @@ export function ageYears(s: GameState): number {
 }
 
 export interface LifespanBonuses {
-  /** Intelligence reached 5. Permanent (Intelligence never decreases). */
+  /** Active while Intelligence is 5 (it can drop through the Happiness overdraft, 4.3). */
   intelligence: boolean;
   /** Fitness reached 5; stays while Fitness ≥ 4. */
   fitness: boolean;
