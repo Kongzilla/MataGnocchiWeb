@@ -82,6 +82,8 @@ export const AUTOSAVE_MS = 30_000;
 
 /** HTML icons (buttons, menu, stats screen) are drawn at this integer scale. */
 export const HTML_ICON_SCALE = 3;
+/** The icons in a menu title (9.3): the category's, and the coin of the money beside it. */
+export const MENU_TITLE_ICON_SCALE = 2;
 
 /** Page layout: the controls column next to the screen when the window is at least this wide. */
 export const WIDE_LAYOUT_MIN_WIDTH = 760;

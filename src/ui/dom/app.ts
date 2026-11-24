@@ -4,12 +4,14 @@ import { fitScale } from '../../render/layout';
 import {
   AUTOSAVE_MS,
   CONTROLS_WIDTH_PX,
+  MENU_TITLE_ICON_SCALE,
   NARROW_SCREEN_HEIGHT_SHARE,
   SCREEN_CHROME_PX,
   WIDE_LAYOUT_MIN_WIDTH,
 } from '../constants';
 import type { GameController, Press } from '../controller';
 import { barRecolor } from '../bars';
+import { formatMoney } from '../format';
 import type { CategoriesView, ControlsView, ItemsView, StatsView } from '../view';
 import { barCanvas, iconCanvas } from './icons';
 
@@ -108,7 +110,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     cells.push(
       iconCanvas('icon.coin'),
       el('span', { textContent: 'Money' }),
-      el('span', { className: 'value', textContent: `${stats.money} coins` }),
+      el('span', { className: 'value', textContent: `${formatMoney(stats.money)} coins` }),
     );
     return [el('div', { className: 'stats-grid' }, cells)];
   }
@@ -136,8 +138,23 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
         parts.push(el('span', { className: 'price' }, [String(item.price), iconCanvas('icon.coin', 2)]));
       return button(parts, press({ kind: 'item', id: item.id }), { disabled: item.state.kind !== 'enabled' });
     });
+    const title: Child[] = [
+      iconCanvas(view.category.icon, MENU_TITLE_ICON_SCALE),
+      el('span', { className: 'title', textContent: view.category.label }),
+    ];
+    if (view.balance !== null) {
+      // The money at the right of the title (9.3), amount then coin like the prices below. It wraps
+      // under the title when there is no room.
+      const money = formatMoney(view.balance);
+      title.push(
+        el('span', { className: 'balance', title: `${money} coins` }, [
+          el('span', { textContent: money }),
+          iconCanvas('icon.coin', MENU_TITLE_ICON_SCALE),
+        ]),
+      );
+    }
     return [
-      el('h2', {}, [iconCanvas(view.category.icon, 2), view.category.label]),
+      el('h2', {}, title),
       el('div', { className: 'items' }, items),
       el('div', { className: 'nav' }, [button(['Back'], press({ kind: 'back' })), closeButton()]),
     ];

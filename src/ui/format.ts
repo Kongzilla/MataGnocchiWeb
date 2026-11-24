@@ -1,5 +1,13 @@
 const MINUTE_MS = 60_000;
 
+/**
+ * The pet's money as shown in the UI: on the stats screen's Money row (9.2) and in the title of a
+ * menu with priced items (9.3), so both always read the same.
+ */
+export function formatMoney(money: number): string {
+  return String(money);
+}
+
 /** The minutes left beside the busy clock (9.4): whole minutes, rounded down, then "m". Null under a minute. */
 export function minutesLeft(remainingMs: number): string | null {
   const minutes = Math.floor(remainingMs / MINUTE_MS);
