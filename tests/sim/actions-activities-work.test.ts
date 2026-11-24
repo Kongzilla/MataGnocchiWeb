@@ -206,7 +206,8 @@ describe('4.6 Workout and Fitness', () => {
 
   it('resets the fitness decay timer, even without a Fitness gain', () => {
     const s = pet('regular', { fitness: 2 });
-    surviveTo(s, 600, { health: 5, hunger: 1, hygiene: 4, energy: 4 });
+    // Happiness 3: the workout keeps its 10 min (no Happiness pace).
+    surviveTo(s, 600, { health: 5, hunger: 1, hygiene: 4, energy: 4, happiness: 3 });
     perform(s, at(s, 600), 'workout'); // ends at minute 610, no Fitness (Hunger 1)
     expect(s.timers.fitnessDecay).toBe(0);
     surviveTo(s, 1440);
@@ -554,7 +555,7 @@ describe('5.8 Busking', () => {
 });
 
 describe('5.8 Busking Energy comes in pairs', () => {
-  const LIFE = { health: 5, hunger: 4, hygiene: 4, energy: 4 };
+  const LIFE = { health: 5, hunger: 4, hygiene: 4, energy: 4, happiness: 3 }; // no random sleep
   /** Busk at `minute` (kept alive until then); returns the Energy that busk cost. */
   function buskAt(s: GameState, minute: number): number {
     surviveTo(s, minute, LIFE);

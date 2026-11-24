@@ -36,7 +36,7 @@ export const PERIOD_MIN = {
   /** H6: Happiness = 0, awake or asleep. */
   miserable: 9 * 60,
   /** Before the cuts of HAPPINESS_DECAY_CUT (4.3). */
-  happinessDecay: 12 * 60,
+  happinessDecay: 6 * 60,
   fitnessDecay: 24 * 60,
   randomSleep: 60,
 } as const;
@@ -51,12 +51,12 @@ export const ENERGY_DECAY_CUT = { starving: 15, coffeeRush: 15 } as const;
 /**
  * Minutes taken off the happiness decay period (4.3): at Hunger 0 (awake or asleep), and awake
  * below `filthyBelowHygiene` (asleep the Hygiene doesn't matter). They add up: awake at Hunger 0
- * and Hygiene < 2, 12 h − 7 h − 3 h = 2 h. Rate changes of the same timer.
+ * and Hygiene < 2, 6 h − 2 h − 1 h = 3 h. Rate changes of the same timer.
  */
 export const HAPPINESS_DECAY_CUT = {
-  starvingAwake: 7 * 60,
-  starvingAsleep: 4 * 60,
-  filthyAwake: 3 * 60,
+  starvingAwake: 2 * 60,
+  starvingAsleep: 60,
+  filthyAwake: 60,
   filthyBelowHygiene: 2,
 } as const;
 

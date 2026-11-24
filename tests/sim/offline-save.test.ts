@@ -62,6 +62,11 @@ const COMMANDS: Command[] = (
       [born + h * H + 1_235, (s, now) => debugSetField(s, now, 'hygiene', 5)],
       [born + h * H + 1_236, (s, now) => debugSetField(s, now, 'health', 5)],
     ]),
+    // Happiness 1 at 6 h: with the 6 h happiness decay, a random sleep would otherwise take the pet to
+    // bed before the power nap at 8 h with some seeds.
+    [born + 6 * H + 1_237, (s, now) => debugSetField(s, now, 'happiness', 1)],
+    // A sad stretch after the coffees, for the random-sleep rolls.
+    [born + 17 * H + 4_567, (s, now) => debugSetField(s, now, 'happiness', 0.5)],
     [born + 20 * H + 333, (s, now) => debugSetField(s, now, 'age', 59)],
     [born + 50 * H + 59_999, finishDeparture],
     [born + 50 * H + 60_000, wakeUp],
@@ -105,6 +110,7 @@ function runLive(seed: number, chunkSeed: number): { state: GameState; events: S
 describe('3.1 Offline catch-up', () => {
   it('gives the same result as live simulation over the same period', () => {
     const completed = new Set<string>();
+    let randomSleeps = 0;
     for (const seed of [1, 2, 3, 99]) {
       const offline = runOffline(seed);
       for (const e of offline.events) if (e.type === 'actionCompleted') completed.add(e.action);
@@ -123,6 +129,7 @@ describe('3.1 Offline catch-up', () => {
       ]) {
         expect(types, `seed ${seed}: ${t}`).toContain(t);
       }
+      if (offline.events.some((e) => e.type === 'fellAsleep' && e.cause === 'random')) randomSleeps += 1;
       for (const chunkSeed of [10, 20, 30]) {
         const live = runLive(seed, chunkSeed);
         expect(live.state).toEqual(offline.state);
@@ -132,6 +139,7 @@ describe('3.1 Offline catch-up', () => {
     // Walks (random roll) and coffees (the coffee log) really run in the scenario.
     expect(completed).toContain('walk');
     expect(completed).toContain('coffee');
+    expect(randomSleeps).toBeGreaterThan(0); // in some seeds
   });
 
   it('a 5-day absence from the egg equals minute-by-minute play', () => {
@@ -294,16 +302,16 @@ describe('Save / load', () => {
     expect(s.timers.happinessDecay).toBe(0);
     expect(s).toEqual(fromV6(old));
 
-    // It now decays at Fitness 4.5: a full 12 h period after the last simulated minute. Hunger and
+    // It now decays at Fitness 4.5: a full 6 h period after the last simulated minute. Hunger and
     // Hygiene are topped up every hour so they never speed it up (4.3).
     const minute = (m: number) => old.lastTickAt + m * MINUTE_MS;
-    for (let m = 60; m < 720; m += 60) {
+    for (let m = 60; m < 360; m += 60) {
       advanceTo(s, minute(m));
       setStats(s, { hunger: 4, hygiene: 4 });
     }
-    advanceTo(s, minute(719));
+    advanceTo(s, minute(359));
     expect(s.stats.happiness).toBe(4);
-    advanceTo(s, minute(720));
+    advanceTo(s, minute(360));
     expect(s.stats.happiness).toBe(3.5);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
@@ -357,8 +365,8 @@ describe('Save / load', () => {
     expect({ ...s, timers: null }).toEqual({ ...old, timers: null, coffeeRushUntil: null }); // and v11 → v12
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
-    // Hygiene 0 (awake) every 2 h, H3 every 4 h, H4 every 12 h.
-    expect(timerInfo(s, 'happinessDecay')).toMatchObject({ periodMin: 120, fraction: 0.5, minutesUntilFire: 60 });
+    // Hygiene 0 (awake) every 3 h, H3 every 4 h, H4 every 12 h.
+    expect(timerInfo(s, 'happinessDecay')).toMatchObject({ periodMin: 180, fraction: 0.5, minutesUntilFire: 90 });
     expect(timerInfo(s, 'starving')).toMatchObject({ periodMin: 240, fraction: 0.25, minutesUntilFire: 180 });
     expect(timerInfo(s, 'filthy')).toMatchObject({ periodMin: 720, fraction: 0.5, minutesUntilFire: 360 });
     expect(timerInfo(s, 'energyDecay')).toMatchObject({ periodMin: 60 });

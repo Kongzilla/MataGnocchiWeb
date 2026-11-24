@@ -188,12 +188,16 @@ describe('Sleeping in bed and waking up', () => {
     });
 
     it('auto-wake costs nothing', () => {
-      // Full Hunger and Hygiene: neither speeds up the happiness decay before minute 600.
+      // Energy reaches 5 at minute 360, auto-wake 30-120 min later: clear of the happiness decay.
       const s = pet('regular', { health: 5, happiness: 3, hunger: 5, hygiene: 5 });
       goToBed(s, at(s, 0));
-      const events = runTo(s, 600);
+      runTo(s, 360);
+      const wakeAt = s.autoWakeAtMinute!;
+      runTo(s, wakeAt - 1);
+      const happiness = s.stats.happiness;
+      const events = runTo(s, wakeAt);
       expect(events).toContainEqual(expect.objectContaining({ type: 'wokeUp', cause: 'auto' }));
-      expect(s.stats.happiness).toBe(3);
+      expect(s.stats.happiness).toBe(happiness);
     });
   });
 
@@ -229,7 +233,8 @@ describe('Sleeping in bed and waking up', () => {
       const delays: number[] = [];
       for (let seed = 1; seed <= 40; seed++) {
         const s = newborn({ seed });
-        setStats(s, { health: 5, energy: 2 });
+        // Happiness 3: still ≥ 2 after the decay at minute 360, so the regen stays hourly.
+        setStats(s, { health: 5, energy: 2, happiness: 3 });
         goToBed(s, at(s, 0));
         runTo(s, 359);
         expect(s.stats.energy).toBe(4.5);
@@ -261,7 +266,7 @@ describe('Sleeping in bed and waking up', () => {
 
     it('is cleared when the player wakes the pet', () => {
       const s = pet();
-      setStats(s, { health: 5 });
+      setStats(s, { health: 5, happiness: 3 });
       goToBed(s, at(s, 0));
       runTo(s, 360);
       expect(s.autoWakeAtMinute).not.toBeNull();

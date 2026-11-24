@@ -30,15 +30,15 @@ describe('newborn left alone', () => {
     expect(s.stats).toMatchObject({ hunger: 0.5, hygiene: 1.5, happiness: 2, energy: 4, health: 2 });
 
     runTo(s, 180);
-    // H3 starts; the energy decay (75 → 60 min) and the happiness decay (9 h → 2 h) speed up.
+    // H3 starts; the energy decay (75 → 60 min) and the happiness decay (5 h → 3 h) speed up.
     expect(s.stats).toMatchObject({ hunger: 0, hygiene: 1, energy: 4, health: 2 });
     expect(s.timers.starving).toBe(0);
 
     runTo(s, 420); // H3 fires 4 h after Hunger reached 0
-    expect(s.stats).toMatchObject({ hygiene: 0, happiness: 1, energy: 2, health: 1.5 });
+    expect(s.stats).toMatchObject({ hygiene: 0, happiness: 1.5, energy: 2, health: 1.5 });
 
-    runTo(s, 625); // the happiness decay, every 2 h, reaches 0: H6 starts
-    expect(s.stats).toMatchObject({ happiness: 0, energy: 0.5, health: 1.5 });
+    runTo(s, 621); // the happiness decay, every 3 h, reaches 0.5
+    expect(s.stats).toMatchObject({ happiness: 0.5, energy: 0.5, health: 1.5 });
     expect(s.inBed).toBe(false); // no random sleep with this seed
 
     const collapse = runTo(s, 636); // the energy decay, every 60 min, takes Energy to 0
@@ -310,7 +310,7 @@ describe('4.8 / 8.2 Natural death', () => {
     const events = runTo(s, 121);
     expect(events).toContainEqual({ type: 'naturalDeathCancelled', at: at(s, 121) });
     expect(s.naturalDeathAtMinute).toBeNull();
-    surviveTo(s, 700);
+    surviveTo(s, 700, { health: 5, hunger: 4, hygiene: 4, energy: 4, happiness: 4 }); // keeps the bonus
     expect(s.phase).toBe('alive');
     expect(s.naturalDeathAtMinute).toBeNull();
   });
@@ -318,14 +318,14 @@ describe('4.8 / 8.2 Natural death', () => {
   it('losing the bonus while Age ≥ base lifespan schedules a death again', () => {
     const s = nearlyOld();
     setStats(s, { happiness: 4 }); // lifespan 72
-    const firstEvents = surviveTo(s, 600); // age 64
+    const firstEvents = surviveTo(s, 359); // age 61
     expect(firstEvents.some((e) => e.type === 'naturalDeathScheduled')).toBe(false);
-    // Happiness decay at wall minute 720 drops it to 3.5: bonus lost, lifespan 60 < age 65.
-    const events = surviveTo(s, 720);
+    // Happiness decay at wall minute 360 drops it to 3.5: bonus lost, lifespan 60 < age 62.
+    const events = surviveTo(s, 360);
     expect(s.stats.happiness).toBe(3.5);
     expect(events).toContainEqual({
       type: 'naturalDeathScheduled',
-      at: at(s, 720),
+      at: at(s, 360),
       atMinute: s.naturalDeathAtMinute!,
     });
   });

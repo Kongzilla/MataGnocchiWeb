@@ -105,24 +105,24 @@ Health rules apply both awake and asleep. Below Hunger 2.5 there is no passive r
 - At Hunger 0, the hunger decay has no effect (it doesn't overflow into Energy). Hunger 0 has three effects instead, for every type:
   - **Energy:** the awake energy decay is 15 min faster (75 → 60 min, 90 → 75 at Fitness 5, 4.5).
   - **Health:** H3 costs 0.5 Health every 4 h, awake or asleep (4.1).
-  - **Happiness:** the happiness decay is 7 h faster awake (12 → 5 h) and 4 h faster asleep (12 → 8 h, 4.3).
+  - **Happiness:** the happiness decay is 2 h faster awake (6 → 4 h) and 1 h faster asleep (6 → 5 h, 4.3).
 - **Overeating:** if a meal would push Hunger at least 1 point above the maximum, Fitness drops by 0.5 (same for every type, hyperphagic included). Hunger is then clamped to the maximum. The maximum is 5, or the current Happiness for the anorexic type. For the anorexic type, the maximum is the Happiness **before** the meal's own effects (a cake's +0.5 Happiness doesn't raise it, and ketchup's −1 Happiness doesn't lower it).
 - **Hunger overflow (types):** when a **meal** would push Hunger above the maximum by any amount (more than 0), the hyperphagic type gains +0.5 Happiness (exempt from its Happiness cap), and the anorexic type loses 0.5 Happiness. Drinks never trigger it. This is applied after the meal's own effects (so a cake's capped +0.5 comes first), and it doesn't change the maximum used for that meal. The Fitness penalty above is separate and unchanged (at least 1 point over).
 
 ### 4.3 Happiness
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
-| Decay | Always (awake and asleep, whatever the Fitness) | −0.5 | 12 h, from birth, shorter at Hunger 0 and when dirty (below) |
+| Decay | Always (awake and asleep, whatever the Fitness) | −0.5 | 6 h, from birth, shorter at Hunger 0 and when dirty (below) |
 | Random sleep | Happiness < 1 and awake | 25% chance to fall asleep in bed (no roll if busy with an action when it fires) | Every 60 min |
 
 - Happiness ≤ 1: the pet refuses food (5.2), unless Hunger < 1: a starving pet eats whatever its Happiness.
 - Happiness < 2: sleep energy regen is slower (see 4.5).
-- **Decay period:** Hunger 0 takes 7 h off the 12 h period awake and 4 h asleep. Hygiene < 2 (1.5 and below) takes 3 h off awake, and doesn't matter asleep. The cuts add up:
+- **Decay period:** Hunger 0 takes 2 h off the 6 h period awake and 1 h asleep. Hygiene < 2 (1.5 and below) takes 1 h off awake, and doesn't matter asleep. The cuts add up:
 
 | | Normal | Hunger 0 | Hygiene < 2 | Hunger 0 and Hygiene < 2 |
 |---|---|---|---|---|
-| Awake | 12 h | 5 h | 9 h | 2 h |
-| Asleep (bed or power nap) | 12 h | 8 h | 12 h | 8 h |
+| Awake | 6 h | 4 h | 5 h | 3 h |
+| Asleep (bed or power nap) | 6 h | 5 h | 6 h | 5 h |
 
 - It is one timer: a change of period (Hunger reaching 0, Hygiene dropping below 2, falling asleep or waking up) is a rate change that keeps the progress (3.2).
 - Happiness 0: H6 costs 0.5 Health every 9 h, awake or asleep (4.1).
@@ -140,7 +140,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 there is no passive r
 - Eating a meal costs −0.5 Hygiene. Drinks (coffee, water) don't count as meals.
 - Working out costs −2 Hygiene.
 - Hygiene doesn't overflow (4.0): at Hygiene 0, its decay and meal costs have no effect. The only Hygiene-0 damage is H4 (−0.5 Health every 12 h, awake or asleep).
-- Hygiene < 2 (1.5 and below), awake: the happiness decay is 3 h faster (12 → 9 h, 4.3).
+- Hygiene < 2 (1.5 and below), awake: the happiness decay is 1 h faster (6 → 5 h, 4.3).
 - **Too dirty:** at Hygiene 0, the pet refuses all activities (5.6) and work (5.8) with a head shake. Exception: the artistic type can still do arts and busking. Food, sleeping, bathing and healing stay available. An action already running when Hygiene reaches 0 completes normally.
 
 ### 4.5 Energy
