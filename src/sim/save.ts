@@ -1,4 +1,5 @@
 import { COFFEE_OVERDOSE, COFFEE_RUSH } from './constants';
+import { energyCapAt } from './stats';
 import { ALL_TIMERS, UNCONDITIONAL_TIMERS } from './timers';
 import { ACTION_IDS, BAR_STATS, HAIR_STYLES, PET_TYPES } from './types';
 import type { GameState } from './types';
@@ -7,7 +8,7 @@ import type { GameState } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -80,6 +81,14 @@ const MIGRATIONS: Record<number, Migration> = {
     const last = log.length > 0 ? Math.max(...log) : null;
     const before = last === null ? 0 : log.filter((t) => t < last && t > last - COFFEE_OVERDOSE.windowMs).length;
     state.coffeeRushUntil = last !== null && before >= COFFEE_RUSH.fromCount ? last + COFFEE_RUSH.durationMs : null;
+  },
+  // v12 → v13 (balance update 5): the Energy cap by Happiness (4.5). Energy above the cap is cut down
+  // to it, as a Happiness drop would; a pet in bed then counts as at its cap for the auto-wake.
+  12: (state) => {
+    const stats = state.stats;
+    if (isRecord(stats) && isNum(stats.energy) && isNum(stats.happiness)) {
+      stats.energy = Math.min(stats.energy, energyCapAt(stats.happiness));
+    }
   },
 };
 

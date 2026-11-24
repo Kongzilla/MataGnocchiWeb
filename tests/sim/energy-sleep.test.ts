@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { advanceTo, createGame, goToBed, wakeUp } from '../../src/sim';
+import { advanceTo, createGame, energyCap, energyCapAt, goToBed, wakeUp } from '../../src/sim';
 import type { SimEvent } from '../../src/sim';
-import { T0, at, newborn, pet, runTo, setStats, statAt, surviveTo } from '../helpers';
+import { T0, at, newborn, perform, pet, runTo, setStats, statAt, surviveTo } from '../helpers';
 
 describe('4.5 Energy', () => {
   describe('decay', () => {
@@ -115,12 +115,82 @@ describe('4.5 Energy', () => {
 
     it('is capped at 5', () => {
       const s = pet();
-      setStats(s, { health: 5 });
+      // Happiness 3: still ≥ 2 after the decay at minute 360, so the cap stays 5 (4.5).
+      setStats(s, { health: 5, happiness: 3 });
       goToBed(s, at(s, 0));
       runTo(s, 380); // reaches 5 at 360; auto-wake can't happen before 390
       expect(s.stats.energy).toBe(5);
       expect(s.inBed).toBe(true);
     });
+  });
+});
+
+describe('4.5 Energy cap', () => {
+  it('depends on Happiness: 3 at 0, 0.5 more per 0.5 Happiness, 5 from 2', () => {
+    const caps = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map(energyCapAt);
+    expect(caps).toEqual([3, 3.5, 4, 4.5, 5, 5, 5, 5, 5, 5, 5]);
+    const s = pet('regular', { happiness: 1 });
+    expect(energyCap(s)).toBe(4);
+  });
+
+  it('no gain goes above it: the excess is lost', () => {
+    const coffee = pet('regular', { happiness: 1.5, energy: 4 });
+    perform(coffee, at(coffee, 0), 'coffee'); // +1
+    expect(coffee.stats.energy).toBe(4.5);
+
+    const nap = pet('regular', { happiness: 0.5, energy: 3 });
+    perform(nap, at(nap, 0), 'powerNap'); // +1
+    expect(nap.stats.energy).toBe(3.5);
+  });
+
+  it('a Happiness drop cuts Energy above the new cap down to it, at that moment', () => {
+    // The happiness decay at minute 360 (2 → 1.5).
+    const s = newborn();
+    surviveTo(s, 359, { health: 5, hunger: 4, hygiene: 4, energy: 5 });
+    expect(s.stats).toMatchObject({ happiness: 2, energy: 5 });
+    runTo(s, 360);
+    expect(s.stats).toMatchObject({ happiness: 1.5, energy: 4.5 });
+
+    // Ketchup's −1 Happiness (2 → 1).
+    const k = pet('regular', { energy: 5 });
+    perform(k, at(k, 0), 'ketchup');
+    expect(k.stats).toMatchObject({ happiness: 1, energy: 4 });
+  });
+
+  it('Energy at or below the new cap is untouched, and nothing comes back when Happiness rises', () => {
+    const s = pet('regular', { energy: 3 });
+    setStats(s, { happiness: 0.5 });
+    expect(s.stats.energy).toBe(3);
+    setStats(s, { energy: 5 });
+    expect(s.stats.energy).toBe(3.5);
+    setStats(s, { happiness: 3 });
+    expect(s.stats.energy).toBe(3.5);
+  });
+
+  it('never empties Energy: at Happiness 0 it is cut to 3, without collapse or overflow', () => {
+    const s = newborn();
+    const health = s.stats.health;
+    setStats(s, { happiness: 0 });
+    expect(s.stats.energy).toBe(3);
+    expect(s.pendingCollapse).toBe(false);
+    expect(s.stats.health).toBe(health);
+  });
+
+  it('the debug setters respect it, whatever the order', () => {
+    const a = newborn();
+    setStats(a, { energy: 5, happiness: 0.5 });
+    expect(a.stats.energy).toBe(3.5);
+    const b = newborn();
+    setStats(b, { happiness: 0.5, energy: 5 });
+    expect(b.stats.energy).toBe(3.5);
+  });
+
+  it('decreases still overflow from the capped value', () => {
+    const s = pet('regular', { happiness: 0, energy: 5 });
+    expect(s.stats.energy).toBe(3);
+    setStats(s, { hunger: 2 });
+    perform(s, at(s, 0), 'deskJob'); // −0.5 Energy
+    expect(s.stats.energy).toBe(2.5);
   });
 });
 
@@ -262,6 +332,34 @@ describe('Sleeping in bed and waking up', () => {
       // Sad regen is every 90 min: 2 → 5 takes 540 min; auto-wake at most 120 min later.
       const events: SimEvent[] = surviveTo(s, 700, { health: 5, hunger: 4, hygiene: 4 });
       expect(events.some((e) => e.type === 'wokeUp' && e.cause === 'auto')).toBe(true);
+    });
+
+    it('starts when Energy reaches the cap of the current Happiness', () => {
+      const s = pet('regular', { health: 5, happiness: 1, energy: 2.5 });
+      goToBed(s, at(s, 0));
+      runTo(s, 269); // sad regen: +0.5 every 90 min
+      expect(s.stats.energy).toBe(3.5);
+      expect(s.autoWakeAtMinute).toBeNull();
+      runTo(s, 270); // 4: the cap at Happiness 1
+      expect(s.stats.energy).toBe(4);
+      const wakeAt = s.autoWakeAtMinute!;
+      expect(wakeAt - 270).toBeGreaterThanOrEqual(30);
+      expect(wakeAt - 270).toBeLessThanOrEqual(120);
+      const events = runTo(s, wakeAt);
+      expect(events).toContainEqual({ type: 'wokeUp', at: at(s, wakeAt), cause: 'auto' });
+    });
+
+    it('a cap dropping onto the Energy counts as reached', () => {
+      // Regen every hour from 2: 4.5 at minute 300. At 360 the happiness decay (2 → 1.5) brings the
+      // cap down to 4.5, and the regen slows to every 90 min (it doesn't fire at 360).
+      const s = pet('regular', { health: 5, hunger: 5, hygiene: 5 });
+      goToBed(s, at(s, 0));
+      runTo(s, 359);
+      expect(s.stats).toMatchObject({ energy: 4.5, happiness: 2 });
+      expect(s.autoWakeAtMinute).toBeNull();
+      runTo(s, 360);
+      expect(s.stats).toMatchObject({ energy: 4.5, happiness: 1.5 });
+      expect(s.autoWakeAtMinute).not.toBeNull();
     });
 
     it('is cleared when the player wakes the pet', () => {

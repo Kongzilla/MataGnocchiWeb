@@ -181,10 +181,10 @@ describe('4.3 Happiness', () => {
     it('can put the pet to bed even with Energy ≥ 3', () => {
       for (let seed = 1; seed <= 50; seed++) {
         const s = newborn({ seed });
-        setStats(s, { happiness: 0.5, energy: 4 });
+        setStats(s, { happiness: 0.5, energy: 3.5 }); // 3.5: the Energy cap at Happiness 0.5 (4.5)
         runTo(s, 60);
         if (s.inBed) {
-          expect(s.stats.energy).toBe(4);
+          expect(s.stats.energy).toBe(3.5);
           return;
         }
       }

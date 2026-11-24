@@ -69,6 +69,16 @@ export const HEALTH_REGEN = { minEnergy: 2, h1MinHunger: 2.5, h1MinHappiness: 0.
 export const DECAY_STEP = 0.5;
 
 /**
+ * Energy cap (4.5): the most Energy the pet can have at each Happiness below `fullFromHappiness`
+ * (from it, 5). A hard maximum: gains stop at it, and a Happiness drop cuts Energy down to it.
+ * Never below 3, so the cut can't empty Energy (no collapse, no overflow).
+ */
+export const ENERGY_CAP = {
+  fullFromHappiness: 2,
+  byHappiness: { 0: 3, 0.5: 3.5, 1: 4, 1.5: 4.5 } as Readonly<Partial<Record<number, number>>>,
+} as const;
+
+/**
  * Happiness overdraft (4.3): an action's Happiness cost that would take Happiness strictly below 0
  * also costs this much Intelligence, flat, at most once per action.
  */

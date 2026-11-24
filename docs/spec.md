@@ -37,7 +37,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 | Hunger | 2 | Burger | Higher is better (5 = full stomach) |
 | Happiness | 2 (anorexic: 3) | Blue heart | |
 | Hygiene | 2 | Soap bubble *(proposed)* | |
-| Energy | 5 | Lightning bolt *(proposed)* | |
+| Energy | 5 | Lightning bolt *(proposed)* | Capped by Happiness: at most 3 at Happiness 0, 5 from Happiness 2 (4.5) |
 | Fitness | 0 | Dumbbell *(proposed)* | |
 | Intelligence | 0 | Book *(proposed)* | Decreases only through the Happiness overdraft (4.3) |
 | Art | 0 | Paint palette *(proposed)* | Can never decrease |
@@ -116,7 +116,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5, at Happiness 0 or be
 | Random sleep | Happiness < 1 and awake | 10% chance to fall asleep in bed (no roll if busy with an action when it fires) | Every 60 min |
 
 - Happiness ≤ 1: the pet refuses food (5.2), unless Hunger < 1: a starving pet eats whatever its Happiness.
-- Happiness < 2: sleep energy regen is slower (see 4.5).
+- Happiness < 2: sleep energy regen is slower (see 4.5), and Energy is capped below 5 (4.5): a Happiness drop cuts the Energy above the new cap.
 - **Decay period:** Hunger 0 takes 2 h off the 6 h period awake and 1 h asleep. Hygiene < 2 (1.5 and below) takes 1 h off awake, and doesn't matter asleep. The cuts add up:
 
 | | Normal | Hunger 0 | Hygiene < 2 | Hunger 0 and Hygiene < 2 |
@@ -156,10 +156,20 @@ Health rules apply both awake and asleep. Below Hunger 2.5, at Happiness 0 or be
 - **Coffee rush:** for 6 h after too much coffee (the 4th or later coffee within 24 h, 5.3), the decay period is 15 min shorter. Each further coffee in that window restarts the full 6 h from its own completion. A minute ending exactly 6 h after the coffee is no longer faster.
 - The two add up: 75 → 60 → 45 min (Fitness 5: 90 → 75 → 60). Each change (Hunger reaching 0 or going above 0, a rush starting or ending) is a rate change that keeps the progress (3.2).
 - **Collapse:** when Energy goes from above 0 to 0, the pet loses 1 Health (H5) and falls asleep in bed. If it's busy with an action, the action completes first, then it collapses at that same moment (or right after the action is cancelled). Energy that is already 0 doesn't collapse again: further action costs overflow into Health (4.0), and the passive Energy decay has no effect.
+- **Energy cap:** the most Energy the pet can have depends on its Happiness:
+
+| Happiness | 0 | 0.5 | 1 | 1.5 | 2 or more |
+|---|---|---|---|---|---|
+| Most Energy | 3 | 3.5 | 4 | 4.5 | 5 |
+
+  - It is a hard maximum, not a cost: no gain goes above it (sleep regen, the power nap, coffee), and the excess is lost.
+  - When Happiness drops (for any reason), Energy above the new cap is cut down to it at that moment, and lost. Energy at or below the cap is untouched. When Happiness rises, the cap rises, but nothing comes back.
+  - The cap is at least 3, so the cut never empties Energy: no collapse, no overflow. The debug tools respect it too.
+  - Every other rule sees the capped Energy. For example, at Happiness 0 (cap 3) the player can't put the pet to bed (Energy < 3), the walk's Energy ≥ 4 bonus is out of reach at Happiness 0.5 or less, and a power nap at Happiness 0.5 gains at most what the cap allows.
 - **Going to bed** (by the player) is only allowed when Energy < 3. Collapse and random sleep put the pet in bed at any Energy.
 - **Waking up** (by the player) is only allowed when Energy ≥ 0.5 (not at Energy 0).
 - **Waking a tired pet:** when the player wakes the pet from bed, or cancels a power nap, with Energy ≤ 2, it loses 0.5 Happiness. Auto-wake and a power nap that completes don't count.
-- **Auto-wake:** while sleeping in bed with Energy at 5, the pet wakes up after a random delay of 30–120 minutes, counted from the moment Energy reached 5. Auto-wake is not limited by the waking rule.
+- **Auto-wake:** while sleeping in bed with Energy at its cap (5 from Happiness 2), the pet wakes up after a random delay of 30–120 minutes, counted from the moment Energy reached the cap. A cap dropping onto the Energy (Happiness decaying) counts as reached; Energy falling below the cap again (Happiness rising) restarts the wait. Auto-wake is not limited by the waking rule.
 
 ### 4.6 Fitness
 | Rule | Condition | Effect | Period |

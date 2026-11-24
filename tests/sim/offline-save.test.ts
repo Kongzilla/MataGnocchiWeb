@@ -54,7 +54,8 @@ const COMMANDS: Command[] = (
     [born + 14 * H + 7, act('arts')],
     [born + 15 * H + 2_345, act('walk')],
     ...[0, 1, 2, 3, 4, 5].map((k): Command => [born + 16 * H + k * 7_000 + 17, act('coffee')]),
-    [born + 100 * MINUTE_MS + 17_000, goToBed],
+    // Happiness 0.5 at 5 min caps Energy at 3.5 (4.5): it is 2.5 at 160 min, below the bed's 3.
+    [born + 160 * MINUTE_MS + 17_000, goToBed],
     [born + 400 * MINUTE_MS + 42_500, wakeUp],
     // Life support every 6 h until the natural death; the next generation is left alone.
     ...[6, 12, 18, 24, 30, 36, 42, 48].flatMap((h): Command[] => [
@@ -111,7 +112,8 @@ describe('3.1 Offline catch-up', () => {
   it('gives the same result as live simulation over the same period', () => {
     const completed = new Set<string>();
     let randomSleeps = 0;
-    for (const seed of [1, 2, 3, 99]) {
+    // Seed 14 falls asleep at random 4 times (a 10% roll each hour of the sad stretch, 4.3).
+    for (const seed of [1, 2, 3, 14]) {
       const offline = runOffline(seed);
       for (const e of offline.events) if (e.type === 'actionCompleted') completed.add(e.action);
       const types = new Set(offline.events.map((e) => e.type));
@@ -224,7 +226,7 @@ describe('Save / load', () => {
     // New actions are available, and the next save is the current version.
     expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(12);
+    expect(SAVE_VERSION).toBe(13);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -362,7 +364,13 @@ describe('Save / load', () => {
     const old = JSON.parse(V10_SAVE).state;
     const { starvingEnergy, starvingSad, filthySad, ...kept } = old.timers;
     expect(s.timers).toEqual({ ...kept, miserable: null });
-    expect({ ...s, timers: null }).toEqual({ ...old, timers: null, coffeeRushUntil: null }); // and v11 → v12
+    // And v11 → v12 (no coffee rush), v12 → v13 (Energy 4 cut to 3, the cap at Happiness 0).
+    expect({ ...s, timers: null }).toEqual({
+      ...old,
+      timers: null,
+      coffeeRushUntil: null,
+      stats: { ...old.stats, energy: 3 },
+    });
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
     // Hygiene 0 (awake) every 3 h, H3 every 4 h, H4 every 12 h.
@@ -402,6 +410,41 @@ describe('Save / load', () => {
     it('a rush of 6 h from the last coffee when it was the 4th or later', () => {
       expect(deserialize(v11([t - 24 * H + 1, t - 3 * H, t - 2 * H, t]))!.coffeeRushUntil).toBe(t + 6 * H);
       expect(deserialize(v11([t - 5 * H, t - 4 * H, t - 3 * H, t - 2 * H, t]))!.coffeeRushUntil).toBe(t + 6 * H);
+    });
+  });
+
+  describe('migrates a version 12 save: Energy above its cap is cut down to it (4.5)', () => {
+    /** A current save written as version 12, with these stats. */
+    function v12(stats: { happiness: number; energy: number }, inBed = false): string {
+      const file = JSON.parse(serialize(newborn()));
+      Object.assign(file.state.stats, stats);
+      file.state.inBed = inBed;
+      return JSON.stringify({ ...file, version: 12 });
+    }
+
+    it('cuts Energy above the cap of its Happiness, and keeps Energy at or below it', () => {
+      for (const [happiness, energy, after] of [
+        [0, 5, 3],
+        [0.5, 4, 3.5],
+        [1, 4.5, 4],
+        [1.5, 5, 4.5],
+        [2, 5, 5],
+        [0, 3, 3],
+        [0.5, 1, 1],
+      ] as const) {
+        const s = deserialize(v12({ happiness, energy }))!;
+        expect(s.stats.energy, `Happiness ${happiness}, Energy ${energy}`).toBe(after);
+        expect(s.stats.happiness).toBe(happiness);
+        expect(s.pendingCollapse).toBe(false);
+      }
+    });
+
+    it('a pet in bed cut down to its cap is at its cap: the auto-wake delay starts at the next minute', () => {
+      const s = deserialize(v12({ happiness: 1, energy: 4.5 }, true))!;
+      expect(s.stats.energy).toBe(4);
+      expect(s.autoWakeAtMinute).toBeNull();
+      advanceTo(s, s.lastTickAt + MINUTE_MS);
+      expect(s.autoWakeAtMinute).not.toBeNull();
     });
   });
 
