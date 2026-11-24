@@ -18,6 +18,12 @@ export default defineConfig({
     },
   },
   test: {
+    // On Windows the working directory can carry a lower-case drive letter (VS Code opens the
+    // folder as `e:\...`). Vitest's default root is the native real path (`E:\...`), so the test
+    // files imported `vitest` from a second path, got a second copy of it without the runner's
+    // state, and every file failed at its first `describe`. The config's own path matches the
+    // runner's.
+    root: page('.'),
     include: ['tests/**/*.test.ts'],
     environment: 'node',
   },
