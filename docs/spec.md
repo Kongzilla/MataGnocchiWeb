@@ -281,7 +281,7 @@ All-or-nothing: cancelling has no effect.
 | Video games | 6 min | 1.5 h | One roll at completion: 40% +1 Happiness, 60% +0.5 (nerd: see 6). The type caps apply | Sits in a gaming chair with a controller, in front of a slowly flashing screen |
 | Working out | 10 min | 6 h | +0.5 Fitness (see 4.6), −0.5 Energy, −1 Hunger, −2 Hygiene. Resets the fitness decay timer | Loops between pull-ups, bench press and treadmill |
 | Arts | 8 min | 2 h | A 40% chance of +0.5 Art (one roll at completion). No costs (no Energy), no Happiness, no Intelligence, no coins (except the type rolls of 6) | Loops between playing the guitar and painting |
-| Go for a walk | 3 min | 3 h | A chance of +0.5 Happiness (one roll at completion, see below). No costs, no Fitness, not exercise (4.6) | The gnocchi is seen from the side, walking in a park. Trees, flowers, rocks and benches scroll past in both the background and the foreground |
+| Go for a walk | 3 min | 1 h | A chance of +0.5 Happiness (one roll at completion, see below). No costs, no Fitness, not exercise (4.6) | The gnocchi is seen from the side, walking in a park. Trees, flowers, rocks and benches scroll past in both the background and the foreground |
 
 **Happiness changes how long an activity takes** (not work, and never the cooldowns). It is measured when the activity starts, and applied after the type durations (6: the nerd's +5 min, the active type's 3-min workout, the artistic type's 15-min arts): at Happiness ≥ 4 the duration is × 0.75, rounded down to a whole minute; at Happiness < 2 it is × 1.3, rounded up. In minutes:
 

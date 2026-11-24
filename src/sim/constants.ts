@@ -227,7 +227,7 @@ export const ARTS_ARTISTIC = {
  */
 export const WALK = {
   durationMs: 3 * MINUTE_MS,
-  cooldownMs: 3 * HOUR_MS,
+  cooldownMs: 1 * HOUR_MS,
   happiness: 0.5,
   baseChance: 0.2,
   chancePerStat: 0.1,

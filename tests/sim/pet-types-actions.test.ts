@@ -255,7 +255,7 @@ describe('6 Nerd', () => {
     ['videoGames', 11, 1.5],
     ['workout', 15, 6],
     ['arts', 13, 2],
-    ['walk', 8, 3],
+    ['walk', 8, 1],
   ] as const) {
     it(`${id}: 5 min longer (${min} min), cooldown unchanged (${cooldownH} h)`, () => {
       const s = pet('nerd', { hunger: 3, hygiene: 3, energy: 3 });

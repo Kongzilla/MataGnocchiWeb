@@ -226,12 +226,12 @@ describe('4.6 Workout and Fitness', () => {
 });
 
 describe('5.6 Go for a walk', () => {
-  it('3 min, 3 h cooldown; a roll under the chance gives +0.5 Happiness, nothing else', () => {
-    check(pet(), 'walk', 3, 3, { happiness: 0.5 }, 0.199);
+  it('3 min, 1 h cooldown; a roll under the chance gives +0.5 Happiness, nothing else', () => {
+    check(pet(), 'walk', 3, 1, { happiness: 0.5 }, 0.199);
   });
 
   it('a roll at or above the chance gives nothing (no costs)', () => {
-    check(pet(), 'walk', 3, 3, {}, 0.2);
+    check(pet(), 'walk', 3, 1, {}, 0.2);
   });
 
   it('chance: 20% + 10% for each of Hunger, Energy, Happiness, Hygiene at 4 or more', () => {
@@ -343,15 +343,15 @@ describe('5.6 Go for a walk', () => {
     expect(s.stats.fitness).toBe(1.5); // the decay from birth fires as usual
   });
 
-  it('cooldown: greyed out for 3 h after completing', () => {
+  it('cooldown: greyed out for 1 h after completing', () => {
     const s = pet();
     perform(s, at(s, 1), 'walk');
     const done = at(s, 4);
-    expect(actionStatus(s, done, 'walk')).toEqual({ kind: 'cooldown', readyAt: done + 3 * HOUR_MS });
-    surviveTo(s, 183);
-    expect(actionStatus(s, at(s, 183), 'walk').kind).toBe('cooldown');
-    advanceTo(s, done + 3 * HOUR_MS);
-    expect(actionStatus(s, done + 3 * HOUR_MS, 'walk').kind).toBe('available');
+    expect(actionStatus(s, done, 'walk')).toEqual({ kind: 'cooldown', readyAt: done + HOUR_MS });
+    surviveTo(s, 63);
+    expect(actionStatus(s, at(s, 63), 'walk').kind).toBe('cooldown');
+    advanceTo(s, done + HOUR_MS);
+    expect(actionStatus(s, done + HOUR_MS, 'walk').kind).toBe('available');
   });
 
   it('cancelling gives nothing and draws no roll', () => {
