@@ -1,0 +1,30 @@
+# Keeps the `debug` branch identical to `main`. Netlify builds every branch with the debug tools
+# (netlify.toml, VITE_GALLERY=1), so `debug` gives a permanent debug site at
+# https://debug--<site-name>.netlify.app while production (`main`) stays the game only.
+#
+# Nobody commits to `debug`, so this push is always a fast-forward: no merge commits, no force.
+# If someone does commit to `debug`, the push is rejected and this job fails, on purpose.
+# The first run creates the branch. Branch deploys must be enabled for `debug` in Netlify.
+
+name: Sync debug branch
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-debug
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Fast-forward debug to main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: git push origin HEAD:refs/heads/debug
