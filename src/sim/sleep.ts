@@ -45,7 +45,7 @@ export function checkAutoWake(s: GameState, at: number, events: SimEvent[]): voi
   if (s.minutesAlive >= s.autoWakeAtMinute) leaveBed(s, 'auto', at, events);
 }
 
-/** Random sleep (4.3): Happiness < 1, awake and not busy → 25% chance every 60 min to go to bed. */
+/** Random sleep (4.3): Happiness < 1, awake and not busy → 10% chance every 60 min to go to bed. */
 export function checkRandomSleep(s: GameState, at: number, events: SimEvent[]): void {
   if (!stepTimer(s, 'randomSleep')) return;
   if (isAsleep(s) || isBusy(s)) return;

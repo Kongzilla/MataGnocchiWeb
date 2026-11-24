@@ -144,7 +144,7 @@ describe('4.3 Happiness', () => {
   });
 
   describe('random sleep', () => {
-    it('Happiness < 1 and awake: 25% chance every 60 min to fall asleep in bed', () => {
+    it('Happiness < 1 and awake: 10% chance every 60 min to fall asleep in bed', () => {
       const N = 400;
       let asleep = 0;
       for (let seed = 1; seed <= N; seed++) {
@@ -158,8 +158,8 @@ describe('4.3 Happiness', () => {
           expect(events).toContainEqual({ type: 'fellAsleep', at: at(s, 60), cause: 'random' });
         }
       }
-      expect(asleep / N).toBeGreaterThan(0.18);
-      expect(asleep / N).toBeLessThan(0.32);
+      expect(asleep / N).toBeGreaterThan(0.06);
+      expect(asleep / N).toBeLessThan(0.14);
     });
 
     it('keeps rolling every hour', () => {

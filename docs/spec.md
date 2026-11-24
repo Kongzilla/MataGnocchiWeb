@@ -113,7 +113,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5, at Happiness 0 or be
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
 | Decay | Always (awake and asleep, whatever the Fitness) | −0.5 | 6 h, from birth, shorter at Hunger 0 and when dirty (below) |
-| Random sleep | Happiness < 1 and awake | 25% chance to fall asleep in bed (no roll if busy with an action when it fires) | Every 60 min |
+| Random sleep | Happiness < 1 and awake | 10% chance to fall asleep in bed (no roll if busy with an action when it fires) | Every 60 min |
 
 - Happiness ≤ 1: the pet refuses food (5.2), unless Hunger < 1: a starving pet eats whatever its Happiness.
 - Happiness < 2: sleep energy regen is slower (see 4.5).
