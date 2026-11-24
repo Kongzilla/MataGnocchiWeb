@@ -235,6 +235,9 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
       `  coffees in the last 24 h: ${coffees}` +
         (coffees >= COFFEE_OVERDOSE.freeCount ? '   (the next one costs 0.5 Health)' : ''),
     );
+    if (s.coffeeRushUntil !== null && now < s.coffeeRushUntil) {
+      L.push(`  coffee rush: energy decay 15 min faster for ${fmtMs(s.coffeeRushUntil - now)}`);
+    }
   }
 
   L.push('');

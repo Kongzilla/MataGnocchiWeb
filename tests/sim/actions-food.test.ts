@@ -8,9 +8,10 @@ import {
   recentCoffees,
   sendGhostToHeaven,
   startAction,
+  timerInfo,
 } from '../../src/sim';
 import type { ActionId, GameState } from '../../src/sim';
-import { at, begin, completedChanges, perform, pet, runTo, setStats, surviveTo } from '../helpers';
+import { at, begin, completedChanges, perform, pet, runTo, setStats, statAt, surviveTo } from '../helpers';
 
 const FOODS = ['burger', 'cake', 'salad', 'coffee', 'water', 'ketchup'] as const;
 const MEALS = ['burger', 'cake', 'salad', 'ketchup'] as const;
@@ -395,12 +396,90 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
     expect(events.map((e) => e.type)).toEqual(['actionCompleted', 'diedOfHealth']);
   });
 
-  it('a new pet starts with an empty log', () => {
+  it('a new pet starts with an empty log and no coffee rush', () => {
     const s = pet('regular', { health: 0.5, money: 100 });
     coffees(s, at(s, 0), 5);
     expect(s.phase).toBe('dead');
+    expect(s.coffeeRushUntil).not.toBeNull();
     sendGhostToHeaven(s, s.lastSeenAt);
     expect(s.coffeeLog).toEqual([]);
+    expect(s.coffeeRushUntil).toBeNull();
+  });
+
+  describe('the coffee rush: from the 4th coffee within 24 h, the energy decay is 15 min faster for 6 h', () => {
+    it('the 4th coffee starts it, 6 h from its completion; the first 3 do not', () => {
+      const s = pet('regular', { money: 100 });
+      const done = coffees(s, at(s, 1), 3);
+      expect(s.coffeeRushUntil).toBeNull();
+      const [fourth] = coffees(s, done[2]!, 1);
+      expect(s.coffeeRushUntil).toBe(fourth! + 6 * HOUR_MS);
+      expect(s.stats.health).toBe(2); // Health is only from the 5th
+      expect(timerInfo(s, 'energyDecay').periodMin).toBe(60);
+    });
+
+    it('takes the awake decay from every 75 min to every 60, and back after 6 h', () => {
+      // Hunger 4 + 2 from the coffees: 5, so Hunger only reaches 0 at minute 450.
+      const s = pet('regular', { energy: 5, hunger: 4, money: 100 });
+      coffees(s, at(s, 0), 4); // done 20 s after minute 0: the rush covers the minutes up to 360
+      expect(statAt(s, 59, 'energy')).toBe(5);
+      expect(statAt(s, 60, 'energy')).toBe(4.5);
+      expect(statAt(s, 359, 'energy')).toBe(2.5);
+      expect(statAt(s, 360, 'energy')).toBe(2); // the 6th, still in the rush
+      expect(statAt(s, 434, 'energy')).toBe(2);
+      expect(statAt(s, 435, 'energy')).toBe(1.5); // 75 min later
+    });
+
+    it('a minute ending exactly 6 h after the coffee is no longer faster', () => {
+      const s = pet('regular', { energy: 5, hunger: 4, money: 100 });
+      coffees(s, at(s, 1) - 20_000, 4); // the 4th completes exactly at minute 1
+      expect(s.coffeeRushUntil).toBe(at(s, 361));
+      runTo(s, 360);
+      expect(timerInfo(s, 'energyDecay').periodMin).toBe(60);
+      runTo(s, 361);
+      expect(timerInfo(s, 'energyDecay').periodMin).toBe(75);
+    });
+
+    it('each further coffee in the window restarts the full 6 h from its own completion', () => {
+      const s = pet('regular', { health: 4, money: 100 });
+      coffees(s, at(s, 1), 4);
+      surviveTo(s, 120, refill);
+      const [fifth] = coffees(s, at(s, 120), 1);
+      expect(s.coffeeRushUntil).toBe(fifth! + 6 * HOUR_MS);
+    });
+
+    it('the window is the same as for the Health cost: a coffee exactly 24 h old no longer counts', () => {
+      const s = pet('regular', { money: 100 });
+      const done = coffees(s, at(s, 1), 4, 60_000);
+      const rush = s.coffeeRushUntil;
+      surviveTo(s, 1441, refill);
+      // 24 h after the 1st: only 3 left in the window, so this one is the 4th and restarts it.
+      const [late] = coffees(s, done[0]! + 24 * HOUR_MS - 5_000, 1);
+      expect(s.coffeeRushUntil).toBe(late! + 6 * HOUR_MS);
+      expect(rush).toBe(done[3]! + 6 * HOUR_MS);
+      // 2 h after the 3rd is 24 h old: only the late one is left, so this one restarts nothing.
+      surviveTo(s, 1442 + 120, refill);
+      coffees(s, done[2]! + 24 * HOUR_MS + 2 * HOUR_MS, 1);
+      expect(s.coffeeRushUntil).toBe(late! + 6 * HOUR_MS);
+    });
+
+    it('stacks with Hunger 0: 75 → 60 → 45 min, or 90 → 75 → 60 at Fitness 5', () => {
+      const s = pet('regular', { money: 100 });
+      coffees(s, at(s, 1), 4);
+      setStats(s, { hunger: 0 });
+      expect(timerInfo(s, 'energyDecay').periodMin).toBe(45);
+      setStats(s, { fitness: 5 });
+      expect(timerInfo(s, 'energyDecay').periodMin).toBe(60);
+      setStats(s, { hunger: 2 });
+      expect(timerInfo(s, 'energyDecay').periodMin).toBe(75);
+    });
+
+    it('a cancelled coffee does not start it', () => {
+      const s = pet('regular', { money: 100 });
+      coffees(s, at(s, 1), 3);
+      begin(s, s.lastSeenAt, 'coffee');
+      cancelAction(s, s.lastSeenAt + 1_000);
+      expect(s.coffeeRushUntil).toBeNull();
+    });
   });
 
   it('recentCoffees counts what the next coffee depends on', () => {

@@ -11,6 +11,7 @@ import {
   CAKE_OVERINDULGENCE,
   COFFEE_ENERGY,
   COFFEE_OVERDOSE,
+  COFFEE_RUSH,
   DEPRESSIVE_ACTIVITY_ROLL,
   DEPRESSIVE_HAPPINESS_CAP,
   DESK_JOB,
@@ -481,10 +482,14 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[]): void {
   }
 }
 
-/** Too much coffee (5.3): with 4+ coffees completed in the previous 24 h, this one costs Health. */
+/**
+ * Too much coffee (5.3): with 3+ coffees completed in the previous 24 h, this one starts (or
+ * restarts) the 6 h coffee rush (4.5); with 4+, it also costs Health.
+ */
 function drinkCoffee(s: GameState, at: number): void {
   const since = at - COFFEE_OVERDOSE.windowMs;
   s.coffeeLog = s.coffeeLog.filter((t) => t > since);
+  if (s.coffeeLog.length >= COFFEE_RUSH.fromCount) s.coffeeRushUntil = at + COFFEE_RUSH.durationMs;
   if (s.coffeeLog.length >= COFFEE_OVERDOSE.freeCount) changeStat(s, 'health', COFFEE_OVERDOSE.health);
   s.coffeeLog.push(at);
 }

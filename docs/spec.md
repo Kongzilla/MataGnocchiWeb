@@ -52,7 +52,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 - Game time is real time. The simulation advances in **1-minute steps**.
 - Live play computes elapsed time from `Date.now()` differences, never by counting timer callbacks. That keeps it correct when the browser throttles a background tab.
 - On load, the game simulates every minute from the last saved simulation time up to now, so the result is identical to having kept the game open.
-- If the device clock moved backward (now is earlier than the last saved time), nothing is simulated and the saved time is updated to now. Every saved timestamp (egg start, birth, last simulated minute, the running action, cooldowns, food bonuses, coffees, cakes, the last unpaired busk) moves back by the same amount, so the partial minute, the action's remaining time and the cooldowns stay as they were.
+- If the device clock moved backward (now is earlier than the last saved time), nothing is simulated and the saved time is updated to now. Every saved timestamp (egg start, birth, last simulated minute, the running action, cooldowns, food bonuses, coffees, the coffee rush, cakes, the last unpaired busk) moves back by the same amount, so the partial minute, the action's remaining time and the cooldowns stay as they were.
 - The game saves after every state change, on `visibilitychange` and `pagehide`, and every 30 seconds.
 
 ### 3.2 Timer rules
@@ -142,13 +142,15 @@ Health rules apply both awake and asleep. Below Hunger 2.5 there is no passive r
 ### 4.5 Energy
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
-| Decay | Awake, Fitness < 5 | −0.5 | 75 min (60 at Hunger 0) |
-| Decay (very fit) | Awake, Fitness = 5 | −0.5 | 90 min (75 at Hunger 0) |
+| Decay | Awake, Fitness < 5 | −0.5 | 75 min, 15 min less at Hunger 0 and in a coffee rush (below) |
+| Decay (very fit) | Awake, Fitness = 5 | −0.5 | 90 min, 15 min less at Hunger 0 and in a coffee rush |
 | Sleep regen | Asleep, Happiness ≥ 2 | +0.5 | 60 min |
 | Sleep regen (sad) | Asleep, Happiness < 2 | +0.5 | 90 min |
 
 - Energy does not decay while asleep.
-- At Hunger 0, the decay period is 15 min shorter (4.2). Hunger reaching 0 or going above 0 is a rate change that keeps the progress (3.2).
+- At Hunger 0, the decay period is 15 min shorter (4.2).
+- **Coffee rush:** for 6 h after too much coffee (the 4th or later coffee within 24 h, 5.3), the decay period is 15 min shorter. Each further coffee in that window restarts the full 6 h from its own completion. A minute ending exactly 6 h after the coffee is no longer faster.
+- The two add up: 75 → 60 → 45 min (Fitness 5: 90 → 75 → 60). Each change (Hunger reaching 0 or going above 0, a rush starting or ending) is a rate change that keeps the progress (3.2).
 - **Collapse:** when Energy goes from above 0 to 0, the pet loses 1 Health (H5) and falls asleep in bed. If it's busy with an action, the action completes first, then it collapses at that same moment (or right after the action is cancelled). Energy that is already 0 doesn't collapse again: further action costs overflow into Health (4.0), and the passive Energy decay has no effect.
 - **Going to bed** (by the player) is only allowed when Energy < 3. Collapse and random sleep put the pet in bed at any Energy.
 - **Waking up** (by the player) is only allowed when Energy ≥ 0.5 (not at Energy 0).
@@ -224,10 +226,13 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 | Cake | Meal | 10 s | 2 | None | +1.5 Hunger. +0.5 Happiness, at most once per 24 h (the cake itself stays available). The 24 h count starts at the cake that got the bonus, even if Happiness was already at its cap. −0.5 Fitness from the 3rd cake within 12 h (see below) |
 | Salad bowl | Meal | 20 s | 1 | None | +2.5 Hunger. +0.5 Health, at most once per 24 h (the salad itself stays available). The 24 h count starts at the salad that got the bonus, even if Health was already 5 |
 | Ketchup | Meal | 5 s | Free | None | +1 Hunger, −1 Happiness |
-| Coffee | Drink | 5 s | 5 | None | +0.5 Hunger, +1 Energy. −0.5 Health from the 5th coffee within 24 h (see below) |
+| Coffee | Drink | 5 s | 5 | None | +0.5 Hunger, +1 Energy. From the 4th coffee within 24 h, a 6 h coffee rush; from the 5th, −0.5 Health (see below) |
 | Water | Drink | 5 s | Free | 4 h | +0.5 Hunger |
 
-**Too much coffee:** a coffee completed when 4 or more coffees were already completed in the previous 24 h also costs 0.5 Health. The window is rolling, and the coffees that cost Health count in it too. Coffee is never refused for this, and the Health loss can kill the pet (8.3).
+**Too much coffee:** the coffees completed in the previous 24 h are counted when a coffee completes (the window is rolling: a coffee exactly 24 h old no longer counts, and every completed coffee counts in it, the costly ones too; a cancelled coffee doesn't).
+- With 3 or more (this coffee is at least the 4th), it starts a **coffee rush**: the awake energy decay is 15 min faster for 6 h from this completion (4.5). A later coffee in the rush restarts the 6 h.
+- With 4 or more (at least the 5th), it also costs 0.5 Health. The Health loss can kill the pet (8.3).
+- Coffee is never refused for this.
 
 **Cake overindulgence:** a cake completed when 2 or more cakes were already completed in the previous 12 h also costs 0.5 Fitness. The window is rolling (a cake exactly 12 h old no longer counts), and the cakes that cost Fitness count in it too. A cancelled cake doesn't count. It stacks with the overeating penalty (4.2), and cake is never refused for it.
 

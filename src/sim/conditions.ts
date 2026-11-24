@@ -24,6 +24,15 @@ export function healthRegenAmount(s: GameState): number {
 }
 
 /**
+ * The coffee rush (4.5) is on for the minute being simulated. During a tick, `lastTickAt` is the
+ * minute being ticked: a minute ending before `coffeeRushUntil` is faster, one ending exactly on it
+ * is not.
+ */
+export function inCoffeeRush(s: GameState): boolean {
+  return s.coffeeRushUntil !== null && s.lastTickAt < s.coffeeRushUntil;
+}
+
+/**
  * The current period (minutes) of a timer, or null when a conditional rule's condition is false.
  * Rate changes (same timer, different period) keep the fractional progress.
  */
@@ -42,7 +51,11 @@ export function currentPeriod(s: GameState, key: TimerKey): number | null {
     case 'energyDecay': {
       if (asleep) return null;
       const base = stats.fitness >= 5 ? PERIOD_MIN.energyDecayVeryFit : PERIOD_MIN.energyDecay;
-      return base - (stats.hunger === 0 ? ENERGY_DECAY_CUT.starving : 0);
+      return (
+        base -
+        (stats.hunger === 0 ? ENERGY_DECAY_CUT.starving : 0) -
+        (inCoffeeRush(s) ? ENERGY_DECAY_CUT.coffeeRush : 0)
+      );
     }
     case 'happinessDecay': {
       // Unconditional, awake or asleep, whatever the Fitness; faster at Hunger 0 and, awake, when dirty (4.3).

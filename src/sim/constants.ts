@@ -42,10 +42,11 @@ export const PERIOD_MIN = {
 } as const;
 
 /**
- * Minutes taken off the awake energy decay period (4.5): at Hunger 0. The cut periods are rate
- * changes of the same timer, and each one divides TIMER_UNITS (tested).
+ * Minutes taken off the awake energy decay period (4.5): at Hunger 0, and during a coffee rush
+ * (COFFEE_RUSH). They add up. The cut periods are rate changes of the same timer, and each one
+ * divides TIMER_UNITS (tested).
  */
-export const ENERGY_DECAY_CUT = { starving: 15 } as const;
+export const ENERGY_DECAY_CUT = { starving: 15, coffeeRush: 15 } as const;
 
 /**
  * Minutes taken off the happiness decay period (4.3): at Hunger 0 (awake or asleep), and awake
@@ -134,6 +135,11 @@ export const MEAL_HYGIENE_COST = 0.5;
 export const COFFEE_ENERGY = 1;
 /** Too much coffee (5.3): a coffee completed with this many already in the window costs `health`. */
 export const COFFEE_OVERDOSE = { freeCount: 4, windowMs: 24 * HOUR_MS, health: -0.5 } as const;
+/**
+ * Coffee rush (4.5, 5.3): a coffee completed with at least `fromCount` others in the same 24 h
+ * window (so the 4th and later) speeds up the energy decay for `durationMs` from its completion.
+ */
+export const COFFEE_RUSH = { fromCount: 3, durationMs: 6 * HOUR_MS } as const;
 export const KETCHUP_HAPPINESS = -1;
 /** Cake overindulgence (5.3): a cake completed with this many already in the window costs `fitness`. */
 export const CAKE_OVERINDULGENCE = { freeCount: 2, windowMs: 12 * HOUR_MS, fitness: -0.5 } as const;

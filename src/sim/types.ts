@@ -169,6 +169,11 @@ export interface GameState {
   /** Wall-clock ms of each cake completed in the last 12 h, oldest first (cake overindulgence, 5.3). */
   cakeLog: number[];
   /**
+   * Wall-clock ms until which the energy decay is faster after too much coffee (4.5, 5.3), or null.
+   * Each coffee from the 4th in 24 h sets it to its completion + 6 h. Kept once past (harmless).
+   */
+  coffeeRushUntil: number | null;
+  /**
    * Wall-clock ms of the last busk that cost no Energy and isn't paired yet, or null (busking
    * Energy comes in pairs, 5.8).
    */

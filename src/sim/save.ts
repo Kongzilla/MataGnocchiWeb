@@ -1,3 +1,4 @@
+import { COFFEE_OVERDOSE, COFFEE_RUSH } from './constants';
 import { ALL_TIMERS, UNCONDITIONAL_TIMERS } from './timers';
 import { ACTION_IDS, BAR_STATS, HAIR_STYLES, PET_TYPES } from './types';
 import type { GameState } from './types';
@@ -6,7 +7,7 @@ import type { GameState } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -70,6 +71,15 @@ const MIGRATIONS: Record<number, Migration> = {
     delete state.timers.starvingSad;
     delete state.timers.filthySad;
     state.timers.miserable = null;
+  },
+  // v11 → v12 (balance update 5): the coffee rush. The log holds every coffee of the 24 h before the
+  // last one (it is only pruned when a coffee completes), so the last coffee's rush can be rebuilt:
+  // it had one if 3 or more of the others completed in the 24 h before it.
+  11: (state) => {
+    const log = Array.isArray(state.coffeeLog) ? state.coffeeLog.filter(isNum) : [];
+    const last = log.length > 0 ? Math.max(...log) : null;
+    const before = last === null ? 0 : log.filter((t) => t < last && t > last - COFFEE_OVERDOSE.windowMs).length;
+    state.coffeeRushUntil = last !== null && before >= COFFEE_RUSH.fromCount ? last + COFFEE_RUSH.durationMs : null;
   },
 };
 
@@ -157,6 +167,7 @@ function isGameState(v: unknown): v is GameState {
     v.coffeeLog.every(isNum) &&
     Array.isArray(v.cakeLog) &&
     v.cakeLog.every(isNum) &&
+    isNumOrNull(v.coffeeRushUntil) &&
     isNumOrNull(v.unpairedBuskAt) &&
     BAR_STATS.every((k) => isNum(stats[k])) &&
     isNum(stats.money) &&

@@ -216,7 +216,7 @@ describe('Save / load', () => {
     // New actions are available, and the next save is the current version.
     expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(11);
+    expect(SAVE_VERSION).toBe(12);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -354,7 +354,7 @@ describe('Save / load', () => {
     const old = JSON.parse(V10_SAVE).state;
     const { starvingEnergy, starvingSad, filthySad, ...kept } = old.timers;
     expect(s.timers).toEqual({ ...kept, miserable: null });
-    expect({ ...s, timers: null }).toEqual({ ...old, timers: null });
+    expect({ ...s, timers: null }).toEqual({ ...old, timers: null, coffeeRushUntil: null }); // and v11 → v12
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
     // Hygiene 0 (awake) every 2 h, H3 every 4 h, H4 every 12 h.
@@ -372,6 +372,37 @@ describe('Save / load', () => {
     advanceTo(s, minute(541));
     expect(s.stats.health).toBe(health - 0.5);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  describe('migrates a version 11 save: the last coffee rush is rebuilt from the coffee log', () => {
+    /** A current save written as version 11: no coffee rush field, this coffee log. */
+    function v11(coffeeLog: number[]): string {
+      const file = JSON.parse(serialize(newborn()));
+      delete file.state.coffeeRushUntil;
+      file.state.coffeeLog = coffeeLog;
+      return JSON.stringify({ ...file, version: 11 });
+    }
+    const t = T0 + 50 * H;
+
+    it('no rush with fewer than 4 coffees in the 24 h up to the last one', () => {
+      expect(deserialize(v11([]))!.coffeeRushUntil).toBeNull();
+      expect(deserialize(v11([t - 3 * H, t - 2 * H, t]))!.coffeeRushUntil).toBeNull();
+      // The first one is exactly 24 h older than the last: out of its window.
+      expect(deserialize(v11([t - 24 * H, t - 3 * H, t - 2 * H, t]))!.coffeeRushUntil).toBeNull();
+    });
+
+    it('a rush of 6 h from the last coffee when it was the 4th or later', () => {
+      expect(deserialize(v11([t - 24 * H + 1, t - 3 * H, t - 2 * H, t]))!.coffeeRushUntil).toBe(t + 6 * H);
+      expect(deserialize(v11([t - 5 * H, t - 4 * H, t - 3 * H, t - 2 * H, t]))!.coffeeRushUntil).toBe(t + 6 * H);
+    });
+  });
+
+  it('rejects a coffee rush time that is not a number or null', () => {
+    const bad = JSON.parse(serialize(newborn()));
+    bad.state.coffeeRushUntil = 'tonight';
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
+    delete bad.state.coffeeRushUntil;
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
   });
 
   it('rejects an unpaired busk time that is not a number or null', () => {
@@ -567,12 +598,13 @@ const V10_SAVE = JSON.stringify({
 /** What the migrations after version 6 add to an older save. */
 function fromV6<T extends { timers: Record<string, number | null> | null }>(
   state: T,
-): T & { cakeLog: number[]; unpairedBuskAt: null } {
+): T & { cakeLog: number[]; unpairedBuskAt: null; coffeeRushUntil: null } {
   return {
     ...state,
     timers: fromV6Timers(state.timers),
     cakeLog: [], // v8 → v9: empty cake log
     unpairedBuskAt: null, // v9 → v10: no busk waiting for its pair
+    coffeeRushUntil: null, // v11 → v12: none of these saves has 4 coffees in its log
   };
 }
 
