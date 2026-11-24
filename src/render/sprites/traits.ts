@@ -173,6 +173,23 @@ export const TRAIT_GLASSES = defineSprite({
 });
 
 /**
+ * Nerd, wired (the coffee rush): the lenses one row taller at the top (rows 13-18), so the taller
+ * eyes (rows 14-16) and the dark circles (row 17) still fit inside; bridge and temples on row 15.
+ */
+export const TRAIT_GLASSES_WIDE = defineSprite({
+  name: 'trait.glasses.wide',
+  origin: [8, 2],
+  rows: [
+    '..kkk......kkk..', // 13
+    '.k...k....k...k.',
+    'kk...kkkkkk...kk', // 15: eyes
+    '.k...k....k...k.',
+    '.k...k....k...k.',
+    '..kkk......kkk..', // 18
+  ],
+});
+
+/**
  * A striped sweatband across the forehead (rows 10-12, from outline to outline), low enough that
  * the top of the head shows above it. The eyebrows of the sulk status are drawn over it.
  */
@@ -498,6 +515,7 @@ export const TRAIT_SPRITES: readonly Sprite[] = [
   CHEEKS_ROUND_PLAIN,
   CHEEKS_HOLLOW,
   TRAIT_GLASSES,
+  TRAIT_GLASSES_WIDE,
   TRAIT_HEADBAND,
   TRAIT_BERET,
   TRAIT_EYEBROW_RING,

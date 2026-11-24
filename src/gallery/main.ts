@@ -39,6 +39,7 @@ const NO_STATUS: VisualStatuses = {
   fit: false,
   dirty: false,
   tired: false,
+  wired: false,
 };
 const DEFAULT_LOOK: Look = { hair: 'crew', mustache: false };
 
@@ -55,7 +56,15 @@ const composer = {
   /** The look rolled for the pet (7.3), shown from the adult stage. */
   hair: DEFAULT_LOOK.hair as HairStyle,
   mustache: DEFAULT_LOOK.mustache,
-  statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false } as VisualStatuses,
+  statuses: {
+    depressed: false,
+    happy: false,
+    blush: false,
+    fit: false,
+    dirty: false,
+    tired: false,
+    wired: false,
+  } as VisualStatuses,
   hidden: new Set<LayerName>(),
 };
 
@@ -210,7 +219,7 @@ function baseAppearance(): Appearance {
     hair: null,
     mustache: false,
     cane: false,
-    statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false },
+    statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false, wired: false },
     asleep: false,
     inBed: false,
     action: null,
@@ -666,7 +675,7 @@ const MATRIX_PRESETS: { label: string; ageStage: AgeStage; statuses: Partial<Vis
   {
     label: 'all statuses',
     ageStage: 'young',
-    statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true },
+    statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true, wired: false },
   },
   {
     label: 'happy, adult (side sweep)',
@@ -681,6 +690,12 @@ const MATRIX_PRESETS: { label: string; ageStage: AgeStage; statuses: Partial<Vis
     look: { hair: 'sidePonytail', mustache: true },
   },
   { label: 'depressed, dirty, tired', ageStage: 'young', statuses: { depressed: true, dirty: true, tired: true } },
+  {
+    label: 'wired, tired, adult (bob, mustache)',
+    ageStage: 'adult',
+    statuses: { wired: true, tired: true },
+    look: { hair: 'bob', mustache: true },
+  },
   { label: 'old (spikes, cane)', ageStage: 'old', statuses: {}, look: { hair: 'spikes', mustache: false } },
   {
     label: 'old, fit (top bun, no cane)',

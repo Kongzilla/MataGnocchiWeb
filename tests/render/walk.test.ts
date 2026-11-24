@@ -15,7 +15,15 @@ import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
 // 5e: the side view (7.1), the walk and the park (5.6). The eye, mouth and sulk rules over every
 // type, look and status are checked with the other poses in compose.test.ts.
 
-const ALL: Appearance['statuses'] = { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true };
+const ALL: Appearance['statuses'] = {
+  depressed: true,
+  happy: true,
+  blush: true,
+  fit: true,
+  dirty: true,
+  tired: true,
+  wired: false,
+};
 
 function look(overrides: Partial<Appearance> = {}): Appearance {
   return {
@@ -26,7 +34,7 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
     hair: null,
     mustache: false,
     cane: false,
-    statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false },
+    statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false, wired: false },
     asleep: false,
     inBed: false,
     action: null,

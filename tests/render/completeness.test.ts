@@ -51,11 +51,12 @@ const NO_STATUS: VisualStatuses = {
   fit: false,
   dirty: false,
   tired: false,
+  wired: false,
 };
 const STATUS_PRESETS: VisualStatuses[] = [
   NO_STATUS,
   ...(Object.keys(NO_STATUS) as (keyof VisualStatuses)[]).map((k) => ({ ...NO_STATUS, [k]: true })),
-  { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true },
+  { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true, wired: true },
 ];
 const AGE_STAGES: AgeStage[] = ['young', 'adult', 'old'];
 type Situation = { phase: Phase; action: ActionId | null; inBed: boolean; asleep: boolean; art?: number };

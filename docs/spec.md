@@ -247,7 +247,7 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 | Water | Drink | 5 s | Free | 4 h | +0.5 Hunger |
 
 **Too much coffee:** the coffees completed in the previous 24 h are counted when a coffee completes (the window is rolling: a coffee exactly 24 h old no longer counts, and every completed coffee counts in it, the costly ones too; a cancelled coffee doesn't).
-- With 3 or more (this coffee is at least the 4th), it starts a **coffee rush**: for 6 h from this completion, the awake energy decay is 15 min faster (4.5), and the player can put the pet to bed or start a power nap only at Energy < 1 (5.4). A later coffee in the rush restarts the 6 h.
+- With 3 or more (this coffee is at least the 4th), it starts a **coffee rush**: for 6 h from this completion, the awake energy decay is 15 min faster (4.5), and the player can put the pet to bed or start a power nap only at Energy < 1 (5.4), and its open eyes are 1 px taller (7.2). A later coffee in the rush restarts the 6 h.
 - With 4 or more (at least the 5th), it also costs 0.5 Health. The Health loss can kill the pet (8.3).
 - Coffee is never refused for this.
 
@@ -447,6 +447,7 @@ These can combine. They also show while asleep (in bed or during a power nap), w
 | Fit | Fitness ≥ 4 | Slightly thicker arms with tiny bulges (the trunk and legs don't change) |
 | Dirty | Hygiene < 2 | A few discreet grey dust spots on its face |
 | Tired | Energy < 2 | Discreet dark circles under its eyes |
+| Wired | In a coffee rush (5.3) | Its open eyes are 1 px taller, the extra pixel on top (just under the sad eyebrows), so the dark circles stay right under them. Closed and screwed-shut eyes don't change. The nerd's lenses grow one row at the top to hold them (from the side, the lens moves up a row), for the whole rush, blinks and sleep included |
 
 ### 7.3 Age traits
 | Age | Look |

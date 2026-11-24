@@ -36,6 +36,17 @@ describe('appearanceFromState: visual statuses (7.2)', () => {
     expect(statuses({ energy: 2 }).tired).toBe(false);
   });
 
+  it('wired: during a coffee rush (5.3), the same check as the sim', () => {
+    const s = pet('regular', {});
+    expect(appearanceFromState(s).statuses.wired).toBe(false);
+    expect(appearanceFromState({ ...s, coffeeRushUntil: s.lastTickAt + 1 }).statuses.wired).toBe(true);
+    // A minute ending exactly on the rush's end is out of it.
+    expect(appearanceFromState({ ...s, coffeeRushUntil: s.lastTickAt }).statuses.wired).toBe(false);
+    // The farewell shows no status but the blush.
+    const left = { ...s, coffeeRushUntil: s.lastTickAt + 1, phase: 'departed' as const };
+    expect(appearanceFromState(left).statuses.wired).toBe(false);
+  });
+
   it('statuses combine', () => {
     expect(statuses({ happiness: 1, fitness: 5, hygiene: 0, energy: 0.5 })).toEqual({
       depressed: true,
@@ -44,6 +55,7 @@ describe('appearanceFromState: visual statuses (7.2)', () => {
       fit: true,
       dirty: true,
       tired: true,
+      wired: false,
     });
   });
 });
@@ -59,6 +71,7 @@ describe('appearanceFromState: the farewell (8.2)', () => {
         fit: false,
         dirty: false,
         tired: false,
+        wired: false,
       });
     }
   });

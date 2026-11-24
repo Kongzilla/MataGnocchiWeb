@@ -107,7 +107,9 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
 
   // Face. Shaking its head, the pet shuts its eyes (a squint stays a squint).
   const closed = a.asleep || frame.eyes === 'closed' || (a.shaking && frame.eyes === 'open');
-  slot('eyes', 'eyes', closed ? 'eyes.closed' : `eyes.${frame.eyes}`, 'eyes');
+  // Wired (the coffee rush), the open eyes are 1 px taller (7.2).
+  const wide = st.wired && !closed && frame.eyes === 'open';
+  slot('eyes', 'eyes', closed ? 'eyes.closed' : wide ? 'eyes.open.wide' : `eyes.${frame.eyes}`, 'eyes');
   const mouth = frame.mouth ? `mouth.${frame.mouth}` : st.happy ? ['mouth.smile', 'mouth.neutral'] : 'mouth.neutral';
   slot('mouth', 'mouth', mouth, 'mouth');
   const cheeks = cheeksSprite(a.petType, st.blush);
@@ -119,7 +121,8 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   if (a.cane) slot('cane', 'ageTrait', 'trait.cane', 'handR');
 
   // Type trait (6). The depressive type is a palette swap, not a sprite.
-  if (a.petType === 'nerd') slot('glasses', 'typeTrait', 'trait.glasses', 'eyes');
+  // Wired, the nerd's lenses grow with the eyes, blinking or asleep too, so they never jump.
+  if (a.petType === 'nerd') slot('glasses', 'typeTrait', st.wired ? 'trait.glasses.wide' : 'trait.glasses', 'eyes');
   if (a.petType === 'active') slot('headband', 'typeTrait', 'trait.headband', 'headTop');
   if (a.petType === 'artistic') {
     slot('beret', 'typeTrait', 'trait.beret', 'headTop');

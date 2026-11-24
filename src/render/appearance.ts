@@ -1,5 +1,5 @@
 import { ageYears } from '../sim/lifecycle';
-import { isAsleep } from '../sim/conditions';
+import { inCoffeeRush, isAsleep } from '../sim/conditions';
 import type { ActionId, GameState, HairStyle, PetType, Phase } from '../sim/types';
 import { AGE_TRAITS, VISUAL_STATUS } from './constants';
 import type { RecolorName } from './palette';
@@ -16,6 +16,8 @@ export interface VisualStatuses {
   fit: boolean;
   dirty: boolean;
   tired: boolean;
+  /** In a coffee rush (5.3): the open eyes are 1 px taller. */
+  wired: boolean;
 }
 
 /** No visual status at all. */
@@ -26,6 +28,7 @@ export const NO_VISUAL_STATUS: VisualStatuses = {
   fit: false,
   dirty: false,
   tired: false,
+  wired: false,
 };
 
 /** Everything that decides what the pet looks like, derived from the game state. Plain data. */
@@ -80,7 +83,8 @@ export function petRecolor(type: PetType): RecolorName | null {
   return type === 'depressive' ? 'pale' : null;
 }
 
-export function visualStatuses(stats: GameState['stats']): VisualStatuses {
+export function visualStatuses(s: GameState): VisualStatuses {
+  const { stats } = s;
   return {
     depressed: stats.happiness < VISUAL_STATUS.depressedBelowHappiness,
     happy: stats.happiness >= VISUAL_STATUS.happyFromHappiness,
@@ -88,6 +92,7 @@ export function visualStatuses(stats: GameState['stats']): VisualStatuses {
     fit: stats.fitness >= VISUAL_STATUS.fitFromFitness,
     dirty: stats.hygiene < VISUAL_STATUS.dirtyBelowHygiene,
     tired: stats.energy < VISUAL_STATUS.tiredBelowEnergy,
+    wired: inCoffeeRush(s),
   };
 }
 
@@ -106,7 +111,7 @@ export function shownStatuses(phase: Phase, statuses: VisualStatuses): VisualSta
  * showing (agreed with the user for 5g and 5h). Its traits, haircut and mustache stay, and the cane still follows its fitness.
  */
 export function appearanceFromState(s: GameState): Appearance {
-  const statuses = visualStatuses(s.stats);
+  const statuses = visualStatuses(s);
   const stage = ageStage(ageYears(s));
   const left = s.phase === 'departed';
   return {

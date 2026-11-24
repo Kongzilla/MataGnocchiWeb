@@ -145,6 +145,20 @@ export const EYES_OPEN = defineSprite({
   ],
 });
 
+/**
+ * Wired (7.2, the coffee rush of 5.3): the open eyes 1 px taller, the extra pixel above (rows
+ * 14-16), so the dark circles stay right under them on row 17.
+ */
+export const EYES_OPEN_WIDE = defineSprite({
+  name: 'eyes.open.wide',
+  origin: [5, 1],
+  rows: [
+    'k........k',
+    'k........k',
+    'k........k',
+  ],
+});
+
 export const EYES_CLOSED = defineSprite({
   name: 'eyes.closed',
   origin: [6, 0],
@@ -232,7 +246,7 @@ export const EYES_SQUINT = defineSprite({
   ],
 });
 
-export const GNOCCHI_SPRITES = [TRUNK, ARMS, ARMS_FIT, LEGS, EYES_OPEN, EYES_CLOSED, MOUTH_NEUTRAL, CHEEKS_BLUSH, MOUTH_OPEN, EYES_SQUINT];
+export const GNOCCHI_SPRITES = [TRUNK, ARMS, ARMS_FIT, LEGS, EYES_OPEN, EYES_OPEN_WIDE, EYES_CLOSED, MOUTH_NEUTRAL, CHEEKS_BLUSH, MOUTH_OPEN, EYES_SQUINT];
 
 // ---------- Idle animation: a slow bob (the body sinks 1 px, the feet stay) and a blink ----------
 
