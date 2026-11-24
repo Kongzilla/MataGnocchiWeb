@@ -1,6 +1,6 @@
 # Layout
 
-- `docs/spec.md`: game specification
+- `docs/spec/`: game specification, one file per section group (index in `docs/spec/README.md`); the other files in `docs/` are listed in CLAUDE.md's Docs index
 - `index.html`, `src/main.ts`: the game page. `main.ts` picks the clock (real in production, `DebugClock` in debug builds), loads or creates the game, mounts the UI, and in debug builds loads the debug panel with a guarded dynamic import
 - `src/sim/`: simulation core, pure TypeScript
   - `types.ts` (state and event types), `constants.ts` (every spec number), `rng.ts` (seeded mulberry32)

@@ -1,6 +1,6 @@
 # MataGnocchi
 
-Browser virtual pet (Tamagotchi-like). **`docs/spec.md` is the source of truth.** If code and spec disagree, or the spec is ambiguous, ask instead of guessing. When the user corrects a rule, update the spec, the code and the tests together.
+Browser virtual pet (Tamagotchi-like). **The spec is the source of truth:** `docs/spec/`, one file per section group (`1-3-core.md`, `4-passive.md`, `5-actions.md`, `6-types.md`, `7-visuals.md`, `8-lifecycle.md`, `9-interface.md`, `10-milestones.md`), indexed in `docs/spec/README.md`. If code and spec disagree, or the spec is ambiguous, ask instead of guessing. When the user corrects a rule, update the spec, the code and the tests together.
 
 ## Status
 Milestones 1 to 5 and balance updates 1 to 5 are done (the full history is in `docs/history.md`). Next: milestone 6 (mobile and PWA). See spec section 10.
@@ -55,7 +55,7 @@ One line per top-level entry; what every file holds is in `docs/layout.md`.
 - Line endings: `.gitattributes` stores text files with LF.
 
 ## Docs index
-- `docs/spec.md`: the game specification, the source of truth. Read the sections a task touches before changing a rule, a number or a look.
+- `docs/spec/`: the game specification, the source of truth, one file per section group; `README.md` says which file holds which sections. Read the sections a task touches before changing a rule, a number or a look.
 - `docs/rules.md`: rule interpretations agreed with the user (sim rules the spec leaves open). Read before changing anything in `src/sim/`.
 - `docs/sim.md`: the state shape, the timers (progress units, conditional starts, sync) and how actions are timed, ordered, rolled and tested. Read before working in `src/sim/` or `tests/sim/`.
 - `docs/save-versions.md`: every save migration so far and the old-save tests. Read before changing the save format.

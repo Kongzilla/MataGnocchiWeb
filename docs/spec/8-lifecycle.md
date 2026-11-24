@@ -1,0 +1,27 @@
+## 8. Lifecycle
+
+### 8.1 Egg phase
+- A new game, or a new generation, starts with a wobbling plastic bag of gnocchi pasta. No information or stats are shown. The pet's look (haircut and rare mustache, 7.3, `7-visuals.md`) is rolled now, even for the first pet.
+- **The bag:** clear plastic tied at the top, the gnocchi showing through it, a red label with a little gnocchi on it. It wobbles by squashing (wider, shorter) and stretching (narrower, taller) in place, its bottom on the ground: upright, squashed, upright, stretched (2 s loop). It stands on the pet's spot, where the departing pet put it down (8.2).
+- After 30 seconds the bag pops and the pet is born. Birth time = egg start + 30 seconds. All timers and aging start at birth.
+- **Hatching** (1 s): the bag jumps 2 px, stretched (500 ms), then bursts (500 ms): a yellow and white star, torn bits of plastic and gnocchi flying out. Then the pet appears.
+- If the player is away at hatching time and returns **within 10 minutes after birth**, the hatching animation plays as if it just happened. Aging and stats still count from the real birth time.
+- If the player returns more than 10 minutes after birth, the animation is skipped.
+
+### 8.2 Natural death
+- Happens at the scheduled moment (see 4.8, `4-passive.md`).
+- Animation (the farewell, 17.5 s, in side view): the pet walks down a street of houses (3 s, the street scrolling past), buys a bag of gnocchi pasta at the supermarket (4 s: in the doorway, the sliding doors close over it, a coin pops up, the doors open on it holding the bag), then comes home (10.5 s: in from the left carrying the bag in front of it, puts it down on its own spot, blinks, and walks off to the right, behind the bag).
+- The pet looks as it does, its type traits, haircut, mustache and cane (if not fit) included, but shows no status (7.2, `7-visuals.md`) except the blush, like the ghost, and it is awake even if it left from its bed.
+- Then the game resets (8.4) and a new egg phase begins: the bag on the floor is the new egg, on the same spot. The new pet inherits the old one's trained stats (8.4).
+
+### 8.3 Death from health
+- When Health reaches 0, the pet becomes a small grave, with a cute ghost MataGnocchi (ghost-shaped, no arms or legs) with a halo above it.
+- **The grave:** a rounded grey headstone with a little gnocchi carved on it, on a mound of earth with grass and a flower. **The ghost:** the gnocchi's pillow shape in white with two ridges, a wavy hem instead of legs, the pet's own neutral face (eyes, mouth, blush) and a gold halo. It hovers over the headstone and bobs 1 px every 500 ms.
+- All stats and timers freeze.
+- Clicking or tapping the ghost sends it to heaven: it floats up off the screen, faster and faster (3 s), the grave staying behind. Then the game resets (8.4) and a new egg phase begins.
+
+### 8.4 Reset
+- All stats return to their starting values, including Money (5 coins).
+- **Inheritance**, after a natural death only (8.2; never after a death from health): the new pet starts with +0.5 in each of Intelligence, Art and Fitness that was 4 or 4.5 in the old pet when it died, and +1 for each that was 5. It is computed from the old pet's frozen stats when the reset runs.
+- All cooldowns, timers and bonuses are cleared.
+- The generation counter increases by 1, and a new type is rolled (see 6, `6-types.md`), then a new look (7.3, `7-visuals.md`).

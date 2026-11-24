@@ -1,6 +1,6 @@
 import { FIT_THRESHOLD } from '../sim/constants';
 
-// Every visual number from docs/spec.md section 7 (and the screen layout agreed for milestone 3).
+// Every visual number from docs/spec/7-visuals.md (and the screen layout agreed for milestone 3).
 
 /** Every animation runs at 1 frame per 500 ms (7.1). */
 export const FRAME_MS = 500;

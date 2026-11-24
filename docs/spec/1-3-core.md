@@ -1,0 +1,62 @@
+## 1. Platform and technology
+
+| Item | Decision |
+|---|---|
+| Platform | Desktop browser first, mobile browser later (installable PWA in the last milestone) |
+| Language | TypeScript |
+| Build tool | Vite |
+| Rendering | Plain HTML canvas, no game engine |
+| Tests | Vitest |
+| Persistence | `localStorage`, versioned JSON |
+| Runtime dependencies | None unless clearly justified |
+
+### Architecture rules
+- The **simulation core** (`src/sim/`) is pure TypeScript with no DOM or canvas access. It owns all stats, timers, rules, actions and lifecycle logic.
+- The same simulation code runs both the live game and the offline catch-up.
+- All randomness goes through a **seeded RNG** stored in the save, so a reload replays the same random events.
+- Rendering and UI (`src/ui/`, `src/render/`) only read state and send player commands to the simulation.
+- A **debug mode** (development builds only) provides a time multiplier (for example 1 real minute = 1 game hour), a "skip time" button, a way to set stats, force a pet type and set the pet's look, and a log of events and stat changes. It is a collapsible panel under the game, working on the same game as the UI. It exists in development and in Netlify branch deploys and deploy previews, never in the production site, which uses the real clock.
+
+---
+
+## 2. Stats
+
+All stats except Age and Money range from **0 to 5 in steps of 0.5** and are clamped to that range. They are displayed as a bar of 5 segments, where a value of x.5 shows a half-filled segment. A bar also shows its stat's cap, if any (9.2, `9-interface.md`).
+
+| Stat | Start value | Icon | Notes |
+|---|---|---|---|
+| Health | 2 | Green cross | Reaching 0 kills the pet |
+| Hunger | 2 | Burger | Higher is better (5 = full stomach) |
+| Happiness | 2 (anorexic: 3) | Blue heart | |
+| Hygiene | 2 | Soap bubble *(proposed)* | |
+| Energy | 5 | Lightning bolt *(proposed)* | Capped by Happiness: at most 3 at Happiness 0, 5 from Happiness 2 (4.5, `4-passive.md`) |
+| Fitness | 0 | Dumbbell *(proposed)* | |
+| Intelligence | 0 | Book *(proposed)* | Decreases only through the Happiness overdraft (4.3, `4-passive.md`) |
+| Art | 0 | Paint palette *(proposed)* | Can never decrease |
+| Age | 0 years | Shown as a number | Not a bar |
+| Money | 5 coins | Coin | Whole coins, no maximum |
+
+---
+
+## 3. Time and simulation
+
+### 3.1 Clock
+- Game time is real time. The simulation advances in **1-minute steps**.
+- Live play computes elapsed time from `Date.now()` differences, never by counting timer callbacks. That keeps it correct when the browser throttles a background tab.
+- On load, the game simulates every minute from the last saved simulation time up to now, so the result is identical to having kept the game open.
+- If the device clock moved backward (now is earlier than the last saved time), nothing is simulated and the saved time is updated to now. Every saved timestamp (egg start, birth, last simulated minute, the running action, cooldowns, food bonuses, coffees, the coffee rush, cakes, the last unpaired busk) moves back by the same amount, so the partial minute, the action's remaining time and the cooldowns stay as they were.
+- The game saves after every state change, on `visibilitychange` and `pagehide`, and every 30 seconds.
+
+### 3.2 Timer rules
+- **Unconditional periodic rules** (for example hunger loss) start their timer at birth (the moment the egg hatches).
+- **Conditional rules** (for example health loss while hunger is 0) start their timer at the moment the condition becomes true. The timer resets when the condition becomes false.
+- A rule's **first effect** happens one full period after its timer starts.
+- When a rule's **rate changes** (for example hunger loss is slower while asleep), progress is kept as a fraction of the period. Each minute adds `1 / period` of progress, and the effect fires each time the progress reaches 1.
+
+### 3.3 Order within each simulated minute
+1. Complete any action whose timer has ended.
+2. Apply passive **losses**.
+3. Apply passive **gains**.
+4. Check states, in this order: energy collapse, auto-wake, random sleep, health death, natural death.
+
+Actions are timed to the exact millisecond, not rounded to minutes (a 5-second coffee takes 5 seconds). The simulation processes minute steps and action events (completions, bath steps) in time order, so an action always completes before the passive rules of the following minute (step 1). An action event that falls exactly on a minute boundary is processed right after that minute's step, the same as a player command at that moment.
