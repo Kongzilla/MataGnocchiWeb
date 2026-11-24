@@ -60,8 +60,11 @@ export const HAPPINESS_DECAY_CUT = {
   filthyBelowHygiene: 2,
 } as const;
 
-/** Health regen conditions (4.1): H1 from this Hunger, H2 at Hunger 5 from this Happiness. */
-export const HEALTH_REGEN = { h1MinHunger: 2.5, h2MinHappiness: 2 } as const;
+/**
+ * Health regen conditions (4.1): no regen below `minEnergy`; H1 from `h1MinHunger` and
+ * `h1MinHappiness`; H2 at Hunger 5 from `h2MinHappiness`.
+ */
+export const HEALTH_REGEN = { minEnergy: 2, h1MinHunger: 2.5, h1MinHappiness: 0.5, h2MinHappiness: 2 } as const;
 
 export const DECAY_STEP = 0.5;
 

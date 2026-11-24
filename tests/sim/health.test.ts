@@ -1,21 +1,52 @@
 import { describe, expect, it } from 'vitest';
-import { goToBed } from '../../src/sim';
+import { goToBed, healthRegenAmount, timerInfo } from '../../src/sim';
 import { at, newborn, pet, runTo, setStats, statAt, surviveTo } from '../helpers';
 
 describe('4.1 Health', () => {
   describe('H1 regen', () => {
-    it('+0.5 every 2 h with Hunger ≥ 2.5', () => {
+    it('+0.5 every 2 h with Hunger ≥ 2.5 (and Happiness ≥ 0.5, Energy ≥ 2)', () => {
       const s = newborn();
       setStats(s, { hunger: 4.5 }); // decays to 3.5 at minute 90, still ≥ 2.5 at 120
       expect(statAt(s, 119, 'health')).toBe(2);
       expect(statAt(s, 120, 'health')).toBe(2.5);
     });
 
-    it('whatever the Happiness', () => {
+    it('needs Happiness ≥ 0.5: it heals at 0.5, not at 0', () => {
       const s = newborn();
-      setStats(s, { hunger: 4.5, happiness: 0 });
+      setStats(s, { hunger: 4.5, happiness: 0.5 });
       expect(statAt(s, 119, 'health')).toBe(2);
       expect(statAt(s, 120, 'health')).toBe(2.5);
+      const t = newborn();
+      setStats(t, { hunger: 4.5, happiness: 0 });
+      expect(t.timers.healthRegen).toBeNull();
+      expect(statAt(t, 239, 'health')).toBe(2);
+    });
+
+    it('needs Energy ≥ 2: at Energy 1.5 nothing, and the timer resets when Energy drops below 2', () => {
+      const s = newborn();
+      setStats(s, { hunger: 4.5, energy: 1.5 });
+      expect(s.timers.healthRegen).toBeNull();
+      expect(statAt(s, 119, 'health')).toBe(2);
+      // Energy 2: the energy decay takes it to 1.5 at minute 75, and the progress is lost.
+      const t = newborn();
+      setStats(t, { hunger: 4.5, energy: 2 });
+      runTo(t, 74);
+      expect(t.timers.healthRegen).not.toBeNull();
+      runTo(t, 75);
+      expect(t.timers.healthRegen).toBeNull();
+      runTo(t, 80);
+      setStats(t, { energy: 3 }); // restarts from 0: fires 2 h later, at 200
+      expect(statAt(t, 199, 'health')).toBe(2);
+      expect(statAt(t, 200, 'health')).toBe(2.5);
+    });
+
+    it('asleep in bed: no regen until the sleep regen brings Energy back to 2', () => {
+      const s = pet('regular', { hunger: 4.5, energy: 0.5 });
+      expect(goToBed(s, at(s, 0)).ok).toBe(true);
+      // +0.5 Energy every hour: 2 at minute 180, then a full 2 h period. Hunger is 2.5 at 360.
+      expect(statAt(s, 180, 'energy')).toBe(2);
+      expect(statAt(s, 299, 'health')).toBe(2);
+      expect(statAt(s, 300, 'health')).toBe(2.5);
     });
 
     it('not with Hunger 2 and Happiness 2 (the newborn)', () => {
@@ -60,6 +91,16 @@ describe('4.1 Health', () => {
       expect(statAt(s, 60, 'health')).toBe(2);
       expect(statAt(s, 119, 'health')).toBe(2);
       expect(statAt(s, 120, 'health')).toBe(2.5);
+    });
+
+    it('needs Energy ≥ 2 too: at Hunger 5, Happiness 3 and Energy 1.5, nothing', () => {
+      const s = newborn();
+      setStats(s, { hunger: 5, happiness: 3, energy: 1.5 });
+      expect(healthRegenAmount(s)).toBe(0);
+      expect(s.timers.healthRegen).toBeNull();
+      setStats(s, { energy: 2 });
+      expect(healthRegenAmount(s)).toBe(1);
+      expect(timerInfo(s, 'healthRegen').periodMin).toBe(60);
     });
 
     it('shares its timer with H1: switching H1 → H2 is a rate change that keeps the progress', () => {

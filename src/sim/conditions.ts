@@ -13,13 +13,15 @@ export function isBusy(s: GameState): boolean {
 
 /**
  * Health regen amount if a regen tick fired right now: +1 for H2, +0.5 for H1, 0 if neither applies.
- * H1: Hunger ≥ 2.5, whatever the Happiness (so Hunger 5 with Happiness < 2 is H1)
+ * Both need Energy ≥ 2.
+ * H1: Hunger ≥ 2.5 AND Happiness ≥ 0.5 (so Hunger 5 with Happiness 0.5 to 1.5 is H1)
  * H2: Hunger = 5 AND Happiness ≥ 2 (replaces H1)
  */
 export function healthRegenAmount(s: GameState): number {
-  const { hunger, happiness } = s.stats;
+  const { hunger, happiness, energy } = s.stats;
+  if (energy < HEALTH_REGEN.minEnergy) return 0;
   if (hunger === STAT_MAX && happiness >= HEALTH_REGEN.h2MinHappiness) return 1;
-  if (hunger >= HEALTH_REGEN.h1MinHunger) return 0.5;
+  if (hunger >= HEALTH_REGEN.h1MinHunger && happiness >= HEALTH_REGEN.h1MinHappiness) return 0.5;
   return 0;
 }
 
