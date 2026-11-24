@@ -497,7 +497,7 @@ describe('6 Active', () => {
     const s = pet('active');
     expect(completedChanges(perform(s, at(s, 1), 'manualLabor'))).toEqual({ money: 1, energy: -0.5, hunger: -1 });
     const fit = pet('active', { fitness: 4 });
-    expect(completedChanges(perform(fit, at(fit, 1), 'manualLabor'))).toEqual({ money: 5, hunger: -1 });
+    expect(completedChanges(perform(fit, at(fit, 1), 'manualLabor'))).toEqual({ money: 2, hunger: -1 });
   });
 });
 

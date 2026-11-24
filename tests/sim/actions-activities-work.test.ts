@@ -13,7 +13,13 @@ import {
 } from '../../src/sim';
 import type { ActionId, DebugField, GameState, PetType } from '../../src/sim';
 import { BUSKING_PAY, VIDEO_GAMES, VIDEO_GAMES_NERD } from '../../src/sim/constants';
-import { buskingPay, buskingPayChances, manualLaborMalus } from '../../src/sim/actions';
+import {
+  buskingPay,
+  buskingPayChances,
+  manualLaborCooldownMs,
+  manualLaborMalus,
+  manualLaborPay,
+} from '../../src/sim/actions';
 import {
   at,
   begin,
@@ -408,19 +414,107 @@ describe('5.8 Work', () => {
     expect(payFor('deskJob', { intelligence: 5, fitness: 0 })).toBe(7);
   });
 
-  it('manual labor: 15 min, 4 h cooldown, pays 1 + floor(Fitness), −1 Energy, −1 Hunger', () => {
-    check(pet('regular', { fitness: 3.5, energy: 3 }), 'manualLabor', 15, 4, { money: 4, energy: -1, hunger: -1 });
+  it('manual labor: 15 min, 4 h cooldown at Fitness 0, pays 1 coin, −1 Energy, −1 Hunger', () => {
+    check(pet('regular', { energy: 3 }), 'manualLabor', 15, 4, { money: 1, energy: -1, hunger: -1 });
   });
 
   it('manual labor pay depends on Fitness only', () => {
-    expect(payFor('manualLabor', {})).toBe(1);
     expect(payFor('manualLabor', { intelligence: 5, art: 5, happiness: 5 })).toBe(1);
-    expect(payFor('manualLabor', { fitness: 2.5 })).toBe(3);
-    expect(payFor('manualLabor', { fitness: 5, intelligence: 0 })).toBe(6);
+    expect(payFor('manualLabor', { fitness: 5, intelligence: 0 })).toBe(3);
+  });
+
+  describe('manual labor pay: 1 coin, +1 from Fitness 2.5, +2 at Fitness 5 (the tiers do not add up)', () => {
+    for (const [fitness, coins] of [
+      [0, 1],
+      [0.5, 1],
+      [2, 1],
+      [2.5, 2],
+      [4, 2],
+      [4.5, 2],
+      [5, 3],
+    ] as const) {
+      it(`Fitness ${fitness}: ${coins} coin(s)`, () => {
+        expect(manualLaborPay(fitness, 0)).toBe(coins);
+        expect(payFor('manualLabor', { fitness })).toBe(coins);
+      });
+    }
   });
 
   it('manual labor costs only 0.5 Energy at Fitness ≥ 4', () => {
-    check(pet('regular', { fitness: 4 }), 'manualLabor', 15, 4, { money: 5, energy: -0.5, hunger: -1 });
+    check(pet('regular', { fitness: 4 }), 'manualLabor', 15, 2, { money: 2, energy: -0.5, hunger: -1 });
+  });
+
+  describe('manual labor cooldown: 4 h, 15 min less per 0.5 Fitness, at completion', () => {
+    for (const [fitness, ms] of [
+      [0, 14_400_000], // 4 h
+      [0.5, 13_500_000], // 3 h 45
+      [2.5, 9_900_000], // 2 h 45
+      [5, 5_400_000], // 1 h 30
+    ] as const) {
+      it(`Fitness ${fitness}: ${ms} ms`, () => {
+        expect(manualLaborCooldownMs(fitness)).toBe(ms);
+        const s = pet('regular', { fitness, energy: 3 });
+        const endsAt = begin(s, at(s, 1), 'manualLabor');
+        advanceTo(s, endsAt);
+        expect(s.cooldownUntil.manualLabor).toBe(endsAt + ms);
+        // The menu's countdown reads cooldownUntil: greyed until then, not after.
+        expect(actionStatus(s, endsAt + ms - 1, 'manualLabor')).toEqual({ kind: 'cooldown', readyAt: endsAt + ms });
+        expect(actionStatus(s, endsAt + ms, 'manualLabor').kind).not.toBe('cooldown');
+      });
+    }
+
+    it('the pay and the cooldown use the Fitness at completion, not at the start', () => {
+      const s = pet('regular', { fitness: 5, energy: 3 });
+      const sEnd = begin(s, at(s, 1), 'manualLabor');
+      runTo(s, 8);
+      setStats(s, { fitness: 0 });
+      expect(completedChanges(advanceTo(s, sEnd)).money).toBe(1);
+      expect(s.cooldownUntil.manualLabor).toBe(sEnd + 4 * HOUR_MS);
+
+      const t = pet('regular', { fitness: 0, energy: 3 });
+      const tEnd = begin(t, at(t, 1), 'manualLabor');
+      runTo(t, 8);
+      setStats(t, { fitness: 5 });
+      expect(completedChanges(advanceTo(t, tEnd)).money).toBe(3);
+      expect(t.cooldownUntil.manualLabor).toBe(tEnd + 90 * MINUTE_MS);
+    });
+
+    it('a Fitness decay during the job counts: 2.5 at the start, 2 at completion', () => {
+      const s = pet('regular', { fitness: 2.5 });
+      surviveTo(s, 1430);
+      const endsAt = begin(s, at(s, 1430), 'manualLabor'); // the decay from birth fires at 1440
+      const money = s.stats.money;
+      advanceTo(s, endsAt);
+      expect(s.stats.money - money).toBe(1);
+      expect(s.stats.fitness).toBe(2);
+      expect(s.cooldownUntil.manualLabor).toBe(endsAt + 3 * HOUR_MS);
+    });
+
+    it('live and offline give identical results', () => {
+      const play = (live: boolean): GameState => {
+        const s = pet('regular', { fitness: 2.5 });
+        surviveTo(s, 1430);
+        const endsAt = begin(s, at(s, 1430), 'manualLabor');
+        const end = endsAt + 3 * HOUR_MS + 1;
+        if (live) for (let now = s.lastSeenAt + 7_001; now < end; now += 7_001) advanceTo(s, now);
+        advanceTo(s, end);
+        return s;
+      };
+      const offline = play(false);
+      expect(offline.cooldownUntil.manualLabor).toBe(offline.lastSeenAt - 1);
+      expect(play(true)).toEqual(offline);
+    });
+
+    it('a cancelled manual labor pays nothing and starts no cooldown', () => {
+      const s = pet('regular', { fitness: 5, energy: 3, money: 2 });
+      begin(s, at(s, 1), 'manualLabor');
+      runTo(s, 10);
+      cancelAction(s, at(s, 10));
+      runTo(s, 20);
+      expect(s.stats.money).toBe(2);
+      expect(s.cooldownUntil.manualLabor).toBeUndefined();
+      expect(startAction(s, at(s, 20), 'manualLabor').ok).toBe(true);
+    });
   });
 
   describe('manual labor pay malus: −1 coin per full point of Energy below 2, at the start', () => {
@@ -434,26 +528,30 @@ describe('5.8 Work', () => {
     ] as const) {
       it(`Energy ${energy}: −${malus} coin(s)`, () => {
         expect(manualLaborMalus(energy)).toBe(malus);
-        expect(payFor('manualLabor', { fitness: 3, health: 5, hunger: 4, energy })).toBe(4 - malus);
+        expect(payFor('manualLabor', { fitness: 5, health: 5, hunger: 4, energy })).toBe(3 - malus);
       });
     }
 
     it('uses the Energy at the start, not at completion', () => {
-      const s = pet('regular', { fitness: 3, energy: 1 });
+      const s = pet('regular', { fitness: 5, energy: 1 });
       begin(s, at(s, 1), 'manualLabor');
       setStats(s, { energy: 4 });
-      expect(completedChanges(advanceTo(s, at(s, 16))).money).toBe(3);
+      expect(completedChanges(advanceTo(s, at(s, 16))).money).toBe(2);
 
-      const t = pet('regular', { fitness: 3, energy: 4 });
+      const t = pet('regular', { fitness: 5, energy: 4 });
       begin(t, at(t, 1), 'manualLabor');
       setStats(t, { energy: 1 });
-      expect(completedChanges(advanceTo(t, at(t, 16))).money).toBe(4);
+      expect(completedChanges(advanceTo(t, at(t, 16))).money).toBe(3);
     });
 
-    it('pay never goes below 0', () => {
+    it('pay never goes below 0, and the malus applies after the Fitness bonus', () => {
       const s = pet('regular', { fitness: 0, health: 5, hunger: 4, energy: 0, money: 7 });
       perform(s, at(s, 0), 'manualLabor');
       expect(s.stats.money).toBe(7);
+      expect(manualLaborPay(0, 2)).toBe(0); // 1 − 2
+      expect(manualLaborPay(2.5, 2)).toBe(0); // 2 − 2
+      expect(manualLaborPay(2.5, 1)).toBe(1);
+      expect(manualLaborPay(5, 2)).toBe(1); // 3 − 2
     });
   });
 
