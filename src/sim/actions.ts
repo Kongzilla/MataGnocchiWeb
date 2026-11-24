@@ -1,4 +1,4 @@
-import { isAsleep, isBusy } from './conditions';
+import { isAsleep, isBusy, napEnergyLimit } from './conditions';
 import {
   ACTIVE_CALM_MAX_ENERGY,
   ACTIVITY_PACE,
@@ -207,7 +207,7 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
   }
   switch (id) {
     case 'powerNap':
-      if (stats.energy >= POWER_NAP.maxEnergy) return 'nap-energy-too-high';
+      if (stats.energy >= napEnergyLimit(s)) return 'nap-energy-too-high';
       break;
     case 'videoGames':
       if (s.petType === 'artistic') return 'not-allowed-for-type';

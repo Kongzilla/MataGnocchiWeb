@@ -169,7 +169,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5, at Happiness 0 or be
   - When Happiness drops (for any reason), Energy above the new cap is cut down to it at that moment, and lost. Energy at or below the cap is untouched. When Happiness rises, the cap rises, but nothing comes back.
   - The cap is at least 3, so the cut never empties Energy: no collapse, no overflow. The debug tools respect it too.
   - Every other rule sees the capped Energy. For example, at Happiness 0 (cap 3) the player can't put the pet to bed (Energy < 3), the walk's Energy ≥ 4 bonus is out of reach at Happiness 0.5 or less, and a power nap at Happiness 0.5 gains at most what the cap allows.
-- **Going to bed** (by the player) is only allowed when Energy < 3. Collapse and random sleep put the pet in bed at any Energy.
+- **Going to bed** (by the player) is only allowed when Energy < 3, or Energy < 1 during a coffee rush (the power nap too, 5.4). Collapse and random sleep put the pet in bed at any Energy.
 - **Waking up** (by the player) is only allowed when Energy ≥ 0.5 (not at Energy 0).
 - **Waking a tired pet:** when the player wakes the pet from bed, or cancels a power nap, with Energy ≤ 2, it loses 0.5 Happiness. Auto-wake and a power nap that completes don't count.
 - **Auto-wake:** while sleeping in bed with Energy at its cap (5 from Happiness 2), the pet wakes up after a random delay of 30–120 minutes, counted from the moment Energy reached the cap. A cap dropping onto the Energy (Happiness decaying) counts as reached; Energy falling below the cap again (Happiness rising) restarts the wait. Auto-wake is not limited by the waking rule.
@@ -230,7 +230,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5, at Happiness 0 or be
 
 **Food is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ its cap (its Happiness, never below 2, 4.2).
 
-**Other refusals (head shake):** power nap at Energy ≥ 4, doctor at Health 5, therapy at Happiness 5, video games for the artistic type, reading, video games and arts for the active type at Energy > 3 ("too energetic"), activities and work at Hygiene 0 (artistic: except arts and busking, see 4.4), going to bed at Energy ≥ 3, waking up (or cancelling a power nap) at Energy 0.
+**Other refusals (head shake):** power nap at Energy ≥ 4 (≥ 1 during a coffee rush, 4.5), doctor at Health 5, therapy at Happiness 5, video games for the artistic type, reading, video games and arts for the active type at Energy > 3 ("too energetic"), activities and work at Hygiene 0 (artistic: except arts and busking, see 4.4), going to bed at Energy ≥ 3 (≥ 1 during a coffee rush), waking up (or cancelling a power nap) at Energy 0.
 
 A cooldown is checked first, then the money, then these refusals: a button on cooldown is greyed out even if the action would also be refused, and so is a button the pet can't afford (a burger at Hunger 5 with no money is greyed out, not a head shake). Type refusals are checked before the Hygiene-0 refusal.
 
@@ -247,7 +247,7 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 | Water | Drink | 5 s | Free | 4 h | +0.5 Hunger |
 
 **Too much coffee:** the coffees completed in the previous 24 h are counted when a coffee completes (the window is rolling: a coffee exactly 24 h old no longer counts, and every completed coffee counts in it, the costly ones too; a cancelled coffee doesn't).
-- With 3 or more (this coffee is at least the 4th), it starts a **coffee rush**: the awake energy decay is 15 min faster for 6 h from this completion (4.5). A later coffee in the rush restarts the 6 h.
+- With 3 or more (this coffee is at least the 4th), it starts a **coffee rush**: for 6 h from this completion, the awake energy decay is 15 min faster (4.5), and the player can put the pet to bed or start a power nap only at Energy < 1 (5.4). A later coffee in the rush restarts the 6 h.
 - With 4 or more (at least the 5th), it also costs 0.5 Health. The Health loss can kill the pet (8.3).
 - Coffee is never refused for this.
 
@@ -262,8 +262,8 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 ### 5.4 Sleeping
 | Action | Duration | Cooldown | Rules |
 |---|---|---|---|
-| Sleep in bed | None (until woken or auto-wake) | None | Only if Energy < 3. The pet lies in a small bed with "Zzz" above it, and a small moon shows in the top corner of the screen. The button becomes **Wake up**, which follows the wake rules in 4.5 (including the Happiness cost at Energy ≤ 2) |
-| Power nap | 15 min | 3 h | Refused if Energy ≥ 4. +1 Energy at the end. Counts as asleep for passive rules. Cancelling follows the wake rules in 4.5 (including the Happiness cost at Energy ≤ 2) and gives no effect |
+| Sleep in bed | None (until woken or auto-wake) | None | Only if Energy < 3 (< 1 during a coffee rush, 5.3). The pet lies in a small bed with "Zzz" above it, and a small moon shows in the top corner of the screen. The button becomes **Wake up**, which follows the wake rules in 4.5 (including the Happiness cost at Energy ≤ 2) |
+| Power nap | 15 min | 3 h | Refused if Energy ≥ 4 (≥ 1 during a coffee rush, 5.3). +1 Energy at the end. Counts as asleep for passive rules. Cancelling follows the wake rules in 4.5 (including the Happiness cost at Energy ≤ 2) and gives no effect |
 
 **What they look like** (eyes closed, statuses and traits showing, the cane put aside):
 - **In bed:** a wooden bed seen from the side, headboard on the right. The pet lies on its side (7.1), head on a flat white pillow, under a blue blanket that rounds up over its body to a folded white sheet just under its cheeks. It breathes once every 2 s (the blanket rises 1 px), and three z's of growing size appear one by one above its head, then a 1 s pause (4 s loop). A depressed pet's sulk lines stand upright over the top of its head (the hair end, on the right), just touching it, under the z's.

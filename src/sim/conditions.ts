@@ -1,4 +1,13 @@
-import { ENERGY_DECAY_CUT, HAPPINESS_DECAY_CUT, HEALTH_REGEN, PERIOD_MIN, STAT_MAX } from './constants';
+import {
+  BED_ENERGY_LIMIT,
+  COFFEE_RUSH,
+  ENERGY_DECAY_CUT,
+  HAPPINESS_DECAY_CUT,
+  HEALTH_REGEN,
+  PERIOD_MIN,
+  POWER_NAP,
+  STAT_MAX,
+} from './constants';
 import type { GameState, TimerKey } from './types';
 
 /** "Awake" means not sleeping in bed and not in a power nap. */
@@ -32,6 +41,19 @@ export function healthRegenAmount(s: GameState): number {
  */
 export function inCoffeeRush(s: GameState): boolean {
   return s.coffeeRushUntil !== null && s.lastTickAt < s.coffeeRushUntil;
+}
+
+/**
+ * Going to bed (by the player) needs Energy below this (4.5): 3, or 1 during a coffee rush. The
+ * same rush check as the energy decay, so the menu, the commands and the decay agree.
+ */
+export function bedEnergyLimit(s: GameState): number {
+  return inCoffeeRush(s) ? COFFEE_RUSH.sleepBelowEnergy : BED_ENERGY_LIMIT;
+}
+
+/** A power nap needs Energy below this (5.4): 4, or 1 during a coffee rush. */
+export function napEnergyLimit(s: GameState): number {
+  return inCoffeeRush(s) ? COFFEE_RUSH.sleepBelowEnergy : POWER_NAP.maxEnergy;
 }
 
 /**

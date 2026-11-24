@@ -5,6 +5,7 @@ import {
   actionStatus,
   advanceTo,
   cancelAction,
+  goToBed,
   recentCoffees,
   sendGhostToHeaven,
   startAction,
@@ -473,6 +474,41 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
       expect(timerInfo(s, 'energyDecay').periodMin).toBe(60);
       setStats(s, { hunger: 2 });
       expect(timerInfo(s, 'energyDecay').periodMin).toBe(75);
+    });
+
+    it('the player can put the pet to bed or start a power nap only below Energy 1 (head shake)', () => {
+      const s = pet('regular', { money: 100 });
+      coffees(s, at(s, 1), 4);
+      for (const energy of [2.5, 1]) {
+        setStats(s, { energy });
+        expect(goToBed(s, s.lastSeenAt)).toMatchObject({ ok: false, reason: 'energy-too-high', headShake: true });
+        expect(actionStatus(s, s.lastSeenAt, 'powerNap')).toEqual({ kind: 'refused', reason: 'nap-energy-too-high' });
+        expect(startAction(s, s.lastSeenAt, 'powerNap')).toMatchObject({ ok: false, headShake: true });
+      }
+      setStats(s, { energy: 0.5 });
+      expect(actionStatus(s, s.lastSeenAt, 'powerNap')).toEqual({ kind: 'available' });
+      expect(goToBed(s, s.lastSeenAt).ok).toBe(true);
+    });
+
+    it('once the rush is over, the usual limits are back (bed < 3, nap < 4)', () => {
+      const s = pet('regular', { money: 100 });
+      coffees(s, at(s, 1), 4);
+      surviveTo(s, 362, refill); // the 4th coffee completed 20 s after minute 1: the rush ends in minute 362
+      expect(s.coffeeRushUntil).toBeLessThanOrEqual(s.lastTickAt);
+      setStats(s, { energy: 3.5 });
+      expect(actionStatus(s, s.lastSeenAt, 'powerNap')).toEqual({ kind: 'available' });
+      setStats(s, { energy: 2.5 });
+      expect(goToBed(s, s.lastSeenAt).ok).toBe(true);
+    });
+
+    it('a collapse still puts the pet in bed during the rush', () => {
+      const s = pet('regular', { money: 100 });
+      const [, , , fourth] = coffees(s, at(s, 1), 4);
+      setStats(s, { energy: 0.5 });
+      const minute = Math.ceil((fourth! - s.bornAt!) / 60_000) + 60; // the decay, every 60 min
+      const events = runTo(s, minute);
+      expect(events).toContainEqual(expect.objectContaining({ type: 'fellAsleep', cause: 'collapse' }));
+      expect(s.inBed).toBe(true);
     });
 
     it('a cancelled coffee does not start it', () => {

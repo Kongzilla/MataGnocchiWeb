@@ -35,7 +35,15 @@ export {
   hatchAt,
   type LifespanBonuses,
 } from './lifecycle';
-export { isAsleep, isBusy, healthRegenAmount, currentPeriod } from './conditions';
+export {
+  isAsleep,
+  isBusy,
+  healthRegenAmount,
+  currentPeriod,
+  inCoffeeRush,
+  bedEnergyLimit,
+  napEnergyLimit,
+} from './conditions';
 export { energyCap, energyCapAt, hungerMax, hungerMaxAt } from './stats';
 export { timerInfo, ALL_TIMERS, type TimerInfo } from './timers';
 export { serialize, deserialize, SAVE_VERSION } from './save';

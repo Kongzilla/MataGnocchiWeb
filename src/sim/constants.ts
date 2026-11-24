@@ -157,8 +157,10 @@ export const COFFEE_OVERDOSE = { freeCount: 4, windowMs: 24 * HOUR_MS, health: -
 /**
  * Coffee rush (4.5, 5.3): a coffee completed with at least `fromCount` others in the same 24 h
  * window (so the 4th and later) speeds up the energy decay for `durationMs` from its completion.
+ * During it, the player can put the pet to bed or start a power nap only below `sleepBelowEnergy`
+ * (instead of BED_ENERGY_LIMIT and POWER_NAP.maxEnergy).
  */
-export const COFFEE_RUSH = { fromCount: 3, durationMs: 6 * HOUR_MS } as const;
+export const COFFEE_RUSH = { fromCount: 3, durationMs: 6 * HOUR_MS, sleepBelowEnergy: 1 } as const;
 export const KETCHUP_HAPPINESS = -1;
 /** Cake overindulgence (5.3): a cake completed with this many already in the window costs `fitness`. */
 export const CAKE_OVERINDULGENCE = { freeCount: 2, windowMs: 12 * HOUR_MS, fitness: -0.5 } as const;
