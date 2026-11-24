@@ -1075,6 +1075,36 @@ describe('sleeping (5.4): in bed and the power nap', () => {
     expect(left).toBeGreaterThan(bed[0]);
     expect(right).toBeLessThan(bed[2]);
   });
+
+  it('in bed the head rests on a plump pillow: it shows beside the head on 7 rows (3 before), and under it', () => {
+    const plain = look({ asleep: true, inBed: true });
+    for (const frame of SLEEP.frames) {
+      const cmds = composeAppearance(plain, frame, LIBRARY, [80, 120]);
+      const top = new Map<string, string>();
+      for (const c of cmds) {
+        c.sprite.rows.forEach((row, y) => {
+          [...row].forEach((ch, x) => {
+            if (ch !== '.') top.set(`${c.x + x},${c.y + y}`, `${c.sprite.name}:${ch}`);
+          });
+        });
+      }
+      const trunk = byName(cmds, 'gnocchi.trunk')[0]!;
+      const trunkPixels = trunk.sprite.rows.flatMap((row, y) =>
+        [...row].flatMap((ch, x) => (ch === '.' ? [] : [[trunk.x + x, trunk.y + y] as const])),
+      );
+      const right = Math.max(...trunkPixels.map(([x]) => x));
+      const bottom = Math.max(...trunkPixels.map(([, y]) => y));
+      // White pillow just right of the head, between it and the headboard.
+      const rowsBeside = new Set<number>();
+      for (let y = bottom - 12; y <= bottom; y++) {
+        for (let x = right + 1; x <= right + 6; x++) if (top.get(`${x},${y}`) === 'prop.sleep.bed:w') rowsBeside.add(y);
+      }
+      expect(rowsBeside.size).toBeGreaterThanOrEqual(7);
+      // Its grey shaded bottom shows under the head.
+      const under = [...Array(8).keys()].map((i) => top.get(`${right - i},${bottom + 1}`));
+      expect(under.filter((p) => p === 'prop.sleep.bed:g').length).toBeGreaterThanOrEqual(4);
+    }
+  });
 });
 
 describe('a prop among the body parts (BodyPart.prop)', () => {
