@@ -1,4 +1,4 @@
-import { HEALTH_REGEN, PERIOD_MIN, STAT_MAX } from './constants';
+import { ENERGY_DECAY_CUT, HAPPINESS_DECAY_CUT, HEALTH_REGEN, PERIOD_MIN, STAT_MAX } from './constants';
 import type { GameState, TimerKey } from './types';
 
 /** "Awake" means not sleeping in bed and not in a power nap. */
@@ -39,23 +39,27 @@ export function currentPeriod(s: GameState, key: TimerKey): number | null {
       return PERIOD_MIN.hygiene;
     case 'fitnessDecay':
       return PERIOD_MIN.fitnessDecay;
-    case 'energyDecay':
+    case 'energyDecay': {
       if (asleep) return null;
-      return stats.fitness >= 5 ? PERIOD_MIN.energyDecayVeryFit : PERIOD_MIN.energyDecay;
-    case 'happinessDecay':
-      return PERIOD_MIN.happinessDecay; // unconditional, awake or asleep, whatever the Fitness (4.3)
+      const base = stats.fitness >= 5 ? PERIOD_MIN.energyDecayVeryFit : PERIOD_MIN.energyDecay;
+      return base - (stats.hunger === 0 ? ENERGY_DECAY_CUT.starving : 0);
+    }
+    case 'happinessDecay': {
+      // Unconditional, awake or asleep, whatever the Fitness; faster at Hunger 0 and, awake, when dirty (4.3).
+      const cut = HAPPINESS_DECAY_CUT;
+      if (asleep) return PERIOD_MIN.happinessDecay - (stats.hunger === 0 ? cut.starvingAsleep : 0);
+      return (
+        PERIOD_MIN.happinessDecay -
+        (stats.hunger === 0 ? cut.starvingAwake : 0) -
+        (stats.hygiene < cut.filthyBelowHygiene ? cut.filthyAwake : 0)
+      );
+    }
     case 'starving':
       return stats.hunger === 0 ? PERIOD_MIN.starving : null;
-    case 'starvingEnergy':
-      return stats.hunger === 0 && !asleep ? PERIOD_MIN.starvingEnergy : null;
     case 'filthy':
       return stats.hygiene === 0 ? PERIOD_MIN.filthy : null;
-    case 'starvingSad':
-      if (stats.hunger !== 0) return null;
-      return asleep ? PERIOD_MIN.starvingSadAsleep : PERIOD_MIN.starvingSadAwake;
-    case 'filthySad':
-      if (stats.hygiene !== 0) return null;
-      return asleep ? PERIOD_MIN.filthySadAsleep : PERIOD_MIN.filthySadAwake;
+    case 'miserable':
+      return stats.happiness === 0 ? PERIOD_MIN.miserable : null;
     case 'energyRegen':
       if (!asleep) return null;
       return stats.happiness >= 2 ? PERIOD_MIN.energyRegen : PERIOD_MIN.energyRegenSad;

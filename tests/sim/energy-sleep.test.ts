@@ -28,6 +28,24 @@ describe('4.5 Energy', () => {
       expect(statAt(s, 81, 'energy')).toBe(1.5);
     });
 
+    it('15 min faster at Hunger 0: every 60 min, or 75 with Fitness 5', () => {
+      const s = pet('regular', { hunger: 0 });
+      expect(statAt(s, 59, 'energy')).toBe(2);
+      expect(statAt(s, 60, 'energy')).toBe(1.5);
+      const fit = pet('regular', { hunger: 0, fitness: 5 });
+      expect(statAt(fit, 74, 'energy')).toBe(2);
+      expect(statAt(fit, 75, 'energy')).toBe(1.5);
+    });
+
+    it('Hunger reaching 0 is a rate change that keeps the progress', () => {
+      const s = pet('regular', { hunger: 2.5 });
+      runTo(s, 30); // 30/75 = 0.4 of a period
+      setStats(s, { hunger: 0 });
+      // Remaining 0.6 × 60 = 36 min → fires at minute 66.
+      expect(statAt(s, 65, 'energy')).toBe(2);
+      expect(statAt(s, 66, 'energy')).toBe(1.5);
+    });
+
     it('does not happen while asleep', () => {
       const s = pet();
       goToBed(s, at(s, 0));
@@ -170,8 +188,8 @@ describe('Sleeping in bed and waking up', () => {
     });
 
     it('auto-wake costs nothing', () => {
-      const s = pet();
-      setStats(s, { health: 5, happiness: 3 });
+      // Full Hunger and Hygiene: neither speeds up the happiness decay before minute 600.
+      const s = pet('regular', { health: 5, happiness: 3, hunger: 5, hygiene: 5 });
       goToBed(s, at(s, 0));
       const events = runTo(s, 600);
       expect(events).toContainEqual(expect.objectContaining({ type: 'wokeUp', cause: 'auto' }));

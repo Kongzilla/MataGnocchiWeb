@@ -6,7 +6,7 @@ import type { GameState } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -59,6 +59,17 @@ const MIGRATIONS: Record<number, Migration> = {
   // so the first busk after the load is free.
   9: (state) => {
     state.unpairedBuskAt = null;
+  },
+  // v10 → v11 (balance update 5): Hunger 0 and dirtiness now shorten the energy and happiness decay
+  // periods instead of running their own timers, so the starving fatigue and the Hunger-0 and
+  // Hygiene-0 Happiness timers go (their progress is dropped). The new H6 timer (Happiness 0) starts
+  // as inactive; the first simulated minute starts it if Happiness is 0.
+  10: (state) => {
+    if (!isRecord(state.timers)) return;
+    delete state.timers.starvingEnergy;
+    delete state.timers.starvingSad;
+    delete state.timers.filthySad;
+    state.timers.miserable = null;
   },
 };
 

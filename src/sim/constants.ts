@@ -30,20 +30,33 @@ export const PERIOD_MIN = {
   healthRegenH1: 2 * 60,
   healthRegenH2: 60,
   /** H3: Hunger = 0, awake or asleep. */
-  starving: 6 * 60,
-  /** Hunger = 0 and awake: −0.5 Energy (4.2). */
-  starvingEnergy: 3 * 60,
+  starving: 4 * 60,
   /** H4: Hygiene = 0, awake or asleep. */
-  filthy: 9 * 60,
-  /** Hunger = 0: −0.5 Happiness (4.3), slower asleep (a rate change). */
-  starvingSadAwake: 6 * 60,
-  starvingSadAsleep: 12 * 60,
-  /** Hygiene = 0: −0.5 Happiness (4.3), slower asleep (a rate change). */
-  filthySadAwake: 6 * 60,
-  filthySadAsleep: 12 * 60,
+  filthy: 12 * 60,
+  /** H6: Happiness = 0, awake or asleep. */
+  miserable: 9 * 60,
+  /** Before the cuts of HAPPINESS_DECAY_CUT (4.3). */
   happinessDecay: 12 * 60,
   fitnessDecay: 24 * 60,
   randomSleep: 60,
+} as const;
+
+/**
+ * Minutes taken off the awake energy decay period (4.5): at Hunger 0. The cut periods are rate
+ * changes of the same timer, and each one divides TIMER_UNITS (tested).
+ */
+export const ENERGY_DECAY_CUT = { starving: 15 } as const;
+
+/**
+ * Minutes taken off the happiness decay period (4.3): at Hunger 0 (awake or asleep), and awake
+ * below `filthyBelowHygiene` (asleep the Hygiene doesn't matter). They add up: awake at Hunger 0
+ * and Hygiene < 2, 12 h − 7 h − 3 h = 2 h. Rate changes of the same timer.
+ */
+export const HAPPINESS_DECAY_CUT = {
+  starvingAwake: 7 * 60,
+  starvingAsleep: 4 * 60,
+  filthyAwake: 3 * 60,
+  filthyBelowHygiene: 2,
 } as const;
 
 /** Health regen conditions (4.1): H1 from this Hunger, H2 at Hunger 5 from this Happiness. */

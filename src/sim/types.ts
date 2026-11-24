@@ -63,14 +63,10 @@ export interface Timers {
   energyDecay: number | null;
   /** H3: Hunger = 0 */
   starving: number | null;
-  /** Hunger = 0 and awake: drains Energy (4.2). */
-  starvingEnergy: number | null;
   /** H4: Hygiene = 0 */
   filthy: number | null;
-  /** Hunger = 0: drains Happiness, slower asleep (4.3). */
-  starvingSad: number | null;
-  /** Hygiene = 0: drains Happiness, slower asleep (4.3). */
-  filthySad: number | null;
+  /** H6: Happiness = 0 */
+  miserable: number | null;
   energyRegen: number | null;
   /** H1 and H2 share this timer; the amount is decided when it fires. */
   healthRegen: number | null;

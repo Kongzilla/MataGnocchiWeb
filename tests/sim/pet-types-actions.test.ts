@@ -39,7 +39,8 @@ describe('6 Happiness caps', () => {
 
 describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15% activity roll', () => {
   it('gains stop at 3', () => {
-    const s = pet('depressive', { happiness: 2.5 });
+    // Hunger and Hygiene 4: neither reaches the levels that speed up the happiness decay (4.3).
+    const s = pet('depressive', { happiness: 2.5, hunger: 4, hygiene: 4 });
     performWithRoll(s, at(s, 1), 'reading', FAIL); // +0.5 → 3
     expect(s.stats.happiness).toBe(3);
     performWithRoll(s, at(s, 30), 'videoGames', FAIL); // no effect at the cap

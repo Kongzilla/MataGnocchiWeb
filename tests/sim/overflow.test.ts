@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advanceTo, goToBed, wakeUp } from '../../src/sim';
+import { advanceTo, goToBed } from '../../src/sim';
 import { changeStat } from '../../src/sim/stats';
 import { at, begin, completedChanges, perform, pet, runTo, setStats } from '../helpers';
 
@@ -52,62 +52,24 @@ describe('4.0 Overflow from an action', () => {
   });
 });
 
-describe('4.2 Hunger 0: passive decay stops, the Energy drain takes over', () => {
-  it('awake: hunger decay no longer overflows; −0.5 Energy every 3 h from the moment Hunger reached 0', () => {
+describe('4.2 Hunger 0: the passive hunger decay stops at 0, with no Energy drain of its own', () => {
+  it('awake: hunger decay no longer overflows; only the faster energy decay takes Energy', () => {
     const s = pet('regular', { hunger: 0, energy: 5, health: 4 });
-    runTo(s, 60); // hunger decay fires at Hunger 0: nothing happens
+    runTo(s, 45); // hunger decay fires at Hunger 0: nothing happens
     expect(s.stats).toMatchObject({ hunger: 0, energy: 5 });
     runTo(s, 179);
-    expect(s.stats.energy).toBe(4); // regular energy decay at 75 and 150 only
+    expect(s.stats.energy).toBe(4); // energy decay every 60 min at Hunger 0 (4.5): at 60 and 120
     runTo(s, 180);
-    expect(s.stats.energy).toBe(3.5); // the Hunger-0 drain
-    runTo(s, 359);
-    expect(s.stats.energy).toBe(2.5); // energy decay at 225 and 300
-    runTo(s, 360);
-    expect(s.stats.energy).toBe(2); // the second drain
+    expect(s.stats.energy).toBe(3.5); // only the decay at 180, no extra drain at 3 h
   });
 
-  it('awake, hyperphagic with Happiness < 3: also every 3 h (the 45 min hunger rate does not matter)', () => {
-    const s = pet('hyperphagic', { hunger: 0, energy: 5, health: 4 });
-    runTo(s, 179);
-    expect(s.stats.energy).toBe(4); // energy decay at 75 and 150
-    runTo(s, 180);
-    expect(s.stats.energy).toBe(3.5);
-  });
-
-  it('asleep: no drain and no overflow, only H3', () => {
+  it('asleep: no Energy loss and no overflow, only H3', () => {
     const s = pet('regular', { hunger: 0, energy: 1, health: 4 });
     goToBed(s, at(s, 0));
-    expect(s.timers.starvingEnergy).toBeNull();
-    runTo(s, 359);
-    expect(s.stats).toMatchObject({ hunger: 0, energy: 3.5, health: 4 }); // +0.5 every hour
-    runTo(s, 360);
-    expect(s.stats.health).toBe(3.5); // H3 every 6 h
-  });
-
-  it('going to bed resets the drain timer; it restarts from 0 on waking', () => {
-    const s = pet('regular', { hunger: 0, energy: 2.5, health: 4 });
-    runTo(s, 120); // drain timer 2 h in; energy decay at 75
-    expect(s.stats.energy).toBe(2);
-    goToBed(s, at(s, 120));
-    expect(s.timers.starvingEnergy).toBeNull();
-    runTo(s, 180); // sleep regen
-    expect(s.stats.energy).toBe(2.5);
-    expect(wakeUp(s, at(s, 200)).ok).toBe(true); // Energy 2.5: no tired-wake cost
-    expect(s.timers.starvingEnergy).toBe(0);
-    runTo(s, 379);
-    expect(s.stats.energy).toBe(1.5); // energy decay at 275 and 350
-    runTo(s, 380);
-    expect(s.stats.energy).toBe(1); // drain 3 h after waking
-  });
-
-  it('at Energy 0, the drain stops at 0: no Health, no new collapse', () => {
-    const s = pet('regular', { hunger: 0, energy: 5, health: 4 });
-    runTo(s, 170);
-    s.stats.energy = 0; // as right after a collapse (no new collapse pending)
-    const events = runTo(s, 180);
-    expect(s.stats).toMatchObject({ hunger: 0, energy: 0, health: 4 });
-    expect(events.some((e) => e.type === 'collapsed')).toBe(false);
+    runTo(s, 239);
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 2.5, health: 4 }); // +0.5 every hour
+    runTo(s, 240);
+    expect(s.stats.health).toBe(3.5); // H3 every 4 h
   });
 
   it('a Hunger decay from 0.5 to 0 just stops at 0 (no remainder)', () => {
@@ -155,8 +117,9 @@ describe('4.0 Hygiene does not overflow', () => {
   });
 
   it('the passive hygiene decay at Hygiene 0 costs nothing either', () => {
+    // Hunger 2.5: Hunger reaches 0 at minute 225, so H3 first hits at 465.
     const s = pet('regular', { hygiene: 0, hunger: 2.5, health: 4, energy: 5 });
-    runTo(s, 539); // hygiene decay fired 5 times at Hygiene 0; H4 not yet
+    runTo(s, 464); // hygiene decay fired 5 times at Hygiene 0; H4 not yet
     expect(s.stats.health).toBe(4);
   });
 });

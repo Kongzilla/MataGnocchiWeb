@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { PERIOD_MIN, TIMER_UNITS } from '../../src/sim';
 import { randomFloat, randomInt } from '../../src/sim/rng';
 import { clampStat, changeStat } from '../../src/sim/stats';
-import { unitsPerMinute } from '../../src/sim/timers';
+import { currentPeriod } from '../../src/sim/conditions';
+import { ALL_TIMERS, unitsPerMinute } from '../../src/sim/timers';
 import { newborn } from '../helpers';
 
 describe('timer units', () => {
@@ -12,6 +13,30 @@ describe('timer units', () => {
     for (const [name, period] of Object.entries(PERIOD_MIN)) {
       expect(Number.isInteger(TIMER_UNITS / period), name).toBe(true);
     }
+  });
+
+  it('every period a rule can take, cuts included, divides TIMER_UNITS', () => {
+    const periods = new Set<number>();
+    for (const asleep of [false, true]) {
+      for (const hunger of [0, 2]) {
+        for (const hygiene of [0, 1.5, 2]) {
+          for (const fitness of [0, 5]) {
+            for (const happiness of [0, 1.5, 2]) {
+              const s = newborn();
+              Object.assign(s.stats, { hunger, hygiene, fitness, happiness });
+              s.inBed = asleep;
+              for (const key of ALL_TIMERS) {
+                const period = currentPeriod(s, key);
+                if (period !== null) periods.add(period);
+              }
+            }
+          }
+        }
+      }
+    }
+    for (const period of periods) expect(Number.isInteger(TIMER_UNITS / period), `${period} min`).toBe(true);
+    // The cut periods of 4.3 and 4.5 are all there.
+    for (const period of [60, 75, 120, 300, 480, 540, 720]) expect(periods).toContain(period);
   });
 
   it('rejects a period that does not divide TIMER_UNITS', () => {
