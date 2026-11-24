@@ -59,6 +59,15 @@ describe('main screen (9.1)', () => {
     expect(energy.every((c) => c.recolor?.l === 'y')).toBe(true);
   });
 
+  it('the Energy bar shows its cap: nothing drawn above it, a half-wide end at x.5 (9.1)', () => {
+    const energyBar = (happiness: number, energy: number) => {
+      const cmds = scene(pet('regular', { happiness, energy }));
+      return names(cmds.filter((c) => c.y === MAIN_BARS[1].y + 2 && c.sprite.name.startsWith('bar.')));
+    };
+    expect(energyBar(0.5, 3)).toEqual(['bar.full', 'bar.full', 'bar.full', 'bar.end.empty']);
+    expect(energyBar(0, 3)).toEqual(['bar.full', 'bar.full', 'bar.full']);
+  });
+
   it('the pet is drawn on its screen origin, idle frames follow real time from the idle clock', () => {
     const s = pet();
     const up = trunk(scene(s, { idleClock: 0 }, 0));

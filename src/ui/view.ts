@@ -1,6 +1,6 @@
 import { ageYears } from '../sim';
 import type { BarStat, GameState } from '../sim';
-import { STAT_ROWS, barSegments } from './bars';
+import { STAT_ROWS, barCaps, barSegments } from './bars';
 import type { Segment } from './bars';
 import { ACTION_ICONS, ACTION_LABELS, category, categoryViews, itemViews } from './menu';
 import type { CategoryView, MenuItemView } from './menu';
@@ -52,7 +52,12 @@ export interface ControlsView {
 export function statsView(s: GameState): StatsView {
   return {
     kind: 'stats',
-    rows: STAT_ROWS.map(({ stat, label, icon }) => ({ stat, label, icon, segments: barSegments(s.stats[stat]) })),
+    rows: STAT_ROWS.map(({ stat, label, icon }) => ({
+      stat,
+      label,
+      icon,
+      segments: barSegments(s.stats[stat], barCaps(s, stat)),
+    })),
     ageYears: ageYears(s),
     money: s.stats.money,
   };

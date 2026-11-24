@@ -29,7 +29,7 @@ The player raises one pet at a time, a **MataGnocchi**: a cute gnocchi with smal
 
 ## 2. Stats
 
-All stats except Age and Money range from **0 to 5 in steps of 0.5** and are clamped to that range. They are displayed as a bar of 5 segments, where a value of x.5 shows a half-filled segment.
+All stats except Age and Money range from **0 to 5 in steps of 0.5** and are clamped to that range. They are displayed as a bar of 5 segments, where a value of x.5 shows a half-filled segment. A bar also shows its stat's cap, if any (9.2).
 
 | Stat | Start value | Icon | Notes |
 |---|---|---|---|
@@ -501,7 +501,7 @@ Age is in whole years: 30 to 50 includes both 30 and 50, and the cane appears at
 
 ### 9.1 Main screen
 - The pet, with idle animations when not busy.
-- Health and Energy bars.
+- Health and Energy bars. The Energy bar shows its cap (4.5) like the stats screen (9.2): at Happiness 0.5, three segments and a half-wide one.
 - A **chart** button that opens the stats screen.
 - An **Actions** button that opens the actions menu. While the pet is busy, it is replaced by **Cancel** (5.1).
 
@@ -519,6 +519,9 @@ What the main screen shows in each phase:
 
 ### 9.2 Stats screen
 - Bars for all 0–5 stats, plus Age as a number and Money as a coin count.
+- **Caps on the bars,** half points included:
+  - **Hard caps** (the stat can't go above them: the Energy cap by Happiness, 4.5, and the anorexic Hunger cap, 4.2): the segments above the cap are not drawn at all. A cap at x.5 ends the bar with the left half of a segment (filled when the stat is at the cap), open on the right: only a whole segment has a right outline. Energy at Happiness 0.5 shows three segments and a half one.
+  - **Conditional caps** (gains stop there, but some sources go past: the depressive type's Happiness cap 3 and the hyperphagic type's 4, 6): the empty segments above the cap are grey, outlined in dark grey. A Happiness already above the cap shows as usual, only its empty part above the cap is grey: in a half-filled segment, the empty half is grey with a dark grey outline, and the filled half keeps its black outline.
 - Each row has its icon: the stat icons of section 2, a coin for Money, and for Age a blue stick figure, slightly hunched, with a cane.
 - The chart button opens it and closes it again.
 

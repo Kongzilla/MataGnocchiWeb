@@ -1,5 +1,5 @@
 import { ACTION_IDS, HAIR_STYLES, PET_TYPES } from '../sim/types';
-import type { ActionId, HairStyle, PetType, Phase } from '../sim/types';
+import type { ActionId, BarStat, HairStyle, PetType, Phase } from '../sim/types';
 import { frameAt, frameIndex, sceneryOf } from '../render/animation';
 import type { Animation, PoseFrame } from '../render/animation';
 import { ageTraits, petRecolor, shownStatuses } from '../render/appearance';
@@ -17,6 +17,9 @@ import type { Point, Sprite } from '../render/sprite';
 import { ALL_ANIMATIONS, ALL_SCENERIES, ALL_SPRITES, ANIMATIONS, LIBRARY, SCENERIES } from '../render/sprites';
 import { headShakeOffset, isHeadShaking } from '../ui/effects';
 import { pieSprite } from '../ui/pie';
+import type { BarCaps } from '../ui/bars';
+import { BAR_OFFSET, BAR_SEGMENTS, BAR_SEGMENT_STEP, ICON_SIZE } from '../ui/constants';
+import { barCommands } from '../ui/scene';
 
 // Sprite gallery (spec 7.1): development only. Not part of the production build.
 
@@ -374,6 +377,52 @@ function spritesSection(): HTMLElement {
       { className: 'grid' },
       [1, 0.75, 0.5, 0.25, 0.05, 0].map((f) => spriteCard(pieSprite(f))),
     ),
+  ]);
+}
+
+/** Capped bars (9.1, 9.2): a hard cap hides the segments above it, a conditional one greys them. */
+const CAPPED_BARS: { title: string; stat: BarStat; caps: BarCaps; values: number[] }[] = [
+  { title: 'Energy, Happiness ≥ 2: cap 5', stat: 'energy', caps: { hard: 5 }, values: [5, 3.5] },
+  { title: 'Energy, Happiness 1.5: cap 4.5', stat: 'energy', caps: { hard: 4.5 }, values: [4.5, 4, 2] },
+  { title: 'Energy, Happiness 1: cap 4', stat: 'energy', caps: { hard: 4 }, values: [4, 1.5] },
+  { title: 'Energy, Happiness 0.5: cap 3.5', stat: 'energy', caps: { hard: 3.5 }, values: [3.5, 3, 0] },
+  { title: 'Energy, Happiness 0: cap 3', stat: 'energy', caps: { hard: 3 }, values: [3, 0.5] },
+  { title: 'Anorexic Hunger, Happiness ≤ 2: cap 2', stat: 'hunger', caps: { hard: 2 }, values: [2, 1.5] },
+  { title: 'Anorexic Hunger, Happiness 2.5 / 4.5', stat: 'hunger', caps: { hard: 2.5 }, values: [2.5, 1] },
+  { title: '', stat: 'hunger', caps: { hard: 4.5 }, values: [4.5, 3] },
+  { title: 'Depressive Happiness: cap 3', stat: 'happiness', caps: { soft: 3 }, values: [0.5, 2.5, 3, 3.5, 4.5] },
+  { title: 'Hyperphagic Happiness: cap 4', stat: 'happiness', caps: { soft: 4 }, values: [2, 3.5, 4, 4.5, 5] },
+];
+
+function cappedBarsSection(): HTMLElement {
+  const width = BAR_OFFSET[0] + (BAR_SEGMENTS - 1) * BAR_SEGMENT_STEP + 6;
+  const card = (stat: BarStat, caps: BarCaps, value: number) => {
+    const st = stage(width, ICON_SIZE);
+    const redraw = () => {
+      st.screen.clear();
+      st.screen.draw(barCommands(stat, value, 0, 0, caps));
+    };
+    spriteRedraws.push(redraw);
+    redraw();
+    return el('div', { className: 'card' }, [st.box, el('div', { className: 'caption', textContent: `${value}` })]);
+  };
+  return el('section', {}, [
+    el('h2', { textContent: 'Capped bars (9.1, 9.2)' }),
+    el('p', {
+      className: 'muted',
+      textContent:
+        'Hard caps (Energy by Happiness, the anorexic Hunger): the segments above the cap are not drawn, a cap at x.5 ends ' +
+        'with a half-wide segment. Conditional caps (the depressive and hyperphagic Happiness gains): the empty part above ' +
+        'the cap is grey.',
+    }),
+    ...CAPPED_BARS.flatMap(({ title, stat, caps, values }) => [
+      ...(title ? [el('h3', { textContent: title })] : []),
+      el(
+        'div',
+        { className: 'grid' },
+        values.map((v) => card(stat, caps, v)),
+      ),
+    ]),
   ]);
 }
 
@@ -782,6 +831,7 @@ function start(root: HTMLElement): void {
     matrixSection(),
     animationsSection(),
     scenerySection(),
+    cappedBarsSection(),
     spritesSection(),
     paletteSection(),
   );

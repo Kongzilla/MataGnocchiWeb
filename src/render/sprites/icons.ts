@@ -2,7 +2,8 @@ import { defineSprite } from '../sprite';
 import type { Sprite } from '../sprite';
 
 // UI icons (spec 2 and 9): 12×12, origin at the top left. They are drawn without a palette swap.
-// Bar segments are 6×8 and filled with green ('l'); each stat recolors the fill (src/ui/bars.ts).
+// Bar segments are 6×8 (the end of a bar capped at x.5 is 3×8) and filled with green ('l'); each
+// stat recolors the fill (src/ui/bars.ts). The greys of a locked segment are never recolored.
 
 function icon(name: string, rows: readonly string[]): Sprite {
   return defineSprite({ name, rows, origin: [0, 0] });
@@ -17,6 +18,18 @@ const segment = (name: string, inside: string) =>
 export const BAR_FULL = segment('bar.full', 'kllllk');
 export const BAR_HALF = segment('bar.half', 'kllwwk');
 export const BAR_EMPTY = segment('bar.empty', 'kwwwwk');
+
+// Capped bars (9.1, 9.2). A hard cap at x.5 (Energy, the anorexic Hunger) ends the bar with the
+// left half of a segment, filled or empty, open on the right: only a whole segment has a right
+// outline. Nothing is drawn above it. A conditional cap (the depressive and hyperphagic Happiness)
+// greys the empty part above it, outlined in dark grey: a whole segment, or a half one's right half
+// (its filled left half keeps the black outline).
+const endSegment = (name: string, inside: string) => icon(name, ['kkk', ...Array<string>(6).fill(inside), 'kkk']);
+
+export const BAR_END_FULL = endSegment('bar.end.full', 'kll');
+export const BAR_END_EMPTY = endSegment('bar.end.empty', 'kww');
+export const BAR_LOCKED = icon('bar.locked', ['GGGGGG', ...Array<string>(6).fill('GggggG'), 'GGGGGG']);
+export const BAR_HALF_LOCKED = icon('bar.half.locked', ['kkkGGG', ...Array<string>(6).fill('kllggG'), 'kkkGGG']);
 
 // ---------- stats (spec 2) ----------
 
@@ -221,6 +234,10 @@ export const ICON_SPRITES: readonly Sprite[] = [
   BAR_FULL,
   BAR_HALF,
   BAR_EMPTY,
+  BAR_END_FULL,
+  BAR_END_EMPTY,
+  BAR_LOCKED,
+  BAR_HALF_LOCKED,
   ICON_HEALTH,
   ICON_HUNGER,
   ICON_HAPPINESS,

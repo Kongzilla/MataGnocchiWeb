@@ -12,7 +12,8 @@ import { ANIMATIONS, LIBRARY, SCENERIES } from '../render/sprites';
 import { idleTripFrame } from '../render/sprites/idleTrip';
 import { busyInfo } from '../sim';
 import type { BarStat, GameState } from '../sim';
-import { SEGMENT_SPRITES, barRecolor, barSegments } from './bars';
+import { SEGMENT_SPRITES, barCaps, barRecolor, barSegments } from './bars';
+import type { BarCaps } from './bars';
 import {
   BAR_OFFSET,
   BAR_SEGMENT_STEP,
@@ -74,11 +75,12 @@ function topLeft(id: string, x: number, y: number, recolor: Recolor | null = nul
   return { sprite: uiSprite(id), x, y, recolor };
 }
 
-/** A stat bar: its icon, then 5 segments. */
-export function barCommands(stat: BarStat, value: number, x: number, y: number): ScreenCommand[] {
+/** A stat bar: its icon, then 5 segments, with its caps (9.1): none drawn above a hard cap. */
+export function barCommands(stat: BarStat, value: number, x: number, y: number, caps: BarCaps = {}): ScreenCommand[] {
   const recolor = barRecolor(stat);
   const out = [topLeft(statIcon(stat), x, y)];
-  barSegments(value).forEach((seg, i) => {
+  barSegments(value, caps).forEach((seg, i) => {
+    if (seg === 'none') return;
     out.push(topLeft(SEGMENT_SPRITES[seg], x + BAR_OFFSET[0] + i * BAR_SEGMENT_STEP, y + BAR_OFFSET[1], recolor));
   });
   return out;
@@ -208,7 +210,9 @@ function worldAndOverlay(input: SceneInput): Pick<Scene, 'world' | 'overlay'> {
   if (s.phase !== 'alive') return { world, overlay: [] };
 
   const overlay: ScreenCommand[] = [];
-  for (const bar of MAIN_BARS) overlay.push(...barCommands(bar.stat, s.stats[bar.stat], bar.x, bar.y));
+  for (const bar of MAIN_BARS) {
+    overlay.push(...barCommands(bar.stat, s.stats[bar.stat], bar.x, bar.y, barCaps(s, bar.stat)));
+  }
   // Sleeping in bed (5.4): the moon. Busy (9.4): the pie clock, for every timed action
   // (power nap and bath included), and the whole minutes left beside it. Sleeping in bed is not
   // an action, so never both.
