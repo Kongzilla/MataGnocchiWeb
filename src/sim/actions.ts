@@ -136,7 +136,10 @@ function baseDurationMs(s: GameState, id: ActionId): number {
   }
 }
 
-/** Cooldown started when the action completes (0 = none), for the current pet type. */
+/**
+ * Cooldown started when the action completes (0 = none), for the current pet type and, for manual
+ * labor, the current Fitness.
+ */
 export function actionCooldownMs(s: GameState, id: ActionId): number {
   if (isFood(id)) return FOOD[id].cooldownMs;
   switch (id) {
@@ -163,7 +166,7 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
     case 'deskJob':
       return DESK_JOB.cooldownMs;
     case 'manualLabor':
-      return MANUAL_LABOR.cooldownMs;
+      return manualLaborCooldownMs(s.stats.fitness);
     case 'busking':
       return BUSKING.cooldownMs;
   }
@@ -272,6 +275,24 @@ export function busyInfo(s: GameState, now: number): BusyInfo | null {
 /** Manual labor pay malus (5.8): 1 coin per full point of Energy below 2, measured at the start. */
 export function manualLaborMalus(energy: number): number {
   return Math.max(0, Math.floor(MANUAL_LABOR.malusEnergy - energy));
+}
+
+/**
+ * Manual labor pay (5.8): 1 + the Fitness bonus (+1 from Fitness 2.5, +2 at 5, the highest tier
+ * reached) − the malus, never below 0. Counted in half points: Fitness is a multiple of STAT_STEP.
+ */
+export function manualLaborPay(fitness: number, malus: number): number {
+  const halfPoints = fitness / STAT_STEP;
+  let bonus = 0;
+  for (const tier of MANUAL_LABOR.fitnessPayBonus) {
+    if (halfPoints >= tier.fromFitness / STAT_STEP) bonus = Math.max(bonus, tier.bonus);
+  }
+  return Math.max(0, MANUAL_LABOR.basePay + bonus - malus);
+}
+
+/** Manual labor cooldown (5.8): 4 h, 15 min less per 0.5 Fitness (1 h 30 at Fitness 5). */
+export function manualLaborCooldownMs(fitness: number): number {
+  return MANUAL_LABOR.cooldownMs - (fitness / STAT_STEP) * MANUAL_LABOR.cooldownPerFitnessStepMs;
 }
 
 /** Start an action at `at`. The caller has checked `actionStatus` is available. */
@@ -632,7 +653,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       if (type === 'artistic') loseHappiness(s, WORK_ARTISTIC_HAPPINESS, c);
       return;
     case 'manualLabor': {
-      pay(s, Math.max(0, MANUAL_LABOR.basePay + Math.floor(s.stats.fitness) - a.laborPayMalus));
+      pay(s, manualLaborPay(s.stats.fitness, a.laborPayMalus));
       const costs = type === 'active' ? MANUAL_LABOR_ACTIVE : MANUAL_LABOR;
       changeStat(s, 'energy', isFit(s) ? costs.energyFit : costs.energy);
       changeStat(s, 'hunger', MANUAL_LABOR.hunger);

@@ -221,7 +221,8 @@ describe('Save / load', () => {
     // It plays on: the manual labor in progress completes with the new rules.
     const events = advanceTo(s, old.action.endsAt);
     expect(events).toContainEqual(expect.objectContaining({ type: 'actionCompleted', action: 'manualLabor' }));
-    expect(s.stats.money).toBe(old.stats.money + 1 + 2); // 1 + floor(Fitness 2.5), no malus
+    expect(s.stats.money).toBe(old.stats.money + 1 + 1); // 1 + the Fitness 2.5 bonus, no malus
+    expect(s.cooldownUntil.manualLabor).toBe(old.action.endsAt + 9_900_000); // 2 h 45 at Fitness 2.5
     expect(s.timers.fitnessDecay).toBe(0); // counts as exercise now
     // New actions are available, and the next save is the current version.
     expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
