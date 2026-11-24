@@ -1,7 +1,7 @@
 import { MINUTES_PER_YEAR } from './constants';
 import { startNextGeneration, updateFitnessBonus } from './lifecycle';
 import { advanceTo } from './simulate';
-import { setStat } from './stats';
+import { cutToCaps, setStat } from './stats';
 import { syncConditionalTimers } from './timers';
 import type { BarStat, GameState, HairStyle, PetType, SimEvent } from './types';
 
@@ -20,10 +20,11 @@ export function debugSetField(s: GameState, now: number, field: DebugField, valu
   return events;
 }
 
-/** Change the current pet's type without touching its stats. */
+/** Change the current pet's type. Its stats only change to fit the new type's caps (the anorexic Hunger cap). */
 export function debugSetPetType(s: GameState, now: number, petType: PetType): SimEvent[] {
   const events = advanceTo(s, now);
   s.petType = petType;
+  cutToCaps(s);
   if (s.phase === 'alive') syncConditionalTimers(s);
   return events;
 }

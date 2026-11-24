@@ -26,28 +26,68 @@ export const PERIOD_MIN = {
   energyDecayVeryFit: 90,
   energyRegen: 60,
   energyRegenSad: 90,
-  healthRegen: 60,
+  /** H1 (+0.5), H1b (+0.5) and H2 (+1) share one timer: switching between them is a rate change (4.1). */
+  healthRegenH1: 60,
+  healthRegenH1b: 2 * 60,
+  healthRegenH2: 60,
   /** H3: Hunger = 0, awake or asleep. */
-  starving: 6 * 60,
-  /** Hunger = 0 and awake: −0.5 Energy (4.2). */
-  starvingEnergy: 3 * 60,
+  starving: 4 * 60,
   /** H4: Hygiene = 0, awake or asleep. */
-  filthy: 9 * 60,
-  /** Hunger = 0: −0.5 Happiness (4.3), slower asleep (a rate change). */
-  starvingSadAwake: 6 * 60,
-  starvingSadAsleep: 12 * 60,
-  /** Hygiene = 0: −0.5 Happiness (4.3), slower asleep (a rate change). */
-  filthySadAwake: 6 * 60,
-  filthySadAsleep: 12 * 60,
-  happinessDecay: 12 * 60,
+  filthy: 12 * 60,
+  /** H6: Happiness = 0, awake or asleep. */
+  miserable: 9 * 60,
+  /** Before the cuts of HAPPINESS_DECAY_CUT (4.3). */
+  happinessDecay: 6 * 60,
   fitnessDecay: 24 * 60,
   randomSleep: 60,
 } as const;
 
+/**
+ * Minutes taken off the awake energy decay period (4.5): at Hunger 0, and during a coffee rush
+ * (COFFEE_RUSH). They add up. The cut periods are rate changes of the same timer, and each one
+ * divides TIMER_UNITS (tested).
+ */
+export const ENERGY_DECAY_CUT = { starving: 15, coffeeRush: 15 } as const;
+
+/**
+ * Minutes taken off the happiness decay period (4.3): at Hunger 0 (awake or asleep), and awake
+ * below `filthyBelowHygiene` (asleep the Hygiene doesn't matter). They add up: awake at Hunger 0
+ * and Hygiene < 2, 6 h − 2 h − 1 h = 3 h. Rate changes of the same timer.
+ */
+export const HAPPINESS_DECAY_CUT = {
+  starvingAwake: 2 * 60,
+  starvingAsleep: 60,
+  filthyAwake: 60,
+  filthyBelowHygiene: 2,
+} as const;
+
+/**
+ * Health regen conditions (4.1): no regen below `h1MinHunger` or `h1MinHappiness`; from there,
+ * H1 at `minEnergy` or more, else H1b (the slow regen); H2 at Hunger 5 from `h2MinHappiness`, at
+ * `minEnergy` or more.
+ */
+export const HEALTH_REGEN = { minEnergy: 2, h1MinHunger: 2.5, h1MinHappiness: 0.5, h2MinHappiness: 2 } as const;
+
 export const DECAY_STEP = 0.5;
+
+/**
+ * Energy cap (4.5): the most Energy the pet can have at each Happiness below `fullFromHappiness`
+ * (from it, 5). A hard maximum: gains stop at it, and a Happiness drop cuts Energy down to it.
+ * Never below 3, so the cut can't empty Energy (no collapse, no overflow).
+ */
+export const ENERGY_CAP = {
+  fullFromHappiness: 2,
+  byHappiness: { 0: 3, 0.5: 3.5, 1: 4, 1.5: 4.5 } as Readonly<Partial<Record<number, number>>>,
+} as const;
+
+/**
+ * Happiness overdraft (4.3): an action's Happiness cost that would take Happiness strictly below 0
+ * also costs this much Intelligence, flat, at most once per action.
+ */
+export const HAPPINESS_OVERDRAFT_INTELLIGENCE = -0.5;
 export const H5_EXHAUSTED_LOSS = 1;
 
-export const RANDOM_SLEEP_CHANCE = 0.25; // 4.3
+export const RANDOM_SLEEP_CHANCE = 0.1; // 4.3
 export const AUTO_WAKE_DELAY_MIN = { min: 30, max: 120 } as const; // 4.5
 /** Going to bed is only allowed when Energy < this. */
 export const BED_ENERGY_LIMIT = 3;
@@ -116,6 +156,13 @@ export const MEAL_HYGIENE_COST = 0.5;
 export const COFFEE_ENERGY = 1;
 /** Too much coffee (5.3): a coffee completed with this many already in the window costs `health`. */
 export const COFFEE_OVERDOSE = { freeCount: 4, windowMs: 24 * HOUR_MS, health: -0.5 } as const;
+/**
+ * Coffee rush (4.5, 5.3): a coffee completed with at least `fromCount` others in the same 24 h
+ * window (so the 4th and later) speeds up the energy decay for `durationMs` from its completion.
+ * During it, the player can put the pet to bed or start a power nap only below `sleepBelowEnergy`
+ * (instead of BED_ENERGY_LIMIT and POWER_NAP.maxEnergy).
+ */
+export const COFFEE_RUSH = { fromCount: 3, durationMs: 6 * HOUR_MS, sleepBelowEnergy: 1 } as const;
 export const KETCHUP_HAPPINESS = -1;
 /** Cake overindulgence (5.3): a cake completed with this many already in the window costs `fitness`. */
 export const CAKE_OVERINDULGENCE = { freeCount: 2, windowMs: 12 * HOUR_MS, fitness: -0.5 } as const;
@@ -127,6 +174,11 @@ export const FOOD_BONUS_WINDOW_MS = 24 * HOUR_MS;
 /** Overeating (4.2): a meal pushing Hunger at least this far above the maximum. */
 export const OVEREAT_MARGIN = 1;
 export const OVEREAT_FITNESS_LOSS = 0.5;
+/**
+ * Anorexic type (4.2, 6): its Hunger can't go above its Happiness, but this cap is never below
+ * `minCap`, so a Happiness drop can't empty Hunger.
+ */
+export const ANOREXIC_HUNGER_CAP = { minCap: 2 } as const;
 /** Hunger overflow (4.2): a meal pushing Hunger above the maximum by any amount. Exempt from the cap. */
 export const HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC = 0.5;
 export const HUNGER_OVERFLOW_HAPPINESS_ANOREXIC = -0.5;
@@ -146,8 +198,26 @@ export const READING = {
   intelligence: 0.5,
   happiness: 0.5,
 } as const;
-export const VIDEO_GAMES = { durationMs: 6 * MINUTE_MS, cooldownMs: 3 * HOUR_MS, happiness: 0.5 } as const;
-export const VIDEO_GAMES_NERD = { happiness: 1 } as const;
+/**
+ * Video games (5.6): one roll at completion against `happiness`, a list of bands (chance, Happiness)
+ * that sum to 1, the biggest gain first: the lowest rolls give the most (like the busking pay).
+ */
+export const VIDEO_GAMES = {
+  durationMs: 6 * MINUTE_MS,
+  cooldownMs: 90 * MINUTE_MS,
+  happiness: [
+    { chance: 0.4, happiness: 1 },
+    { chance: 0.6, happiness: 0.5 },
+  ],
+} as const;
+/** Nerd type: its own video-game bands (6). */
+export const VIDEO_GAMES_NERD = {
+  happiness: [
+    { chance: 0.1, happiness: 1.5 },
+    { chance: 0.6, happiness: 1 },
+    { chance: 0.3, happiness: 0.5 },
+  ],
+} as const;
 export const WORKOUT = {
   durationMs: 10 * MINUTE_MS,
   cooldownMs: 6 * HOUR_MS,
@@ -179,7 +249,7 @@ export const ARTS_ARTISTIC = {
  */
 export const WALK = {
   durationMs: 3 * MINUTE_MS,
-  cooldownMs: 3 * HOUR_MS,
+  cooldownMs: 1 * HOUR_MS,
   happiness: 0.5,
   baseChance: 0.2,
   chancePerStat: 0.1,

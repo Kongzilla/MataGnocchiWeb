@@ -29,7 +29,7 @@ The player raises one pet at a time, a **MataGnocchi**: a cute gnocchi with smal
 
 ## 2. Stats
 
-All stats except Age and Money range from **0 to 5 in steps of 0.5** and are clamped to that range. They are displayed as a bar of 5 segments, where a value of x.5 shows a half-filled segment.
+All stats except Age and Money range from **0 to 5 in steps of 0.5** and are clamped to that range. They are displayed as a bar of 5 segments, where a value of x.5 shows a half-filled segment. A bar also shows its stat's cap, if any (9.2).
 
 | Stat | Start value | Icon | Notes |
 |---|---|---|---|
@@ -37,9 +37,9 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 | Hunger | 2 | Burger | Higher is better (5 = full stomach) |
 | Happiness | 2 (anorexic: 3) | Blue heart | |
 | Hygiene | 2 | Soap bubble *(proposed)* | |
-| Energy | 5 | Lightning bolt *(proposed)* | |
+| Energy | 5 | Lightning bolt *(proposed)* | Capped by Happiness: at most 3 at Happiness 0, 5 from Happiness 2 (4.5) |
 | Fitness | 0 | Dumbbell *(proposed)* | |
-| Intelligence | 0 | Book *(proposed)* | Can never decrease |
+| Intelligence | 0 | Book *(proposed)* | Decreases only through the Happiness overdraft (4.3) |
 | Art | 0 | Paint palette *(proposed)* | Can never decrease |
 | Age | 0 years | Shown as a number | Not a bar |
 | Money | 5 coins | Coin | Whole coins, no maximum |
@@ -52,7 +52,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 - Game time is real time. The simulation advances in **1-minute steps**.
 - Live play computes elapsed time from `Date.now()` differences, never by counting timer callbacks. That keeps it correct when the browser throttles a background tab.
 - On load, the game simulates every minute from the last saved simulation time up to now, so the result is identical to having kept the game open.
-- If the device clock moved backward (now is earlier than the last saved time), nothing is simulated and the saved time is updated to now. Every saved timestamp (egg start, birth, last simulated minute, the running action, cooldowns, food bonuses, coffees, cakes, the last unpaired busk) moves back by the same amount, so the partial minute, the action's remaining time and the cooldowns stay as they were.
+- If the device clock moved backward (now is earlier than the last saved time), nothing is simulated and the saved time is updated to now. Every saved timestamp (egg start, birth, last simulated minute, the running action, cooldowns, food bonuses, coffees, the coffee rush, cakes, the last unpaired busk) moves back by the same amount, so the partial minute, the action's remaining time and the cooldowns stay as they were.
 - The game saves after every state change, on `visibilitychange` and `pagehide`, and every 30 seconds.
 
 ### 3.2 Timer rules
@@ -78,20 +78,22 @@ Actions are timed to the exact millisecond, not rounded to minutes (a 5-second c
 ### 4.0 Overflow
 - Any decrease that would take **Hunger** below 0 sets Hunger to 0, and the remainder is subtracted from **Energy**.
 - Any decrease that would take **Energy** below 0 sets Energy to 0, and the remainder is subtracted from **Health**.
-- This applies to every decrease (action costs and passive decay), **except the passive hunger decay**, which just stops at 0: at Hunger 0, the starving fatigue rule takes over (4.2). For example, a workout (−1 Hunger) at Hunger 0.5 sets Hunger to 0 and costs 0.5 more Energy.
-- Energy reaching 0 this way still triggers the collapse (H5). Any overflow into Health is applied in addition to it.
+- This applies to every decrease from an action (food, activities, work) and to the other costs that go through Hunger or Energy, **except the passive Hunger and Energy decays**, which just stop at 0: no passive rule takes Energy or Health through an empty stat. For example, a workout (−1 Hunger) at Hunger 0.5 sets Hunger to 0 and costs 0.5 more Energy.
+- Energy reaching 0 (from an action or the passive decay) still triggers the collapse (H5). Any overflow into Health is applied in addition to it.
 - Other stats just stop at 0. For example, a meal at Hygiene 0 leaves Hygiene at 0 and costs nothing else. Setting a stat with the debug tools doesn't overflow.
 
 ### 4.1 Health
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
-| H1 Regen | Hunger ≥ 1 AND Happiness ≥ 1 AND (Hunger ≥ 3 OR Happiness = 5), and Hunger < 5 | +0.5 | 60 min |
-| H2 Full regen | Hunger = 5 AND Happiness ≥ 1 (replaces H1) | +1 | 60 min |
-| H3 Starving | Hunger = 0 | −0.5 | 6 h |
-| H4 Filthy | Hygiene = 0 | −0.5 | 9 h |
+| H1 Regen | Hunger ≥ 2.5 AND Happiness ≥ 0.5 AND Energy ≥ 2 | +0.5 | 60 min |
+| H1b Slow regen | Hunger ≥ 2.5 AND Happiness ≥ 0.5 AND Energy < 2 | +0.5 | 2 h |
+| H2 Full regen | Hunger = 5 AND Happiness ≥ 2 AND Energy ≥ 2 (replaces H1) | +1 | 60 min |
+| H3 Starving | Hunger = 0 | −0.5 | 4 h |
+| H4 Filthy | Hygiene = 0 | −0.5 | 12 h |
 | H5 Exhausted | Energy goes from above 0 to 0 | −1 | Once, at the moment it reaches 0 |
+| H6 Miserable | Happiness = 0 | −0.5 | 9 h |
 
-Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of H3 and H5. When Health reaches 0, the pet dies (see 8.4).
+Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 there is no passive regen (only the salad and the doctor heal); at Hunger 5 and Happiness 0.5 to 1.5 it is H1. Below Energy 2 the pet still heals, at half H1's pace (H1b, whatever the Hunger above 2.5 and the Happiness above 0), so a pet asleep in bed at low Energy heals slowly until the sleep regen brings it back to 2. Like any conditional rule, the regen timer resets when its conditions stop holding (3.2). H1, H1b and H2 share one timer: switching between them (Energy crossing 2, Hunger reaching or leaving 5) is a rate change that keeps the progress, and the amount is the one that applies when it fires. Overflow damage (4.0) from actions stacks on top of H3, H5 and H6. When Health reaches 0, the pet dies (see 8.4).
 
 ### 4.2 Hunger
 | Rule | Condition | Effect | Period |
@@ -99,27 +101,39 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 | Decay (awake) | Awake | −0.5 | 45 min |
 | Decay (asleep) | Asleep | −0.5 | 90 min |
 | Decay (hyperphagic) | Hyperphagic type, awake, Happiness < 3 | −0.5 | 36 min (replaces the awake rate) |
-| Starving fatigue | Hunger = 0, awake | −0.5 **Energy** | 3 h (all types) |
 
 - At Hunger 5, the pet refuses all meals. Drinks (coffee, water) are still allowed, and Hunger stays at 5.
-- At Hunger 0, the hunger decay has no effect (it doesn't overflow into Energy). Instead, starving fatigue takes 0.5 Energy every 3 h while awake, on top of the usual energy decay. Like any conditional rule, its timer starts when Hunger reaches 0 (or the pet wakes up at Hunger 0) and resets when Hunger goes above 0 or the pet falls asleep. At Energy 0, it overflows into Health (4.0).
-- At Hunger 0, H3 also costs 0.5 Health every 6 h, awake or asleep (4.1), and the pet loses 0.5 Happiness every 6 h awake, every 12 h asleep (4.3).
-- **Overeating:** if a meal would push Hunger at least 1 point above the maximum, Fitness drops by 0.5 (same for every type, hyperphagic included). Hunger is then clamped to the maximum. The maximum is 5, or the current Happiness for the anorexic type. For the anorexic type, the maximum is the Happiness **before** the meal's own effects (a cake's +0.5 Happiness doesn't raise it, and ketchup's −1 Happiness doesn't lower it).
-- **Hunger overflow (types):** when a **meal** would push Hunger above the maximum by any amount (more than 0), the hyperphagic type gains +0.5 Happiness (exempt from its Happiness cap), and the anorexic type loses 0.5 Happiness. Drinks never trigger it. This is applied after the meal's own effects (so a cake's capped +0.5 comes first), and it doesn't change the maximum used for that meal. The Fitness penalty above is separate and unchanged (at least 1 point over).
+- At Hunger 0, the hunger decay has no effect (it doesn't overflow into Energy). Hunger 0 has three effects instead, for every type:
+  - **Energy:** the awake energy decay is 15 min faster (75 → 60 min, 90 → 75 at Fitness 5, 4.5).
+  - **Health:** H3 costs 0.5 Health every 4 h, awake or asleep (4.1).
+  - **Happiness:** the happiness decay is 2 h faster awake (6 → 4 h) and 1 h faster asleep (6 → 5 h, 4.3).
+- **The maximum:** Hunger can't go above 5, or for the anorexic type above its cap: its Happiness, but never below 2 (Happiness 0 to 2 → 2, 3 → 3, 5 → 5).
+- **The anorexic cap is a hard cap,** like the Energy cap (4.5): no meal or drink takes Hunger above it, and the excess is lost. When Happiness drops (the decay, ketchup, any cause), Hunger above the new cap is cut down to it at that moment, and lost; Hunger at or below it is untouched, and nothing comes back when Happiness rises. The cap is at least 2, so the cut never empties Hunger.
+- **Overeating:** if a meal would push Hunger at least 1 point above a maximum of 5, Fitness drops by 0.5 (every type, hyperphagic included, and the anorexic type at Happiness 5, when its cap is 5). Hunger is then clamped to the maximum. While the anorexic cap is below 5, a meal that overshoots it is just cut to the cap, at no Fitness cost.
+- For a meal, the anorexic maximum is its cap **before** the meal's own effects (a cake's +0.5 Happiness doesn't raise it). The hard cap still applies afterwards: ketchup's −1 Happiness, and the overflow loss below, cut Hunger to the new cap.
+- **Hunger overflow (types):** when a **meal** would push Hunger above the maximum by any amount (more than 0), the hyperphagic type gains +0.5 Happiness (exempt from its Happiness cap), and the anorexic type loses 0.5 Happiness. Drinks never trigger it. This is applied after the meal's own effects (so a cake's capped +0.5 comes first), and it is measured against the maximum from before the meal. Then the anorexic hard cap applies to the result. The Fitness penalty above is separate (at least 1 point over a maximum of 5).
 
 ### 4.3 Happiness
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
-| Decay | Always (awake and asleep, whatever the Fitness) | −0.5 | 12 h, from birth |
-| Starving | Hunger = 0, awake | −0.5 | 6 h |
-| Starving (asleep) | Hunger = 0, asleep | −0.5 | 12 h (replaces the awake rate) |
-| Filthy | Hygiene = 0, awake | −0.5 | 6 h |
-| Filthy (asleep) | Hygiene = 0, asleep | −0.5 | 12 h (replaces the awake rate) |
-| Random sleep | Happiness < 1 and awake | 25% chance to fall asleep in bed (no roll if busy with an action when it fires) | Every 60 min |
+| Decay | Always (awake and asleep, whatever the Fitness) | −0.5 | 6 h, from birth, shorter at Hunger 0 and when dirty (below) |
+| Random sleep | Happiness < 1 and awake | 10% chance to fall asleep in bed (no roll if busy with an action when it fires) | Every 60 min |
 
 - Happiness ≤ 1: the pet refuses food (5.2), unless Hunger < 1: a starving pet eats whatever its Happiness.
-- Happiness < 2: sleep energy regen is slower (see 4.5).
-- The Hunger-0 and Hygiene-0 rules are separate conditional rules, so they stack (and stack with the decay). Falling asleep or waking up is a rate change that keeps their progress, like the hunger decay (3.2).
+- Happiness < 2: sleep energy regen is slower (see 4.5), and Energy is capped below 5 (4.5): a Happiness drop cuts the Energy above the new cap.
+- **Decay period:** Hunger 0 takes 2 h off the 6 h period awake and 1 h asleep. Hygiene < 2 (1.5 and below) takes 1 h off awake, and doesn't matter asleep. The cuts add up:
+
+| | Normal | Hunger 0 | Hygiene < 2 | Hunger 0 and Hygiene < 2 |
+|---|---|---|---|---|
+| Awake | 6 h | 4 h | 5 h | 3 h |
+| Asleep (bed or power nap) | 6 h | 5 h | 6 h | 5 h |
+
+- It is one timer: a change of period (Hunger reaching 0, Hygiene dropping below 2, falling asleep or waking up) is a rate change that keeps the progress (3.2).
+- Happiness 0: H6 costs 0.5 Health every 9 h, awake or asleep (4.1).
+- **Overdraft:** when an action's Happiness cost would take Happiness strictly below 0, the action also costs 0.5 Intelligence, flat (not the remainder), at most once per action, applied with the action's effects at completion. At Happiness 0.5, a −0.5 cost that lands on 0 doesn't count; at Happiness 0, any cost does. Intelligence stops at 0.
+  - Actions only (food, activities, work): ketchup (−1), the nerd's bad walk (−0.5, which in practice can't overdraw: the walk always succeeds at Happiness 0, and at 0.5 the loss lands on 0), the artistic type's desk job and manual labor (−1), the nerd's manual labor (−0.5). Not the tired wake (4.5) nor any passive decay.
+  - The anorexic type's food is exempt (ketchup and its own hunger-overflow loss), not its activities or work.
+  - The desk job's pay is computed before its costs, so it uses the Intelligence from before the loss.
 - **Type caps (6):** the depressive type's Happiness gains are capped at 3, the hyperphagic type's at 4. A gain that would cross the cap is clamped to it, and a gain while at or above the cap has no effect. Losses are not affected. Each type has its own cap-exempt sources (see 6).
 
 ### 4.4 Hygiene
@@ -129,24 +143,37 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 
 - Eating a meal costs −0.5 Hygiene. Drinks (coffee, water) don't count as meals.
 - Working out costs −2 Hygiene.
-- Hygiene doesn't overflow (4.0): at Hygiene 0, its decay and meal costs have no effect. The only Hygiene-0 damage is H4 (−0.5 Health every 9 h, awake or asleep), and the Hygiene-0 Happiness loss (−0.5 every 6 h awake, every 12 h asleep, 4.3).
+- Hygiene doesn't overflow (4.0): at Hygiene 0, its decay and meal costs have no effect. The only Hygiene-0 damage is H4 (−0.5 Health every 12 h, awake or asleep).
+- Hygiene < 2 (1.5 and below), awake: the happiness decay is 1 h faster (6 → 5 h, 4.3).
 - **Too dirty:** at Hygiene 0, the pet refuses all activities (5.6) and work (5.8) with a head shake. Exception: the artistic type can still do arts and busking. Food, sleeping, bathing and healing stay available. An action already running when Hygiene reaches 0 completes normally.
 
 ### 4.5 Energy
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
-| Decay | Awake, Fitness < 5 | −0.5 | 75 min |
-| Decay (very fit) | Awake, Fitness = 5 | −0.5 | 90 min |
+| Decay | Awake, Fitness < 5 | −0.5 | 75 min, 15 min less at Hunger 0 and in a coffee rush (below) |
+| Decay (very fit) | Awake, Fitness = 5 | −0.5 | 90 min, 15 min less at Hunger 0 and in a coffee rush |
 | Sleep regen | Asleep, Happiness ≥ 2 | +0.5 | 60 min |
 | Sleep regen (sad) | Asleep, Happiness < 2 | +0.5 | 90 min |
 
 - Energy does not decay while asleep.
-- At Hunger 0 and awake, starving fatigue takes another 0.5 Energy every 3 h (4.2).
-- **Collapse:** when Energy goes from above 0 to 0, the pet loses 1 Health (H5) and falls asleep in bed. If it's busy with an action, the action completes first, then it collapses at that same moment (or right after the action is cancelled). Energy that is already 0 doesn't collapse again: further decreases overflow into Health (4.0).
-- **Going to bed** (by the player) is only allowed when Energy < 3. Collapse and random sleep put the pet in bed at any Energy.
+- At Hunger 0, the decay period is 15 min shorter (4.2).
+- **Coffee rush:** for 6 h after too much coffee (the 4th or later coffee within 24 h, 5.3), the decay period is 15 min shorter. Each further coffee in that window restarts the full 6 h from its own completion. A minute ending exactly 6 h after the coffee is no longer faster.
+- The two add up: 75 → 60 → 45 min (Fitness 5: 90 → 75 → 60). Each change (Hunger reaching 0 or going above 0, a rush starting or ending) is a rate change that keeps the progress (3.2).
+- **Collapse:** when Energy goes from above 0 to 0, the pet loses 1 Health (H5) and falls asleep in bed. If it's busy with an action, the action completes first, then it collapses at that same moment (or right after the action is cancelled). Energy that is already 0 doesn't collapse again: further action costs overflow into Health (4.0), and the passive Energy decay has no effect.
+- **Energy cap:** the most Energy the pet can have depends on its Happiness:
+
+| Happiness | 0 | 0.5 | 1 | 1.5 | 2 or more |
+|---|---|---|---|---|---|
+| Most Energy | 3 | 3.5 | 4 | 4.5 | 5 |
+
+  - It is a hard maximum, not a cost: no gain goes above it (sleep regen, the power nap, coffee), and the excess is lost.
+  - When Happiness drops (for any reason), Energy above the new cap is cut down to it at that moment, and lost. Energy at or below the cap is untouched. When Happiness rises, the cap rises, but nothing comes back.
+  - The cap is at least 3, so the cut never empties Energy: no collapse, no overflow. The debug tools respect it too.
+  - Every other rule sees the capped Energy. For example, at Happiness 0 (cap 3) the player can't put the pet to bed (Energy < 3), the walk's Energy ≥ 4 bonus is out of reach at Happiness 0.5 or less, and a power nap at Happiness 0.5 gains at most what the cap allows.
+- **Going to bed** (by the player) is only allowed when Energy < 3, or Energy < 1 during a coffee rush (the power nap too, 5.4). Collapse and random sleep put the pet in bed at any Energy.
 - **Waking up** (by the player) is only allowed when Energy ≥ 0.5 (not at Energy 0).
 - **Waking a tired pet:** when the player wakes the pet from bed, or cancels a power nap, with Energy ≤ 2, it loses 0.5 Happiness. Auto-wake and a power nap that completes don't count.
-- **Auto-wake:** while sleeping in bed with Energy at 5, the pet wakes up after a random delay of 30–120 minutes, counted from the moment Energy reached 5. Auto-wake is not limited by the waking rule.
+- **Auto-wake:** while sleeping in bed with Energy at its cap (5 from Happiness 2), the pet wakes up after a random delay of 30–120 minutes, counted from the moment Energy reached the cap. A cap dropping onto the Energy (Happiness decaying) counts as reached; Energy falling below the cap again (Happiness rising) restarts the wait. Auto-wake is not limited by the waking rule.
 
 ### 4.6 Fitness
 | Rule | Condition | Effect | Period |
@@ -160,7 +187,7 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 - Fitness = 5: energy decays every 90 minutes instead of 75.
 
 ### 4.7 Intelligence and Art
-- Intelligence never decreases. Increased by reading and, for the nerd type, a 10% roll after every completed activity (6).
+- Intelligence is increased by reading and, for the nerd type, a 10% roll after every completed activity (6). It decreases only through the Happiness overdraft (4.3). The desk job's pay (5.8) and the inheritance (8.4) read it as it is at that moment.
 - Art never decreases. Increased only by arts (a random roll, see 5.6). It raises the busking pay (5.8).
 
 ### 4.8 Age and lifespan
@@ -169,7 +196,7 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 
 | Bonus | Activation | Duration |
 |---|---|---|
-| +12 years | Intelligence reaches 5 | Permanent |
+| +12 years | Intelligence = 5 | Active while Intelligence = 5 (it can drop through the Happiness overdraft, 4.3) |
 | +12 years | Fitness reaches 5 | Active while Fitness ≥ 4. Once lost, Fitness must reach 5 again to reactivate it |
 | +12 years | Happiness ≥ 4 | Active while Happiness ≥ 4 |
 
@@ -202,9 +229,9 @@ Health rules apply both awake and asleep. Overflow damage (4.0) stacks on top of
 | Not enough money | Button greyed out, with its price and no countdown. Selecting it does nothing (no head shake) |
 | Any other reason (full, refused, not allowed by type) | Button still selectable. Selecting it plays a short "no" head shake with no other effect |
 
-**Food is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ Happiness.
+**Food is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ its cap (its Happiness, never below 2, 4.2).
 
-**Other refusals (head shake):** power nap at Energy ≥ 4, doctor at Health 5, therapy at Happiness 5, video games for the artistic type, reading, video games and arts for the active type at Energy > 3 ("too energetic"), activities and work at Hygiene 0 (artistic: except arts and busking, see 4.4), going to bed at Energy ≥ 3, waking up (or cancelling a power nap) at Energy 0.
+**Other refusals (head shake):** power nap at Energy ≥ 4 (≥ 1 during a coffee rush, 4.5), doctor at Health 5, therapy at Happiness 5, video games for the artistic type, reading, video games and arts for the active type at Energy > 3 ("too energetic"), activities and work at Hygiene 0 (artistic: except arts and busking, see 4.4), going to bed at Energy ≥ 3 (≥ 1 during a coffee rush), waking up (or cancelling a power nap) at Energy 0.
 
 A cooldown is checked first, then the money, then these refusals: a button on cooldown is greyed out even if the action would also be refused, and so is a button the pet can't afford (a burger at Hunger 5 with no money is greyed out, not a head shake). Type refusals are checked before the Hygiene-0 refusal.
 
@@ -216,11 +243,14 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 | Burger | Meal | 30 s | 3 | None | +3.5 Hunger |
 | Cake | Meal | 10 s | 2 | None | +1.5 Hunger. +0.5 Happiness, at most once per 24 h (the cake itself stays available). The 24 h count starts at the cake that got the bonus, even if Happiness was already at its cap. −0.5 Fitness from the 3rd cake within 12 h (see below) |
 | Salad bowl | Meal | 20 s | 1 | None | +2.5 Hunger. +0.5 Health, at most once per 24 h (the salad itself stays available). The 24 h count starts at the salad that got the bonus, even if Health was already 5 |
-| Ketchup | Meal | 5 s | Free | None | +1 Hunger, −1 Happiness |
-| Coffee | Drink | 5 s | 5 | None | +0.5 Hunger, +1 Energy. −0.5 Health from the 5th coffee within 24 h (see below) |
+| Ketchup | Meal | 5 s | Free | None | +1 Hunger, −1 Happiness (below 0, also −0.5 Intelligence, 4.3; not for the anorexic type) |
+| Coffee | Drink | 5 s | 5 | None | +0.5 Hunger, +1 Energy. From the 4th coffee within 24 h, a 6 h coffee rush; from the 5th, −0.5 Health (see below) |
 | Water | Drink | 5 s | Free | 4 h | +0.5 Hunger |
 
-**Too much coffee:** a coffee completed when 4 or more coffees were already completed in the previous 24 h also costs 0.5 Health. The window is rolling, and the coffees that cost Health count in it too. Coffee is never refused for this, and the Health loss can kill the pet (8.3).
+**Too much coffee:** the coffees completed in the previous 24 h are counted when a coffee completes (the window is rolling: a coffee exactly 24 h old no longer counts, and every completed coffee counts in it, the costly ones too; a cancelled coffee doesn't).
+- With 3 or more (this coffee is at least the 4th), it starts a **coffee rush**: for 6 h from this completion, the awake energy decay is 15 min faster (4.5), and the player can put the pet to bed or start a power nap only at Energy < 1 (5.4), and its open eyes are 1 px taller (7.2). A later coffee in the rush restarts the 6 h.
+- With 4 or more (at least the 5th), it also costs 0.5 Health. The Health loss can kill the pet (8.3).
+- Coffee is never refused for this.
 
 **Cake overindulgence:** a cake completed when 2 or more cakes were already completed in the previous 12 h also costs 0.5 Fitness. The window is rolling (a cake exactly 12 h old no longer counts), and the cakes that cost Fitness count in it too. A cancelled cake doesn't count. It stacks with the overeating penalty (4.2), and cake is never refused for it.
 
@@ -233,12 +263,12 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 ### 5.4 Sleeping
 | Action | Duration | Cooldown | Rules |
 |---|---|---|---|
-| Sleep in bed | None (until woken or auto-wake) | None | Only if Energy < 3. The pet lies in a small bed with "Zzz" above it, and a small moon shows in the top corner of the screen. The button becomes **Wake up**, which follows the wake rules in 4.5 (including the Happiness cost at Energy ≤ 2) |
-| Power nap | 15 min | 3 h | Refused if Energy ≥ 4. +1 Energy at the end. Counts as asleep for passive rules. Cancelling follows the wake rules in 4.5 (including the Happiness cost at Energy ≤ 2) and gives no effect |
+| Sleep in bed | None (until woken or auto-wake) | None | Only if Energy < 3 (< 1 during a coffee rush, 5.3). The pet lies in a small bed with "Zzz" above it, and a small moon shows in the top corner of the screen. The button becomes **Wake up**, which follows the wake rules in 4.5 (including the Happiness cost at Energy ≤ 2) |
+| Power nap | 15 min | 3 h | Refused if Energy ≥ 4 (≥ 1 during a coffee rush, 5.3). +1 Energy at the end. Counts as asleep for passive rules. Cancelling follows the wake rules in 4.5 (including the Happiness cost at Energy ≤ 2) and gives no effect |
 
 **What they look like** (eyes closed, statuses and traits showing, the cane put aside):
-- **In bed:** a wooden bed seen from the side, headboard on the right. The pet lies on its side (7.1), head on a flat white pillow, under a blue blanket that rounds up over its body to a folded white sheet just under its cheeks. It breathes once every 2 s (the blanket rises 1 px), and three z's of growing size appear one by one above its head, then a 1 s pause (4 s loop). A depressed pet's sulk lines stand upright over the top of its head (the hair end, on the right), just touching it, under the z's.
-- **Night:** while the pet sleeps in bed, the screen turns to night: a night-blue background, and the whole scene (pet, bed, scenery) is dimmed and tinted blue by a filter. The bars and the moon stay at full brightness on top. It switches back as soon as the pet wakes up. The power nap is a daytime nap: no night.
+- **In bed:** a wooden bed seen from the side, headboard on the right. The pet lies on its side (7.1), head on a plump white pillow (rounded on top, shaded grey along the bottom, sunk a little into the mattress), under a blue blanket that rounds up over its body to a folded white sheet just under its cheeks. It breathes once every 2 s (the blanket rises 1 px), and three z's of growing size appear one by one above its head, then a 1 s pause (4 s loop). A depressed pet's sulk lines stand upright over the top of its head (the hair end, on the right), just touching it, under the z's.
+- **Night:** while the pet sleeps in bed, the screen turns to night: a night-blue background, and the whole scene (pet, bed, scenery) is dimmed and tinted blue by a filter. The Health bar and the moon stay at full brightness on top. It switches back as soon as the pet wakes up. The power nap is a daytime nap: no night.
 - **Power nap:** the pet sits in a red armchair, front view, hands on the armrests, feet dangling in front of the cushion. Its head nods off: it sinks 1 px, then 2 px, then snaps back up (4 s loop), with only two small z's.
 
 ### 5.5 Bathing
@@ -262,10 +292,10 @@ All-or-nothing: cancelling has no effect.
 | Activity | Duration | Cooldown | Effects | Animation |
 |---|---|---|---|---|
 | Reading | 12 min | 4 h | +0.5 Intelligence, +0.5 Happiness | Reads in the armchair, turning a page every 2 s, a thought bubble showing what the book is about |
-| Video games | 6 min | 3 h | +0.5 Happiness | Sits in a gaming chair with a controller, in front of a slowly flashing screen |
+| Video games | 6 min | 1.5 h | One roll at completion: 40% +1 Happiness, 60% +0.5 (nerd: see 6). The type caps apply | Sits in a gaming chair with a controller, in front of a slowly flashing screen |
 | Working out | 10 min | 6 h | +0.5 Fitness (see 4.6), −0.5 Energy, −1 Hunger, −2 Hygiene. Resets the fitness decay timer | Loops between pull-ups, bench press and treadmill |
 | Arts | 8 min | 2 h | A 40% chance of +0.5 Art (one roll at completion). No costs (no Energy), no Happiness, no Intelligence, no coins (except the type rolls of 6) | Loops between playing the guitar and painting |
-| Go for a walk | 3 min | 3 h | A chance of +0.5 Happiness (one roll at completion, see below). No costs, no Fitness, not exercise (4.6) | The gnocchi is seen from the side, walking in a park. Trees, flowers, rocks and benches scroll past in both the background and the foreground |
+| Go for a walk | 3 min | 1 h | A chance of +0.5 Happiness (one roll at completion, see below). No costs, no Fitness, not exercise (4.6) | The gnocchi is seen from the side, walking in a park. Trees, flowers, rocks and benches scroll past in both the background and the foreground |
 
 **Happiness changes how long an activity takes** (not work, and never the cooldowns). It is measured when the activity starts, and applied after the type durations (6: the nerd's +5 min, the active type's 3-min workout, the artistic type's 15-min arts): at Happiness ≥ 4 the duration is × 0.75, rounded down to a whole minute; at Happiness < 2 it is × 1.3, rounded up. In minutes:
 
@@ -279,7 +309,7 @@ All-or-nothing: cancelling has no effect.
 
 **Walk chance:** 20%, plus 10% for each of Hunger, Energy, Happiness and Hygiene that is ≥ 4, plus a bonus when Happiness is low: +80% at Happiness 0, +50% at 0.5, +20% at 1, +10% at 1.5 (none from 2). All measured at completion, before the walk's own effect. The chance can exceed 100%, and then the walk always succeeds.
 
-Random rolls use the seeded RNG. A roll is always made, even when it can't change anything (for example Art already 5). An action's own roll (arts, walk) is drawn first, then the type's extra activity roll (depressive or nerd, see 6).
+Random rolls use the seeded RNG. A roll is always made, even when it can't change anything (for example Art already 5). An action's own roll (video games, arts, walk) is drawn first, then the type's extra activity roll (depressive or nerd, see 6).
 
 **What they look like** (nothing covers the eyes or the mouth; furniture stays still in the head shake):
 - **Reading** (24 s loop): the pet sits in the power nap's red armchair (5.4), raised like in the nap, an open book on its lap, lying flat, wider than the body, held by its outer edges, the hands over it. The book is slim: one row of pages at the edges, three near the spine, a grey crease in the middle, a blue cover. Every 2 s a page turns: it peels up at the right edge, arches over the spine to the right, then to the left, then a rest. The page is 2 px thick, white with a grey underside, no outline, and never rises above the mouth. The pet blinks every 8 s. Every 6 s a thought rises from the head, up and to the right: a dot, a second dot, then a thought bubble (a white ellipse with an outline, like therapy's) showing what the book is about for 4 s, then the bubble pops (short strokes bursting out) and a pause. The thought never touches the pet, its hair or its accessories, and stays clear of the bars and the busy clock. No reading glasses (the nerd keeps its own). The cane is put aside. The four topics, in order:
@@ -367,11 +397,11 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 |---|---|---|
 | Regular | None | None |
 | Depressive | Slightly paler | Happiness gains are capped at 3 (4.3), except therapy, walks and the extra activity roll. Therapy gives +2 Happiness. Every completed activity (reading, video games, working out, arts, walk; never work) has an extra 15% roll for +0.5 Happiness, exempt from the cap |
-| Anorexic | Slightly hollowed cheeks, never any blush | Starts with Happiness 3. Hunger can't exceed Happiness: food is refused when Hunger ≥ Happiness, and Hunger is clamped to Happiness after eating. A meal whose Hunger overflows the maximum by any amount costs −0.5 Happiness (4.2) |
+| Anorexic | Slightly hollowed cheeks, never any blush | Starts with Happiness 3. Hunger can't exceed its cap, the Happiness but never below 2 (4.2): a hard cap, so a Happiness drop cuts Hunger down to it. Food is refused when Hunger ≥ the cap. A meal whose Hunger overflows the cap by any amount costs −0.5 Happiness (4.2); overeating costs Fitness only at Happiness 5 (cap 5). Below Happiness 2.5 the cap keeps Hunger under H1's 2.5 (4.1): no passive Health regen. Its food never takes Intelligence through the Happiness overdraft (4.3); its activities and work still can |
 | Hyperphagic | One puffed cheek (a slight arc at the end of a longer mouth line) | When awake with Happiness < 3, Hunger decays every 36 min. Happiness gains are capped at 4 (4.3), except therapy and the hunger overflow: a meal pushing Hunger above 5 by any amount gives +0.5 Happiness (4.2) |
-| Nerd | Round glasses | Every activity takes 5 min longer (reading 17, video games 11, working out 15, arts 13, walk 8; cooldowns unchanged), before the Happiness pace (5.6). Every completed activity has an extra 10% roll for +0.5 Intelligence. Video games: +1 Happiness. Walk: the single walk roll r gives +0.5 Happiness if r < p, −0.5 Happiness if p ≤ r < p + 30%, and nothing otherwise (p = the walk chance). Manual labor costs −0.5 Happiness |
+| Nerd | Round glasses | Every activity takes 5 min longer (reading 17, video games 11, working out 15, arts 13, walk 8; cooldowns unchanged), before the Happiness pace (5.6). Every completed activity has an extra 10% roll for +0.5 Intelligence. Video games: its own roll gives 10% +1.5 Happiness, 60% +1, 30% +0.5 (instead of 40% +1, 60% +0.5). Walk: the single walk roll r gives +0.5 Happiness if r < p, −0.5 Happiness if p ≤ r < p + 30%, and nothing otherwise (p = the walk chance). Manual labor costs −0.5 Happiness. Both losses can overdraw Happiness and take Intelligence (4.3) |
 | Active | White sweatband with a blue stripe across the forehead | Working out takes 3 min, costs no Energy, and gives +0.5 Happiness. Refuses reading, video games and arts while Energy > 3 (head shake). Manual labor costs −0.5 Energy, or none if Fitness ≥ 4 |
-| Artistic | Mini black French artist's béret, tilted to the right and slightly to the front, and a small silver ring through its left eyebrow | Arts: 15 min, 1.5 h cooldown, and a single 60% roll that gives both +0.5 Art and +0.5 Happiness (neither if it fails; the Happiness even at Art 5). No coins, no Intelligence. Desk job and manual labor cost −1 Happiness (busking doesn't). Can't play video games (head shake). Can still do arts and busking at Hygiene 0 (4.4) |
+| Artistic | Mini black French artist's béret, tilted to the right and slightly to the front, and a small silver ring through its left eyebrow | Arts: 15 min, 1.5 h cooldown, and a single 60% roll that gives both +0.5 Art and +0.5 Happiness (neither if it fails; the Happiness even at Art 5). No coins, no Intelligence. Desk job and manual labor cost −1 Happiness (busking doesn't), which can overdraw Happiness and take Intelligence (4.3). Can't play video games (head shake). Can still do arts and busking at Hygiene 0 (4.4) |
 
 - Extra type rolls are drawn after the action's own roll, and are always drawn, even when they can't change anything (Happiness or Intelligence already 5).
 
@@ -418,6 +448,7 @@ These can combine. They also show while asleep (in bed or during a power nap), w
 | Fit | Fitness ≥ 4 | Slightly thicker arms with tiny bulges (the trunk and legs don't change) |
 | Dirty | Hygiene < 2 | A few discreet grey dust spots on its face |
 | Tired | Energy < 2 | Discreet dark circles under its eyes |
+| Wired | In a coffee rush (5.3) | Its open eyes are 1 px taller, the extra pixel on top (just under the sad eyebrows), so the dark circles stay right under them. Closed and screwed-shut eyes don't change. The nerd's lenses grow one row at the top to hold them (from the side, the lens moves up a row), for the whole rush, blinks and sleep included |
 
 ### 7.3 Age traits
 | Age | Look |
@@ -467,12 +498,12 @@ Age is in whole years: 30 to 50 includes both 30 and 50, and the cane appears at
 ## 9. Interface
 
 ### 9.0 Layout
-- The game screen (160×144, 7.1) shows the scene: the pet, the Health and Energy bars, the busy clock, the moon and the lifecycle art.
+- The game screen (160×144, 7.1) shows the scene: the pet, the Health bar, the busy clock, the moon and the lifecycle art.
 - The buttons, the actions menu and the stats screen are drawn around the screen (below it, or beside it on a wide window), with pixel-art icons from the same palette. Names, prices and countdowns are plain text.
 
 ### 9.1 Main screen
 - The pet, with idle animations when not busy.
-- Health and Energy bars.
+- The Health bar, alone: Energy and the other stats are on the stats screen (9.2).
 - A **chart** button that opens the stats screen.
 - An **Actions** button that opens the actions menu. While the pet is busy, it is replaced by **Cancel** (5.1).
 
@@ -482,7 +513,7 @@ What the main screen shows in each phase:
 |---|---|---|
 | Egg (8.1) | The wobbling bag only | None |
 | Hatching (8.1) | The bag jumps, stretched, then bursts (1 s). The pet appears after it | Chart, Actions |
-| Alive | The pet and the Health and Energy bars. In bed: night (5.4) and the moon in the top corner. Busy: the busy clock (9.4) | Chart, Actions (or Cancel) |
+| Alive | The pet and the Health bar. In bed: night (5.4) and the moon in the top corner. Busy: the busy clock (9.4) | Chart, Actions (or Cancel) |
 | Departed (8.2) | The farewell (17.5 s), then the next egg. No bars | Chart, Actions greyed out |
 | Dead (8.3) | The grave and the ghost, no bars. Clicking or tapping the ghost makes it float up off the screen (3 s), then sends it to heaven. A rising ghost can't be clicked again | Chart (frozen stats), Actions greyed out |
 
@@ -490,6 +521,9 @@ What the main screen shows in each phase:
 
 ### 9.2 Stats screen
 - Bars for all 0–5 stats, plus Age as a number and Money as a coin count.
+- **Caps on the bars,** half points included:
+  - **Hard caps** (the stat can't go above them: the Energy cap by Happiness, 4.5, and the anorexic Hunger cap, 4.2): the segments above the cap are not drawn at all. A cap at x.5 ends the bar with the left half of a segment (filled when the stat is at the cap), open on the right: only a whole segment has a right outline. Energy at Happiness 0.5 shows three segments and a half one.
+  - **Conditional caps** (gains stop there, but some sources go past: the depressive type's Happiness cap 3 and the hyperphagic type's 4, 6): the empty segments above the cap are grey, outlined in dark grey. A Happiness already above the cap shows as usual, only its empty part above the cap is grey: in a half-filled segment, the empty half is grey with a dark grey outline, and the filled half keeps its black outline.
 - Each row has its icon: the stat icons of section 2, a coin for Money, and for Age a blue stick figure, slightly hunched, with a cane.
 - The chart button opens it and closes it again.
 

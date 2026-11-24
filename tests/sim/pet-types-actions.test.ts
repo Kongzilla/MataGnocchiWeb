@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { HOUR_MS, MINUTE_MS, actionStatus, advanceTo, happinessCap, startAction } from '../../src/sim';
+import {
+  HOUR_MS,
+  MINUTE_MS,
+  PET_TYPES,
+  actionStatus,
+  advanceTo,
+  debugSetPetType,
+  happinessCap,
+  hungerMaxAt,
+  startAction,
+} from '../../src/sim';
 import type { ActionId, PetType } from '../../src/sim';
 import {
   at,
@@ -11,6 +21,7 @@ import {
   rollsAtCompletion,
   runTo,
   setStats,
+  surviveTo,
 } from '../helpers';
 
 // Section 6: the type rules that change actions. Overeating for the hyperphagic type is in actions-food.
@@ -21,7 +32,7 @@ const FAIL = 0.5;
 const ACTIVITIES: ActionId[] = ['reading', 'videoGames', 'workout', 'arts', 'walk'];
 const WORK: ActionId[] = ['deskJob', 'manualLabor', 'busking'];
 /** Rolls drawn by the action itself at completion. */
-const OWN_ROLLS: Partial<Record<ActionId, number>> = { arts: 1, walk: 1, busking: 1 };
+const OWN_ROLLS: Partial<Record<ActionId, number>> = { videoGames: 1, arts: 1, walk: 1, busking: 1 };
 
 describe('6 Happiness caps', () => {
   it('depressive 3, hyperphagic 4, with their own exempt sources', () => {
@@ -39,10 +50,11 @@ describe('6 Happiness caps', () => {
 
 describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15% activity roll', () => {
   it('gains stop at 3', () => {
-    const s = pet('depressive', { happiness: 2.5 });
+    // Hunger and Hygiene 4: neither reaches the levels that speed up the happiness decay (4.3).
+    const s = pet('depressive', { happiness: 2.5, hunger: 4, hygiene: 4 });
     performWithRoll(s, at(s, 1), 'reading', FAIL); // +0.5 → 3
     expect(s.stats.happiness).toBe(3);
-    performWithRoll(s, at(s, 30), 'videoGames', FAIL); // no effect at the cap
+    performWithRoll(s, at(s, 30), 'videoGames', [0.5, FAIL]); // +0.5: no effect at the cap
     expect(s.stats.happiness).toBe(3);
     runTo(s, 260);
     setStats(s, { happiness: 3.5 });
@@ -52,9 +64,8 @@ describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15%
   });
 
   it('a larger gain is cut at 3', () => {
-    const s = pet('nerd', { happiness: 2.5 });
-    s.petType = 'depressive';
-    performWithRoll(s, at(s, 1), 'videoGames', FAIL); // the nerd's +1 would give 3.5
+    const s = pet('depressive', { happiness: 2.5 });
+    performWithRoll(s, at(s, 1), 'videoGames', [0, FAIL]); // video games' +1 would give 3.5
     expect(s.stats.happiness).toBe(3);
   });
 
@@ -62,7 +73,7 @@ describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15%
     const s = pet('depressive', { happiness: 2.5, money: 20 });
     expect(completedChanges(perform(s, at(s, 1), 'therapy'))).toEqual({ happiness: 2, money: -6 });
     expect(s.stats.happiness).toBe(4.5);
-    performWithRoll(s, at(s, 10), 'videoGames', FAIL);
+    performWithRoll(s, at(s, 10), 'videoGames', [0, FAIL]);
     expect(s.stats.happiness).toBe(4.5);
 
     const t = pet('depressive', { happiness: 4, money: 20 });
@@ -93,6 +104,12 @@ describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15%
     const s = pet('depressive', { happiness: 2.5 });
     performWithRoll(s, at(s, 1), 'reading', 0); // +0.5 → 3 (cap), then the roll +0.5 → 3.5
     expect(s.stats.happiness).toBe(3.5);
+  });
+
+  it("video games' own roll is drawn before the type roll", () => {
+    const s = pet('depressive', { happiness: 2 });
+    // First roll 0.5: +0.5 from video games. Second roll 0.149: the 15% roll gives +0.5.
+    expect(completedChanges(performWithRoll(s, at(s, 1), 'videoGames', [0.5, 0.149]))).toEqual({ happiness: 1 });
   });
 
   it("the action's own roll is drawn before the type roll", () => {
@@ -128,7 +145,7 @@ describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15%
 describe('6 Hyperphagic: Happiness capped at 4, except therapy and the hunger overflow', () => {
   it('gains stop at 4', () => {
     const s = pet('hyperphagic', { happiness: 3.5 });
-    perform(s, at(s, 1), 'videoGames'); // +0.5 → 4
+    performWithRoll(s, at(s, 1), 'videoGames', 0); // +1 → cut at 4
     expect(s.stats.happiness).toBe(4);
     performWithRoll(s, at(s, 10), 'walk', 0); // walks are capped for this type
     expect(s.stats.happiness).toBe(4);
@@ -183,7 +200,61 @@ describe('6 Hyperphagic: Happiness capped at 4, except therapy and the hunger ov
   });
 });
 
-describe('6 Anorexic: Hunger cannot exceed Happiness', () => {
+describe('6 Anorexic: Hunger cannot exceed Happiness, never capped below 2', () => {
+  it('the cap is the Happiness, but at least 2', () => {
+    const caps = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((h) => hungerMaxAt('anorexic', h));
+    expect(caps).toEqual([2, 2, 2, 2, 2, 2.5, 3, 3.5, 4, 4.5, 5]);
+    for (const type of PET_TYPES.filter((t) => t !== 'anorexic')) expect(hungerMaxAt(type, 0)).toBe(5);
+  });
+
+  it('a hard cap: a Happiness drop cuts Hunger above the new cap down to it, never below 2', () => {
+    const s = pet('anorexic', { hunger: 3 }); // Happiness 3
+    setStats(s, { happiness: 2.5 });
+    expect(s.stats.hunger).toBe(2.5);
+    setStats(s, { happiness: 0 });
+    expect(s.stats.hunger).toBe(2);
+    setStats(s, { happiness: 4 }); // nothing comes back
+    expect(s.stats.hunger).toBe(2);
+    setStats(s, { hunger: 5 }); // the debug setter respects it
+    expect(s.stats.hunger).toBe(4);
+
+    // Hunger at or below the new cap is untouched; the happiness decay cuts it too.
+    const low = pet('anorexic', { hunger: 1 });
+    setStats(low, { happiness: 0.5 });
+    expect(low.stats.hunger).toBe(1);
+    const decay = pet('anorexic', { hunger: 3, energy: 4 });
+    surviveTo(decay, 359, { health: 5, hunger: 3, hygiene: 4, energy: 4 });
+    expect(decay.stats).toMatchObject({ happiness: 3, hunger: 3 });
+    runTo(decay, 360);
+    expect(decay.stats).toMatchObject({ happiness: 2.5, hunger: 2.5 });
+  });
+
+  it('a debug type change to anorexic cuts Hunger to the new cap', () => {
+    const s = pet('regular', { hunger: 5 }); // Happiness 2
+    debugSetPetType(s, s.lastSeenAt, 'anorexic');
+    expect(s.stats.hunger).toBe(2);
+  });
+
+  it('overeating costs no Fitness while the cap is below 5 (Happiness 3, 4.5): the meal is just cut', () => {
+    for (const [happiness, after] of [
+      [3, { hunger: 2.5, happiness: 2.5 }], // 6 over the cap of 3, then the overflow's −0.5 cuts it to 2.5
+      [4.5, { hunger: 4, happiness: 4 }],
+    ] as const) {
+      const s = pet('anorexic', { happiness, hunger: 2.5, fitness: 2, money: 20 });
+      const events = perform(s, at(s, 1), 'burger'); // 6
+      expect(s.stats, `Happiness ${happiness}`).toMatchObject({ ...after, fitness: 2 });
+      expect(events.some((e) => e.type === 'overate')).toBe(false);
+    }
+  });
+
+  it('at Happiness 5 the cap is 5: overeating costs 0.5 Fitness, like every type', () => {
+    const s = pet('anorexic', { happiness: 5, hunger: 2.5, fitness: 2, money: 20 });
+    const events = perform(s, at(s, 1), 'burger'); // 6 ≥ 5 + 1
+    expect(events.some((e) => e.type === 'overate')).toBe(true);
+    // The overflow's −0.5 Happiness then cuts Hunger to 4.5.
+    expect(s.stats).toMatchObject({ fitness: 1.5, happiness: 4.5, hunger: 4.5 });
+  });
+
   it('food is refused when Hunger ≥ Happiness (head shake)', () => {
     const s = pet('anorexic', { hunger: 3 }); // Happiness starts at 3
     expect(s.stats.happiness).toBe(3);
@@ -196,16 +267,16 @@ describe('6 Anorexic: Hunger cannot exceed Happiness', () => {
     expect(startAction(t, t.lastSeenAt, 'coffee').ok).toBe(true);
   });
 
-  it('Hunger is clamped to Happiness after eating; overflow costs 0.5 Happiness, overeating 0.5 Fitness', () => {
+  it('Hunger is clamped to the cap; overflow costs 0.5 Happiness, which cuts Hunger again', () => {
     const s = pet('anorexic', { hunger: 2, fitness: 2, money: 20 });
-    perform(s, at(s, 1), 'burger'); // 5.5 ≥ 3 + 1: overflow and overeating
-    expect(s.stats).toMatchObject({ hunger: 3, fitness: 1.5, happiness: 2.5 });
+    perform(s, at(s, 1), 'burger'); // 5.5 > 3: clamped to 3, overflow −0.5, cut to 2.5
+    expect(s.stats).toMatchObject({ hunger: 2.5, fitness: 2, happiness: 2.5 });
   });
 
-  it('an overflow of less than 1 costs Happiness but not Fitness', () => {
+  it('an overflow after the ketchup: both losses cut Hunger, never below 2', () => {
     const s = pet('anorexic', { hunger: 2.5, fitness: 2 });
-    perform(s, at(s, 1), 'ketchup'); // 3.5 > 3: ketchup −1, overflow −0.5
-    expect(s.stats).toMatchObject({ hunger: 3, happiness: 1.5, fitness: 2 });
+    perform(s, at(s, 1), 'ketchup'); // 3.5 > 3: clamped to 3, ketchup −1, overflow −0.5
+    expect(s.stats).toMatchObject({ hunger: 2, happiness: 1.5, fitness: 2 });
   });
 
   it('reaching exactly the maximum is not an overflow', () => {
@@ -213,8 +284,8 @@ describe('6 Anorexic: Hunger cannot exceed Happiness', () => {
     perform(s, at(s, 1), 'cake'); // exactly 3
     expect(s.stats).toMatchObject({ hunger: 3, happiness: 3.5 });
     const k = pet('anorexic', { hunger: 2, happiness: 3 });
-    perform(k, at(k, 1), 'ketchup'); // exactly 3
-    expect(k.stats).toMatchObject({ hunger: 3, happiness: 2 });
+    perform(k, at(k, 1), 'ketchup'); // exactly 3, then the ketchup's −1 cuts it to the cap of 2
+    expect(k.stats).toMatchObject({ hunger: 2, happiness: 2 });
   });
 
   it("the cake's own +0.5 Happiness doesn't raise the maximum for that meal", () => {
@@ -225,10 +296,10 @@ describe('6 Anorexic: Hunger cannot exceed Happiness', () => {
     expect(s.stats.fitness).toBe(2);
   });
 
-  it('the overflow loss does not lower the maximum for that meal', () => {
+  it('the overflow is measured against the cap from before the meal, then the hard cap cuts the result', () => {
     const s = pet('anorexic', { hunger: 2.5, happiness: 4, money: 20 });
-    perform(s, at(s, 1), 'burger'); // 6 > 4: clamped to 4, then −0.5 Happiness
-    expect(s.stats).toMatchObject({ hunger: 4, happiness: 3.5 });
+    perform(s, at(s, 1), 'burger'); // 6 > 4: clamped to 4, then −0.5 Happiness cuts it to 3.5
+    expect(s.stats).toMatchObject({ hunger: 3.5, happiness: 3.5 });
   });
 
   it('drinks never trigger it (they can only reach the maximum)', () => {
@@ -246,10 +317,10 @@ describe('6 Anorexic: Hunger cannot exceed Happiness', () => {
 describe('6 Nerd', () => {
   for (const [id, min, cooldownH] of [
     ['reading', 17, 4],
-    ['videoGames', 11, 3],
+    ['videoGames', 11, 1.5],
     ['workout', 15, 6],
     ['arts', 13, 2],
-    ['walk', 8, 3],
+    ['walk', 8, 1],
   ] as const) {
     it(`${id}: 5 min longer (${min} min), cooldown unchanged (${cooldownH} h)`, () => {
       const s = pet('nerd', { hunger: 3, hygiene: 3, energy: 3 });
@@ -267,9 +338,19 @@ describe('6 Nerd', () => {
     expect(n).toBe(begin(r, at(r, 1), id) - at(r, 1));
   });
 
-  it('video games: +1 Happiness, no Intelligence of their own', () => {
-    const s = pet('nerd');
-    expect(completedChanges(performWithRoll(s, at(s, 1), 'videoGames', FAIL))).toEqual({ happiness: 1 });
+  it('video games: its own roll, 10% +1.5 Happiness, 60% +1, 30% +0.5; no Intelligence of their own', () => {
+    for (const [roll, happiness] of [
+      [0, 1.5],
+      [0.099, 1.5],
+      [0.1, 1],
+      [0.699, 1],
+      [0.7, 0.5],
+      [0.999, 0.5],
+    ] as const) {
+      const s = pet('nerd', { happiness: 2 });
+      const c = completedChanges(performWithRoll(s, at(s, 1), 'videoGames', [roll, FAIL]));
+      expect(c, `roll ${roll}`).toEqual({ happiness });
+    }
   });
 
   it.each(ACTIVITIES)('%s: an extra 10% roll gives +0.5 Intelligence', (id) => {
@@ -289,7 +370,7 @@ describe('6 Nerd', () => {
 
   it('the Intelligence roll is drawn even at Intelligence 5, which stays at 5', () => {
     const s = pet('nerd', { intelligence: 5 });
-    expect(rollsAtCompletion(s, at(s, 1), 'videoGames')).toBe(1);
+    expect(rollsAtCompletion(s, at(s, 1), 'videoGames')).toBe(2); // the video-game roll, then the nerd's
     expect(s.stats.intelligence).toBe(5);
   });
 
@@ -482,7 +563,7 @@ describe('6 Types without action changes', () => {
   it('regular and hyperphagic (below its cap): same results as the base rules', () => {
     for (const type of ['regular', 'hyperphagic'] as const) {
       const s = pet(type, { happiness: 3 });
-      expect(completedChanges(perform(s, at(s, 1), 'videoGames'))).toEqual({ happiness: 0.5 });
+      expect(completedChanges(performWithRoll(s, at(s, 1), 'videoGames', 0.5))).toEqual({ happiness: 0.5 });
       expect(completedChanges(performWithRoll(s, at(s, 10), 'arts', 0))).toEqual({ art: 0.5 });
     }
   });

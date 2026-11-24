@@ -8,10 +8,11 @@ import {
   cancelAction,
   isActivity,
   startAction,
+  videoGamesHappiness,
   walkChance,
 } from '../../src/sim';
 import type { ActionId, DebugField, GameState, PetType } from '../../src/sim';
-import { BUSKING_PAY } from '../../src/sim/constants';
+import { BUSKING_PAY, VIDEO_GAMES, VIDEO_GAMES_NERD } from '../../src/sim/constants';
 import { buskingPay, buskingPayChances, manualLaborMalus } from '../../src/sim/actions';
 import {
   at,
@@ -21,6 +22,7 @@ import {
   performWithRoll,
   pet,
   rigNextRoll,
+  rollsAtCompletion,
   runTo,
   setStats,
   surviveTo,
@@ -61,8 +63,22 @@ describe('5.6 Activities', () => {
     check(pet(), 'reading', 12, 4, { intelligence: 0.5, happiness: 0.5 });
   });
 
-  it('video games: 6 min, 3 h cooldown, +0.5 Happiness', () => {
-    check(pet(), 'videoGames', 6, 3, { happiness: 0.5 });
+  it('video games: 6 min, 1.5 h cooldown, one roll: 40% +1 Happiness, 60% +0.5', () => {
+    check(pet(), 'videoGames', 6, 1.5, { happiness: 1 }, 0);
+    check(pet(), 'videoGames', 6, 1.5, { happiness: 1 }, 0.399);
+    check(pet(), 'videoGames', 6, 1.5, { happiness: 0.5 }, 0.4);
+    check(pet(), 'videoGames', 6, 1.5, { happiness: 0.5 }, 0.999);
+  });
+
+  it('video games: the roll is always drawn, even at Happiness 5, and its bands sum to 100%', () => {
+    const s = pet('regular', { happiness: 5 });
+    expect(rollsAtCompletion(s, at(s, 1), 'videoGames')).toBe(1);
+    for (const bands of [VIDEO_GAMES.happiness, VIDEO_GAMES_NERD.happiness]) {
+      expect(bands.reduce((sum, b) => sum + b.chance, 0)).toBeCloseTo(1, 10);
+    }
+    expect(videoGamesHappiness('regular', 0.9999999)).toBe(0.5);
+    expect(videoGamesHappiness('nerd', 0.9999999)).toBe(0.5);
+    expect(videoGamesHappiness('artistic', 0.2)).toBe(1); // every other type uses the base bands
   });
 
   it('working out: 10 min, 6 h cooldown, +0.5 Fitness, −0.5 Energy, −1 Hunger, −2 Hygiene', () => {
@@ -190,7 +206,8 @@ describe('4.6 Workout and Fitness', () => {
 
   it('resets the fitness decay timer, even without a Fitness gain', () => {
     const s = pet('regular', { fitness: 2 });
-    surviveTo(s, 600, { health: 5, hunger: 1, hygiene: 4, energy: 4 });
+    // Happiness 3: the workout keeps its 10 min (no Happiness pace).
+    surviveTo(s, 600, { health: 5, hunger: 1, hygiene: 4, energy: 4, happiness: 3 });
     perform(s, at(s, 600), 'workout'); // ends at minute 610, no Fitness (Hunger 1)
     expect(s.timers.fitnessDecay).toBe(0);
     surviveTo(s, 1440);
@@ -210,12 +227,12 @@ describe('4.6 Workout and Fitness', () => {
 });
 
 describe('5.6 Go for a walk', () => {
-  it('3 min, 3 h cooldown; a roll under the chance gives +0.5 Happiness, nothing else', () => {
-    check(pet(), 'walk', 3, 3, { happiness: 0.5 }, 0.199);
+  it('3 min, 1 h cooldown; a roll under the chance gives +0.5 Happiness, nothing else', () => {
+    check(pet(), 'walk', 3, 1, { happiness: 0.5 }, 0.199);
   });
 
   it('a roll at or above the chance gives nothing (no costs)', () => {
-    check(pet(), 'walk', 3, 3, {}, 0.2);
+    check(pet(), 'walk', 3, 1, {}, 0.2);
   });
 
   it('chance: 20% + 10% for each of Hunger, Energy, Happiness, Hygiene at 4 or more', () => {
@@ -327,15 +344,15 @@ describe('5.6 Go for a walk', () => {
     expect(s.stats.fitness).toBe(1.5); // the decay from birth fires as usual
   });
 
-  it('cooldown: greyed out for 3 h after completing', () => {
+  it('cooldown: greyed out for 1 h after completing', () => {
     const s = pet();
     perform(s, at(s, 1), 'walk');
     const done = at(s, 4);
-    expect(actionStatus(s, done, 'walk')).toEqual({ kind: 'cooldown', readyAt: done + 3 * HOUR_MS });
-    surviveTo(s, 183);
-    expect(actionStatus(s, at(s, 183), 'walk').kind).toBe('cooldown');
-    advanceTo(s, done + 3 * HOUR_MS);
-    expect(actionStatus(s, done + 3 * HOUR_MS, 'walk').kind).toBe('available');
+    expect(actionStatus(s, done, 'walk')).toEqual({ kind: 'cooldown', readyAt: done + HOUR_MS });
+    surviveTo(s, 63);
+    expect(actionStatus(s, at(s, 63), 'walk').kind).toBe('cooldown');
+    advanceTo(s, done + HOUR_MS);
+    expect(actionStatus(s, done + HOUR_MS, 'walk').kind).toBe('available');
   });
 
   it('cancelling gives nothing and draws no roll', () => {
@@ -538,7 +555,7 @@ describe('5.8 Busking', () => {
 });
 
 describe('5.8 Busking Energy comes in pairs', () => {
-  const LIFE = { health: 5, hunger: 4, hygiene: 4, energy: 4 };
+  const LIFE = { health: 5, hunger: 4, hygiene: 4, energy: 4, happiness: 3 }; // no random sleep
   /** Busk at `minute` (kept alive until then); returns the Energy that busk cost. */
   function buskAt(s: GameState, minute: number): number {
     surviveTo(s, minute, LIFE);

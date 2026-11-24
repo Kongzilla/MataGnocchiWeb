@@ -1,6 +1,6 @@
 import { abortAction, actionStatus, beginAction } from './actions';
-import { isBusy } from './conditions';
-import { BED_ENERGY_LIMIT, TIRED_WAKE_HAPPINESS, TIRED_WAKE_MAX_ENERGY, WAKE_MIN_ENERGY } from './constants';
+import { bedEnergyLimit, isBusy } from './conditions';
+import { TIRED_WAKE_HAPPINESS, TIRED_WAKE_MAX_ENERGY, WAKE_MIN_ENERGY } from './constants';
 import { startNextGeneration } from './lifecycle';
 import { advanceTo } from './simulate';
 import { enterBed, leaveBed } from './sleep';
@@ -37,13 +37,13 @@ function refuse(reason: RefusalReason, events: SimEvent[]): CommandResult {
   return { ok: false, reason, headShake: isHeadShake(reason), events };
 }
 
-/** Sleep in bed (5.4): only when awake, not busy, and Energy < 3. */
+/** Sleep in bed (5.4): only when awake, not busy, and Energy < 3 (< 1 during a coffee rush). */
 export function goToBed(s: GameState, now: number): CommandResult {
   const events = advanceTo(s, now);
   if (s.phase !== 'alive') return refuse('not-alive', events);
   if (s.inBed) return refuse('already-in-bed', events);
   if (isBusy(s)) return refuse('busy', events);
-  if (s.stats.energy >= BED_ENERGY_LIMIT) return refuse('energy-too-high', events);
+  if (s.stats.energy >= bedEnergyLimit(s)) return refuse('energy-too-high', events);
   enterBed(s, 'player', now, events);
   syncConditionalTimers(s);
   return { ok: true, events };

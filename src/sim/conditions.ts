@@ -1,4 +1,13 @@
-import { PERIOD_MIN } from './constants';
+import {
+  BED_ENERGY_LIMIT,
+  COFFEE_RUSH,
+  ENERGY_DECAY_CUT,
+  HAPPINESS_DECAY_CUT,
+  HEALTH_REGEN,
+  PERIOD_MIN,
+  POWER_NAP,
+  STAT_MAX,
+} from './constants';
 import type { GameState, TimerKey } from './types';
 
 /** "Awake" means not sleeping in bed and not in a power nap. */
@@ -11,16 +20,49 @@ export function isBusy(s: GameState): boolean {
   return s.action !== null;
 }
 
+/** The health regen rule that applies right now (4.1), or null for none. */
+export type HealthRegenRule = 'h2' | 'h1' | 'h1b';
+
 /**
- * Health regen amount if a regen tick fired right now: +1 for H2, +0.5 for H1, 0 if neither applies.
- * H1: Hunger ≥ 1 AND Happiness ≥ 1 AND (Hunger ≥ 3 OR Happiness = 5) AND Hunger < 5
- * H2: Hunger = 5 AND Happiness ≥ 1 (replaces H1)
+ * The health regen rule that applies right now (4.1), best first:
+ * H2: Hunger = 5 AND Happiness ≥ 2 AND Energy ≥ 2 (+1 every hour)
+ * H1: Hunger ≥ 2.5 AND Happiness ≥ 0.5 AND Energy ≥ 2 (+0.5 every hour; so Hunger 5 with
+ *     Happiness 0.5 to 1.5 is H1)
+ * H1b: the same as H1 below Energy 2 (+0.5 every 2 h; Hunger 5 and Happiness ≥ 2 too)
  */
+export function healthRegenRule(s: GameState): HealthRegenRule | null {
+  const { hunger, happiness, energy } = s.stats;
+  if (hunger < HEALTH_REGEN.h1MinHunger || happiness < HEALTH_REGEN.h1MinHappiness) return null;
+  if (energy < HEALTH_REGEN.minEnergy) return 'h1b';
+  return hunger === STAT_MAX && happiness >= HEALTH_REGEN.h2MinHappiness ? 'h2' : 'h1';
+}
+
+/** Health regen amount if a regen tick fired right now: +1 for H2, +0.5 for H1 and H1b, else 0. */
 export function healthRegenAmount(s: GameState): number {
-  const { hunger, happiness } = s.stats;
-  if (hunger === 5 && happiness >= 1) return 1;
-  if (hunger >= 1 && happiness >= 1 && (hunger >= 3 || happiness === 5) && hunger < 5) return 0.5;
-  return 0;
+  const rule = healthRegenRule(s);
+  return rule === null ? 0 : rule === 'h2' ? 1 : 0.5;
+}
+
+/**
+ * The coffee rush (4.5) is on for the minute being simulated. During a tick, `lastTickAt` is the
+ * minute being ticked: a minute ending before `coffeeRushUntil` is faster, one ending exactly on it
+ * is not.
+ */
+export function inCoffeeRush(s: GameState): boolean {
+  return s.coffeeRushUntil !== null && s.lastTickAt < s.coffeeRushUntil;
+}
+
+/**
+ * Going to bed (by the player) needs Energy below this (4.5): 3, or 1 during a coffee rush. The
+ * same rush check as the energy decay, so the menu, the commands and the decay agree.
+ */
+export function bedEnergyLimit(s: GameState): number {
+  return inCoffeeRush(s) ? COFFEE_RUSH.sleepBelowEnergy : BED_ENERGY_LIMIT;
+}
+
+/** A power nap needs Energy below this (5.4): 4, or 1 during a coffee rush. */
+export function napEnergyLimit(s: GameState): number {
+  return inCoffeeRush(s) ? COFFEE_RUSH.sleepBelowEnergy : POWER_NAP.maxEnergy;
 }
 
 /**
@@ -39,28 +81,44 @@ export function currentPeriod(s: GameState, key: TimerKey): number | null {
       return PERIOD_MIN.hygiene;
     case 'fitnessDecay':
       return PERIOD_MIN.fitnessDecay;
-    case 'energyDecay':
+    case 'energyDecay': {
       if (asleep) return null;
-      return stats.fitness >= 5 ? PERIOD_MIN.energyDecayVeryFit : PERIOD_MIN.energyDecay;
-    case 'happinessDecay':
-      return PERIOD_MIN.happinessDecay; // unconditional, awake or asleep, whatever the Fitness (4.3)
+      const base = stats.fitness >= 5 ? PERIOD_MIN.energyDecayVeryFit : PERIOD_MIN.energyDecay;
+      return (
+        base -
+        (stats.hunger === 0 ? ENERGY_DECAY_CUT.starving : 0) -
+        (inCoffeeRush(s) ? ENERGY_DECAY_CUT.coffeeRush : 0)
+      );
+    }
+    case 'happinessDecay': {
+      // Unconditional, awake or asleep, whatever the Fitness; faster at Hunger 0 and, awake, when dirty (4.3).
+      const cut = HAPPINESS_DECAY_CUT;
+      if (asleep) return PERIOD_MIN.happinessDecay - (stats.hunger === 0 ? cut.starvingAsleep : 0);
+      return (
+        PERIOD_MIN.happinessDecay -
+        (stats.hunger === 0 ? cut.starvingAwake : 0) -
+        (stats.hygiene < cut.filthyBelowHygiene ? cut.filthyAwake : 0)
+      );
+    }
     case 'starving':
       return stats.hunger === 0 ? PERIOD_MIN.starving : null;
-    case 'starvingEnergy':
-      return stats.hunger === 0 && !asleep ? PERIOD_MIN.starvingEnergy : null;
     case 'filthy':
       return stats.hygiene === 0 ? PERIOD_MIN.filthy : null;
-    case 'starvingSad':
-      if (stats.hunger !== 0) return null;
-      return asleep ? PERIOD_MIN.starvingSadAsleep : PERIOD_MIN.starvingSadAwake;
-    case 'filthySad':
-      if (stats.hygiene !== 0) return null;
-      return asleep ? PERIOD_MIN.filthySadAsleep : PERIOD_MIN.filthySadAwake;
+    case 'miserable':
+      return stats.happiness === 0 ? PERIOD_MIN.miserable : null;
     case 'energyRegen':
       if (!asleep) return null;
       return stats.happiness >= 2 ? PERIOD_MIN.energyRegen : PERIOD_MIN.energyRegenSad;
-    case 'healthRegen':
-      return healthRegenAmount(s) > 0 ? PERIOD_MIN.healthRegen : null;
+    case 'healthRegen': {
+      // H1, H1b and H2 share the timer: switching between them is a rate change that keeps the progress.
+      const rule = healthRegenRule(s);
+      if (rule === null) return null;
+      return rule === 'h2'
+        ? PERIOD_MIN.healthRegenH2
+        : rule === 'h1'
+          ? PERIOD_MIN.healthRegenH1
+          : PERIOD_MIN.healthRegenH1b;
+    }
     case 'randomSleep':
       // Being busy doesn't reset this timer: a roll that lands during an action is skipped.
       return stats.happiness < 1 && !asleep ? PERIOD_MIN.randomSleep : null;

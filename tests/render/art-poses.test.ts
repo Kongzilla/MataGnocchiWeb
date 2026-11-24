@@ -25,7 +25,7 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
     hair: null,
     mustache: false,
     cane: false,
-    statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false },
+    statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false, wired: false },
     asleep: false,
     inBed: false,
     action: null,

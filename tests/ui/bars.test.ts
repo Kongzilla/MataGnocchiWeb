@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BAR_STATS } from '../../src/sim';
-import { STAT_ROWS, barRecolor, barSegments } from '../../src/ui/bars';
+import { BAR_STATS, PET_TYPES } from '../../src/sim';
+import { STAT_ROWS, barCaps, barRecolor, barSegments } from '../../src/ui/bars';
+import { newborn, setStats } from '../helpers';
 
 describe('stat bars (spec 2)', () => {
   it('5 segments, x.5 is a half-filled segment', () => {
@@ -8,6 +9,38 @@ describe('stat bars (spec 2)', () => {
     expect(barSegments(0.5)).toEqual(['half', 'empty', 'empty', 'empty', 'empty']);
     expect(barSegments(2.5)).toEqual(['full', 'full', 'half', 'empty', 'empty']);
     expect(barSegments(5)).toEqual(['full', 'full', 'full', 'full', 'full']);
+  });
+
+  it('a hard cap: the segments above it are not drawn; at x.5 the bar ends with a half-wide segment', () => {
+    expect(barSegments(3, { hard: 3 })).toEqual(['full', 'full', 'full', 'none', 'none']);
+    expect(barSegments(0.5, { hard: 3 })).toEqual(['half', 'empty', 'empty', 'none', 'none']);
+    expect(barSegments(3.5, { hard: 3.5 })).toEqual(['full', 'full', 'full', 'endFull', 'none']);
+    expect(barSegments(3, { hard: 3.5 })).toEqual(['full', 'full', 'full', 'endEmpty', 'none']);
+    expect(barSegments(2, { hard: 4.5 })).toEqual(['full', 'full', 'empty', 'empty', 'endEmpty']);
+    expect(barSegments(5, { hard: 5 })).toEqual(barSegments(5));
+  });
+
+  it('a conditional cap: the empty part above it is grey; a value above it shows as usual', () => {
+    expect(barSegments(2.5, { soft: 3 })).toEqual(['full', 'full', 'half', 'locked', 'locked']);
+    expect(barSegments(3, { soft: 3 })).toEqual(['full', 'full', 'full', 'locked', 'locked']);
+    expect(barSegments(3.5, { soft: 3 })).toEqual(['full', 'full', 'full', 'halfLocked', 'locked']);
+    expect(barSegments(4.5, { soft: 4 })).toEqual(['full', 'full', 'full', 'full', 'halfLocked']);
+    expect(barSegments(5, { soft: 4 })).toEqual(barSegments(5));
+  });
+
+  it('the caps come from the pet: Energy by Happiness, the anorexic Hunger, the type Happiness caps', () => {
+    const s = newborn();
+    setStats(s, { happiness: 0.5 });
+    expect(barCaps(s, 'energy')).toEqual({ hard: 3.5 });
+    expect(barCaps(s, 'hunger')).toEqual({ hard: 5 });
+    expect(barCaps(s, 'happiness')).toEqual({ soft: 5 });
+    expect(barCaps(s, 'health')).toEqual({});
+    const anorexic = newborn({ type: 'anorexic' }); // Happiness 3
+    expect(barCaps(anorexic, 'hunger')).toEqual({ hard: 3 });
+    for (const type of PET_TYPES) {
+      const soft = { depressive: 3, hyperphagic: 4 }[type as string] ?? 5;
+      expect(barCaps(newborn({ type }), 'happiness'), type).toEqual({ soft });
+    }
   });
 
   it('every 0–5 stat has a row, in the order of spec 2', () => {

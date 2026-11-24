@@ -20,10 +20,10 @@ export {
   actionCooldownMs,
   actionCost,
   busyInfo,
-  hungerMax,
   happinessCap,
   isActivity,
   recentCoffees,
+  videoGamesHappiness,
   walkChance,
   type BusyInfo,
 } from './actions';
@@ -35,7 +35,16 @@ export {
   hatchAt,
   type LifespanBonuses,
 } from './lifecycle';
-export { isAsleep, isBusy, healthRegenAmount, currentPeriod } from './conditions';
+export {
+  isAsleep,
+  isBusy,
+  healthRegenAmount,
+  currentPeriod,
+  inCoffeeRush,
+  bedEnergyLimit,
+  napEnergyLimit,
+} from './conditions';
+export { energyCap, energyCapAt, hungerMax, hungerMaxAt } from './stats';
 export { timerInfo, ALL_TIMERS, type TimerInfo } from './timers';
 export { serialize, deserialize, SAVE_VERSION } from './save';
 export { debugSetField, debugSetPetType, debugSetLook, debugNewEgg, type DebugField } from './debug';

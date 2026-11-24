@@ -1,20 +1,63 @@
 import type { PaletteKey, Recolor } from '../render/palette';
-import type { BarStat } from '../sim';
+import { STAT_MAX, energyCap, happinessCap, hungerMax } from '../sim';
+import type { BarStat, GameState } from '../sim';
 import { BAR_SEGMENTS } from './constants';
 
-/** One segment of a stat bar (spec 2): full, half-filled (x.5) or empty. */
-export type Segment = 'full' | 'half' | 'empty';
+/**
+ * One segment of a stat bar (spec 2, 9.1, 9.2): full, half-filled (x.5) or empty; above a
+ * conditional cap the empty part is greyed (`locked`, `halfLocked`); a hard cap at x.5 ends the
+ * bar with a half-wide segment (`endFull`, `endEmpty`), and the segments above a hard cap are
+ * not drawn (`none`).
+ */
+export type Segment = 'full' | 'half' | 'empty' | 'locked' | 'halfLocked' | 'endFull' | 'endEmpty' | 'none';
 
-export const SEGMENT_SPRITES: Readonly<Record<Segment, string>> = {
+export const SEGMENT_SPRITES: Readonly<Record<Exclude<Segment, 'none'>, string>> = {
   full: 'bar.full',
   half: 'bar.half',
   empty: 'bar.empty',
+  locked: 'bar.locked',
+  halfLocked: 'bar.half.locked',
+  endFull: 'bar.end.full',
+  endEmpty: 'bar.end.empty',
 };
 
+/**
+ * The caps a bar shows. `hard`: the stat can't go above it (the Energy cap, the anorexic Hunger cap):
+ * the segments above it are not drawn. `soft`: gains are capped there but some sources go past
+ * (the depressive and hyperphagic Happiness caps, whole numbers): the empty part above it is grey.
+ * Missing means 5 (no cap).
+ */
+export interface BarCaps {
+  hard?: number;
+  soft?: number;
+}
+
+/** The caps of a stat's bar for this pet (4.2, 4.3, 4.5, 6). */
+export function barCaps(s: GameState, stat: BarStat): BarCaps {
+  switch (stat) {
+    case 'energy':
+      return { hard: energyCap(s) };
+    case 'hunger':
+      return { hard: hungerMax(s) };
+    case 'happiness':
+      return { soft: happinessCap(s.petType) };
+    default:
+      return {};
+  }
+}
+
 /** The 5 segments showing a 0–5 value: 2.5 is two full, one half, two empty. */
-export function barSegments(value: number): Segment[] {
+export function barSegments(value: number, caps: BarCaps = {}): Segment[] {
+  const hard = caps.hard ?? STAT_MAX;
+  const soft = caps.soft ?? STAT_MAX;
   const out: Segment[] = [];
-  for (let i = 0; i < BAR_SEGMENTS; i++) out.push(value >= i + 1 ? 'full' : value >= i + 0.5 ? 'half' : 'empty');
+  for (let i = 0; i < BAR_SEGMENTS; i++) {
+    if (hard <= i) out.push('none');
+    else if (hard < i + 1) out.push(value >= hard ? 'endFull' : 'endEmpty');
+    else if (value >= i + 1) out.push('full');
+    else if (value >= i + 0.5) out.push(soft <= i + 0.5 ? 'halfLocked' : 'half');
+    else out.push(soft <= i ? 'locked' : 'empty');
+  }
   return out;
 }
 

@@ -47,16 +47,14 @@ describe('the head shake look (5.2)', () => {
 });
 
 describe('main screen (9.1)', () => {
-  it('alive: the pet, then the Health and Energy bars', () => {
+  it('alive: the pet, then the Health bar alone (no Energy bar: it is on the stats screen)', () => {
     const cmds = scene(pet('regular', { health: 2.5, energy: 4 }));
     expect(names(cmds)).toContain('gnocchi.trunk');
-    expect(names(cmds).filter((n) => n === 'icon.health')).toHaveLength(1);
-    expect(names(cmds).filter((n) => n === 'icon.energy')).toHaveLength(1);
-    const health = cmds.filter((c) => c.y === MAIN_BARS[0].y + 2 && c.sprite.name.startsWith('bar.'));
-    expect(names(health)).toEqual(['bar.full', 'bar.full', 'bar.half', 'bar.empty', 'bar.empty']);
-    const energy = cmds.filter((c) => c.y === MAIN_BARS[1].y + 2 && c.sprite.name.startsWith('bar.'));
-    expect(names(energy)).toEqual(['bar.full', 'bar.full', 'bar.full', 'bar.full', 'bar.empty']);
-    expect(energy.every((c) => c.recolor?.l === 'y')).toBe(true);
+    expect(MAIN_BARS.map((b) => b.stat)).toEqual(['health']);
+    expect(names(cmds).filter((n) => n.startsWith('icon.'))).toEqual(['icon.health']);
+    const bars = cmds.filter((c) => c.sprite.name.startsWith('bar.'));
+    expect(bars.every((c) => c.y === MAIN_BARS[0].y + 2)).toBe(true);
+    expect(names(bars)).toEqual(['bar.full', 'bar.full', 'bar.half', 'bar.empty', 'bar.empty']);
   });
 
   it('the pet is drawn on its screen origin, idle frames follow real time from the idle clock', () => {
@@ -94,7 +92,7 @@ describe('main screen (9.1)', () => {
     expect([night.background, night.filter]).toEqual([NIGHT_BG, NIGHT_FILTER]);
     // The filter covers the world (pet, bed, Zzz), not the overlay drawn after it.
     expect(names(night.world)).toEqual(expect.arrayContaining(['gnocchi.trunk', 'prop.sleep.bed', 'prop.zzz.1']));
-    expect(names(night.overlay)).toEqual(expect.arrayContaining(['icon.health', 'icon.energy', 'icon.moon']));
+    expect(names(night.overlay)).toEqual(expect.arrayContaining(['icon.health', 'icon.moon']));
     expect(names(night.world).some((n) => n.startsWith('icon.') || n.startsWith('bar.'))).toBe(false);
     // sceneCommands is the same sprites in one list.
     expect(names(scene(s))).toEqual([...names(night.world), ...names(night.overlay)]);

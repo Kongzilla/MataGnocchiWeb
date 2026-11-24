@@ -1,4 +1,4 @@
-import { isAsleep, isBusy } from './conditions';
+import { isAsleep, isBusy, napEnergyLimit } from './conditions';
 import {
   ACTIVE_CALM_MAX_ENERGY,
   ACTIVITY_PACE,
@@ -11,6 +11,7 @@ import {
   CAKE_OVERINDULGENCE,
   COFFEE_ENERGY,
   COFFEE_OVERDOSE,
+  COFFEE_RUSH,
   DEPRESSIVE_ACTIVITY_ROLL,
   DEPRESSIVE_HAPPINESS_CAP,
   DESK_JOB,
@@ -19,6 +20,7 @@ import {
   FOOD,
   FOOD_BONUS_WINDOW_MS,
   FOOD_REFUSAL_SAD,
+  HAPPINESS_OVERDRAFT_INTELLIGENCE,
   HUNGER_OVERFLOW_HAPPINESS_ANOREXIC,
   HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC,
   HYPERPHAGIC_HAPPINESS_CAP,
@@ -51,7 +53,7 @@ import {
 import { checkHealthDeath, updateFitnessBonus } from './lifecycle';
 import { randomFloat } from './rng';
 import { checkCollapse } from './sleep';
-import { changeStat } from './stats';
+import { changeStat, hungerMax } from './stats';
 import { syncConditionalTimers } from './timers';
 import type {
   ActionId,
@@ -177,11 +179,6 @@ export function actionCost(id: ActionId): number {
 
 // ---------- Availability and refusals (5.2) ----------
 
-/** Highest Hunger a meal can reach: 5, or the current Happiness for the anorexic type (4.2, 6). */
-export function hungerMax(s: GameState): number {
-  return s.petType === 'anorexic' ? s.stats.happiness : STAT_MAX;
-}
-
 /** Activities (5.6) and work (5.8): refused at Hygiene 0, except the artistic type's arts and busking. */
 const DIRTY_REFUSED: ReadonlySet<ActionId> = new Set<ActionId>([...ACTIVITIES, 'deskJob', 'manualLabor', 'busking']);
 const DIRTY_ALLOWED_ARTISTIC: ReadonlySet<ActionId> = new Set<ActionId>(['arts', 'busking']);
@@ -206,11 +203,11 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
     if (stats.happiness <= FOOD_REFUSAL_SAD.maxHappiness && stats.hunger >= FOOD_REFUSAL_SAD.minHunger) {
       return 'too-sad-to-eat';
     }
-    if (s.petType === 'anorexic' && stats.hunger >= stats.happiness) return 'anorexic-hunger';
+    if (s.petType === 'anorexic' && stats.hunger >= hungerMax(s)) return 'anorexic-hunger';
   }
   switch (id) {
     case 'powerNap':
-      if (stats.energy >= POWER_NAP.maxEnergy) return 'nap-energy-too-high';
+      if (stats.energy >= napEnergyLimit(s)) return 'nap-energy-too-high';
       break;
     case 'videoGames':
       if (s.petType === 'artistic') return 'not-allowed-for-type';
@@ -377,6 +374,28 @@ function gainHappiness(s: GameState, amount: number, source: HappinessSource = '
   if (room > 0) changeStat(s, 'happiness', Math.min(amount, room));
 }
 
+/** One action's completion: what the Happiness overdraft (4.3) needs to know. */
+interface Completion {
+  /** The overdraft has already taken Intelligence in this action (at most once). */
+  overdrawn: boolean;
+  /** The anorexic type's food is exempt. */
+  exempt: boolean;
+}
+
+/**
+ * An action's Happiness cost (food, activities, work). A cost that would take Happiness strictly
+ * below 0 also costs 0.5 Intelligence (flat, at most once per action, right after it). A cost that
+ * lands exactly on 0 doesn't.
+ */
+function loseHappiness(s: GameState, amount: number, c: Completion): void {
+  const overdraws = s.stats.happiness + amount < 0;
+  changeStat(s, 'happiness', amount);
+  if (overdraws && !c.exempt && !c.overdrawn) {
+    c.overdrawn = true;
+    changeStat(s, 'intelligence', HAPPINESS_OVERDRAFT_INTELLIGENCE);
+  }
+}
+
 /**
  * Walk (5.6): 20% + 10% for each of Hunger, Energy, Happiness and Hygiene at 4 or more, plus a
  * bonus at low Happiness (0: +80%, 0.5: +50%, 1: +20%, 1.5: +10%). Can exceed 100%.
@@ -384,6 +403,20 @@ function gainHappiness(s: GameState, amount: number, source: HappinessSource = '
 export function walkChance(stats: Stats): number {
   const count = WALK.chanceStats.filter((k) => stats[k] >= WALK.chanceStatMin).length;
   return WALK.baseChance + WALK.chancePerStat * count + (WALK.lowHappinessBonus[stats.happiness] ?? 0);
+}
+
+/**
+ * Happiness one video-game session gives for a roll in [0, 1) (5.6): the bands of the pet's type,
+ * the biggest gain first, so the lowest rolls give the most.
+ */
+export function videoGamesHappiness(type: PetType, roll: number): number {
+  const bands = type === 'nerd' ? VIDEO_GAMES_NERD.happiness : VIDEO_GAMES.happiness;
+  let below = 0;
+  for (const band of bands) {
+    below += band.chance;
+    if (roll < below) return band.happiness;
+  }
+  return bands[bands.length - 1]!.happiness; // rounding: a roll just under 1
 }
 
 /** Busking pay chances (5.8): percent for 0, 1, 2 and 3 coins at this Art. */
@@ -433,16 +466,18 @@ function bonusAvailable(lastAt: number | null, at: number): boolean {
   return lastAt === null || at >= lastAt + FOOD_BONUS_WINDOW_MS;
 }
 
-function eat(s: GameState, id: FoodId, at: number, events: SimEvent[]): void {
+function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Completion): void {
   const food = FOOD[id];
-  // The anorexic maximum is the Happiness before the meal's own effects.
+  // The anorexic maximum is its cap before the meal's own effects. The hard cap still applies
+  // afterwards: a Happiness loss below (ketchup, the overflow) cuts Hunger to the new cap.
   const max = hungerMax(s);
   pay(s, -food.cost);
   if (!food.drink) changeStat(s, 'hygiene', -MEAL_HYGIENE_COST);
 
   const hunger = s.stats.hunger;
   const target = hunger + food.hunger;
-  if (target >= max + OVEREAT_MARGIN) {
+  // Overeating only counts against a maximum of 5: below it, the anorexic cap just cuts the meal.
+  if (max === STAT_MAX && target >= max + OVEREAT_MARGIN) {
     changeStat(s, 'fitness', -OVEREAT_FITNESS_LOSS);
     events.push({ type: 'overate', at, fitnessLoss: OVEREAT_FITNESS_LOSS });
   }
@@ -467,7 +502,7 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[]): void {
       }
       break;
     case 'ketchup':
-      changeStat(s, 'happiness', KETCHUP_HAPPINESS);
+      loseHappiness(s, KETCHUP_HAPPINESS, c);
       break;
     case 'burger':
     case 'water':
@@ -477,14 +512,18 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[]): void {
   // Hunger overflow (4.2): meals only, any amount over the maximum, after the meal's own effects.
   if (!food.drink && target > max) {
     if (s.petType === 'hyperphagic') gainHappiness(s, HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC, 'hungerOverflow');
-    if (s.petType === 'anorexic') changeStat(s, 'happiness', HUNGER_OVERFLOW_HAPPINESS_ANOREXIC);
+    if (s.petType === 'anorexic') loseHappiness(s, HUNGER_OVERFLOW_HAPPINESS_ANOREXIC, c);
   }
 }
 
-/** Too much coffee (5.3): with 4+ coffees completed in the previous 24 h, this one costs Health. */
+/**
+ * Too much coffee (5.3): with 3+ coffees completed in the previous 24 h, this one starts (or
+ * restarts) the 6 h coffee rush (4.5); with 4+, it also costs Health.
+ */
 function drinkCoffee(s: GameState, at: number): void {
   const since = at - COFFEE_OVERDOSE.windowMs;
   s.coffeeLog = s.coffeeLog.filter((t) => t > since);
+  if (s.coffeeLog.length >= COFFEE_RUSH.fromCount) s.coffeeRushUntil = at + COFFEE_RUSH.durationMs;
   if (s.coffeeLog.length >= COFFEE_OVERDOSE.freeCount) changeStat(s, 'health', COFFEE_OVERDOSE.health);
   s.coffeeLog.push(at);
 }
@@ -520,15 +559,17 @@ function activityTypeRoll(s: GameState): void {
 }
 
 function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEvent[]): void {
+  // The anorexic type's food never overdraws (4.3, 6).
+  const c: Completion = { overdrawn: false, exempt: isFood(a.id) && s.petType === 'anorexic' };
   if (isFood(a.id)) {
-    eat(s, a.id, at, events);
+    eat(s, a.id, at, events, c);
     return;
   }
-  applyActionEffects(s, a, at);
+  applyActionEffects(s, a, at, c);
   if (isActivity(a.id)) activityTypeRoll(s);
 }
 
-function applyActionEffects(s: GameState, a: ActiveAction, at: number): void {
+function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Completion): void {
   const type = s.petType;
   const id = a.id;
   if (isFood(id)) return;
@@ -546,7 +587,8 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number): void {
       gainHappiness(s, READING.happiness);
       return;
     case 'videoGames':
-      gainHappiness(s, type === 'nerd' ? VIDEO_GAMES_NERD.happiness : VIDEO_GAMES.happiness);
+      // One roll, always drawn; the type caps apply (5.6, 6).
+      gainHappiness(s, videoGamesHappiness(type, randomFloat(s)));
       return;
     case 'workout':
       if (a.workoutGivesFitness) changeStat(s, 'fitness', WORKOUT.fitness);
@@ -572,7 +614,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number): void {
       const p = walkChance(s.stats);
       const roll = randomFloat(s);
       if (roll < p) gainHappiness(s, WALK.happiness, 'walk');
-      else if (type === 'nerd' && roll < p + NERD_WALK_BAD.chance) changeStat(s, 'happiness', NERD_WALK_BAD.happiness);
+      else if (type === 'nerd' && roll < p + NERD_WALK_BAD.chance) loseHappiness(s, NERD_WALK_BAD.happiness, c);
       return;
     }
     case 'doctor':
@@ -584,17 +626,18 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number): void {
       gainHappiness(s, type === 'depressive' ? THERAPY_DEPRESSIVE_HAPPINESS : THERAPY.happiness, 'therapy');
       return;
     case 'deskJob':
+      // The pay comes first: it uses the Intelligence from before any overdraft.
       pay(s, DESK_JOB.basePay + Math.floor(s.stats.intelligence));
       changeStat(s, 'energy', DESK_JOB.energy);
-      if (type === 'artistic') changeStat(s, 'happiness', WORK_ARTISTIC_HAPPINESS);
+      if (type === 'artistic') loseHappiness(s, WORK_ARTISTIC_HAPPINESS, c);
       return;
     case 'manualLabor': {
       pay(s, Math.max(0, MANUAL_LABOR.basePay + Math.floor(s.stats.fitness) - a.laborPayMalus));
       const costs = type === 'active' ? MANUAL_LABOR_ACTIVE : MANUAL_LABOR;
       changeStat(s, 'energy', isFit(s) ? costs.energyFit : costs.energy);
       changeStat(s, 'hunger', MANUAL_LABOR.hunger);
-      if (type === 'nerd') changeStat(s, 'happiness', MANUAL_LABOR_NERD_HAPPINESS);
-      if (type === 'artistic') changeStat(s, 'happiness', WORK_ARTISTIC_HAPPINESS);
+      if (type === 'nerd') loseHappiness(s, MANUAL_LABOR_NERD_HAPPINESS, c);
+      if (type === 'artistic') loseHappiness(s, WORK_ARTISTIC_HAPPINESS, c);
       s.timers.fitnessDecay = 0; // counts as exercise, no Fitness gain (4.6)
       return;
     }

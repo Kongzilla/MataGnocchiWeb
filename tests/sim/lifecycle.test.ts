@@ -21,41 +21,39 @@ import {
 import type { GameState, HairStyle, PetType, SimEvent } from '../../src/sim';
 import { startNextGeneration } from '../../src/sim/lifecycle';
 import { freshTimers } from '../../src/sim/timers';
-import { T0, at, newborn, pet, rigNextRolls, runTo, setStats, surviveTo, wallMinute } from '../helpers';
+import { T0, at, newborn, perform, pet, rigNextRolls, runTo, setStats, surviveTo, wallMinute } from '../helpers';
 
 describe('newborn left alone', () => {
-  it('dies at hour 15: Hunger 0 at 3 h, Hygiene 0 at 6 h, H3 at 9 h, collapse at 10 h, H4 at 15 h', () => {
+  it('dies at 11 h: Hunger 0 at 3 h, H3 at 7 h, collapse at 10.6 h, H3 again at 11 h', () => {
     const s = newborn();
     runTo(s, 179);
-    expect(s.stats).toMatchObject({ hunger: 0.5, hygiene: 1.5, energy: 4, health: 2 });
+    expect(s.stats).toMatchObject({ hunger: 0.5, hygiene: 1.5, happiness: 2, energy: 4, health: 2 });
 
     runTo(s, 180);
-    expect(s.stats).toMatchObject({ hunger: 0, energy: 4, health: 2 }); // H3 and the drain timer start
+    // H3 starts; the energy decay (75 → 60 min) and the happiness decay (5 h → 3 h) speed up.
+    expect(s.stats).toMatchObject({ hunger: 0, hygiene: 1, energy: 4, health: 2 });
+    expect(s.timers.starving).toBe(0);
 
-    runTo(s, 360);
-    // The energy decay (every 75 min) and the Hunger-0 drain (at 6 h) take Energy down.
-    expect(s.stats).toMatchObject({ hygiene: 0, energy: 2.5, health: 2 }); // H4 timer starts
+    runTo(s, 420); // H3 fires 4 h after Hunger reached 0
+    expect(s.stats).toMatchObject({ hygiene: 0, happiness: 1.5, energy: 2, health: 1.5 });
 
-    runTo(s, 540); // H3 fires 6 h after Hunger reached 0; the drain fires again
-    expect(s.stats).toMatchObject({ hunger: 0, energy: 0.5, health: 1.5 });
-    expect(s.inBed).toBe(false);
+    runTo(s, 621); // the happiness decay, every 3 h, reaches 0.5
+    expect(s.stats).toMatchObject({ happiness: 0.5, energy: 0.5, health: 1.5 });
+    expect(s.inBed).toBe(false); // no random sleep with this seed
 
-    const at10h = runTo(s, 600);
-    // The energy decay takes Energy to 0: collapse (H5, −1).
-    expect(s.stats).toMatchObject({ hunger: 0, energy: 0, health: 0.5 });
+    const collapse = runTo(s, 636); // the energy decay, every 60 min, takes Energy to 0
+    expect(s.stats).toMatchObject({ energy: 0, health: 0.5 });
     expect(s.inBed).toBe(true);
-    expect(at10h.map((e) => e.type)).toEqual(['collapsed', 'fellAsleep']);
-    expect(s.timers.starvingEnergy).toBeNull(); // asleep: no Hunger-0 drain
+    expect(collapse.map((e) => e.type)).toEqual(['collapsed', 'fellAsleep']);
 
-    runTo(s, 899);
+    runTo(s, 659);
     expect(s.phase).toBe('alive');
-    expect(s.inBed).toBe(true); // Energy hasn't reached 5 yet
 
-    const at15h = runTo(s, 900); // H4 fires 9 h after Hygiene reached 0
+    const end = runTo(s, 660); // the second H3
     expect(s.phase).toBe('dead');
     expect(s.stats.health).toBe(0);
-    expect(s.endedAt).toBe(at(s, 900));
-    expect(at15h).toContainEqual({ type: 'diedOfHealth', at: at(s, 900) });
+    expect(s.endedAt).toBe(at(s, 660));
+    expect(end).toContainEqual({ type: 'diedOfHealth', at: at(s, 660) });
   });
 });
 
@@ -219,11 +217,14 @@ describe('4.8 Lifespan bonuses', () => {
     expect(lifespanYears(newborn())).toBe(60);
   });
 
-  it('+12 when Intelligence reaches 5 (permanent)', () => {
+  it('+12 while Intelligence is 5 (it can drop through the Happiness overdraft, 4.3)', () => {
     const s = newborn();
     setStats(s, { intelligence: 5 });
     expect(lifespanBonuses(s).intelligence).toBe(true);
     expect(lifespanYears(s)).toBe(72);
+    setStats(s, { intelligence: 4.5 });
+    expect(lifespanBonuses(s).intelligence).toBe(false);
+    expect(lifespanYears(s)).toBe(60);
   });
 
   it('+12 while Happiness ≥ 4', () => {
@@ -309,7 +310,7 @@ describe('4.8 / 8.2 Natural death', () => {
     const events = runTo(s, 121);
     expect(events).toContainEqual({ type: 'naturalDeathCancelled', at: at(s, 121) });
     expect(s.naturalDeathAtMinute).toBeNull();
-    surviveTo(s, 700);
+    surviveTo(s, 700, { health: 5, hunger: 4, hygiene: 4, energy: 4, happiness: 4 }); // keeps the bonus
     expect(s.phase).toBe('alive');
     expect(s.naturalDeathAtMinute).toBeNull();
   });
@@ -317,19 +318,36 @@ describe('4.8 / 8.2 Natural death', () => {
   it('losing the bonus while Age ≥ base lifespan schedules a death again', () => {
     const s = nearlyOld();
     setStats(s, { happiness: 4 }); // lifespan 72
-    const firstEvents = surviveTo(s, 600); // age 64
+    const firstEvents = surviveTo(s, 359); // age 61
     expect(firstEvents.some((e) => e.type === 'naturalDeathScheduled')).toBe(false);
-    // Happiness decay at wall minute 720 drops it to 3.5: bonus lost, lifespan 60 < age 65.
-    const events = surviveTo(s, 720);
+    // Happiness decay at wall minute 360 drops it to 3.5: bonus lost, lifespan 60 < age 62.
+    const events = surviveTo(s, 360);
     expect(s.stats.happiness).toBe(3.5);
     expect(events).toContainEqual({
       type: 'naturalDeathScheduled',
-      at: at(s, 720),
+      at: at(s, 360),
       atMinute: s.naturalDeathAtMinute!,
     });
   });
 
-  it('the permanent intelligence bonus cancels it as well', () => {
+  it('losing the intelligence bonus to a Happiness overdraft schedules a death', () => {
+    const s = nearlyOld();
+    setStats(s, { intelligence: 5 }); // lifespan 72
+    surviveTo(s, 240, { health: 5, hunger: 4, hygiene: 4, energy: 4 }); // age 61
+    expect(s.naturalDeathAtMinute).toBeNull();
+    // Ketchup at Happiness 0.5 overdraws: Intelligence 4.5, lifespan 60 < age 61.
+    setStats(s, { happiness: 0.5, hunger: 0 });
+    perform(s, at(s, 240), 'ketchup');
+    expect(s.stats.intelligence).toBe(4.5);
+    const events = runTo(s, 241);
+    expect(events).toContainEqual({
+      type: 'naturalDeathScheduled',
+      at: at(s, 241),
+      atMinute: s.naturalDeathAtMinute!,
+    });
+  });
+
+  it('the intelligence bonus cancels it as well', () => {
     const s = nearlyOld();
     surviveTo(s, 120);
     setStats(s, { intelligence: 5 });

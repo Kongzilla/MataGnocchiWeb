@@ -183,13 +183,13 @@ describe('5.1 Collapse after an action', () => {
 describe('5.1 Death during an action', () => {
   it('a health death interrupts the action: no effect, no cooldown', () => {
     const s = pet('regular', { health: 0.5, hunger: 0, energy: 5, hygiene: 5 });
-    // Starving (H3) fires 6 h after Hunger reached 0.
-    begin(s, at(s, 355), 'reading');
-    const events = runTo(s, 370);
+    // Starving (H3) fires 4 h after Hunger reached 0.
+    begin(s, at(s, 235), 'reading');
+    const events = runTo(s, 250);
     expect(s.phase).toBe('dead');
     expect(events).toContainEqual({
       type: 'actionInterrupted',
-      at: at(s, 360),
+      at: at(s, 240),
       action: 'reading',
       cause: 'diedOfHealth',
     });
@@ -257,9 +257,10 @@ describe('5.1 Actions complete while the game is closed', () => {
 });
 
 describe('3.1 Clock moved backward during an action', () => {
-  it('shifts the action, cooldowns, bonus times, the coffee and cake logs and the unpaired busk back', () => {
+  it('shifts the action, cooldowns, bonus times, the coffee and cake logs, the coffee rush and the unpaired busk back', () => {
     const s = pet('regular', { money: 20 });
     s.unpairedBuskAt = at(s, 0);
+    s.coffeeRushUntil = at(s, 300);
     perform(s, at(s, 1), 'cake');
     perform(s, at(s, 1) + 20_000, 'coffee');
     perform(s, at(s, 2), 'reading');
@@ -277,6 +278,7 @@ describe('3.1 Clock moved backward during an action', () => {
     expect(s.cakeLog).toEqual([at(s, 1) + 10_000]);
     expect(before.cakeLog).toEqual([at(s, 1) + 10_000 + HOUR_MS]);
     expect(s.unpairedBuskAt).toBe(before.unpairedBuskAt! - HOUR_MS);
+    expect(s.coffeeRushUntil).toBe(before.coffeeRushUntil! - HOUR_MS);
     // The remaining time is unchanged.
     expect(busyInfo(s, rewoundNow)!.remainingMs).toBe(10 * MINUTE_MS);
   });

@@ -14,8 +14,10 @@ import { ARMS, LEGS, TRUNK } from './gnocchi';
 // light blue, purple shade), r/R/o armchair (red, dark red, orange highlight).
 
 /**
- * The bed, side view: wooden footboard and headboard, mattress, side rail, and a flat pillow
- * under the head. Origin: the ground point under the standing pet (the bottom row is the ground).
+ * The bed, side view: wooden footboard and headboard, mattress, side rail, and a plump white
+ * pillow under the head (rows 12-21, rounded on top, grey shading along the bottom, sunk 1 px
+ * into the mattress). It stands behind the pet: only its end by the headboard and its bottom
+ * edge show. Origin: the ground point under the standing pet (the bottom row is the ground).
  */
 export const BED = defineSprite({
   name: 'prop.sleep.bed',
@@ -33,14 +35,14 @@ export const BED = defineSprite({
     '.....................................................kennnNk',
     '.....................................................kennnNk', // 10
     '.....................................................kennnNk',
-    '.....................................................kennnNk',
-    '.kkkkk...............................................kennnNk',
-    'kknnnkk..............................................kennnNk',
-    'kennnNk..............................................kennnNk', // 15
-    'kennnNk..........................kkkkkkkkkkkkkkkkkkk.kennnNk',
+    '...................................kkkkkkkkkkkkkkk...kennnNk',
+    '.kkkkk...........................kkwwwwwwwwwwwwwwwkk.kennnNk',
+    'kknnnkk.........................kwwwwwwwwwwwwwwwwwwwkkennnNk',
+    'kennnNk.........................kwwwwwwwwwwwwwwwwwwwkkennnNk', // 15
     'kennnNk.........................kwwwwwwwwwwwwwwwwwwwkkennnNk',
-    'kennnNk.........................kwwwwwwwwwwwwwwwwwwwkkennnNk',
+    'kennnNk.........................kwwwwwwwwwwwwwwwwwwgkkennnNk',
     'kennnNk.........................kgwwwwwwwwwwwwwwwwwgkkennnNk',
+    'kennnNk.........................kggwwwwwwwwwwwwwwwggkkennnNk',
     'kennnNkkkkkkkkkkkkkkkkkkkkkkkkkkkkgggggggggggggggggkkkennnNk', // 20
     'kennnNkwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkkkkkkkkkkkwwkennnNk',
     'kennnNkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkennnNk',

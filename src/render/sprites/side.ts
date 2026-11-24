@@ -602,6 +602,17 @@ export const EYES_OPEN_SIDE = defineSprite({
   ],
 });
 
+/** Wired (the coffee rush): the eye 1 px taller, the extra pixel above, as from the front. */
+export const EYES_OPEN_WIDE_SIDE = defineSprite({
+  name: 'eyes.open.wide.side',
+  origin: [0, 1],
+  rows: [
+    'k',
+    'k',
+    'k',
+  ],
+});
+
 export const EYES_CLOSED_SIDE = defineSprite({
   name: 'eyes.closed.side',
   origin: [1, 0],
@@ -727,6 +738,19 @@ export const GLASSES_SIDE = defineSprite({
   origin: [8, 1],
   rows: [
     '.......kkk.',
+    'kkkkkkk...k',
+    '......k...k',
+    '.......kkk.',
+  ],
+});
+
+/** Nerd, wired (the coffee rush): the lens moved up a row (rows 13-17), around the taller eye. */
+export const GLASSES_WIDE_SIDE = defineSprite({
+  name: 'trait.glasses.wide.side',
+  origin: [8, 2],
+  rows: [
+    '.......kkk.',
+    '......k...k',
     'kkkkkkk...k',
     '......k...k',
     '.......kkk.',
@@ -1016,6 +1040,7 @@ export const SIDE_SPRITES = [
   SIDE_ARMS_WALK_4,
   SIDE_ARMS_WALK_4_FIT,
   EYES_OPEN_SIDE,
+  EYES_OPEN_WIDE_SIDE,
   EYES_CLOSED_SIDE,
   MOUTH_NEUTRAL_SIDE,
   MOUTH_SMILE_SIDE,
@@ -1027,6 +1052,7 @@ export const SIDE_SPRITES = [
   DUST_SIDE,
   DARK_CIRCLES_SIDE,
   GLASSES_SIDE,
+  GLASSES_WIDE_SIDE,
   HEADBAND_SIDE,
   BERET_SIDE,
   EYEBROW_RING_SIDE,

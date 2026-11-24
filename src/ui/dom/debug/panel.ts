@@ -58,7 +58,7 @@ const REFUSALS: Record<RefusalReason, string> = {
   'not-busy': 'no action in progress',
   'hunger-full': 'Hunger is full',
   'too-sad-to-eat': 'Happiness below 2: refuses food',
-  'anorexic-hunger': 'anorexic: Hunger ≥ Happiness',
+  'anorexic-hunger': 'anorexic: Hunger ≥ its cap',
   'not-enough-money': 'not enough money',
   'nap-energy-too-high': 'Energy must be below 4 for a power nap',
   'health-full': 'Health is full',
@@ -235,6 +235,9 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
       `  coffees in the last 24 h: ${coffees}` +
         (coffees >= COFFEE_OVERDOSE.freeCount ? '   (the next one costs 0.5 Health)' : ''),
     );
+    if (s.coffeeRushUntil !== null && now < s.coffeeRushUntil) {
+      L.push(`  coffee rush: energy decay 15 min faster for ${fmtMs(s.coffeeRushUntil - now)}`);
+    }
   }
 
   L.push('');

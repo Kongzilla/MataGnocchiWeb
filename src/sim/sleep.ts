@@ -1,7 +1,7 @@
 import { isAsleep, isBusy } from './conditions';
-import { AUTO_WAKE_DELAY_MIN, H5_EXHAUSTED_LOSS, RANDOM_SLEEP_CHANCE, STAT_MAX } from './constants';
+import { AUTO_WAKE_DELAY_MIN, H5_EXHAUSTED_LOSS, RANDOM_SLEEP_CHANCE } from './constants';
 import { randomFloat, randomInt } from './rng';
-import { changeStat } from './stats';
+import { changeStat, energyCap } from './stats';
 import { stepTimer } from './timers';
 import type { GameState, SimEvent, SleepCause, WakeCause } from './types';
 
@@ -30,12 +30,13 @@ export function checkCollapse(s: GameState, at: number, events: SimEvent[]): voi
 }
 
 /**
- * Auto-wake (4.5): in bed with Energy 5, wake after a random 30–120 min delay counted from
- * the moment Energy reached 5. Not limited by the player's waking rule.
+ * Auto-wake (4.5): in bed with Energy at its cap, wake after a random 30–120 min delay counted from
+ * the moment Energy reached it (a cap dropping onto the Energy counts). Not limited by the player's
+ * waking rule.
  */
 export function checkAutoWake(s: GameState, at: number, events: SimEvent[]): void {
   if (!s.inBed) return;
-  if (s.stats.energy < STAT_MAX) {
+  if (s.stats.energy < energyCap(s)) {
     s.autoWakeAtMinute = null;
     return;
   }
@@ -45,7 +46,7 @@ export function checkAutoWake(s: GameState, at: number, events: SimEvent[]): voi
   if (s.minutesAlive >= s.autoWakeAtMinute) leaveBed(s, 'auto', at, events);
 }
 
-/** Random sleep (4.3): Happiness < 1, awake and not busy → 25% chance every 60 min to go to bed. */
+/** Random sleep (4.3): Happiness < 1, awake and not busy → 10% chance every 60 min to go to bed. */
 export function checkRandomSleep(s: GameState, at: number, events: SimEvent[]): void {
   if (!stepTimer(s, 'randomSleep')) return;
   if (isAsleep(s) || isBusy(s)) return;

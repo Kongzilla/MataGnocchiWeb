@@ -4,142 +4,147 @@ import { at, begin, newborn, pet, runTo, setStats, surviveTo } from '../helpers'
 
 describe('4.3 Happiness', () => {
   describe('decay', () => {
-    it('−0.5 every 12 h, from birth', () => {
+    it('−0.5 every 6 h, from birth', () => {
       const s = newborn();
-      surviveTo(s, 719);
+      surviveTo(s, 359);
       expect(s.stats.happiness).toBe(2);
-      surviveTo(s, 720);
+      surviveTo(s, 360);
       expect(s.stats.happiness).toBe(1.5);
-      surviveTo(s, 1440);
+      surviveTo(s, 720);
       expect(s.stats.happiness).toBe(1);
     });
 
     it('is unconditional: it also happens at Fitness ≥ 4 (4.6 no longer stops it)', () => {
       const s = newborn();
       setStats(s, { fitness: 5 });
-      surviveTo(s, 719);
+      surviveTo(s, 359);
       expect(s.stats.happiness).toBe(2);
-      surviveTo(s, 720);
+      surviveTo(s, 360);
       expect(s.stats.happiness).toBe(1.5);
     });
 
     it('a Fitness change keeps its progress, and it runs while asleep too', () => {
       const s = pet();
-      surviveTo(s, 600);
+      surviveTo(s, 300);
       setStats(s, { fitness: 4 });
       expect(s.timers.happinessDecay).not.toBeNull();
-      surviveTo(s, 660);
+      surviveTo(s, 330);
       setStats(s, { fitness: 3.5, energy: 2 });
-      expect(goToBed(s, at(s, 660)).ok).toBe(true);
-      surviveTo(s, 719, { health: 5, hunger: 4, hygiene: 4 });
+      expect(goToBed(s, at(s, 330)).ok).toBe(true);
+      surviveTo(s, 359, { health: 5, hunger: 4, hygiene: 4 });
       expect(s.stats.happiness).toBe(2);
-      surviveTo(s, 720, { health: 5, hunger: 4, hygiene: 4 });
+      surviveTo(s, 360, { health: 5, hunger: 4, hygiene: 4 });
       expect(s.inBed).toBe(true);
       expect(s.stats.happiness).toBe(1.5);
     });
   });
 
-  // Life support keeps the pet going without touching the stat at 0. In bed, Energy stays at 1 so
-  // the pet never auto-wakes. The plain 12 h decay also fires at minute 720.
+  // Life support keeps the pet going without touching the stats that shorten the period. In bed,
+  // Energy stays at 1 so the pet never auto-wakes.
   const AWAKE_HUNGRY = { health: 5, hygiene: 4, energy: 4 };
   const ASLEEP_HUNGRY = { health: 5, hygiene: 4, energy: 1 };
   const AWAKE_DIRTY = { health: 5, hunger: 4, energy: 4 };
 
-  describe('Hunger 0: −0.5 every 6 h awake, every 12 h asleep', () => {
-    it('awake: first one full period after Hunger reached 0', () => {
+  describe('Hunger 0: the decay is 2 h faster awake (4 h), 1 h faster asleep (5 h)', () => {
+    it('awake: every 4 h, on the same timer (no other Hunger-0 Happiness rule)', () => {
       const s = pet('regular', { hunger: 0, happiness: 4 });
-      expect(s.timers.starvingSad).toBe(0);
-      surviveTo(s, 359, AWAKE_HUNGRY);
+      expect(timerInfo(s, 'happinessDecay').periodMin).toBe(240);
+      surviveTo(s, 239, AWAKE_HUNGRY);
       expect(s.stats.happiness).toBe(4);
-      surviveTo(s, 360, AWAKE_HUNGRY);
+      surviveTo(s, 240, AWAKE_HUNGRY);
       expect(s.stats.happiness).toBe(3.5);
-      surviveTo(s, 719, AWAKE_HUNGRY);
+      surviveTo(s, 479, AWAKE_HUNGRY);
       expect(s.stats.happiness).toBe(3.5);
-      surviveTo(s, 720, AWAKE_HUNGRY); // this one and the 12 h decay
-      expect(s.stats.happiness).toBe(2.5);
+      surviveTo(s, 480, AWAKE_HUNGRY);
+      expect(s.stats.happiness).toBe(3);
     });
 
-    it('asleep (in bed): every 12 h', () => {
+    it('asleep (in bed): every 5 h', () => {
       const s = pet('regular', { hunger: 0, happiness: 4 });
       expect(goToBed(s, at(s, 0)).ok).toBe(true);
-      surviveTo(s, 719, ASLEEP_HUNGRY);
+      expect(timerInfo(s, 'happinessDecay').periodMin).toBe(300);
+      surviveTo(s, 299, ASLEEP_HUNGRY);
       expect(s.inBed).toBe(true);
       expect(s.stats.happiness).toBe(4);
-      surviveTo(s, 720, ASLEEP_HUNGRY); // this one and the 12 h decay
-      expect(s.stats.happiness).toBe(3);
+      surviveTo(s, 300, ASLEEP_HUNGRY);
+      expect(s.stats.happiness).toBe(3.5);
+    });
+
+    it('Hunger reaching 0 is a rate change: the progress is kept', () => {
+      const s = pet('regular', { happiness: 4 });
+      surviveTo(s, 180); // half of the 6 h period
+      setStats(s, { hunger: 0 });
+      // The remaining half of a 4 h period is 2 h → fires at minute 300.
+      surviveTo(s, 299, AWAKE_HUNGRY);
+      expect(s.stats.happiness).toBe(4);
+      surviveTo(s, 300, AWAKE_HUNGRY);
+      expect(s.stats.happiness).toBe(3.5);
     });
 
     it('falling asleep is a rate change: the progress is kept', () => {
       const s = pet('regular', { hunger: 0, happiness: 4 });
-      surviveTo(s, 180, { ...AWAKE_HUNGRY, energy: 2 }); // half of the 6 h period
-      expect(goToBed(s, at(s, 180)).ok).toBe(true);
-      // The remaining half of a 12 h period is 6 h → fires at minute 540.
-      surviveTo(s, 539, ASLEEP_HUNGRY);
+      surviveTo(s, 120, { ...AWAKE_HUNGRY, energy: 2 }); // half of the 4 h period
+      expect(goToBed(s, at(s, 120)).ok).toBe(true);
+      // The remaining half of a 5 h period is 2.5 h → fires at minute 270.
+      surviveTo(s, 269, ASLEEP_HUNGRY);
       expect(s.stats.happiness).toBe(4);
-      surviveTo(s, 540, ASLEEP_HUNGRY);
+      surviveTo(s, 270, ASLEEP_HUNGRY);
       expect(s.stats.happiness).toBe(3.5);
     });
 
     it('a power nap counts as asleep', () => {
       const s = pet('regular', { hunger: 0, happiness: 4 });
       begin(s, at(s, 0), 'powerNap');
-      expect(timerInfo(s, 'starvingSad').periodMin).toBe(720);
-    });
-
-    it('resets when Hunger goes above 0', () => {
-      const s = pet('regular', { hunger: 0, happiness: 4 });
-      surviveTo(s, 300, AWAKE_HUNGRY);
-      setStats(s, { hunger: 1 });
-      expect(s.timers.starvingSad).toBeNull();
-      setStats(s, { hunger: 0 }); // restarts at minute 300: fires at 660, not 360
-      surviveTo(s, 659, AWAKE_HUNGRY);
-      expect(s.stats.happiness).toBe(4);
-      surviveTo(s, 660, AWAKE_HUNGRY);
-      expect(s.stats.happiness).toBe(3.5);
+      expect(timerInfo(s, 'happinessDecay').periodMin).toBe(300);
     });
   });
 
-  describe('Hygiene 0: −0.5 every 6 h awake, every 12 h asleep', () => {
-    it('awake: first one full period after Hygiene reached 0', () => {
-      const s = pet('regular', { hygiene: 0, happiness: 4 });
-      expect(s.timers.filthySad).toBe(0);
-      surviveTo(s, 359, AWAKE_DIRTY);
+  describe('Hygiene < 2: the decay is 1 h faster awake (5 h), unchanged asleep', () => {
+    it('from Hygiene 1.5 down, not at 2', () => {
+      const s = pet('regular', { hygiene: 2 });
+      expect(timerInfo(s, 'happinessDecay').periodMin).toBe(360);
+      setStats(s, { hygiene: 1.5 });
+      expect(timerInfo(s, 'happinessDecay').periodMin).toBe(300);
+      setStats(s, { hygiene: 0 });
+      expect(timerInfo(s, 'happinessDecay').periodMin).toBe(300);
+    });
+
+    it('awake: every 5 h', () => {
+      const s = pet('regular', { hygiene: 1.5, happiness: 4 });
+      surviveTo(s, 299, AWAKE_DIRTY);
       expect(s.stats.happiness).toBe(4);
-      surviveTo(s, 360, AWAKE_DIRTY);
+      surviveTo(s, 300, AWAKE_DIRTY);
       expect(s.stats.happiness).toBe(3.5);
     });
 
-    it('asleep: every 12 h, and waking is a rate change that keeps the progress', () => {
+    it('asleep: the Hygiene does not matter, and waking is a rate change that keeps the progress', () => {
       const s = pet('regular', { hygiene: 0, happiness: 4 });
       expect(goToBed(s, at(s, 0)).ok).toBe(true);
-      surviveTo(s, 360, { health: 5, hunger: 4, energy: 1 }); // half of the 12 h period
+      expect(timerInfo(s, 'happinessDecay').periodMin).toBe(360);
+      surviveTo(s, 180, { health: 5, hunger: 4, energy: 1 }); // half of the 6 h period
       setStats(s, { energy: 3 });
-      expect(wakeUp(s, at(s, 360)).ok).toBe(true);
-      // The remaining half of a 6 h period is 3 h → fires at minute 540.
-      surviveTo(s, 539, AWAKE_DIRTY);
+      expect(wakeUp(s, at(s, 180)).ok).toBe(true);
+      // The remaining half of a 5 h period is 2.5 h → fires at minute 330.
+      surviveTo(s, 329, AWAKE_DIRTY);
       expect(s.stats.happiness).toBe(4);
-      surviveTo(s, 540, AWAKE_DIRTY);
+      surviveTo(s, 330, AWAKE_DIRTY);
       expect(s.stats.happiness).toBe(3.5);
-    });
-
-    it('resets when Hygiene goes above 0', () => {
-      const s = pet('regular', { hygiene: 0, happiness: 4 });
-      surviveTo(s, 300, AWAKE_DIRTY);
-      setStats(s, { hygiene: 2 });
-      expect(s.timers.filthySad).toBeNull();
     });
   });
 
-  it('Hunger 0 and Hygiene 0 are separate timers: they stack', () => {
-    const s = pet('regular', { hunger: 0, hygiene: 0, happiness: 4 });
-    surviveTo(s, 359, { health: 5, energy: 4 });
+  it('Hunger 0 and Hygiene < 2 add up awake: every 3 h', () => {
+    const s = pet('regular', { hunger: 0, hygiene: 1, happiness: 4 });
+    expect(timerInfo(s, 'happinessDecay').periodMin).toBe(180);
+    surviveTo(s, 179, { health: 5, energy: 4 });
     expect(s.stats.happiness).toBe(4);
+    surviveTo(s, 180, { health: 5, energy: 4 });
+    expect(s.stats.happiness).toBe(3.5);
     surviveTo(s, 360, { health: 5, energy: 4 });
     expect(s.stats.happiness).toBe(3);
   });
 
   describe('random sleep', () => {
-    it('Happiness < 1 and awake: 25% chance every 60 min to fall asleep in bed', () => {
+    it('Happiness < 1 and awake: 10% chance every 60 min to fall asleep in bed', () => {
       const N = 400;
       let asleep = 0;
       for (let seed = 1; seed <= N; seed++) {
@@ -153,8 +158,8 @@ describe('4.3 Happiness', () => {
           expect(events).toContainEqual({ type: 'fellAsleep', at: at(s, 60), cause: 'random' });
         }
       }
-      expect(asleep / N).toBeGreaterThan(0.18);
-      expect(asleep / N).toBeLessThan(0.32);
+      expect(asleep / N).toBeGreaterThan(0.06);
+      expect(asleep / N).toBeLessThan(0.14);
     });
 
     it('keeps rolling every hour', () => {
@@ -176,10 +181,10 @@ describe('4.3 Happiness', () => {
     it('can put the pet to bed even with Energy ≥ 3', () => {
       for (let seed = 1; seed <= 50; seed++) {
         const s = newborn({ seed });
-        setStats(s, { happiness: 0.5, energy: 4 });
+        setStats(s, { happiness: 0.5, energy: 3.5 }); // 3.5: the Energy cap at Happiness 0.5 (4.5)
         runTo(s, 60);
         if (s.inBed) {
-          expect(s.stats.energy).toBe(4);
+          expect(s.stats.energy).toBe(3.5);
           return;
         }
       }
@@ -190,7 +195,8 @@ describe('4.3 Happiness', () => {
       for (let seed = 1; seed <= 50; seed++) {
         const s = newborn({ seed });
         setStats(s, { happiness: 1 });
-        const events = surviveTo(s, 600);
+        // Happiness is topped up too: the 6 h decay would take it below 1 at minute 360.
+        const events = surviveTo(s, 600, { health: 5, hunger: 4, hygiene: 4, energy: 4, happiness: 1 });
         expect(events.some((e) => e.type === 'fellAsleep')).toBe(false);
       }
     });

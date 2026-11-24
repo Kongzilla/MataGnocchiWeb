@@ -40,6 +40,7 @@ export interface Stats {
   hygiene: number;
   energy: number;
   fitness: number;
+  /** Raised by reading; lowered only by the Happiness overdraft (4.3). */
   intelligence: number;
   /** Never decreases. Raised by arts. */
   art: number;
@@ -63,16 +64,12 @@ export interface Timers {
   energyDecay: number | null;
   /** H3: Hunger = 0 */
   starving: number | null;
-  /** Hunger = 0 and awake: drains Energy (4.2). */
-  starvingEnergy: number | null;
   /** H4: Hygiene = 0 */
   filthy: number | null;
-  /** Hunger = 0: drains Happiness, slower asleep (4.3). */
-  starvingSad: number | null;
-  /** Hygiene = 0: drains Happiness, slower asleep (4.3). */
-  filthySad: number | null;
+  /** H6: Happiness = 0 */
+  miserable: number | null;
   energyRegen: number | null;
-  /** H1 and H2 share this timer; the amount is decided when it fires. */
+  /** H1, H1b and H2 share this timer; the amount is decided when it fires. */
   healthRegen: number | null;
   randomSleep: number | null;
 }
@@ -172,6 +169,11 @@ export interface GameState {
   coffeeLog: number[];
   /** Wall-clock ms of each cake completed in the last 12 h, oldest first (cake overindulgence, 5.3). */
   cakeLog: number[];
+  /**
+   * Wall-clock ms until which the energy decay is faster after too much coffee (4.5, 5.3), or null.
+   * Each coffee from the 4th in 24 h sets it to its completion + 6 h. Kept once past (harmless).
+   */
+  coffeeRushUntil: number | null;
   /**
    * Wall-clock ms of the last busk that cost no Energy and isn't paired yet, or null (busking
    * Energy comes in pairs, 5.8).

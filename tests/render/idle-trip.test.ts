@@ -29,7 +29,7 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
     hair: null,
     mustache: true,
     cane: true,
-    statuses: { depressed: false, happy: true, blush: true, fit: true, dirty: true, tired: true },
+    statuses: { depressed: false, happy: true, blush: true, fit: true, dirty: true, tired: true, wired: false },
     asleep: false,
     inBed: false,
     action: null,

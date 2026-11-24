@@ -34,6 +34,7 @@ const NO_STATUS: Appearance['statuses'] = {
   fit: false,
   dirty: false,
   tired: false,
+  wired: false,
 };
 
 function look(overrides: Partial<Appearance> = {}): Appearance {

@@ -1,12 +1,14 @@
+import { COFFEE_OVERDOSE, COFFEE_RUSH } from './constants';
+import { energyCapAt, hungerMaxAt } from './stats';
 import { ALL_TIMERS, UNCONDITIONAL_TIMERS } from './timers';
 import { ACTION_IDS, BAR_STATS, HAIR_STYLES, PET_TYPES } from './types';
-import type { GameState } from './types';
+import type { GameState, PetType } from './types';
 
 /**
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 14;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -59,6 +61,43 @@ const MIGRATIONS: Record<number, Migration> = {
   // so the first busk after the load is free.
   9: (state) => {
     state.unpairedBuskAt = null;
+  },
+  // v10 → v11 (balance update 5): Hunger 0 and dirtiness now shorten the energy and happiness decay
+  // periods instead of running their own timers, so the starving fatigue and the Hunger-0 and
+  // Hygiene-0 Happiness timers go (their progress is dropped). The new H6 timer (Happiness 0) starts
+  // as inactive; the first simulated minute starts it if Happiness is 0.
+  10: (state) => {
+    if (!isRecord(state.timers)) return;
+    delete state.timers.starvingEnergy;
+    delete state.timers.starvingSad;
+    delete state.timers.filthySad;
+    state.timers.miserable = null;
+  },
+  // v11 → v12 (balance update 5): the coffee rush. The log holds every coffee of the 24 h before the
+  // last one (it is only pruned when a coffee completes), so the last coffee's rush can be rebuilt:
+  // it had one if 3 or more of the others completed in the 24 h before it.
+  11: (state) => {
+    const log = Array.isArray(state.coffeeLog) ? state.coffeeLog.filter(isNum) : [];
+    const last = log.length > 0 ? Math.max(...log) : null;
+    const before = last === null ? 0 : log.filter((t) => t < last && t > last - COFFEE_OVERDOSE.windowMs).length;
+    state.coffeeRushUntil = last !== null && before >= COFFEE_RUSH.fromCount ? last + COFFEE_RUSH.durationMs : null;
+  },
+  // v12 → v13 (balance update 5): the Energy cap by Happiness (4.5). Energy above the cap is cut down
+  // to it, as a Happiness drop would; a pet in bed then counts as at its cap for the auto-wake.
+  12: (state) => {
+    const stats = state.stats;
+    if (isRecord(stats) && isNum(stats.energy) && isNum(stats.happiness)) {
+      stats.energy = Math.min(stats.energy, energyCapAt(stats.happiness));
+    }
+  },
+  // v13 → v14 (balance update 5): the anorexic Hunger cap is a hard cap, never below 2 (4.2, 6).
+  // Hunger above it (it could sit above the Happiness, which was only applied after a meal) is cut
+  // down to it.
+  13: (state) => {
+    const stats = state.stats;
+    if (!isRecord(stats) || !isNum(stats.hunger) || !isNum(stats.happiness)) return;
+    if (!(PET_TYPES as readonly unknown[]).includes(state.petType)) return;
+    stats.hunger = Math.min(stats.hunger, hungerMaxAt(state.petType as PetType, stats.happiness));
   },
 };
 
@@ -146,6 +185,7 @@ function isGameState(v: unknown): v is GameState {
     v.coffeeLog.every(isNum) &&
     Array.isArray(v.cakeLog) &&
     v.cakeLog.every(isNum) &&
+    isNumOrNull(v.coffeeRushUntil) &&
     isNumOrNull(v.unpairedBuskAt) &&
     BAR_STATS.every((k) => isNum(stats[k])) &&
     isNum(stats.money) &&

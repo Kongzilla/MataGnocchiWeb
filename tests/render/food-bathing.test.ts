@@ -15,7 +15,15 @@ import type { ActionId } from '../../src/sim/types';
 // 5d: the food (5.3) and bathing (5.5) poses. The eye, mouth and sulk rules over every type, look
 // and status are checked with the other poses in compose.test.ts.
 
-const ALL: Appearance['statuses'] = { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true };
+const ALL: Appearance['statuses'] = {
+  depressed: true,
+  happy: true,
+  blush: true,
+  fit: true,
+  dirty: true,
+  tired: true,
+  wired: false,
+};
 
 function look(overrides: Partial<Appearance> = {}): Appearance {
   return {
@@ -26,7 +34,7 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
     hair: null,
     mustache: false,
     cane: false,
-    statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false },
+    statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false, wired: false },
     asleep: false,
     inBed: false,
     action: null,
