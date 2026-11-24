@@ -1,6 +1,6 @@
 import type { PetType, Stats } from './types';
 
-// Every number here comes from docs/spec.md.
+// Every number here comes from the spec (docs/spec/).
 
 export const MINUTE_MS = 60_000;
 export const EGG_DURATION_MS = 30_000; // 8.1

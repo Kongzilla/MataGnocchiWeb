@@ -1,0 +1,8 @@
+## 10. Milestones
+
+1. **Simulation core:** project setup, state model, passive rules, sleep and wake, aging, lifespan, deaths, reset, offline catch-up, persistence, debug time speed, tests, and a plain-text debug page.
+2. **Action logic:** all actions, costs, cooldowns, refusals and type modifiers in the simulation, with tests.
+3. **Sprite system:** pixel-grid format, layered rendering, the base gnocchi, and the sprite gallery page.
+4. **Main UI:** main screen, stats screen, actions menu, cooldown and head-shake behavior, busy clock.
+5. **Art and animations:** action animations, visual statuses, age and type traits, egg, deaths.
+6. **Mobile and PWA:** touch-friendly layout, scaling, installable app.

@@ -1,0 +1,176 @@
+## 5. Actions
+
+### 5.1 General rules
+- The pet does one action at a time. While busy, the actions menu is unavailable and a **Cancel** button is shown.
+- Every action plays its own animation.
+- **Costs and effects apply when the action completes,** unless stated otherwise. Cancelling gives no effect and charges nothing.
+- A cooldown starts when an action **completes**. A cancelled action doesn't start its cooldown.
+- Closing the game doesn't interrupt an action. It completes during the offline simulation.
+- While asleep (bed or power nap), no actions are available except **Wake up** (bed only).
+- An action that drains Energy to 0 still completes, then the pet collapses (see 4.5, `4-passive.md`).
+- Negative effects can push a stat to 0, which then triggers that stat's 0 rules.
+- Refusal conditions (and money) are checked when the action starts. Money is charged when it completes.
+- If the pet dies (Health 0 or the natural death moment) during an action, the action is interrupted: no effect, no cost, no cooldown. A bath keeps the Hygiene already earned.
+
+### 5.2 Unavailable actions
+| Reason | Behavior |
+|---|---|
+| Cooldown | Button greyed out, with a countdown to when it becomes available |
+| Not enough money | Button greyed out, with its price and no countdown. Selecting it does nothing (no head shake) |
+| Any other reason (full, refused, not allowed by type) | Button still selectable. Selecting it plays a short "no" head shake with no other effect |
+
+**Food is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ its cap (its Happiness, never below 2, 4.2, `4-passive.md`).
+
+**Other refusals (head shake):** power nap at Energy ≥ 4 (≥ 1 during a coffee rush, 4.5, `4-passive.md`), doctor at Health 5, therapy at Happiness 5, video games for the artistic type, reading, video games and arts for the active type at Energy > 3 ("too energetic"), activities and work at Hygiene 0 (artistic: except arts and busking, see 4.4, `4-passive.md`), going to bed at Energy ≥ 3 (≥ 1 during a coffee rush), waking up (or cancelling a power nap) at Energy 0.
+
+A cooldown is checked first, then the money, then these refusals: a button on cooldown is greyed out even if the action would also be refused, and so is a button the pet can't afford (a burger at Hunger 5 with no money is greyed out, not a head shake). Type refusals are checked before the Hygiene-0 refusal.
+
+### 5.3 Feeding
+All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** (coffee, water) cost no Hygiene and are allowed at Hunger 5 (Hunger stays clamped at its maximum). They are still refused for the other food reasons.
+
+| Item | Kind | Duration | Cost | Cooldown | Effects |
+|---|---|---|---|---|---|
+| Burger | Meal | 30 s | 3 | None | +3.5 Hunger |
+| Cake | Meal | 10 s | 2 | None | +1.5 Hunger. +0.5 Happiness, at most once per 24 h (the cake itself stays available). The 24 h count starts at the cake that got the bonus, even if Happiness was already at its cap. −0.5 Fitness from the 3rd cake within 12 h (see below) |
+| Salad bowl | Meal | 20 s | 1 | None | +2.5 Hunger. +0.5 Health, at most once per 24 h (the salad itself stays available). The 24 h count starts at the salad that got the bonus, even if Health was already 5 |
+| Ketchup | Meal | 5 s | Free | None | +1 Hunger, −1 Happiness (below 0, also −0.5 Intelligence, 4.3, `4-passive.md`; not for the anorexic type) |
+| Coffee | Drink | 5 s | 5 | None | +0.5 Hunger, +1 Energy. From the 4th coffee within 24 h, a 6 h coffee rush; from the 5th, −0.5 Health (see below) |
+| Water | Drink | 5 s | Free | 4 h | +0.5 Hunger |
+
+**Too much coffee:** the coffees completed in the previous 24 h are counted when a coffee completes (the window is rolling: a coffee exactly 24 h old no longer counts, and every completed coffee counts in it, the costly ones too; a cancelled coffee doesn't).
+- With 3 or more (this coffee is at least the 4th), it starts a **coffee rush**: for 6 h from this completion, the awake energy decay is 15 min faster (4.5, `4-passive.md`), and the player can put the pet to bed or start a power nap only at Energy < 1 (5.4), and its open eyes are 1 px taller (7.2, `7-visuals.md`). A later coffee in the rush restarts the 6 h.
+- With 4 or more (at least the 5th), it also costs 0.5 Health. The Health loss can kill the pet (8.3, `8-lifecycle.md`).
+- Coffee is never refused for this.
+
+**Cake overindulgence:** a cake completed when 2 or more cakes were already completed in the previous 12 h also costs 0.5 Fitness. The window is rolling (a cake exactly 12 h old no longer counts), and the cakes that cost Fitness count in it too. A cancelled cake doesn't count. It stacks with the overeating penalty (4.2, `4-passive.md`), and cake is never refused for it.
+
+**What they look like** (front view, no table; the food never covers the eyes or the mouth):
+- **Meals** (burger, cake, salad): the food is held in both hands. Every 2 s the pet raises it to just under its mouth and takes a bite with its mouth wide open (a chomp, flat on top), then lowers it and chews (its body bobs once). The food shrinks at a few bites (whole, then three eaten stages), and the last bite finishes it. For the last 2 s the hands are free and a few crumbs fall. The salad is a bowl in the left hand and a fork in the right, which brings a leaf up to the mouth. The cane is put aside while the hands are busy.
+- **Coffee:** a white mug held by its handle in the left hand, at the side, steam rising from it. The pet raises it under its mouth for two sips. The right hand keeps the cane.
+- **Water:** a glass held in both hands, raised for two sips, the water level dropping at each one.
+- **Ketchup:** the pet holds the red bottle upside down over its head with both hands, its arms in front of the haircut and every accessory, and squeezes it twice into its open mouth with its eyes screwed shut ("> <"), then shivers.
+
+### 5.4 Sleeping
+| Action | Duration | Cooldown | Rules |
+|---|---|---|---|
+| Sleep in bed | None (until woken or auto-wake) | None | Only if Energy < 3 (< 1 during a coffee rush, 5.3). The pet lies in a small bed with "Zzz" above it, and a small moon shows in the top corner of the screen. The button becomes **Wake up**, which follows the wake rules in 4.5 (`4-passive.md`) (including the Happiness cost at Energy ≤ 2) |
+| Power nap | 15 min | 3 h | Refused if Energy ≥ 4 (≥ 1 during a coffee rush, 5.3). +1 Energy at the end. Counts as asleep for passive rules. Cancelling follows the wake rules in 4.5 (`4-passive.md`) (including the Happiness cost at Energy ≤ 2) and gives no effect |
+
+**What they look like** (eyes closed, statuses and traits showing, the cane put aside):
+- **In bed:** a wooden bed seen from the side, headboard on the right. The pet lies on its side (7.1, `7-visuals.md`), head on a plump white pillow (rounded on top, shaded grey along the bottom, sunk a little into the mattress), under a blue blanket that rounds up over its body to a folded white sheet just under its cheeks. It breathes once every 2 s (the blanket rises 1 px), and three z's of growing size appear one by one above its head, then a 1 s pause (4 s loop). A depressed pet's sulk lines stand upright over the top of its head (the hair end, on the right), just touching it, under the z's.
+- **Night:** while the pet sleeps in bed, the screen turns to night: a night-blue background, and the whole scene (pet, bed, scenery) is dimmed and tinted blue by a filter. The Health bar and the moon stay at full brightness on top. It switches back as soon as the pet wakes up. The power nap is a daytime nap: no night.
+- **Power nap:** the pet sits in a red armchair, front view, hands on the armrests, feet dangling in front of the cushion. Its head nods off: it sinks 1 px, then 2 px, then snaps back up (4 s loop), with only two small z's.
+
+### 5.5 Bathing
+**Bath**
+- The pet bathes in a boiling metal pot, with a small towel on its forehead.
+- +0.5 Hygiene for every full 5 seconds, applied as it goes. Stops automatically after 50 seconds.
+- Cancelling keeps the Hygiene already earned.
+- Allowed at full Hygiene, but has no effect. No cost, no cooldown.
+
+**Wash hands**
+- 3 seconds, +1 Hygiene at the end, 3 h cooldown. All-or-nothing: cancelling has no effect.
+- Allowed at full Hygiene, but has no effect (the cooldown still starts). No cost.
+
+**What they look like:**
+- **Bath:** a grey pasta pot with big loop handles, on short legs over a small fire. The pet sits in the water up to its chest, eyes closed, hands resting on the rim, a small white towel folded on top of its head, over its hair (the béret is put aside; the glasses and the eyebrow ring stay; the sulking lines stay on top). One 4 s loop for the whole bath: the fire flickers, bubbles pop on the water, steam rises at both ends of the pot. The pot and the fire stay still in the head shake.
+- **Wash hands:** a low white washbasin in front of the pet, with a gooseneck tap coming from the right. The hands rub together under the running water, soap bubbles appear, a rinse, then the pet shakes the water off its hands.
+
+### 5.6 Activities
+All-or-nothing: cancelling has no effect.
+
+| Activity | Duration | Cooldown | Effects | Animation |
+|---|---|---|---|---|
+| Reading | 12 min | 4 h | +0.5 Intelligence, +0.5 Happiness | Reads in the armchair, turning a page every 2 s, a thought bubble showing what the book is about |
+| Video games | 6 min | 1.5 h | One roll at completion: 40% +1 Happiness, 60% +0.5 (nerd: see 6, `6-types.md`). The type caps apply | Sits in a gaming chair with a controller, in front of a slowly flashing screen |
+| Working out | 10 min | 6 h | +0.5 Fitness (see 4.6, `4-passive.md`), −0.5 Energy, −1 Hunger, −2 Hygiene. Resets the fitness decay timer | Loops between pull-ups, bench press and treadmill |
+| Arts | 8 min | 2 h | A 40% chance of +0.5 Art (one roll at completion). No costs (no Energy), no Happiness, no Intelligence, no coins (except the type rolls of 6, `6-types.md`) | Loops between playing the guitar and painting |
+| Go for a walk | 3 min | 1 h | A chance of +0.5 Happiness (one roll at completion, see below). No costs, no Fitness, not exercise (4.6, `4-passive.md`) | The gnocchi is seen from the side, walking in a park. Trees, flowers, rocks and benches scroll past in both the background and the foreground |
+
+**Happiness changes how long an activity takes** (not work, and never the cooldowns). It is measured when the activity starts, and applied after the type durations (6, `6-types.md`: the nerd's +5 min, the active type's 3-min workout, the artistic type's 15-min arts): at Happiness ≥ 4 the duration is × 0.75, rounded down to a whole minute; at Happiness < 2 it is × 1.3, rounded up. In minutes:
+
+| Activity | Happiness < 2 | Happiness 2 to 3.5 | Happiness ≥ 4 | Nerd, < 2 | Nerd, 2 to 3.5 | Nerd, ≥ 4 |
+|---|---|---|---|---|---|---|
+| Reading | 16 | 12 | 9 | 23 | 17 | 12 |
+| Video games | 8 | 6 | 4 | 15 | 11 | 8 |
+| Working out | 13 (active: 4) | 10 (active: 3) | 7 (active: 2) | 20 | 15 | 11 |
+| Arts | 11 (artistic: 20) | 8 (artistic: 15) | 6 (artistic: 11) | 17 | 13 | 9 |
+| Go for a walk | 4 | 3 | 2 | 11 | 8 | 6 |
+
+**Walk chance:** 20%, plus 10% for each of Hunger, Energy, Happiness and Hygiene that is ≥ 4, plus a bonus when Happiness is low: +80% at Happiness 0, +50% at 0.5, +20% at 1, +10% at 1.5 (none from 2). All measured at completion, before the walk's own effect. The chance can exceed 100%, and then the walk always succeeds.
+
+Random rolls use the seeded RNG. A roll is always made, even when it can't change anything (for example Art already 5). An action's own roll (video games, arts, walk) is drawn first, then the type's extra activity roll (depressive or nerd, see 6, `6-types.md`).
+
+**What they look like** (nothing covers the eyes or the mouth; furniture stays still in the head shake):
+- **Reading** (24 s loop): the pet sits in the power nap's red armchair (5.4), raised like in the nap, an open book on its lap, lying flat, wider than the body, held by its outer edges, the hands over it. The book is slim: one row of pages at the edges, three near the spine, a grey crease in the middle, a blue cover. Every 2 s a page turns: it peels up at the right edge, arches over the spine to the right, then to the left, then a rest. The page is 2 px thick, white with a grey underside, no outline, and never rises above the mouth. The pet blinks every 8 s. Every 6 s a thought rises from the head, up and to the right: a dot, a second dot, then a thought bubble (a white ellipse with an outline, like therapy's) showing what the book is about for 4 s, then the bubble pops (short strokes bursting out) and a pause. The thought never touches the pet, its hair or its accessories, and stays clear of the bars and the busy clock. No reading glasses (the nerd keeps its own). The cane is put aside. The four topics, in order:
+  - **Science:** E=mc² in blue ink beside a round flask of green liquid; a bubble rises from its neck every other frame.
+  - **Science fiction:** a white spaceship with red fins flying through black space toward the right, a flickering flame behind it, stars twinkling in turn, an orange ringed planet, a soft blue glow at the bottom (dithered).
+  - **Love story:** a couple dancing the tango, cheek to cheek, their joined hands held out: her in a red dress, him in a black suit. Her back leg stretches out on the floor, then kicks up behind her. Beside them, a heart cracks, breaks in two, cracks again as it mends, and is whole again with two yellow sparkles.
+  - **Fairy tale:** a knight in silver armor and a blue surcoat with a gold belt, a red plume, his lance raised with a red pennant, gallops a bay horse (black mane, tail and lower legs; a blue saddle cloth with a gold trim) toward a castle on a green hill; the castle's flag flaps.
+- **Video games:** the pet sits in a black racing chair with red stripes (the headrest above its head, a star base on wheels), a controller seen from above in both hands, grips toward it, a button lit every other frame. A flat TV on a low wooden cabinet stands at the right, its right side nearer and taller. The screen changes color every 1 s (blue, green, purple, light blue) with a little game on it, and a dotted patch of the same light sits on the floor. The pet leans 1 px left once and blinks once per 4 s loop.
+- **Working out** (12 s loop, 4 s each):
+  - **Pull-ups** (front view): a bar on two posts, in front of the pet and of everything on it, the sulk lines included. The pet hangs, pulls up halfway, then gets its chin over the bar, where only its screwed-shut eyes show; its mouth is behind the bar. The hands stay on the same spot of the bar and the pet goes straight up.
+  - **Bench press** (side view, lying on its back, head on the left): on a red padded bench, pushing a barbell seen end-on (a plate in its hand) up and down. A depressed pet's sulk lines stand upright over the top of its head (on the left), just touching it.
+  - **Treadmill** (side view): the walk cycle on a dark belt whose marks move, a console in front. The cane shows, since the hand is free.
+- **Arts** (12 s loop, 6 s each):
+  - **Guitar:** an orange acoustic guitar across the body, neck to the left. The fretting arm comes from under the neck with the hand over it; the strumming forearm crosses the guitar to the sound hole, moving 2 px. Two music notes rise on the right, the pet sings (its mouth opens every other second) and blinks.
+  - **The music by Art:** below Art 3 the notes are small and black. From Art 3, one note of the two on each side is pink or gold instead (a different one at each rise), and the other stays black: a bit bigger, with no black outline, drawn in 2-px strokes of the color with a darker side (purple on the pink, orange on the gold) and a white glint on the heads. At Art 5, three butterflies flutter around too (orange, light blue, pink), on small loops above the notes and on both sides of the head, beating their wings every other frame; they don't move with the head shake. The same goes for busking (5.8).
+  - **Painting:** an easel at the right, a palette over the left hand, a brush in the right one dabbing at the canvas, its tip in the color being painted. The blank canvas fills in every 1.5 s: sky and grass, the sun, a flower.
+  - **The painting by Art:** the canvas grows with the pet's Art, its left edge always at the brush's tip, clear of the pet, and fills in at the same pace. From Art 3, a wide landscape on a bigger easel: the sky and snowy mountains, then green hills, a lake and a tree, then the sun, a red-roofed house and flowers (the brush blue, green, then red). At Art 5, a tall 30×44 portrait canvas with Leonardo da Vinci's Mona Lisa, turned slightly to the left, lit from the upper left, its in-between tones dithered (checkers of two palette colors; the one sprite allowed more than one shade per material, 7.1, `7-visuals.md`); its easel comes in two pieces, the canvas and the stand, since a prop is at most 48 px tall (7.1, `7-visuals.md`). It fills in as a hazy landscape (crags, a lake, a winding road, a bridge), then her dark hair (a high hairline, falling straight down to the shoulders, right against the neck), dark dress (a deep U neckline with a gold trim) and golden sleeves (the forearms crossing low to the hands) around a blank face, neck and hands, then her face (heavy-lidded eyes looking at us, the nose's shadow, the smile), neck and chest, and her folded hands, the right one on top (the brush blue, dark brown, then beige).
+- **Walk:** side view (7.1, `7-visuals.md`), the pet centered on the screen, walking right: 4 steps every 2 s, the body bobbing 1 px on the first and third step, a blink every 4 s. The cane goes along in the near hand. The park scrolls past: a still ground (lawn, a beige path the pet walks on, lawn in front), trees, bushes, a bench and a lamp post behind it at 4 px per frame, and flowers, rocks and grass tufts on the near lawn at 8 px per frame, below its feet (never over the pet). Both scrolling layers repeat every 320 px.
+
+### 5.7 Healing
+All-or-nothing: cancelling has no effect.
+
+| Action | Duration | Cost | Cooldown | Effects |
+|---|---|---|---|---|
+| Doctor | 13 min | 4 | 4 h | +1.5 Health. Refused at Health 5 |
+| Therapy | 8 min | 6 | 9 h | +1.5 Happiness (depressive: +2). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
+
+**What they look like** (nothing covers the eyes or the mouth; the furniture and the other characters stay still in the head shake; the cane is put aside):
+- **Doctor** (8 s loop): the pet sits on the edge of a blue exam table with a paper sheet, its feet dangling in front of the pad, its hands resting on the table. An eye chart hangs on the wall. The doctor is a ravioli (a square of pasta with a crimped edge) with a head mirror on a grey band, a white coat with lapels and a pen in its pocket, and light-blue gloves, standing on a wooden step stool just in front of the table's right end. It is another character, never a gnocchi, so it can't give a pet's tint away.
+  - **Stethoscope** (4 s): the chest piece on the belly at two spots. At each one the pet breathes in (its body rises 1 px, eyes closed), holds, then breathes out (mouth open). The doctor blinks once.
+  - **Reflex hammer** (2 s, twice): raised, a tap just below the right knee, then the right foot kicks out to the side, the hands coming up off the table and the mouth open in surprise.
+- **Therapy** (8 s loop): the pet lies on its back on a green chaise longue, turned like in bed (7.1, `7-visuals.md`), its head against the rolled end at the right, on three thick, rounded seat pads. The couch is seen a little from above: the seat's top, a tufted back sloping up to the head end, bun feet. The hands rest on the belly. The pet talks for the first 4 s (the mouth opens every other frame, one hand gesturing every other time) and blinks twice. A thought bubble floats above it, its small circles ending above the forehead: a rain cloud with falling drops, the sun peeking out, then the sun shining. The therapist sits at the left in a brown wingback armchair seen from behind: only a grey head with a bun peeks out of the dip in its top, and a forearm in a purple sleeve comes out from behind it, writing on a clipboard (half hidden behind the puffy rolled armrest) that fills with lines. A depressed pet's sulk lines stand upright over the top of its head, as in bed.
+
+### 5.8 Work
+All-or-nothing: cancelling has no effect. Each job has its own cooldown.
+
+| Job | Duration | Cooldown | Pay | Effects | Animation |
+|---|---|---|---|---|---|
+| Desk job | 15 min | 4 h | 2 + floor(Intelligence) coins | −0.5 Energy | Loops between typing on a laptop at a desk, drawing on a whiteboard, and making a coffee at a coffee machine (no effect). No glasses |
+| Manual labor | 15 min | 4 h | 1 + floor(Fitness) − malus coins, never below 0 | −1 Energy (−0.5 if Fitness ≥ 4), −1 Hunger. Counts as exercise (4.6, `4-passive.md`) | Wears a hard hat. Loops between mining and using a jackhammer |
+| Busking | 10 min | 2 h | 0 to 3 coins, by Art (table below), one roll at completion | −0.5 Energy for every second busk within 12 h (see below) | The pet plays the guitar and sings into a microphone on a mic stand, eyes closed, with music notes flying around it. Behind it are a bench and a bush, and a very small Eiffel Tower in the far background. Passers-by walk past in front |
+
+- Desk job pay uses only Intelligence. Manual labor pay uses only Fitness.
+- **Busking Energy comes in pairs:** a busk is free unless it completes less than 12 h after the last free busk that isn't paired yet. Then it costs 0.5 Energy (it overflows and can make the pet collapse, 4.0, 4.5, `4-passive.md`) and pairs with it; otherwise it is free and becomes the unpaired one. So 4 busks within 12 h cost 1 Energy, 3 cost 0.5, and one per 12 h costs nothing. A busk exactly 12 h later counts as free. Cancelled busks don't count.
+- **Busking pay:** one roll at completion, against the chances for the pet's Art. The chance of at least one coin is 40% + 5% per 0.5 Art (90% at Art 5).
+
+| Art | 0 coins | 1 coin | 2 coins | 3 coins |
+|---|---|---|---|---|
+| 0 | 60% | 30% | 10% | 0% |
+| 0.5 | 55% | 30% | 15% | 0% |
+| 1 | 50% | 25% | 20% | 5% |
+| 1.5 | 45% | 25% | 25% | 5% |
+| 2 | 40% | 20% | 35% | 5% |
+| 2.5 | 35% | 15% | 40% | 10% |
+| 3 | 30% | 15% | 45% | 10% |
+| 3.5 | 25% | 15% | 45% | 15% |
+| 4 | 20% | 15% | 50% | 15% |
+| 4.5 | 15% | 15% | 50% | 20% |
+| 5 | 10% | 15% | 50% | 25% |
+
+- **Manual labor malus:** −1 coin per full point of Energy below 2, measured when the job starts: Energy 1.5 → no malus, 1 or 0.5 → −1, 0 → −2.
+
+**What they look like** (nothing covers the eyes or the mouth; the furniture, the ground and the passers-by stay still in the head shake):
+- **Desk job** (12 s loop, 4 s each). No glasses (the nerd keeps its own).
+  - **Typing:** seated behind a wooden desk, the laptop's lid seen from the back just under the mouth, the hands partly behind it, tapping in turn. A mouse with its cable at the left, a potted plant on the desk.
+  - **Whiteboard:** a whiteboard on a stand at the right, turned toward the pet (its right edge nearer and taller), covered in a brainstorm: a big blue circle with words, a red triangle, a green box, arrows, scribbled words, a yellow and a pink sticky note. A marker in its right hand, the pet draws a new green circle at the board's edge, a quarter per frame, then an arrow from it, then blinks and looks at it.
+  - **Coffee:** a sleek bean-to-cup machine (a clear hopper with a few beans on top, a black body, a silver front with a display, a dual spout, a red start button on its side) on a wooden counter at the left. The left hand reaches up to the button, two streams fill the white mug, it steams, then two sips with the coffee's own mug (5.3).
+  - The cane is put aside, except at the coffee machine and once the drawing is done, when the right hand is free.
+- **Manual labor** (12 s loop, 6 s each): a yellow hard hat over the hair, front and side versions (the béret and the headband are put aside; the glasses and the eyebrow ring stay). The cane is put aside.
+  - **Mining** (side view, facing right): three swings of a pickaxe over dirt ground, at a rocky cliff on the right (faceted grey stone, a dirt cap, dirt pockets, big lumps of coal, gold specks); a mine cart heaped with coal and gold on a short track at the left. The wind-up (the pickaxe behind the head, the arm crossing the back of the body, never the face), overhead (the pickaxe above the hat), then the strike: the pet leans in 1 px and closes its eye, the pickaxe's front spike hits the cliff face, chips fly and a pebble falls. Each strike spreads a crack, and the pile of pebbles at the cliff's foot grows.
+  - **Jackhammer** (front view): on a concrete sidewalk beside a road with lane markings, a traffic cone at the left, three cinder blocks and a messy heap of bricks at the right. The body, the arms and the jackhammer shake while the legs stay put; dust puffs at the bit and cracks spread in the slab.
+- **Busking** (24 s loop): the guitar and the strumming of arts (5.6), eyes closed all along, the mouth open every other second. A black mic stand at the left, the mic just beside the face at mouth height; notes rise on both sides, some of them pink and gold from Art 3, with butterflies at Art 5, as in arts (5.6). An open guitar-shaped case lies at the right with coins in it: every 6 s a coin flies in and lands with a sparkle. The cane is put aside.
+  - **Passers-by:** one at a time walks across the bottom of the screen, seen from behind (no faces), 16 px per frame, a new one every 6 s, in alternating directions: a ravioli, a penne with a red cap, a farfalle, a pasta shell with a béret. They are other pastas, never gnocchis: a normal-colored gnocchi beside a depressive pet would give its paler tint away.
+  - **The busking spot** is still (no scrolling, nothing in front): a sandy square, a green bench at the left, a bush at the right, two plane trees, and far behind a row of trees with a very small Eiffel Tower.
