@@ -24,7 +24,7 @@ One line per top-level entry; what every file holds is in `docs/layout.md`.
 - `lefthook.yml`, `commitlint.config.js`: Git hooks and the commit-message rules
 - `.github/`: CI (`ci.yml`, summed up by `CI passed`) and Dependabot
 - `biome.json`, `.editorconfig`, `.vscode/`, `.git-blame-ignore-revs`: formatting and lint
-- `.claude/`: Claude Code project config (the guard hook, the `/commit` skill)
+- `.claude/`: Claude Code project config (the guard hook, the `/commit` and `/amend` skills)
 
 ## Commands
 - `npm run dev`: dev server (http://localhost:5173/: the game with the debug panel under it; gallery at `/gallery.html`)
@@ -43,7 +43,7 @@ One line per top-level entry; what every file holds is in `docs/layout.md`.
 
 ## Git
 - `main` is production (Netlify). Work on a branch (`milestone-N-name`, `fix-name`, `balance-N`, `chore/name` for tooling) and merge by pull request. Never commit or push to `main`. Never push unless the user asks.
-- Commit only when the user asks (or runs `/commit`), or when an agreed plan says so. Commits go through the `/commit` skill, which only the user can run (Claude can't invoke it): when changes are ready, Claude says so and asks the user to run `/commit` instead of running `git commit` by hand.
+- Commit only when the user asks (or runs `/commit`), or when an agreed plan says so. Commits go through the `/commit` skill, which only the user can run (Claude can't invoke it): when changes are ready, Claude says so and asks the user to run `/commit` instead of running `git commit` by hand. A change that corrects an unpushed commit of the branch goes into that commit through `/amend` (also user-only) rather than a new `fix` commit.
 - Conventional Commits: `type(scope): summary`. Types: feat, fix, refactor, test, docs, chore, build, perf. Scopes (optional): sim, render, ui, app, gallery, spec, build, deps. Imperative, lower-case start, max 72 chars, no period. The body explains the why and cites the spec section. commitlint enforces the format.
 - One logical change per commit, with its own tests. A rule change is spec + code + tests in one commit. A save-format change is `SAVE_VERSION` + migration + old-save test in one commit.
 - Refactors go in their own commit, before the feature that needs them. No behavior change, tests green before and after.
