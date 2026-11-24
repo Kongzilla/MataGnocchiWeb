@@ -17,7 +17,7 @@ One line per top-level entry; what every file holds is in `docs/layout.md`.
 - `src/ui/`: the main UI (spec 9): pure modules, plus `dom/` for the DOM glue and the debug panel
 - `src/render/`: sprites and drawing (spec 7); only `canvas.ts` touches the DOM, the art is in `sprites/`
 - `gallery.html`, `src/gallery/main.ts`: sprite gallery (development only)
-- `netlify.toml`: Netlify deploy; production (`main`) is the game only, branch deploys and deploy previews add the gallery and the debug tools (`VITE_GALLERY=1`)
+- `netlify.toml`: Netlify deploy; production (`main`) is the game only, branch deploys and deploy previews add the gallery and the debug tools (`VITE_GALLERY=1`); the `debug` branch (kept equal to `main` by `.github/workflows/sync-debug.yml`, never committed to) is the permanent debug site
 - `scripts/`: `check-build.mjs` (what `dist` must and must not contain) and `claude-guard-git.mjs` (the Claude Code guard hook)
 - `vite.config.ts`, `tsconfig*.json`: build inputs, Vitest config, the type-checks with and without DOM types
 - `tests/`: Vitest, one folder per layer (`sim`, `render`, `ui`), shared helpers in `tests/helpers.ts`
