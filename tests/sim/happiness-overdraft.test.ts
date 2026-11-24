@@ -33,10 +33,13 @@ describe('4.3 Happiness overdraft: a Happiness cost below 0 takes 0.5 Intelligen
   });
 
   it('the anorexic type is exempt for food: ketchup and its own hunger-overflow loss', () => {
-    // Hunger 0 + 1 is over the maximum (Happiness 0.5): ketchup's −1 and the overflow's −0.5.
     const s = pet('anorexic', { happiness: 0.5, hunger: 0, intelligence: 3 });
-    perform(s, at(s, 1), 'ketchup');
+    perform(s, at(s, 1), 'ketchup'); // −1 from 0.5
     expect(s.stats).toMatchObject({ happiness: 0, intelligence: 3 });
+    // Hunger 0.5 + 3.5 is over the cap of 2: the overflow's −0.5 from Happiness 0.
+    const b = pet('anorexic', { happiness: 0, hunger: 0.5, intelligence: 3, money: 20 });
+    perform(b, at(b, 1), 'burger');
+    expect(b.stats).toMatchObject({ happiness: 0, hunger: 2, intelligence: 3 });
   });
 
   it('artistic desk job (−1) at Happiness 0.5: the pay uses the Intelligence from before the loss', () => {

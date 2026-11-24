@@ -170,6 +170,11 @@ export const FOOD_BONUS_WINDOW_MS = 24 * HOUR_MS;
 /** Overeating (4.2): a meal pushing Hunger at least this far above the maximum. */
 export const OVEREAT_MARGIN = 1;
 export const OVEREAT_FITNESS_LOSS = 0.5;
+/**
+ * Anorexic type (4.2, 6): its Hunger can't go above its Happiness, but this cap is never below
+ * `minCap`, so a Happiness drop can't empty Hunger.
+ */
+export const ANOREXIC_HUNGER_CAP = { minCap: 2 } as const;
 /** Hunger overflow (4.2): a meal pushing Hunger above the maximum by any amount. Exempt from the cap. */
 export const HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC = 0.5;
 export const HUNGER_OVERFLOW_HAPPINESS_ANOREXIC = -0.5;

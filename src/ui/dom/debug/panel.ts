@@ -58,7 +58,7 @@ const REFUSALS: Record<RefusalReason, string> = {
   'not-busy': 'no action in progress',
   'hunger-full': 'Hunger is full',
   'too-sad-to-eat': 'Happiness below 2: refuses food',
-  'anorexic-hunger': 'anorexic: Hunger ≥ Happiness',
+  'anorexic-hunger': 'anorexic: Hunger ≥ its cap',
   'not-enough-money': 'not enough money',
   'nap-energy-too-high': 'Energy must be below 4 for a power nap',
   'health-full': 'Health is full',

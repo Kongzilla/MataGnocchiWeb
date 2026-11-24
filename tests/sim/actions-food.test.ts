@@ -156,12 +156,14 @@ describe('5.2 Food refusals (head shake)', () => {
     }
   });
 
-  it('the anorexic rule still applies at Hunger < 1: at Happiness 0 it can never eat', () => {
+  it('anorexic: its cap is never below 2, so at Hunger < 1 it eats even at Happiness 0', () => {
     for (const id of FOODS) {
-      expect(refusal(pet('anorexic', { happiness: 0, hunger: 0, money: 99 }), id)).toMatchObject({
+      expect(refusal(pet('anorexic', { happiness: 0, hunger: 0, money: 99 }), id).ok).toBe(true);
+      expect(refusal(pet('anorexic', { happiness: 1, hunger: 0.5, money: 99 }), id).ok).toBe(true);
+      // Hunger 2 at Happiness 1.5: at the cap (2), refused.
+      expect(refusal(pet('anorexic', { happiness: 1.5, hunger: 2, money: 99 }), id)).toMatchObject({
         reason: 'anorexic-hunger',
       });
-      expect(refusal(pet('anorexic', { happiness: 1, hunger: 0.5, money: 99 }), id).ok).toBe(true);
     }
   });
 
@@ -226,11 +228,11 @@ describe('4.2 Overeating', () => {
 });
 
 describe('Anorexic and ketchup', () => {
-  it('the Hunger maximum is the Happiness before the ketchup lowers it', () => {
-    const s = pet('anorexic', { hunger: 2, happiness: 3 });
-    perform(s, at(s, 1), 'ketchup');
-    expect(s.stats).toMatchObject({ hunger: 3, happiness: 2 });
-    // Now Hunger ≥ Happiness: food is refused.
+  it('the meal uses the cap from before the ketchup, then its −1 Happiness cuts Hunger, at no Fitness', () => {
+    const s = pet('anorexic', { hunger: 2.5, happiness: 4, fitness: 2 });
+    perform(s, at(s, 1), 'ketchup'); // 3.5, under the cap of 4: no overflow
+    expect(s.stats).toMatchObject({ hunger: 3, happiness: 3, fitness: 2 }); // cut to the new cap, 3
+    // Now Hunger is at its cap: food is refused.
     expect(startAction(s, s.lastSeenAt, 'ketchup')).toMatchObject({ reason: 'anorexic-hunger' });
   });
 });

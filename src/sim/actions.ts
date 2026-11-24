@@ -53,7 +53,7 @@ import {
 import { checkHealthDeath, updateFitnessBonus } from './lifecycle';
 import { randomFloat } from './rng';
 import { checkCollapse } from './sleep';
-import { changeStat } from './stats';
+import { changeStat, hungerMax } from './stats';
 import { syncConditionalTimers } from './timers';
 import type {
   ActionId,
@@ -179,11 +179,6 @@ export function actionCost(id: ActionId): number {
 
 // ---------- Availability and refusals (5.2) ----------
 
-/** Highest Hunger a meal can reach: 5, or the current Happiness for the anorexic type (4.2, 6). */
-export function hungerMax(s: GameState): number {
-  return s.petType === 'anorexic' ? s.stats.happiness : STAT_MAX;
-}
-
 /** Activities (5.6) and work (5.8): refused at Hygiene 0, except the artistic type's arts and busking. */
 const DIRTY_REFUSED: ReadonlySet<ActionId> = new Set<ActionId>([...ACTIVITIES, 'deskJob', 'manualLabor', 'busking']);
 const DIRTY_ALLOWED_ARTISTIC: ReadonlySet<ActionId> = new Set<ActionId>(['arts', 'busking']);
@@ -208,7 +203,7 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
     if (stats.happiness <= FOOD_REFUSAL_SAD.maxHappiness && stats.hunger >= FOOD_REFUSAL_SAD.minHunger) {
       return 'too-sad-to-eat';
     }
-    if (s.petType === 'anorexic' && stats.hunger >= stats.happiness) return 'anorexic-hunger';
+    if (s.petType === 'anorexic' && stats.hunger >= hungerMax(s)) return 'anorexic-hunger';
   }
   switch (id) {
     case 'powerNap':
@@ -473,14 +468,16 @@ function bonusAvailable(lastAt: number | null, at: number): boolean {
 
 function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Completion): void {
   const food = FOOD[id];
-  // The anorexic maximum is the Happiness before the meal's own effects.
+  // The anorexic maximum is its cap before the meal's own effects. The hard cap still applies
+  // afterwards: a Happiness loss below (ketchup, the overflow) cuts Hunger to the new cap.
   const max = hungerMax(s);
   pay(s, -food.cost);
   if (!food.drink) changeStat(s, 'hygiene', -MEAL_HYGIENE_COST);
 
   const hunger = s.stats.hunger;
   const target = hunger + food.hunger;
-  if (target >= max + OVEREAT_MARGIN) {
+  // Overeating only counts against a maximum of 5: below it, the anorexic cap just cuts the meal.
+  if (max === STAT_MAX && target >= max + OVEREAT_MARGIN) {
     changeStat(s, 'fitness', -OVEREAT_FITNESS_LOSS);
     events.push({ type: 'overate', at, fitnessLoss: OVEREAT_FITNESS_LOSS });
   }

@@ -1,14 +1,14 @@
 import { COFFEE_OVERDOSE, COFFEE_RUSH } from './constants';
-import { energyCapAt } from './stats';
+import { energyCapAt, hungerMaxAt } from './stats';
 import { ALL_TIMERS, UNCONDITIONAL_TIMERS } from './timers';
 import { ACTION_IDS, BAR_STATS, HAIR_STYLES, PET_TYPES } from './types';
-import type { GameState } from './types';
+import type { GameState, PetType } from './types';
 
 /**
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -89,6 +89,15 @@ const MIGRATIONS: Record<number, Migration> = {
     if (isRecord(stats) && isNum(stats.energy) && isNum(stats.happiness)) {
       stats.energy = Math.min(stats.energy, energyCapAt(stats.happiness));
     }
+  },
+  // v13 → v14 (balance update 5): the anorexic Hunger cap is a hard cap, never below 2 (4.2, 6).
+  // Hunger above it (it could sit above the Happiness, which was only applied after a meal) is cut
+  // down to it.
+  13: (state) => {
+    const stats = state.stats;
+    if (!isRecord(stats) || !isNum(stats.hunger) || !isNum(stats.happiness)) return;
+    if (!(PET_TYPES as readonly unknown[]).includes(state.petType)) return;
+    stats.hunger = Math.min(stats.hunger, hungerMaxAt(state.petType as PetType, stats.happiness));
   },
 };
 

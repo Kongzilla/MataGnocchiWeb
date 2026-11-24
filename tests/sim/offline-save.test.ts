@@ -14,7 +14,7 @@ import {
   timerInfo,
   wakeUp,
 } from '../../src/sim';
-import type { ActionId, GameState, SimEvent } from '../../src/sim';
+import type { ActionId, GameState, PetType, SimEvent } from '../../src/sim';
 import { randomInt } from '../../src/sim/rng';
 import { DebugClock } from '../../src/app/clock';
 import { SAVE_KEY, loadGame, memoryStore, saveGame } from '../../src/app/storage';
@@ -226,7 +226,7 @@ describe('Save / load', () => {
     // New actions are available, and the next save is the current version.
     expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(13);
+    expect(SAVE_VERSION).toBe(14);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -446,6 +446,27 @@ describe('Save / load', () => {
       advanceTo(s, s.lastTickAt + MINUTE_MS);
       expect(s.autoWakeAtMinute).not.toBeNull();
     });
+  });
+
+  it('migrates a version 13 save: anorexic Hunger above its cap is cut down to it (4.2, 6)', () => {
+    /** A current save written as version 13, with this type and these stats. */
+    function v13(petType: PetType, stats: { happiness: number; hunger: number }): GameState {
+      const file = JSON.parse(serialize(newborn()));
+      file.state.petType = petType;
+      Object.assign(file.state.stats, stats);
+      return deserialize(JSON.stringify({ ...file, version: 13 }))!;
+    }
+    for (const [happiness, hunger, after] of [
+      [3, 4, 3],
+      [1, 3, 2], // never below 2
+      [0, 1, 1], // at or below the cap: untouched
+      [4.5, 4.5, 4.5],
+    ] as const) {
+      const s = v13('anorexic', { happiness, hunger });
+      expect(s.stats.hunger, `Happiness ${happiness}, Hunger ${hunger}`).toBe(after);
+      expect(s.stats.happiness).toBe(happiness);
+    }
+    expect(v13('regular', { happiness: 0, hunger: 5 }).stats.hunger).toBe(5); // other types: cap 5
   });
 
   it('rejects a coffee rush time that is not a number or null', () => {
