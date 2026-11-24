@@ -56,7 +56,9 @@
       .controls button.cancel { background: #f2a0a8; color: #1a1a1a; }
       .panel:empty { display: none; }
       .panel { background: var(--panel); border: 3px solid var(--border); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-      .panel h2 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+      .panel h2 { margin: 0; font-size: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .panel h2 .balance { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; max-width: 100%; }
+      .panel h2 .balance span { min-width: 0; overflow-wrap: anywhere; }
       .panel .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
       .panel .grid button { flex-direction: column; gap: 4px; font-size: 12px; }
       .panel .items { display: flex; flex-direction: column; gap: 6px; }

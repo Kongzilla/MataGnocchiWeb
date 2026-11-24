@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BAR_STATS } from '../../src/sim';
+import { BAR_STATS, actionCost, debugSetField } from '../../src/sim';
+import type { GameState } from '../../src/sim';
+import { CATEGORIES } from '../../src/ui/menu';
 import { MAIN, STATS } from '../../src/ui/nav';
-import { controlsView } from '../../src/ui/view';
+import type { CategoryId, Nav } from '../../src/ui/nav';
+import { controlsView, statsView } from '../../src/ui/view';
 import { pet, setStats } from '../helpers';
+import { harness } from './helpers';
 
 describe('stats screen (9.2)', () => {
   it('a bar for every 0–5 stat, Age as a number, Money as a coin count', () => {
@@ -27,5 +31,68 @@ describe('stats screen (9.2)', () => {
   it('no panel on the main screen', () => {
     const s = pet();
     expect(controlsView(s, MAIN, s.lastSeenAt)).toMatchObject({ open: null, panel: null });
+  });
+});
+
+describe('money in the title of a menu with priced items (9.3)', () => {
+  const menu = (id: CategoryId): Nav => ({ screen: 'menu', category: id });
+  const balance = (s: GameState, id: CategoryId) => {
+    const view = controlsView(s, menu(id), s.lastSeenAt);
+    if (view.panel?.kind !== 'items') throw new Error('items panel expected');
+    return view.panel.balance;
+  };
+
+  it('shown on the food and healing menus, hidden on the menus without a price', () => {
+    const s = pet('regular', { money: 12 });
+    expect(balance(s, 'food')).toBe(12);
+    expect(balance(s, 'healing')).toBe(12);
+    for (const id of ['sleeping', 'bathing', 'activities', 'work'] as const) expect(balance(s, id), id).toBeNull();
+  });
+
+  it('decided by the prices: every menu with a priced item shows it, every other one does not', () => {
+    const s = pet('regular', { money: 7 });
+    for (const c of CATEGORIES) {
+      const priced = c.items.some((item) => item !== 'bed' && actionCost(item) > 0);
+      expect(balance(s, c.id), c.id).toBe(priced ? 7 : null);
+    }
+  });
+
+  it('follows the pet’s money, the same value as the stats screen’s Money row', () => {
+    for (const money of [0, 3, 12, 123_456]) {
+      const s = pet('regular', { money });
+      expect(balance(s, 'food')).toBe(money);
+      expect(balance(s, 'food')).toBe(statsView(s).money);
+    }
+    // Shown even when nothing in the menu is affordable.
+    const broke = pet('regular', { money: 0 });
+    const view = controlsView(broke, menu('healing'), broke.lastSeenAt);
+    if (view.panel?.kind !== 'items') throw new Error('items panel expected');
+    expect(view.panel.items.map((i) => i.state.kind)).toEqual(['unaffordable', 'unaffordable']);
+    expect(view.panel.balance).toBe(0);
+  });
+
+  it('updates live while the menu is open, and after a purchase', () => {
+    const h = harness(pet('regular', { money: 10, hunger: 1 }));
+    const shown = () => {
+      const p = h.controller.view().panel;
+      return p?.kind === 'items' ? p.balance : undefined;
+    };
+    h.controller.press({ kind: 'actions' });
+    h.controller.press({ kind: 'category', id: 'food' });
+    expect(shown()).toBe(10);
+
+    // Money changes while the menu is open (here from the debug panel): the title follows.
+    h.controller.mutate((s, now) => debugSetField(s, now, 'money', 8));
+    expect(shown()).toBe(8);
+
+    // Buy a burger (3 coins, charged when it completes, 5.1): the menu closes while the pet eats.
+    expect(h.controller.press({ kind: 'item', id: 'burger' })?.ok).toBe(true);
+    expect(shown()).toBeUndefined();
+    h.advance(30_000);
+    h.controller.update();
+    expect(h.controller.state.stats.money).toBe(5);
+    h.controller.press({ kind: 'actions' });
+    h.controller.press({ kind: 'category', id: 'food' });
+    expect(shown()).toBe(5);
   });
 });

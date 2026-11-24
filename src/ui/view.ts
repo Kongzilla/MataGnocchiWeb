@@ -5,7 +5,7 @@ import type { Segment } from './bars';
 import { ACTION_ICONS, ACTION_LABELS, category, categoryViews, itemViews } from './menu';
 import type { CategoryView, MenuItemView } from './menu';
 import { mainButtons } from './nav';
-import type { MainButtons, Nav } from './nav';
+import type { CategoryId, MainButtons, Nav } from './nav';
 
 // What the HTML controls show (the buttons under the screen and the open panel), as plain data.
 // The DOM glue renders it; the tests read it.
@@ -36,6 +36,16 @@ export interface ItemsView {
   kind: 'items';
   category: { label: string; icon: string };
   items: MenuItemView[];
+  /** The pet's money, shown with a coin at the right of the title when an item has a price; else null. */
+  balance: number | null;
+}
+
+/** The items of one category, and the money in its title when any of them costs something (9.3). */
+export function itemsPanel(s: GameState, now: number, id: CategoryId): ItemsView {
+  const c = category(id);
+  const items = itemViews(s, now, id);
+  const priced = items.some((item) => item.price !== null);
+  return { kind: 'items', category: { label: c.label, icon: c.icon }, items, balance: priced ? s.stats.money : null };
 }
 
 export type PanelView = StatsView | CategoriesView | ItemsView | null;
@@ -71,8 +81,7 @@ function panelView(s: GameState, nav: Nav, now: number): PanelView {
       return statsView(s);
     case 'menu': {
       if (nav.category === null) return { kind: 'categories', categories: categoryViews(s, now) };
-      const c = category(nav.category);
-      return { kind: 'items', category: { label: c.label, icon: c.icon }, items: itemViews(s, now, nav.category) };
+      return itemsPanel(s, now, nav.category);
     }
   }
 }

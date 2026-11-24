@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { HOUR_MS, MINUTE_MS } from '../../src/sim';
-import { formatCountdown, minutesLeft } from '../../src/ui/format';
+import { formatCountdown, formatMoney, minutesLeft } from '../../src/ui/format';
+
+describe('money (9.2, 9.3)', () => {
+  it('the whole number of coins, as on the Money row and in a menu title', () => {
+    expect(formatMoney(0)).toBe('0');
+    expect(formatMoney(12)).toBe('12');
+    expect(formatMoney(123_456)).toBe('123456');
+  });
+});
 
 describe('minutes left beside the busy clock (9.4)', () => {
   it('whole minutes, rounded down, then "m"; nothing under a minute', () => {
