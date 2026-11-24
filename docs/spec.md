@@ -267,7 +267,7 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 
 **What they look like** (eyes closed, statuses and traits showing, the cane put aside):
 - **In bed:** a wooden bed seen from the side, headboard on the right. The pet lies on its side (7.1), head on a plump white pillow (rounded on top, shaded grey along the bottom, sunk a little into the mattress), under a blue blanket that rounds up over its body to a folded white sheet just under its cheeks. It breathes once every 2 s (the blanket rises 1 px), and three z's of growing size appear one by one above its head, then a 1 s pause (4 s loop). A depressed pet's sulk lines stand upright over the top of its head (the hair end, on the right), just touching it, under the z's.
-- **Night:** while the pet sleeps in bed, the screen turns to night: a night-blue background, and the whole scene (pet, bed, scenery) is dimmed and tinted blue by a filter. The bars and the moon stay at full brightness on top. It switches back as soon as the pet wakes up. The power nap is a daytime nap: no night.
+- **Night:** while the pet sleeps in bed, the screen turns to night: a night-blue background, and the whole scene (pet, bed, scenery) is dimmed and tinted blue by a filter. The Health bar and the moon stay at full brightness on top. It switches back as soon as the pet wakes up. The power nap is a daytime nap: no night.
 - **Power nap:** the pet sits in a red armchair, front view, hands on the armrests, feet dangling in front of the cushion. Its head nods off: it sinks 1 px, then 2 px, then snaps back up (4 s loop), with only two small z's.
 
 ### 5.5 Bathing
@@ -497,12 +497,12 @@ Age is in whole years: 30 to 50 includes both 30 and 50, and the cane appears at
 ## 9. Interface
 
 ### 9.0 Layout
-- The game screen (160×144, 7.1) shows the scene: the pet, the Health and Energy bars, the busy clock, the moon and the lifecycle art.
+- The game screen (160×144, 7.1) shows the scene: the pet, the Health bar, the busy clock, the moon and the lifecycle art.
 - The buttons, the actions menu and the stats screen are drawn around the screen (below it, or beside it on a wide window), with pixel-art icons from the same palette. Names, prices and countdowns are plain text.
 
 ### 9.1 Main screen
 - The pet, with idle animations when not busy.
-- Health and Energy bars. The Energy bar shows its cap (4.5) like the stats screen (9.2): at Happiness 0.5, three segments and a half-wide one.
+- The Health bar, alone: Energy and the other stats are on the stats screen (9.2).
 - A **chart** button that opens the stats screen.
 - An **Actions** button that opens the actions menu. While the pet is busy, it is replaced by **Cancel** (5.1).
 
@@ -512,7 +512,7 @@ What the main screen shows in each phase:
 |---|---|---|
 | Egg (8.1) | The wobbling bag only | None |
 | Hatching (8.1) | The bag jumps, stretched, then bursts (1 s). The pet appears after it | Chart, Actions |
-| Alive | The pet and the Health and Energy bars. In bed: night (5.4) and the moon in the top corner. Busy: the busy clock (9.4) | Chart, Actions (or Cancel) |
+| Alive | The pet and the Health bar. In bed: night (5.4) and the moon in the top corner. Busy: the busy clock (9.4) | Chart, Actions (or Cancel) |
 | Departed (8.2) | The farewell (17.5 s), then the next egg. No bars | Chart, Actions greyed out |
 | Dead (8.3) | The grave and the ghost, no bars. Clicking or tapping the ghost makes it float up off the screen (3 s), then sends it to heaven. A rising ghost can't be clicked again | Chart (frozen stats), Actions greyed out |
 

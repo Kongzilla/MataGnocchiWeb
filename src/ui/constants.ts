@@ -12,8 +12,8 @@ export const SCREEN_BG = '#eef3e2';
 
 /**
  * Night (5.4, agreed with the user): while sleeping in bed, the background turns night blue and
- * the background and the world (pet, props, scenery) are multiplied by NIGHT_FILTER. The bars, the
- * moon and the busy clock are drawn after it, at full brightness.
+ * the background and the world (pet, props, scenery) are multiplied by NIGHT_FILTER. The Health bar,
+ * the moon and the busy clock are drawn after it, at full brightness.
  */
 export const NIGHT_BG = '#46548a';
 export const NIGHT_FILTER = '#bcc0e6';
@@ -30,11 +30,8 @@ export const BAR_SEGMENT_STEP = BAR_SEGMENT_WIDTH + 1;
 /** Where the first segment sits, from the top left of the bar's icon. */
 export const BAR_OFFSET = [ICON_SIZE + 2, (ICON_SIZE - BAR_SEGMENT_HEIGHT) / 2] as const;
 
-/** Health and Energy bars on the main screen (9.1): top left, one under the other. */
-export const MAIN_BARS = [
-  { stat: 'health', x: 4, y: 4 },
-  { stat: 'energy', x: 4, y: 18 },
-] as const;
+/** The main screen's bars (9.1): the Health bar alone, top left. The other stats are on the stats screen. */
+export const MAIN_BARS = [{ stat: 'health', x: 4, y: 4 }] as const;
 
 /**
  * The busy clock (9.4) and the moon (5.4) share the top-right corner: the moon shows while

@@ -141,7 +141,7 @@ export interface Scene {
   world: ScreenCommand[];
   /** At night, the background and the world are multiplied by this color; null by day. */
   filter: string | null;
-  /** Drawn last and never filtered: the bars, the moon, the busy clock. */
+  /** Drawn last and never filtered: the Health bar, the moon, the busy clock. */
   overlay: ScreenCommand[];
 }
 
@@ -152,7 +152,7 @@ export function isNight(s: GameState): boolean {
 
 /**
  * Everything to draw on the game screen, back to front: the background, the scenery behind the
- * pet, the pet with its props, the scenery in front of it, the night filter, then the bars, moon
+ * pet, the pet with its props, the scenery in front of it, the night filter, then the Health bar, moon
  * and busy clock on top.
  */
 export function sceneLayers(input: SceneInput): Scene {
