@@ -3,6 +3,7 @@ import {
   ACTION_IDS,
   HOUR_MS,
   MINUTE_MS,
+  actionCost,
   actionStatus,
   advanceTo,
   cancelAction,
@@ -12,7 +13,8 @@ import {
   walkChance,
 } from '../../src/sim';
 import type { ActionId, DebugField, GameState, PetType } from '../../src/sim';
-import { BUSKING_PAY, VIDEO_GAMES, VIDEO_GAMES_NERD } from '../../src/sim/constants';
+import { ADULT_FROM_AGE, BUSKING_PAY, MINUTES_PER_YEAR, VIDEO_GAMES, VIDEO_GAMES_NERD } from '../../src/sim/constants';
+import { isAdult } from '../../src/sim/lifecycle';
 import {
   buskingPay,
   buskingPayChances,
@@ -373,12 +375,41 @@ describe('5.6 Go for a walk', () => {
 });
 
 describe('5.7 Healing', () => {
-  it('doctor: 13 min, 4 coins, 4 h cooldown, +1.5 Health', () => {
-    check(pet(), 'doctor', 13, 4, { health: 1.5, money: -4 });
+  it('doctor: 13 min, 6 coins, 4 h cooldown, +1.5 Health', () => {
+    check(pet('regular', { money: 6 }), 'doctor', 13, 4, { health: 1.5, money: -6 });
   });
 
-  it('therapy: 8 min, 6 coins, 9 h cooldown, +1.5 Happiness', () => {
-    check(pet('regular', { money: 6 }), 'therapy', 8, 9, { happiness: 1.5, money: -6 });
+  it('doctor: 7 coins for an adult, from the adult age to old age', () => {
+    check(pet('regular', { money: 9, age: ADULT_FROM_AGE - 1 }), 'doctor', 13, 4, { health: 1.5, money: -6 });
+    for (const age of [ADULT_FROM_AGE, 50, 51, 70]) {
+      const s = pet('regular', { money: 9, age });
+      expect(actionCost(s, 'doctor'), `age ${age}`).toBe(7);
+      expect(completedChanges(perform(s, at(s, 1), 'doctor')), `age ${age}`).toEqual({ health: 1.5, money: -7 });
+    }
+  });
+
+  it('doctor: an adult with 6 coins can’t afford it (greyed out with its price)', () => {
+    const s = pet('regular', { money: 6, age: ADULT_FROM_AGE });
+    expect(actionStatus(s, s.lastSeenAt, 'doctor')).toEqual({ kind: 'unaffordable', cost: 7 });
+    expect(startAction(s, s.lastSeenAt, 'doctor')).toMatchObject({ reason: 'not-enough-money', headShake: false });
+  });
+
+  it('doctor: turning adult during the visit charges the adult price, never below 0 coins', () => {
+    for (const [money, after] of [
+      [9, 2],
+      [6, 0],
+    ]) {
+      const s = pet('regular', { money: money!, age: ADULT_FROM_AGE - 1 });
+      s.minutesAlive = ADULT_FROM_AGE * MINUTES_PER_YEAR - 5; // adult 5 min into the 13-min visit
+      perform(s, s.lastSeenAt, 'doctor');
+      expect(isAdult(s)).toBe(true);
+      expect(s.stats.money).toBe(after);
+      expect(s.stats.health).toBe(3.5);
+    }
+  });
+
+  it('therapy: 8 min, 7 coins, 9 h cooldown, +1.5 Happiness', () => {
+    check(pet('regular', { money: 7 }), 'therapy', 8, 9, { happiness: 1.5, money: -7 });
   });
 
   it('doctor is refused at Health 5, therapy at Happiness 5 (head shake)', () => {
@@ -392,10 +423,10 @@ describe('5.7 Healing', () => {
   });
 
   it('not enough money: greyed out, no head shake', () => {
-    const s = pet('regular', { money: 5 });
-    expect(actionStatus(s, s.lastSeenAt, 'therapy')).toEqual({ kind: 'unaffordable', cost: 6 });
+    const s = pet('regular', { money: 6 });
+    expect(actionStatus(s, s.lastSeenAt, 'therapy')).toEqual({ kind: 'unaffordable', cost: 7 });
     expect(startAction(s, s.lastSeenAt, 'therapy')).toMatchObject({ reason: 'not-enough-money', headShake: false });
-    setStats(s, { money: 3 });
+    setStats(s, { money: 5 });
     expect(startAction(s, s.lastSeenAt, 'doctor')).toMatchObject({ reason: 'not-enough-money', headShake: false });
     expect(s.action).toBeNull();
   });

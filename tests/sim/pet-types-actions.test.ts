@@ -71,7 +71,7 @@ describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15%
 
   it('therapy gives +2 and can go up to 5; above 3 other gains have no effect', () => {
     const s = pet('depressive', { happiness: 2.5, money: 20 });
-    expect(completedChanges(perform(s, at(s, 1), 'therapy'))).toEqual({ happiness: 2, money: -6 });
+    expect(completedChanges(perform(s, at(s, 1), 'therapy'))).toEqual({ happiness: 2, money: -7 });
     expect(s.stats.happiness).toBe(4.5);
     performWithRoll(s, at(s, 10), 'videoGames', [0, FAIL]);
     expect(s.stats.happiness).toBe(4.5);
@@ -156,9 +156,9 @@ describe('6 Hyperphagic: Happiness capped at 4, except therapy and the hunger ov
 
   it('therapy is exempt', () => {
     const s = pet('hyperphagic', { happiness: 4, money: 20 });
-    expect(completedChanges(perform(s, at(s, 1), 'therapy'))).toEqual({ happiness: 1, money: -6 });
+    expect(completedChanges(perform(s, at(s, 1), 'therapy'))).toEqual({ happiness: 1, money: -7 });
     const t = pet('hyperphagic', { happiness: 3, money: 20 });
-    expect(completedChanges(perform(t, at(t, 1), 'therapy'))).toEqual({ happiness: 1.5, money: -6 });
+    expect(completedChanges(perform(t, at(t, 1), 'therapy'))).toEqual({ happiness: 1.5, money: -7 });
   });
 
   it('a meal pushing Hunger above 5 by any amount gives +0.5 Happiness, exempt from the cap', () => {
@@ -332,9 +332,9 @@ describe('6 Nerd', () => {
   }
 
   it.each(['deskJob', 'manualLabor', 'busking', 'doctor', 'powerNap'] as ActionId[])('%s: duration unchanged', (id) => {
-    const s = pet('nerd', { energy: 2 });
+    const s = pet('nerd', { energy: 2, money: 10 });
     const n = begin(s, at(s, 1), id) - at(s, 1);
-    const r = pet('regular', { energy: 2 });
+    const r = pet('regular', { energy: 2, money: 10 });
     expect(n).toBe(begin(r, at(r, 1), id) - at(r, 1));
   });
 

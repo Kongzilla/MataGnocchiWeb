@@ -263,9 +263,19 @@ export const WALK = {
   lowHappinessBonus: { 0: 0.8, 0.5: 0.5, 1: 0.2, 1.5: 0.1 } as Readonly<Partial<Record<number, number>>>,
 } as const;
 
-/** Healing (5.7). Doctor is refused at Health 5, therapy at Happiness 5. */
-export const DOCTOR = { durationMs: 13 * MINUTE_MS, cost: 4, cooldownMs: 4 * HOUR_MS, health: 1.5 } as const;
-export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 6, cooldownMs: 9 * HOUR_MS, happiness: 1.5 } as const;
+/**
+ * Healing (5.7). Doctor is refused at Health 5, therapy at Happiness 5. The doctor costs
+ * `adultCost` for an adult pet (from ADULT_FROM_AGE, to the end of its life), checked at the start
+ * and charged at completion, both at the age of that moment.
+ */
+export const DOCTOR = {
+  durationMs: 13 * MINUTE_MS,
+  cost: 6,
+  adultCost: 7,
+  cooldownMs: 4 * HOUR_MS,
+  health: 1.5,
+} as const;
+export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 7, cooldownMs: 9 * HOUR_MS, happiness: 1.5 } as const;
 export const THERAPY_DEPRESSIVE_HAPPINESS = 2;
 
 /**

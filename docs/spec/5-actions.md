@@ -124,8 +124,10 @@ All-or-nothing: cancelling has no effect.
 
 | Action | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|
-| Doctor | 13 min | 4 | 4 h | +1.5 Health. Refused at Health 5 |
-| Therapy | 8 min | 6 | 9 h | +1.5 Happiness (depressive: +2). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
+| Doctor | 13 min | 6 (adult: 7) | 4 h | +1.5 Health. Refused at Health 5 |
+| Therapy | 8 min | 7 | 9 h | +1.5 Happiness (depressive: +2). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
+
+- **The doctor's price** is 7 coins for an adult pet: from 30 years (the age looks, 7.3, `7-visuals.md`) to the end of its life, old age included. The age is the one of the moment: the money is checked at the start with the price at that age, and charged at completion with the price at that age. A pet that turns adult during the visit pays 7, or all its money if it has less (money never goes below 0).
 
 **What they look like** (nothing covers the eyes or the mouth; the furniture and the other characters stay still in the head shake; the cane is put aside):
 - **Doctor** (8 s loop): the pet sits on the edge of a blue exam table with a paper sheet, its feet dangling in front of the pad, its hands resting on the table. An eye chart hangs on the wall. The doctor is a ravioli (a square of pasta with a crimped edge) with a head mirror on a grey band, a white coat with lapels and a pen in its pocket, and light-blue gloves, standing on a wooden step stool just in front of the table's right end. It is another character, never a gnocchi, so it can't give a pet's tint away.

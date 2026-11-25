@@ -50,7 +50,7 @@ import {
   WORKOUT,
   WORKOUT_ACTIVE,
 } from './constants';
-import { checkHealthDeath, updateFitnessBonus } from './lifecycle';
+import { checkHealthDeath, isAdult, updateFitnessBonus } from './lifecycle';
 import { randomFloat } from './rng';
 import { checkCollapse } from './sleep';
 import { changeStat, hungerMax } from './stats';
@@ -172,10 +172,13 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
   }
 }
 
-/** Money charged when the action completes (checked at the start, 5.1). */
-export function actionCost(_s: GameState, id: ActionId): number {
+/**
+ * Money charged when the action completes (checked at the start, 5.1). The doctor's price depends
+ * on the age (5.7): read at the start for the check and at completion for the charge.
+ */
+export function actionCost(s: GameState, id: ActionId): number {
   if (isFood(id)) return FOOD[id].cost;
-  if (id === 'doctor') return DOCTOR.cost;
+  if (id === 'doctor') return isAdult(s) ? DOCTOR.adultCost : DOCTOR.cost;
   if (id === 'therapy') return THERAPY.cost;
   return 0;
 }
@@ -639,11 +642,11 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       return;
     }
     case 'doctor':
-      pay(s, -DOCTOR.cost);
+      pay(s, -actionCost(s, 'doctor')); // the age at completion (5.7)
       changeStat(s, 'health', DOCTOR.health);
       return;
     case 'therapy':
-      pay(s, -THERAPY.cost);
+      pay(s, -actionCost(s, 'therapy'));
       gainHappiness(s, type === 'depressive' ? THERAPY_DEPRESSIVE_HAPPINESS : THERAPY.happiness, 'therapy');
       return;
     case 'deskJob':
