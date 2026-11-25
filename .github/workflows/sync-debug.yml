@@ -4,6 +4,7 @@
 #
 # Nobody commits to `debug`, so this push is always a fast-forward: no merge commits, no force.
 # If someone does commit to `debug`, the push is rejected and this job fails, on purpose.
+# The job always pushes the current tip of `main`, so a late run for an older commit is harmless.
 # The first run creates the branch. Branch deploys must be enabled for `debug` in Netlify.
 
 name: Sync debug branch
@@ -26,5 +27,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # Check out the current tip of main, not the commit that triggered the run: when two merges
+      # land close together, a run for the older commit could otherwise push after the newer one
+      # and be rejected as "fetch first".
+      # The whole history (fetch-depth: 0), not the default depth of 1: from a shallow clone git can't
+      # see that the remote `debug` is an ancestor of main, so it rejects even a plain fast-forward
+      # as "fetch first". That is why every run after the first one failed.
       - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
       - run: git push origin HEAD:refs/heads/debug
