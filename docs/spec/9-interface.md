@@ -54,3 +54,9 @@ What the main screen shows in each phase:
 ### 9.5 Animation clocks
 - Countdowns and the busy clock follow game time, so the debug time multiplier speeds them up too.
 - Purely visual animations (idle, sleeping, every action's animation and its scenery, the head shake, the egg's wobble, the hatching, the farewell, the ghost's bob and rise) follow real time, so they keep their speed at any debug multiplier. The idle animation with side trips (7.1, `7-visuals.md`) starts when the pet becomes idle. An action's animation starts with the action and plays from there in real time; when the game is reloaded mid-action, it picks up as far in as the action has run. At a high multiplier the action may end before its animation has played through. Both come from elapsed time, never from counting frames (3.1, `1-3-core.md`).
+
+### 9.6 Link preview
+- Sharing the game's address (WhatsApp, messages, social networks) shows a preview card: the title "MataGnocchi", the description "A tiny virtual gnocchi that lives in your browser. Feed it, wash it, send it to work and keep it happy.", and a 1200×630 image (Open Graph and X/Twitter card tags, pointing to the production site).
+- The image is drawn from the game's own sprites and screens, at whole-number scales so the pixels stay square, on the page's cream background:
+  - In the middle, big: the plain young regular gnocchi (no haircut, no type trait), blushing and smiling, so a square crop of the middle still shows it.
+  - Two game screens on each side, as the game draws them (Health bar, busy clock or moon included), each with a dark border, all four pets blushing: left, the artistic type with the side sweep and the mustache busking at Art 5, then the nerd with the side ponytail reading, thinking of space; right, the hyperphagic type with the side part and flower playing video games, smiling, then a regular gnocchi with the kiss curl asleep in bed, at night.
