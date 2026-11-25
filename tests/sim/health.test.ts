@@ -51,7 +51,7 @@ describe('4.1 Health', () => {
   describe('H1b slow regen', () => {
     it('below Energy 2, H1 heals at half its pace: +0.5 every 2 h', () => {
       const s = newborn();
-      setStats(s, { hunger: 4.5, energy: 1.5 }); // the energy decay takes it to 0.5 at minute 150
+      setStats(s, { hunger: 4.5, energy: 1.5 }); // the energy decay takes it to 0.5 at minute 180
       expect(timerInfo(s, 'healthRegen').periodMin).toBe(120);
       expect(healthRegenAmount(s)).toBe(0.5);
       expect(statAt(s, 119, 'health')).toBe(2);
@@ -82,13 +82,14 @@ describe('4.1 Health', () => {
     it('asleep in bed at low Energy: slow, then H1 once the sleep regen brings Energy back to 2', () => {
       const s = pet('regular', { hunger: 4.5, energy: 0.5 });
       expect(goToBed(s, at(s, 0)).ok).toBe(true);
-      // +0.5 Energy every hour: 1.5 at minute 120, 2 at 180. Hunger asleep: 3.5 at 180.
+      // +0.5 Energy every 45 min: 1.5 at minute 90, 2 at 135. Hunger asleep: 3.5 at 180.
       expect(statAt(s, 119, 'health')).toBe(2);
       expect(statAt(s, 120, 'health')).toBe(2.5); // H1b's 2 h
-      expect(statAt(s, 180, 'energy')).toBe(2);
-      // 59 minutes at H1b's rate (121-179), then H1's: the rest of the period takes 30 minutes.
-      expect(statAt(s, 209, 'health')).toBe(2.5);
-      expect(statAt(s, 210, 'health')).toBe(3);
+      expect(statAt(s, 134, 'energy')).toBe(1.5);
+      expect(statAt(s, 135, 'energy')).toBe(2);
+      // 14 minutes at H1b's rate (121-134), then H1's from 135: the rest of the period takes 52 minutes.
+      expect(statAt(s, 186, 'health')).toBe(2.5);
+      expect(statAt(s, 187, 'health')).toBe(3);
     });
   });
 
@@ -108,7 +109,10 @@ describe('4.1 Health', () => {
     it('needs Happiness ≥ 2: at Hunger 5 and Happiness 1.5 it is H1', () => {
       const s = pet();
       goToBed(s, at(s, 0));
-      setStats(s, { hunger: 5, happiness: 1.5 });
+      setStats(s, { hunger: 5 });
+      runTo(s, 1);
+      // From minute 1, so the Happiness sleep regen (4.3) brings it back to 2 at 61, after H1 at 60.
+      setStats(s, { happiness: 1.5 });
       expect(statAt(s, 59, 'health')).toBe(2);
       expect(statAt(s, 60, 'health')).toBe(2.5);
       expect(statAt(s, 120, 'health')).toBe(3);
@@ -177,7 +181,7 @@ describe('4.1 Health', () => {
       goToBed(s, at(s, 0));
       setStats(s, { health: 4, hunger: 0 });
       runTo(s, 239);
-      expect(s.stats).toMatchObject({ health: 4, energy: 3.5 }); // +0.5 regen every hour
+      expect(s.stats).toMatchObject({ health: 4, energy: 4.5 }); // +0.5 regen every 45 min
       expect(statAt(s, 240, 'health')).toBe(3.5);
     });
   });
@@ -243,24 +247,29 @@ describe('4.1 Health', () => {
       expect(s.timers.miserable).toBeNull();
     });
 
-    it('applies while asleep too', () => {
+    it('applies while asleep too, until the Happiness sleep regen lifts it off 0', () => {
       const s = pet('regular', { health: 4, happiness: 0 });
-      goToBed(s, at(s, 0));
-      const refill = { hunger: 2, hygiene: 4, energy: 1 };
+      const refill = { hunger: 2, hygiene: 4, energy: 2 };
+      surviveTo(s, 500, refill);
+      expect(goToBed(s, at(s, 500)).ok).toBe(true);
       surviveTo(s, 539, refill);
       expect(s.stats.health).toBe(4);
       surviveTo(s, 540, refill);
       expect(s.inBed).toBe(true);
-      expect(s.stats.health).toBe(3.5);
+      expect(s.stats).toMatchObject({ health: 3.5, happiness: 0 });
+      // 60 min after going to bed, the sleep regen (4.3) gives +0.5: H6 resets.
+      surviveTo(s, 560, refill);
+      expect(s.stats.happiness).toBe(0.5);
+      expect(s.timers.miserable).toBeNull();
     });
   });
 
   describe('H5 exhausted', () => {
     it('−1 once, at the moment Energy reaches 0', () => {
       const s = newborn();
-      setStats(s, { energy: 0.5 }); // reaches 0 at minute 75
-      expect(statAt(s, 74, 'health')).toBe(2);
-      expect(statAt(s, 75, 'health')).toBe(1);
+      setStats(s, { energy: 0.5 }); // reaches 0 at minute 90
+      expect(statAt(s, 89, 'health')).toBe(2);
+      expect(statAt(s, 90, 'health')).toBe(1);
       // Energy stays at 0 for a while in bed; no further H5 loss.
       expect(statAt(s, 130, 'health')).toBe(1);
     });

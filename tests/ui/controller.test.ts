@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { EGG_DURATION_MS, HATCH_ANIMATION_WINDOW_MS, HOUR_MS, MINUTE_MS, advanceTo, createGame } from '../../src/sim';
-import { DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS } from '../../src/ui/constants';
+import { DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS, SUSPEND_GAP_MS } from '../../src/ui/constants';
 import { PET_SCREEN_ORIGIN } from '../../src/render/constants';
 import { T0, pet } from '../helpers';
+import type { ControllerNotice } from '../../src/ui/controller';
 import { deadPet, departedPet, harness } from './helpers';
 
 describe('lifecycle hooks (8.1–8.3)', () => {
@@ -114,6 +115,88 @@ describe('game loop: update and saving (3.1)', () => {
     advanceTo(live, live.lastSeenAt + 3 * HOUR_MS + 1234);
     expect(h.controller.state).toEqual(live);
     expect(h.saves.at(-1)).toEqual(live);
+  });
+
+  describe('the player leaving and returning (4.5)', () => {
+    it('tells the sim and saves, once per change', () => {
+      const h = harness(pet());
+      const n = h.saves.length;
+      h.controller.setAway(true);
+      expect(h.controller.state.away).toBe(true);
+      expect(h.saves).toHaveLength(n + 1);
+      expect(h.saves.at(-1)!.away).toBe(true);
+      h.controller.setAway(true); // already away: nothing to do
+      expect(h.saves).toHaveLength(n + 1);
+      h.controller.setAway(false);
+      expect(h.saves.at(-1)!.away).toBe(false);
+    });
+
+    it('returning catches up as away first, then marks the player present', () => {
+      const s = pet('regular', { health: 3, energy: 1 });
+      s.away = true; // a save from a closed page
+      const h = harness(s);
+      const notices: ControllerNotice[] = [];
+      h.controller.subscribe((n) => notices.push(n));
+      h.advance(2 * HOUR_MS);
+      h.controller.setAway(false);
+      const events = notices.flatMap((n) => n.events);
+      // Energy 0.5 at minute 90: in bed on its own, no collapse.
+      expect(events).toContainEqual({ type: 'fellAsleep', at: s.bornAt! + 90 * MINUTE_MS, cause: 'away' });
+      expect(h.controller.state).toMatchObject({ away: false, inBed: true, stats: { health: 3 } });
+      expect(notices.at(-1)!.command!.label).toBe('Player returned');
+    });
+  });
+
+  describe('the computer sleeping with the page visible (3.1)', () => {
+    /** A visible pet at Energy 1: present, it would collapse at minute 180. */
+    function tiredPet() {
+      const h = harness(pet('regular', { health: 3, energy: 1 }));
+      const notices: ControllerNotice[] = [];
+      h.controller.subscribe((n) => notices.push(n));
+      h.controller.update();
+      return { h, notices, bornAt: h.controller.state.bornAt! };
+    }
+
+    it('a gap over 5 min counts as away: the pet goes to bed instead of collapsing', () => {
+      const { h, notices, bornAt } = tiredPet();
+      h.suspend(8 * HOUR_MS);
+      h.controller.update();
+      const events = notices.flatMap((n) => n.events);
+      expect(events).toContainEqual({ type: 'fellAsleep', at: bornAt + 90 * MINUTE_MS, cause: 'away' });
+      expect(events.some((e) => e.type === 'collapsed')).toBe(false);
+      expect(notices.flatMap((n) => (n.command ? [n.command.label] : []))).toEqual([
+        'Player left (long pause)',
+        'Player returned',
+      ]);
+      expect(h.controller.state).toMatchObject({ away: false, stats: { health: 3 } });
+      expect(h.saves.at(-1)!.away).toBe(false);
+    });
+
+    it('a gap of 5 min or less changes nothing', () => {
+      const { h, notices } = tiredPet();
+      h.suspend(SUSPEND_GAP_MS);
+      h.controller.update();
+      expect(notices.some((n) => n.command)).toBe(false);
+    });
+
+    it('the game clock alone (the debug speed or skip) is not a pause: the pet collapses', () => {
+      const { h, notices, bornAt } = tiredPet();
+      h.advance(8 * HOUR_MS, 0);
+      h.controller.update();
+      expect(notices.some((n) => n.command)).toBe(false);
+      expect(notices.flatMap((n) => n.events)).toContainEqual({ type: 'collapsed', at: bornAt + 180 * MINUTE_MS });
+    });
+
+    it('a hidden page is already away, and coming back from it is a single return', () => {
+      const { h, notices } = tiredPet();
+      h.controller.setAway(true);
+      h.suspend(8 * HOUR_MS);
+      h.controller.update(); // the hidden tab's autosave, much later
+      h.suspend(8 * HOUR_MS);
+      h.controller.setAway(false); // visible again
+      h.controller.update();
+      expect(notices.flatMap((n) => (n.command ? [n.command.label] : []))).toEqual(['Player left', 'Player returned']);
+    });
   });
 
   it('chart and Actions buttons toggle their screens', () => {

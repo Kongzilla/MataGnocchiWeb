@@ -12,10 +12,13 @@ export function harness(state: GameState = createGame(1, T0)) {
     },
   };
   const real = { t: 1_000_000 };
+  /** The wall clock only moves when a test says so (`suspend`), so moving game time alone is a debug skip. */
+  const wall = { t: 5_000_000 };
   const saves: GameState[] = [];
   const controller = new GameController(state, {
     clock,
     realNow: () => real.t,
+    wallNow: () => wall.t,
     save: (s) => saves.push(structuredClone(s)),
   });
   return {
@@ -26,6 +29,12 @@ export function harness(state: GameState = createGame(1, T0)) {
       clock.t += ms;
       real.t += realMs;
     },
+    /** The computer sleeps for `ms`: game time and the wall clock move on, no update runs. */
+    suspend(ms: number) {
+      clock.t += ms;
+      wall.t += ms;
+    },
+    wall,
     clock,
     real,
   };

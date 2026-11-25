@@ -150,7 +150,7 @@ describe('5.5 Bathing', () => {
     const s = pet('regular', { hygiene: 5 });
     expect(actionStatus(s, at(s, 0), 'bath').kind).toBe('available');
     perform(s, at(s, 1), 'bath');
-    expect(s.stats).toMatchObject({ hygiene: 5, money: 5 });
+    expect(s.stats).toMatchObject({ hygiene: 5, money: 8 });
     expect(s.cooldownUntil).toEqual({});
     expect(startAction(s, s.lastSeenAt, 'bath').ok).toBe(true);
   });

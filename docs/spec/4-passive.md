@@ -31,7 +31,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 
 - At Hunger 5, the pet refuses all meals. Drinks (coffee, water) are still allowed, and Hunger stays at 5.
 - At Hunger 0, the hunger decay has no effect (it doesn't overflow into Energy). Hunger 0 has three effects instead, for every type:
-  - **Energy:** the awake energy decay is 15 min faster (75 → 60 min, 90 → 75 at Fitness 5, 4.5).
+  - **Energy:** the awake energy decay is 15 min faster (90 → 75 min, 105 → 90 at Fitness 5, 4.5).
   - **Health:** H3 costs 0.5 Health every 4 h, awake or asleep (4.1).
   - **Happiness:** the happiness decay is 2 h faster awake (6 → 4 h) and 1 h faster asleep (6 → 5 h, 4.3).
 - **The maximum:** Hunger can't go above 5, or for the anorexic type above its cap: its Happiness, but never below 2 (Happiness 0 to 2 → 2, 3 → 3, 5 → 5).
@@ -44,10 +44,13 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
 | Decay | Always (awake and asleep, whatever the Fitness) | −0.5 | 6 h, from birth, shorter at Hunger 0 and when dirty (below) |
-| Random sleep | Happiness < 1 and awake | 10% chance to fall asleep in bed (no roll if busy with an action when it fires) | Every 60 min |
+| Sleep regen | Asleep (bed or power nap), Happiness < 2 | +0.5, up to 2 | 60 min |
+| Random sleep | Happiness < 1 and awake | 10% chance to fall asleep in bed (no roll if busy with an action, or if Energy is at its cap, when it fires) | Every 60 min |
 
 - Happiness ≤ 1: the pet refuses food (5.2, `5-actions.md`), unless Hunger < 1: a starving pet eats whatever its Happiness.
+- **Random sleep** is a sad pet dozing off when tired: at its Energy cap (4.5) it is rested, so that hour's roll is skipped, like a roll while busy. So a pet is never put in bed at its cap, where the auto-wake wait would start (4.5).
 - Happiness < 2: sleep energy regen is slower (see 4.5), and Energy is capped below 5 (4.5): a Happiness drop cuts the Energy above the new cap.
+- **Sleep regen:** a sad pet cheers up while it sleeps. Below Happiness 2, it gains 0.5 Happiness every 60 min asleep (in bed or during a power nap), whatever its Energy (it keeps going once Energy is full), until Happiness is back to 2. Like any conditional rule, the timer starts when the pet falls asleep below 2 (or drops below 2 while asleep) and resets when it wakes up or reaches 2 (3.2, `1-3-core.md`). It is a gain, so the losses of the same minute come first (3.3, `1-3-core.md`), and it comes before that minute's energy sleep regen, so the Energy cap it raises (4.5) already applies to it. It never reaches the type caps (6, `6-types.md`).
 - **Decay period:** Hunger 0 takes 2 h off the 6 h period awake and 1 h asleep. Hygiene < 2 (1.5 and below) takes 1 h off awake, and doesn't matter asleep. The cuts add up:
 
 | | Normal | Hunger 0 | Hygiene < 2 | Hunger 0 and Hygiene < 2 |
@@ -77,15 +80,15 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 ### 4.5 Energy
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
-| Decay | Awake, Fitness < 5 | −0.5 | 75 min, 15 min less at Hunger 0 and in a coffee rush (below) |
-| Decay (very fit) | Awake, Fitness = 5 | −0.5 | 90 min, 15 min less at Hunger 0 and in a coffee rush |
-| Sleep regen | Asleep, Happiness ≥ 2 | +0.5 | 60 min |
-| Sleep regen (sad) | Asleep, Happiness < 2 | +0.5 | 90 min |
+| Decay | Awake, Fitness < 5 | −0.5 | 90 min, 15 min less at Hunger 0 and in a coffee rush (below) |
+| Decay (very fit) | Awake, Fitness = 5 | −0.5 | 105 min, 15 min less at Hunger 0 and in a coffee rush |
+| Sleep regen | Asleep, Happiness ≥ 2 | +0.5 | 45 min |
+| Sleep regen (sad) | Asleep, Happiness < 2 | +0.5 | 60 min |
 
 - Energy does not decay while asleep.
 - At Hunger 0, the decay period is 15 min shorter (4.2).
 - **Coffee rush:** for 6 h after too much coffee (the 4th or later coffee within 24 h, 5.3, `5-actions.md`), the decay period is 15 min shorter. Each further coffee in that window restarts the full 6 h from its own completion. A minute ending exactly 6 h after the coffee is no longer faster.
-- The two add up: 75 → 60 → 45 min (Fitness 5: 90 → 75 → 60). Each change (Hunger reaching 0 or going above 0, a rush starting or ending) is a rate change that keeps the progress (3.2, `1-3-core.md`).
+- The two add up: 90 → 75 → 60 min (Fitness 5: 105 → 90 → 75). Each change (Hunger reaching 0 or going above 0, a rush starting or ending) is a rate change that keeps the progress (3.2, `1-3-core.md`).
 - **Collapse:** when Energy goes from above 0 to 0, the pet loses 1 Health (H5) and falls asleep in bed. If it's busy with an action, the action completes first, then it collapses at that same moment (or right after the action is cancelled). Energy that is already 0 doesn't collapse again: further action costs overflow into Health (4.0), and the passive Energy decay has no effect.
 - **Energy cap:** the most Energy the pet can have depends on its Happiness:
 
@@ -97,10 +100,15 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
   - When Happiness drops (for any reason), Energy above the new cap is cut down to it at that moment, and lost. Energy at or below the cap is untouched. When Happiness rises, the cap rises, but nothing comes back.
   - The cap is at least 3, so the cut never empties Energy: no collapse, no overflow. The debug tools respect it too.
   - Every other rule sees the capped Energy. For example, at Happiness 0 (cap 3) the player can't put the pet to bed (Energy < 3), the walk's Energy ≥ 4 bonus is out of reach at Happiness 0.5 or less, and a power nap at Happiness 0.5 gains at most what the cap allows.
-- **Going to bed** (by the player) is only allowed when Energy < 3, or Energy < 1 during a coffee rush (the power nap too, 5.4, `5-actions.md`). Collapse and random sleep put the pet in bed at any Energy.
+- **Going to bed** (by the player) is only allowed when Energy < 3, or Energy < 1 during a coffee rush (the power nap too, 5.4, `5-actions.md`). Collapse and random sleep put the pet in bed at any Energy (random sleep below its cap, 4.3).
 - **Waking up** (by the player) is only allowed when Energy ≥ 0.5 (not at Energy 0).
 - **Waking a tired pet:** when the player wakes the pet from bed, or cancels a power nap, with Energy ≤ 2, it loses 0.5 Happiness. Auto-wake and a power nap that completes don't count.
-- **Auto-wake:** while sleeping in bed with Energy at its cap (5 from Happiness 2), the pet wakes up after a random delay of 30–120 minutes, counted from the moment Energy reached the cap. A cap dropping onto the Energy (Happiness decaying) counts as reached; Energy falling below the cap again (Happiness rising) restarts the wait. Auto-wake is not limited by the waking rule.
+- **Auto-wake:** while sleeping in bed with Energy at its cap (5 from Happiness 2), the pet wakes up after a random delay of 3 to 5 hours (180–300 minutes), counted from the moment Energy reached the cap. A cap dropping onto the Energy (Happiness decaying) counts as reached; Energy falling below the cap again (Happiness rising) restarts the wait. Auto-wake is not limited by the waking rule.
+- **While the player is away** (the game page is hidden or closed), the pet looks after its own sleep:
+  - **Bedtime:** an awake pet at Energy 0.5 or less goes to bed on its own, without collapsing (no Health loss). This is checked every minute, right after the collapse (3.3, `1-3-core.md`), so the passive decay never takes an idle pet to 0. If it's busy, it goes to bed when the action ends (completed or cancelled). If its Energy is already 0.5 or less when the player leaves, it goes to bed at that moment.
+  - Energy that reaches 0 during an action while away (the action's own cost, or the passive decay while it lasts) still collapses when the action ends (−1 Health, H5): leaving during an action is the player's risk.
+  - **Auto-wake is held:** the wake-up time is still drawn when Energy reaches the cap, but the pet stays in bed when it comes. If it has come when the player returns, the pet wakes up at that moment (an auto-wake: no tired-wake cost); otherwise it wakes at that time as usual.
+  - Leaving and returning count at the moment they happen, so playing on and catching up later give the same result (3.1, `1-3-core.md`).
 
 ### 4.6 Fitness
 | Rule | Condition | Effect | Period |
@@ -110,9 +118,9 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - Fitness only increases through workouts (+0.5, at most once per 6 h by the workout cooldown).
 - Exercise = a completed workout or manual labor. Manual labor gives no Fitness, but resets the decay timer. A walk is not exercise.
 - A workout gives no Fitness if Hunger < 2 **at the start** of the workout. It still counts as exercise for the decay timer.
-- Manual labor pays more from Fitness 2.5, and its cooldown gets shorter as Fitness rises (5.8, `5-actions.md`).
-- Fitness ≥ 4: the "fit" visual shows, the pet has no cane, and manual labor costs less energy.
-- Fitness = 5: energy decays every 90 minutes instead of 75.
+- Manual labor pays more from Fitness 2.5, its Energy and Hunger costs depend on Fitness, and its cooldown gets shorter as Fitness rises (5.8, `5-actions.md`).
+- Fitness ≥ 4: the "fit" visual shows, the pet has no cane, and manual labor costs no Energy.
+- Fitness = 5: energy decays every 105 minutes instead of 90.
 
 ### 4.7 Intelligence and Art
 - Intelligence is increased by reading and, for the nerd type, a 10% roll after every completed activity (6, `6-types.md`). It decreases only through the Happiness overdraft (4.3). The desk job's pay (5.8, `5-actions.md`) and the inheritance (8.4, `8-lifecycle.md`) read it as it is at that moment.

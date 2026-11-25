@@ -34,7 +34,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 | Intelligence | 0 | Book *(proposed)* | Decreases only through the Happiness overdraft (4.3, `4-passive.md`) |
 | Art | 0 | Paint palette *(proposed)* | Can never decrease |
 | Age | 0 years | Shown as a number | Not a bar |
-| Money | 5 coins | Coin | Whole coins, no maximum |
+| Money | 8 coins | Coin | Whole coins, no maximum |
 
 ---
 
@@ -46,6 +46,8 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 - On load, the game simulates every minute from the last saved simulation time up to now, so the result is identical to having kept the game open.
 - If the device clock moved backward (now is earlier than the last saved time), nothing is simulated and the saved time is updated to now. Every saved timestamp (egg start, birth, last simulated minute, the running action, cooldowns, food bonuses, coffees, the coffee rush, cakes, the last unpaired busk) moves back by the same amount, so the partial minute, the action's remaining time and the cooldowns stay as they were.
 - The game saves after every state change, on `visibilitychange` and `pagehide`, and every 30 seconds.
+- Hiding or closing the page marks the player as away (4.5, `4-passive.md`), and the save says so. Showing the page again, or loading it in a visible tab, catches up as away, then marks the player present.
+- A computer that sleeps with the page visible often doesn't hide it first. So when more than 5 minutes of real time pass between two updates of a visible page, the player counts as away from the last update until now, and the catch-up plays that gap out as away. Only real time counts (the debug clock's speed and skips don't).
 
 ### 3.2 Timer rules
 - **Unconditional periodic rules** (for example hunger loss) start their timer at birth (the moment the egg hatches).
@@ -56,7 +58,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 ### 3.3 Order within each simulated minute
 1. Complete any action whose timer has ended.
 2. Apply passive **losses**.
-3. Apply passive **gains**.
-4. Check states, in this order: energy collapse, auto-wake, random sleep, health death, natural death.
+3. Apply passive **gains** (the Happiness sleep regen before the Energy one, 4.3, `4-passive.md`).
+4. Check states, in this order: energy collapse, away bedtime (4.5, `4-passive.md`), auto-wake, random sleep, health death, natural death.
 
 Actions are timed to the exact millisecond, not rounded to minutes (a 5-second coffee takes 5 seconds). The simulation processes minute steps and action events (completions, bath steps) in time order, so an action always completes before the passive rules of the following minute (step 1). An action event that falls exactly on a minute boundary is processed right after that minute's step, the same as a player command at that moment.

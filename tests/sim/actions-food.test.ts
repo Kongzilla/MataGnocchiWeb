@@ -79,7 +79,7 @@ describe('5.3 Feeding: each item', () => {
     begin(s, at(s, 1), 'burger');
     cancelAction(s, at(s, 1) + 29_000);
     advanceTo(s, at(s, 2));
-    expect(s.stats).toMatchObject({ hunger: 2, money: 5, hygiene: 2 });
+    expect(s.stats).toMatchObject({ hunger: 2, money: 8, hygiene: 2 });
   });
 
   it('eating resets the starving timer (H3) once Hunger is above 0', () => {
@@ -431,19 +431,20 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
       const [fourth] = coffees(s, done[2]!, 1);
       expect(s.coffeeRushUntil).toBe(fourth! + 6 * HOUR_MS);
       expect(s.stats.health).toBe(2); // Health is only from the 5th
-      expect(timerInfo(s, 'energyDecay').periodMin).toBe(60);
+      expect(timerInfo(s, 'energyDecay').periodMin).toBe(75);
     });
 
-    it('takes the awake decay from every 75 min to every 60, and back after 6 h', () => {
+    it('takes the awake decay from every 90 min to every 75, and back after 6 h', () => {
       // Hunger 4 + 2 from the coffees: 5, so Hunger only reaches 0 at minute 450.
       const s = pet('regular', { energy: 5, hunger: 4, money: 100 });
       coffees(s, at(s, 0), 4); // done 20 s after minute 0: the rush covers the minutes up to 360
-      expect(statAt(s, 59, 'energy')).toBe(5);
-      expect(statAt(s, 60, 'energy')).toBe(4.5);
-      expect(statAt(s, 359, 'energy')).toBe(2.5);
-      expect(statAt(s, 360, 'energy')).toBe(2); // the 6th, still in the rush
-      expect(statAt(s, 434, 'energy')).toBe(2);
-      expect(statAt(s, 435, 'energy')).toBe(1.5); // 75 min later
+      expect(statAt(s, 74, 'energy')).toBe(5);
+      expect(statAt(s, 75, 'energy')).toBe(4.5);
+      expect(statAt(s, 359, 'energy')).toBe(3); // the 4th at minute 300
+      // At 360 the timer is 60/75 of the way: the last fifth takes 18 min at 90 (not 15 at 75).
+      expect(statAt(s, 375, 'energy')).toBe(3);
+      expect(statAt(s, 377, 'energy')).toBe(3);
+      expect(statAt(s, 378, 'energy')).toBe(2.5);
     });
 
     it('a minute ending exactly 6 h after the coffee is no longer faster', () => {
@@ -451,9 +452,9 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
       coffees(s, at(s, 1) - 20_000, 4); // the 4th completes exactly at minute 1
       expect(s.coffeeRushUntil).toBe(at(s, 361));
       runTo(s, 360);
-      expect(timerInfo(s, 'energyDecay').periodMin).toBe(60);
-      runTo(s, 361);
       expect(timerInfo(s, 'energyDecay').periodMin).toBe(75);
+      runTo(s, 361);
+      expect(timerInfo(s, 'energyDecay').periodMin).toBe(90);
     });
 
     it('each further coffee in the window restarts the full 6 h from its own completion', () => {
@@ -479,15 +480,15 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
       expect(s.coffeeRushUntil).toBe(late! + 6 * HOUR_MS);
     });
 
-    it('stacks with Hunger 0: 75 → 60 → 45 min, or 90 → 75 → 60 at Fitness 5', () => {
+    it('stacks with Hunger 0: 90 → 75 → 60 min, or 105 → 90 → 75 at Fitness 5', () => {
       const s = pet('regular', { money: 100 });
       coffees(s, at(s, 1), 4);
       setStats(s, { hunger: 0 });
-      expect(timerInfo(s, 'energyDecay').periodMin).toBe(45);
-      setStats(s, { fitness: 5 });
       expect(timerInfo(s, 'energyDecay').periodMin).toBe(60);
-      setStats(s, { hunger: 2 });
+      setStats(s, { fitness: 5 });
       expect(timerInfo(s, 'energyDecay').periodMin).toBe(75);
+      setStats(s, { hunger: 2 });
+      expect(timerInfo(s, 'energyDecay').periodMin).toBe(90);
     });
 
     it('the player can put the pet to bed or start a power nap only below Energy 1 (head shake)', () => {
@@ -519,7 +520,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
       const s = pet('regular', { money: 100 });
       const [, , , fourth] = coffees(s, at(s, 1), 4);
       setStats(s, { energy: 0.5 });
-      const minute = Math.ceil((fourth! - s.bornAt!) / 60_000) + 60; // the decay, every 60 min
+      const minute = Math.ceil((fourth! - s.bornAt!) / 60_000) + 75; // the decay, every 75 min
       const events = runTo(s, minute);
       expect(events).toContainEqual(expect.objectContaining({ type: 'fellAsleep', cause: 'collapse' }));
       expect(s.inBed).toBe(true);

@@ -58,7 +58,7 @@ export function updateFitnessBonus(s: GameState): void {
 
 // ---------- Generations, egg and reset (6, 8.1, 8.4) ----------
 
-type LifeFields = Omit<GameState, 'rng' | 'generation' | 'lastSeenAt'>;
+type LifeFields = Omit<GameState, 'rng' | 'generation' | 'lastSeenAt' | 'away'>;
 
 /** A new pet's look (7.3): one of the haircuts with equal chance, then the rare mustache. */
 export type Look = Pick<GameState, 'hair' | 'mustache'>;
@@ -107,7 +107,7 @@ function freshLife(petType: PetType, look: Look, now: number): LifeFields {
 export function createGame(seed: number, now: number, petType: PetType = FIRST_PET_TYPE): GameState {
   const holder: RngHolder = { rng: seed >>> 0 };
   const look = rollLook(holder);
-  return { rng: holder.rng, generation: 1, lastSeenAt: now, ...freshLife(petType, look, now) };
+  return { rng: holder.rng, generation: 1, lastSeenAt: now, away: false, ...freshLife(petType, look, now) };
 }
 
 /** Every pet after the first is drawn from all 7 types with equal chance. */

@@ -2,6 +2,7 @@ import {
   BED_ENERGY_LIMIT,
   COFFEE_RUSH,
   ENERGY_DECAY_CUT,
+  HAPPINESS_SLEEP_REGEN_BELOW,
   HAPPINESS_DECAY_CUT,
   HEALTH_REGEN,
   PERIOD_MIN,
@@ -109,6 +110,9 @@ export function currentPeriod(s: GameState, key: TimerKey): number | null {
     case 'energyRegen':
       if (!asleep) return null;
       return stats.happiness >= 2 ? PERIOD_MIN.energyRegen : PERIOD_MIN.energyRegenSad;
+    case 'happinessRegen':
+      // Whatever the Energy, so it keeps going once Energy is full (4.3).
+      return asleep && stats.happiness < HAPPINESS_SLEEP_REGEN_BELOW ? PERIOD_MIN.happinessRegen : null;
     case 'healthRegen': {
       // H1, H1b and H2 share the timer: switching between them is a rate change that keeps the progress.
       const rule = healthRegenRule(s);

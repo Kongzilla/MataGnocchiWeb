@@ -35,12 +35,12 @@ describe('timer units', () => {
       }
     }
     for (const period of periods) expect(Number.isInteger(TIMER_UNITS / period), `${period} min`).toBe(true);
-    // The cut periods of 4.3 and 4.5 are all there.
-    for (const period of [60, 75, 180, 240, 300, 360]) expect(periods).toContain(period);
+    // The cut periods of 4.3 and 4.5 are all there, and the regen periods.
+    for (const period of [45, 60, 75, 90, 105, 180, 240, 300, 360]) expect(periods).toContain(period);
   });
 
   it('rejects a period that does not divide TIMER_UNITS', () => {
-    expect(() => unitsPerMinute(7)).toThrow();
+    expect(() => unitsPerMinute(11)).toThrow();
   });
 });
 

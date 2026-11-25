@@ -62,9 +62,9 @@ describe('5.1 One action at a time, busy state', () => {
     const s = pet();
     begin(s, at(s, 1), 'burger');
     advanceTo(s, at(s, 1) + 29_999);
-    expect(s.stats).toMatchObject({ money: 5, hunger: 2, hygiene: 2 });
+    expect(s.stats).toMatchObject({ money: 8, hunger: 2, hygiene: 2 });
     advanceTo(s, at(s, 1) + 30_000);
-    expect(s.stats).toMatchObject({ money: 2, hunger: 5, hygiene: 1.5 });
+    expect(s.stats).toMatchObject({ money: 5, hunger: 5, hygiene: 1.5 });
   });
 
   it('no actions are available while not alive', () => {
@@ -158,24 +158,24 @@ describe('5.1 Collapse after an action', () => {
 
   it('Energy decaying to 0 during an action waits for the action to complete', () => {
     const s = pet('regular', { energy: 0.5 });
-    // The energy decay timer started at birth fires at minute 75.
-    const endsAt = begin(s, at(s, 70), 'deskJob');
-    runTo(s, 76);
+    // The energy decay timer started at birth fires at minute 90.
+    const endsAt = begin(s, at(s, 85), 'deskJob');
+    runTo(s, 91);
     expect(s.stats.energy).toBe(0);
     expect(s.pendingCollapse).toBe(true);
     expect(s.inBed).toBe(false);
     const events = advanceTo(s, endsAt);
     expect(events).toContainEqual({ type: 'collapsed', at: endsAt });
-    expect(s.stats.money).toBe(7); // the desk job still paid
+    expect(s.stats.money).toBe(10); // the desk job still paid
     expect(s.inBed).toBe(true);
   });
 
   it('cancelling an action with a collapse waiting collapses right away', () => {
     const s = pet('regular', { energy: 0.5 });
-    begin(s, at(s, 70), 'deskJob');
-    runTo(s, 76);
-    const r = cancelAction(s, at(s, 77));
-    expect(r.events).toContainEqual({ type: 'collapsed', at: at(s, 77) });
+    begin(s, at(s, 85), 'deskJob');
+    runTo(s, 91);
+    const r = cancelAction(s, at(s, 92));
+    expect(r.events).toContainEqual({ type: 'collapsed', at: at(s, 92) });
     expect(s.inBed).toBe(true);
   });
 });

@@ -11,10 +11,11 @@ export const STAT_MAX = 5;
 export const STAT_STEP = 0.5;
 
 /**
- * Timer progress unit: one period = TIMER_UNITS. 21600 is the LCM of every rule period
- * below, so each minute adds the whole number TIMER_UNITS / period and the arithmetic is exact.
+ * Timer progress unit: one period = TIMER_UNITS. 151200 is the LCM of every rule period below
+ * (105 min included), so each minute adds the whole number TIMER_UNITS / period and the arithmetic
+ * is exact.
  */
-export const TIMER_UNITS = 21_600;
+export const TIMER_UNITS = 151_200;
 
 /** Rule periods in minutes (section 4). */
 export const PERIOD_MIN = {
@@ -22,10 +23,12 @@ export const PERIOD_MIN = {
   hungerAsleep: 90,
   hungerHyperphagic: 36,
   hygiene: 90,
-  energyDecay: 75,
-  energyDecayVeryFit: 90,
-  energyRegen: 60,
-  energyRegenSad: 90,
+  energyDecay: 90,
+  energyDecayVeryFit: 105,
+  energyRegen: 45,
+  energyRegenSad: 60,
+  /** Happiness sleep regen (4.3): asleep, below HAPPINESS_SLEEP_REGEN_BELOW. */
+  happinessRegen: 60,
   /** H1 (+0.5), H1b (+0.5) and H2 (+1) share one timer: switching between them is a rate change (4.1). */
   healthRegenH1: 60,
   healthRegenH1b: 2 * 60,
@@ -48,6 +51,9 @@ export const PERIOD_MIN = {
  * divides TIMER_UNITS (tested).
  */
 export const ENERGY_DECAY_CUT = { starving: 15, coffeeRush: 15 } as const;
+
+/** The Happiness sleep regen (4.3) runs below this Happiness, and its +0.5 steps stop at it. */
+export const HAPPINESS_SLEEP_REGEN_BELOW = 2;
 
 /**
  * Minutes taken off the happiness decay period (4.3): at Hunger 0 (awake or asleep), and awake
@@ -88,7 +94,7 @@ export const HAPPINESS_OVERDRAFT_INTELLIGENCE = -0.5;
 export const H5_EXHAUSTED_LOSS = 1;
 
 export const RANDOM_SLEEP_CHANCE = 0.1; // 4.3
-export const AUTO_WAKE_DELAY_MIN = { min: 30, max: 120 } as const; // 4.5
+export const AUTO_WAKE_DELAY_MIN = { min: 180, max: 300 } as const; // 4.5
 /** Going to bed is only allowed when Energy < this. */
 export const BED_ENERGY_LIMIT = 3;
 /** The player can only wake the pet when Energy >= this. */
@@ -96,6 +102,8 @@ export const WAKE_MIN_ENERGY = 0.5;
 /** Waking the pet (or cancelling a power nap) at Energy <= this costs Happiness (4.5). */
 export const TIRED_WAKE_MAX_ENERGY = 2;
 export const TIRED_WAKE_HAPPINESS = -0.5;
+/** While the player is away, an awake pet at Energy <= this goes to bed on its own, without collapsing (4.5). */
+export const AWAY_BEDTIME_MAX_ENERGY = 0.5;
 
 export const MINUTES_PER_YEAR = 120; // 4.8
 /**
@@ -136,7 +144,7 @@ export function startingStats(type: PetType): Stats {
     fitness: 0,
     intelligence: 0,
     art: 0,
-    money: 5,
+    money: 8,
   };
 }
 
@@ -293,6 +301,8 @@ export const THERAPY_DEPRESSIVE_HAPPINESS = 2;
  * `cooldownMs` minus `cooldownPerFitnessStepMs` per 0.5 Fitness (STAT_STEP), both at completion.
  */
 export const DESK_JOB = { durationMs: 15 * MINUTE_MS, cooldownMs: 4 * HOUR_MS, basePay: 2, energy: -0.5 } as const;
+/** Fitness from which the pet counts as "fit" (4.6): no cane, and manual labor costs no Energy. */
+export const FIT_THRESHOLD = 4;
 export const MANUAL_LABOR = {
   durationMs: 15 * MINUTE_MS,
   /** Cooldown at Fitness 0 (4 h, so 1 h 30 at Fitness 5). */
@@ -303,13 +313,15 @@ export const MANUAL_LABOR = {
     { fromFitness: 2.5, bonus: 1 },
     { fromFitness: 5, bonus: 2 },
   ],
-  energy: -1,
-  /** Energy cost at Fitness >= FIT_THRESHOLD. */
-  energyFit: -0.5,
-  hunger: -1,
+  /** Energy and Hunger costs by the Fitness at completion: the highest tier reached (every type). */
+  costsByFitness: [
+    { fromFitness: 0, energy: -1, hunger: -0.5 },
+    { fromFitness: 0.5, energy: -0.5, hunger: -0.5 },
+    { fromFitness: 2, energy: -0.5, hunger: 0 },
+    { fromFitness: FIT_THRESHOLD, energy: 0, hunger: -0.5 },
+  ],
   malusEnergy: 2,
 } as const;
-export const MANUAL_LABOR_ACTIVE = { energy: -0.5, energyFit: 0 } as const;
 export const MANUAL_LABOR_NERD_HAPPINESS = -0.5;
 /** Artistic type: desk job and manual labor cost this much Happiness (not busking). */
 export const WORK_ARTISTIC_HAPPINESS = -1;
@@ -320,7 +332,7 @@ export const WORK_ARTISTIC_HAPPINESS = -1;
  */
 export const BUSKING = {
   durationMs: 10 * MINUTE_MS,
-  cooldownMs: 2 * HOUR_MS,
+  cooldownMs: 90 * MINUTE_MS,
   pairWindowMs: 12 * HOUR_MS,
   pairEnergy: -0.5,
 } as const;
@@ -357,8 +369,6 @@ export const JOB_SKILL = {
 } as const satisfies Partial<Record<ActionId, StatKey>>;
 export type JobId = keyof typeof JOB_SKILL;
 
-/** Fitness from which the pet counts as "fit" (4.6). */
-export const FIT_THRESHOLD = 4;
 /** Depressive type: no Happiness gain above this, except therapy, walks and its activity roll (6). */
 export const DEPRESSIVE_HAPPINESS_CAP = 3;
 /** Depressive type: extra roll after every completed activity, exempt from the cap (6). */

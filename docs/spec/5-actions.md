@@ -150,12 +150,19 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 | Job | Duration | Cooldown | Pay | Effects | Animation |
 |---|---|---|---|---|---|
 | Desk job | 15 min | 4 h | 2 + floor(Intelligence) coins | −0.5 Energy | Loops between typing on a laptop at a desk, drawing on a whiteboard, and making a coffee at a coffee machine (no effect). No glasses |
-| Manual labor | 15 min | 4 h, 15 min less per 0.5 Fitness (see below) | 1 + Fitness bonus − malus coins, never below 0 (see below) | −1 Energy (−0.5 if Fitness ≥ 4), −1 Hunger. Counts as exercise (4.6, `4-passive.md`) | Wears a hard hat. Loops between mining and using a jackhammer |
-| Busking | 10 min | 2 h | 0 to 6 coins, by Art (table below), one roll at completion | −0.5 Energy for every second busk within 12 h (see below) | The pet plays the guitar and sings into a microphone on a mic stand, eyes closed, with music notes flying around it. Behind it are a bench and a bush, and a very small Eiffel Tower in the far background. Passers-by walk past in front |
+| Manual labor | 15 min | 4 h, 15 min less per 0.5 Fitness (see below) | 1 + Fitness bonus − malus coins, never below 0 (see below) | Energy and Hunger by Fitness (see below). Counts as exercise (4.6, `4-passive.md`) | Wears a hard hat. Loops between mining and using a jackhammer |
+| Busking | 10 min | 1 h 30 | 0 to 6 coins, by Art (table below), one roll at completion | −0.5 Energy for every second busk within 12 h (see below) | The pet plays the guitar and sings into a microphone on a mic stand, eyes closed, with music notes flying around it. Behind it are a bench and a bush, and a very small Eiffel Tower in the far background. Passers-by walk past in front |
 
 - Desk job pay uses only Intelligence. Manual labor pay uses only Fitness.
 - **Job level** (display only, 9.3, `9-interface.md`): each job has a level from 0 to 10, twice its stat (one level per 0.5): desk job → Intelligence, manual labor → Fitness, busking → Art. It shows how much the pet's skill counts for that job and changes no rule, pay or cooldown.
 - **Manual labor and Fitness:** the pay is 1 coin plus a Fitness bonus: +1 from Fitness 2.5, +2 at Fitness 5 (the highest bonus reached, they don't add up: Fitness 0 to 2 → 1 coin, 2.5 to 4.5 → 2, 5 → 3). Then the malus (below) applies, and the pay never goes below 0. The cooldown is 4 h minus 15 min per 0.5 Fitness: 4 h at Fitness 0, 3 h 45 at 0.5, 2 h 45 at 2.5, 1 h 30 at 5. Both use the Fitness when the job completes.
+- **Manual labor costs** also depend on the Fitness when the job completes, the same for every type:
+
+| Fitness | 0 | 0.5 to 1.5 | 2 to 3.5 | 4 to 5 |
+|---|---|---|---|---|
+| Energy | −1 | −0.5 | −0.5 | 0 |
+| Hunger | −0.5 | −0.5 | 0 | −0.5 |
+
 - **Busking Energy comes in pairs:** a busk is free unless it completes less than 12 h after the last free busk that isn't paired yet. Then it costs 0.5 Energy (it overflows and can make the pet collapse, 4.0, 4.5, `4-passive.md`) and pairs with it; otherwise it is free and becomes the unpaired one. So 4 busks within 12 h cost 1 Energy, 3 cost 0.5, and one per 12 h costs nothing. A busk exactly 12 h later counts as free. Cancelled busks don't count.
 - **Busking pay:** one roll at completion, against the chances for the pet's Art at that moment. Columns are the coins earned, cells the chances (– is 0%). From Art 1 a busk always pays at least 1 coin. No pet type changes it.
 

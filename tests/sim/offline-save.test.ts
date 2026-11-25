@@ -10,6 +10,7 @@ import {
   finishDeparture,
   goToBed,
   serialize,
+  setAway,
   startAction,
   timerInfo,
   wakeUp,
@@ -75,21 +76,55 @@ const COMMANDS: Command[] = (
 ).sort((a, b) => a[0] - b[0]);
 const END = born + 72 * H;
 
+/**
+ * A 48-hour scenario with the player leaving and returning (4.5): a bedtime from the passive decay, a
+ * held auto-wake that happens on return, a bedtime after an action, and one at the moment of leaving.
+ */
+const away = (value: boolean) => (s: GameState, now: number) => setAway(s, now, value);
+const AWAY_COMMANDS: Command[] = (
+  [
+    [born + 10 * MINUTE_MS + 3_000, (s, now) => debugSetField(s, now, 'energy', 1)],
+    [born + 20 * MINUTE_MS + 1_234, away(true)],
+    [born + 20 * H + 777, away(false)],
+    [born + 21 * H + 1_500, (s, now) => debugSetField(s, now, 'energy', 0.5)],
+    [born + 21 * H + 2_000, act('reading')],
+    [born + 21 * H + 3_000, away(true)],
+    [born + 30 * H + 999, away(false)],
+    [born + 31 * H + 5, wakeUp],
+    [born + 32 * H + 4_000, (s, now) => debugSetField(s, now, 'energy', 0.5)],
+    [born + 32 * H + 4_010, away(true)],
+    [born + 40 * H + 61_001, away(false)],
+    // Life support every 6 h.
+    ...[6, 12, 18, 24, 30, 36, 42].flatMap((h): Command[] => [
+      [born + h * H + 1_234, (s, now) => debugSetField(s, now, 'hunger', 5)],
+      [born + h * H + 1_235, (s, now) => debugSetField(s, now, 'hygiene', 5)],
+      [born + h * H + 1_236, (s, now) => debugSetField(s, now, 'health', 5)],
+      [born + h * H + 1_237, (s, now) => debugSetField(s, now, 'happiness', 3)],
+    ]),
+  ] satisfies Command[]
+).sort((a, b) => a[0] - b[0]);
+const AWAY_END = born + 48 * H;
+
 function eventsOf(r: { events: SimEvent[] } | SimEvent[]): SimEvent[] {
   return Array.isArray(r) ? r : r.events;
 }
 
 /** Offline: each command catches up in one go, then one final catch-up to the end. */
-function runOffline(seed: number): { state: GameState; events: SimEvent[] } {
+function runOffline(seed: number, commands = COMMANDS, end = END): { state: GameState; events: SimEvent[] } {
   const s = createGame(seed, T0);
   const events: SimEvent[] = [];
-  for (const [time, cmd] of COMMANDS) events.push(...eventsOf(cmd(s, time)));
-  events.push(...advanceTo(s, END));
+  for (const [time, cmd] of commands) events.push(...eventsOf(cmd(s, time)));
+  events.push(...advanceTo(s, end));
   return { state: s, events };
 }
 
 /** Live: random-sized steps from 1 ms to 3 h between the same commands. */
-function runLive(seed: number, chunkSeed: number): { state: GameState; events: SimEvent[] } {
+function runLive(
+  seed: number,
+  chunkSeed: number,
+  commands = COMMANDS,
+  end = END,
+): { state: GameState; events: SimEvent[] } {
   const s = createGame(seed, T0);
   const chunks = { rng: chunkSeed };
   const events: SimEvent[] = [];
@@ -100,11 +135,11 @@ function runLive(seed: number, chunkSeed: number): { state: GameState; events: S
       events.push(...advanceTo(s, now));
     }
   };
-  for (const [time, cmd] of COMMANDS) {
+  for (const [time, cmd] of commands) {
     stepTo(time);
     events.push(...eventsOf(cmd(s, time)));
   }
-  stepTo(END);
+  stepTo(end);
   return { state: s, events };
 }
 
@@ -142,6 +177,25 @@ describe('3.1 Offline catch-up', () => {
     expect(completed).toContain('walk');
     expect(completed).toContain('coffee');
     expect(randomSleeps).toBeGreaterThan(0); // in some seeds
+  });
+
+  it('gives the same result as live simulation with the player leaving and returning (4.5)', () => {
+    for (const seed of [1, 2, 3]) {
+      const offline = runOffline(seed, AWAY_COMMANDS, AWAY_END);
+      const sleeps = offline.events.filter((e) => e.type === 'fellAsleep');
+      // The passive bedtime at minute 90, after the reading, and at the moment of leaving.
+      expect(sleeps.map((e) => e.type === 'fellAsleep' && e.cause)).toEqual(['away', 'away', 'away']);
+      expect(sleeps[0]!.at).toBe(born + 90 * MINUTE_MS);
+      expect(sleeps[2]!.at).toBe(born + 32 * H + 4_010);
+      // The auto-wake due long before the first return happens at that return.
+      expect(offline.events).toContainEqual({ type: 'wokeUp', at: born + 20 * H + 777, cause: 'auto' });
+      expect(offline.events.some((e) => e.type === 'collapsed')).toBe(false);
+      for (const chunkSeed of [10, 20, 30]) {
+        const live = runLive(seed, chunkSeed, AWAY_COMMANDS, AWAY_END);
+        expect(live.state).toEqual(offline.state);
+        expect(live.events).toEqual(offline.events);
+      }
+    }
   });
 
   it('a 5-day absence from the egg equals minute-by-minute play', () => {
@@ -227,7 +281,7 @@ describe('Save / load', () => {
     // New actions are available, and the next save is the current version.
     expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(14);
+    expect(SAVE_VERSION).toBe(17);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -364,13 +418,14 @@ describe('Save / load', () => {
     const s = loaded!;
     const old = JSON.parse(V10_SAVE).state;
     const { starvingEnergy, starvingSad, filthySad, ...kept } = old.timers;
-    expect(s.timers).toEqual({ ...kept, miserable: null });
+    expect(s.timers).toEqual({ ...v14TimersToV15({ ...kept, miserable: null }), happinessRegen: null });
     // And v11 → v12 (no coffee rush), v12 → v13 (Energy 4 cut to 3, the cap at Happiness 0).
     expect({ ...s, timers: null }).toEqual({
       ...old,
       timers: null,
       coffeeRushUntil: null,
       stats: { ...old.stats, energy: 3 },
+      away: false,
     });
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
@@ -378,16 +433,13 @@ describe('Save / load', () => {
     expect(timerInfo(s, 'happinessDecay')).toMatchObject({ periodMin: 180, fraction: 0.5, minutesUntilFire: 90 });
     expect(timerInfo(s, 'starving')).toMatchObject({ periodMin: 240, fraction: 0.25, minutesUntilFire: 180 });
     expect(timerInfo(s, 'filthy')).toMatchObject({ periodMin: 720, fraction: 0.5, minutesUntilFire: 360 });
-    expect(timerInfo(s, 'energyDecay')).toMatchObject({ periodMin: 60 });
+    expect(timerInfo(s, 'energyDecay')).toMatchObject({ periodMin: 75 });
 
-    // Happiness 0: H6 starts at the first simulated minute and fires a full 9 h later.
-    const minute = (m: number) => old.lastTickAt + m * MINUTE_MS;
-    advanceTo(s, minute(1));
+    // Happiness 0: H6 starts at the first simulated minute and fires a full 9 h later. (Not played
+    // out: this pet random-sleeps, and the Happiness sleep regen would lift it off 0 first.)
+    advanceTo(s, old.lastTickAt + MINUTE_MS);
     expect(s.timers.miserable).toBe(0);
-    advanceTo(s, minute(540));
-    const health = s.stats.health;
-    advanceTo(s, minute(541));
-    expect(s.stats.health).toBe(health - 0.5);
+    expect(timerInfo(s, 'miserable')).toMatchObject({ periodMin: 540, minutesUntilFire: 540 });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
 
@@ -468,6 +520,82 @@ describe('Save / load', () => {
       expect(s.stats.happiness).toBe(happiness);
     }
     expect(v13('regular', { happiness: 0, hunger: 5 }).stats.hunger).toBe(5); // other types: cap 5
+  });
+
+  describe('migrates a version 14 save (before balance update 8): timer progress × 7', () => {
+    it('keeps the fraction of each period: H3 a quarter of the way through 4 h fires 3 h later', () => {
+      const file = JSON.parse(serialize(newborn()));
+      Object.assign(file.state.stats, { hunger: 0, health: 4 });
+      Object.assign(file.state.timers, { starving: 5400, hungerDecay: 10800, energyDecay: 0 });
+      const s = deserialize(JSON.stringify({ ...file, version: 14 }))!;
+      expect(s.timers).toMatchObject({ starving: 37_800, hungerDecay: 75_600, energyDecay: 0 });
+      expect(timerInfo(s, 'starving')).toMatchObject({ periodMin: 240, fraction: 0.25, minutesUntilFire: 180 });
+      advanceTo(s, at(s, 179));
+      expect(s.stats.health).toBe(4);
+      advanceTo(s, at(s, 180));
+      expect(s.stats.health).toBe(3.5); // H3
+    });
+
+    it('a save written in the old units plays on exactly like the current state', () => {
+      const s = newborn({ seed: 77 });
+      setStats(s, { hunger: 0.5, hygiene: 0.5, happiness: 0.5 });
+      runTo(s, 1000);
+      const file = JSON.parse(serialize(s));
+      const timers = file.state.timers as Record<string, number | null>;
+      expect(Object.values(timers).some((v) => v !== null && v > 0)).toBe(true);
+      for (const [k, v] of Object.entries(timers)) {
+        if (v === null) continue;
+        expect(Number.isInteger(v / 7), k).toBe(true); // every step and every period is a multiple of 7
+        timers[k] = v / 7;
+      }
+      // Awake: the Happiness sleep regen (v16) is off, as the v15 → v16 migration sets it.
+      expect(timers.happinessRegen).toBeNull();
+      delete timers.happinessRegen;
+      const loaded = deserialize(JSON.stringify({ ...file, version: 14 }))!;
+      expect(loaded).toEqual(s);
+      const end = at(s, 4000);
+      expect(advanceTo(loaded, end)).toEqual(advanceTo(s, end));
+      expect(loaded).toEqual(s);
+    });
+  });
+
+  it('migrates a version 15 save (before the Happiness sleep regen): it starts at the first minute', () => {
+    const old = newborn();
+    setStats(old, { happiness: 1, energy: 2 });
+    goToBed(old, at(old, 0));
+    runTo(old, 30);
+    const file = JSON.parse(serialize(old));
+    delete file.state.timers.happinessRegen;
+    const s = deserialize(JSON.stringify({ ...file, version: 15 }))!;
+    expect(s.timers.happinessRegen).toBeNull();
+    expect({ ...s, timers: null }).toEqual({ ...old, timers: null });
+    // The first simulated minute starts it, and it fires a full 60 min later.
+    advanceTo(s, at(s, 31));
+    expect(s.timers.happinessRegen).toBe(0);
+    advanceTo(s, at(s, 90));
+    expect(s.stats.happiness).toBe(1);
+    advanceTo(s, at(s, 91));
+    expect(s.stats.happiness).toBe(1.5);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('migrates a version 16 save (before the away rule): the player is present', () => {
+    const old = newborn();
+    runTo(old, 30);
+    const file = JSON.parse(serialize(old));
+    delete file.state.away;
+    const s = deserialize(JSON.stringify({ ...file, version: 16 }))!;
+    expect(s.away).toBe(false);
+    expect(s).toEqual(old);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('rejects a save whose away flag is missing or not a boolean', () => {
+    const bad = JSON.parse(serialize(newborn()));
+    bad.state.away = 'yes';
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
+    delete bad.state.away;
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
   });
 
   it('rejects a coffee rush time that is not a number or null', () => {
@@ -600,11 +728,19 @@ function fromV6Timers(timers: Record<string, number | null> | null): Record<stri
   if (timers === null) return null;
   // v7 → v8 added starvingSad and filthySad; v10 → v11 removes them with starvingEnergy.
   const { starvingEnergy: _, ...kept } = timers;
-  return {
+  return v14TimersToV15({
     ...kept,
     happinessDecay: timers.happinessDecay ?? 0, // v6 → v7: unconditional
     miserable: null, // v10 → v11: H6
-  };
+    happinessRegen: null, // v15 → v16: the Happiness sleep regen
+  });
+}
+
+/** What the v14 → v15 migration does to the timers: progress × 7 (TIMER_UNITS 21600 → 151200). */
+function v14TimersToV15(timers: Record<string, number | null>): Record<string, number | null> {
+  const out: Record<string, number | null> = {};
+  for (const [k, v] of Object.entries(timers)) out[k] = v === null ? null : v * 7;
+  return out;
 }
 
 /**
@@ -671,13 +807,14 @@ const V10_SAVE = JSON.stringify({
 /** What the migrations after version 6 add to an older save. */
 function fromV6<T extends { timers: Record<string, number | null> | null }>(
   state: T,
-): T & { cakeLog: number[]; unpairedBuskAt: null; coffeeRushUntil: null } {
+): T & { cakeLog: number[]; unpairedBuskAt: null; coffeeRushUntil: null; away: false } {
   return {
     ...state,
     timers: fromV6Timers(state.timers),
     cakeLog: [], // v8 → v9: empty cake log
     unpairedBuskAt: null, // v9 → v10: no busk waiting for its pair
     coffeeRushUntil: null, // v11 → v12: none of these saves has 4 coffees in its log
+    away: false, // v16 → v17: the player is present
   };
 }
 

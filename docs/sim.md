@@ -4,12 +4,13 @@
 - `rng` (uint32), `generation`, `petType`, `hair` (one of `HAIR_STYLES`) and `mustache` (the look, 7.3), `phase`: `egg | alive | dead | departed`
 - Wall-clock ms: `eggStartedAt`, `bornAt`, `endedAt`, `lastTickAt` (last simulated minute), `lastSeenAt` (for clock-rewind detection)
 - `minutesAlive` (age = floor(minutesAlive / 120)), `stats` (8 bar stats 0–5 in 0.5 steps incl. `art`, plus whole-coin `money`), `inBed`, `timers`
+- `away`: the player is away (set by `setAway`; belongs to the player, kept across generations)
 - `pendingCollapse`, `autoWakeAtMinute`, `naturalDeathAtMinute` (minute indexes, not wall-clock, so a clock rewind can't shift them), `fitnessBonusActive`, `hatchAnimationPending`
 - Actions (wall-clock ms, shifted on clock rewind): `action` (`id`, `startedAt`, `endsAt`, `bathSteps`, `workoutGivesFitness`, `laborPayMalus`) or null, `cooldownUntil` (per action id), `cakeBonusAt`, `saladBonusAt`, `coffeeLog` (completion times of coffees in the last 24 h, pruned when a coffee completes), `cakeLog` (the same for cakes, 12 h), `coffeeRushUntil` (end of the coffee rush, or null), `unpairedBuskAt` (the last free busk not paired yet, or null)
 - Intelligence and happiness lifespan bonuses are derived from the stats (the Intelligence one is active only while Intelligence is 5: it can drop through the Happiness overdraft). Only the fitness bonus needs a stored flag (on at Fitness 5, off below 4).
 
 ## Timers
-- Progress is an integer in 1/21600ths of a period (`TIMER_UNITS`, the LCM of all periods). Each minute adds `21600 / period`, the effect fires at 21600. Any new period must divide 21600 (tested). Changing `TIMER_UNITS` means a save migration that rescales stored progress.
+- Progress is an integer in 1/151200ths of a period (`TIMER_UNITS`, a common multiple of all periods). Each minute adds `151200 / period`, the effect fires at 151200. Any new period must divide 151200 (tested). Changing `TIMER_UNITS` means a save migration that rescales stored progress.
 - Unconditional timers (hunger, hygiene, fitness and happiness decay) start at 0 at birth. Conditional timers are `null` while their condition is false and start at 0 when it becomes true, with no gain that same minute, so the first effect lands one full period later.
 - A rate change on the same timer keeps the fractional progress (e.g. hunger awake 45 min ↔ asleep 90 min).
 - `syncConditionalTimers` runs after every tick, every command and every action event, so timers start and reset at the moment a condition changes.

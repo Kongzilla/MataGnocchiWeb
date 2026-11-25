@@ -24,36 +24,36 @@ import { freshTimers } from '../../src/sim/timers';
 import { T0, at, newborn, perform, pet, rigNextRolls, runTo, setStats, surviveTo, wallMinute } from '../helpers';
 
 describe('newborn left alone', () => {
-  it('dies at 11 h: Hunger 0 at 3 h, H3 at 7 h, collapse at 10.6 h, H3 again at 11 h', () => {
+  it('dies at 13 h: Hunger 0 at 3 h, H3 at 7 h and 11 h, then the collapse at 13 h', () => {
     const s = newborn();
     runTo(s, 179);
-    expect(s.stats).toMatchObject({ hunger: 0.5, hygiene: 1.5, happiness: 2, energy: 4, health: 2 });
+    expect(s.stats).toMatchObject({ hunger: 0.5, hygiene: 1.5, happiness: 2, energy: 4.5, health: 2 });
 
     runTo(s, 180);
-    // H3 starts; the energy decay (75 → 60 min) and the happiness decay (5 h → 3 h) speed up.
+    // H3 starts; the energy decay (90 → 75 min) and the happiness decay (5 h → 3 h) speed up.
     expect(s.stats).toMatchObject({ hunger: 0, hygiene: 1, energy: 4, health: 2 });
     expect(s.timers.starving).toBe(0);
 
     runTo(s, 420); // H3 fires 4 h after Hunger reached 0
-    expect(s.stats).toMatchObject({ hygiene: 0, happiness: 1.5, energy: 2, health: 1.5 });
+    expect(s.stats).toMatchObject({ hygiene: 0, happiness: 1.5, energy: 2.5, health: 1.5 });
 
     runTo(s, 621); // the happiness decay, every 3 h, reaches 0.5
-    expect(s.stats).toMatchObject({ happiness: 0.5, energy: 0.5, health: 1.5 });
+    expect(s.stats).toMatchObject({ happiness: 0.5, energy: 1.5, health: 1.5 });
     expect(s.inBed).toBe(false); // no random sleep with this seed
 
-    const collapse = runTo(s, 636); // the energy decay, every 60 min, takes Energy to 0
-    expect(s.stats).toMatchObject({ energy: 0, health: 0.5 });
-    expect(s.inBed).toBe(true);
-    expect(collapse.map((e) => e.type)).toEqual(['collapsed', 'fellAsleep']);
+    runTo(s, 660); // the second H3
+    expect(s.stats).toMatchObject({ energy: 1, health: 1 });
 
-    runTo(s, 659);
+    runTo(s, 779);
     expect(s.phase).toBe('alive');
+    expect(s.stats.energy).toBe(0.5);
 
-    const end = runTo(s, 660); // the second H3
+    const end = runTo(s, 780); // the energy decay, every 75 min, takes Energy to 0: H5's −1
     expect(s.phase).toBe('dead');
-    expect(s.stats.health).toBe(0);
-    expect(s.endedAt).toBe(at(s, 660));
-    expect(end).toContainEqual({ type: 'diedOfHealth', at: at(s, 660) });
+    expect(s.stats).toMatchObject({ energy: 0, health: 0 });
+    expect(s.endedAt).toBe(at(s, 780));
+    expect(end.map((e) => e.type)).toEqual(['collapsed', 'fellAsleep', 'diedOfHealth']);
+    expect(end).toContainEqual({ type: 'diedOfHealth', at: at(s, 780) });
   });
 });
 
@@ -117,7 +117,7 @@ describe('6. Pet types', () => {
         fitness: 0,
         intelligence: 0,
         art: 0,
-        money: 5,
+        money: 8,
       });
     }
   });

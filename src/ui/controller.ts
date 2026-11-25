@@ -5,6 +5,7 @@ import {
   finishDeparture,
   goToBed,
   sendGhostToHeaven,
+  setAway,
   startAction,
   wakeUp,
 } from '../sim';
@@ -12,7 +13,7 @@ import { appearanceFromState } from '../render/appearance';
 import { pickAnimation } from '../render/compose';
 import { ANIMATIONS } from '../render/sprites';
 import type { CommandResult, GameState, SimEvent } from '../sim';
-import { DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS } from './constants';
+import { DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS, SUSPEND_GAP_MS } from './constants';
 import { actionClock, idleClock, noEffects } from './effects';
 import type { Effects } from './effects';
 import { ACTION_LABELS, BED_LABELS } from './menu';
@@ -35,6 +36,12 @@ export interface ControllerDeps {
   realNow: () => number;
   /** Persist the state (spec 3.1). */
   save: (s: GameState) => void;
+  /**
+   * The real wall clock (Date.now() in the browser), to notice the computer sleeping (3.1). Not the
+   * game clock, so the debug clock's speed and skips don't count, nor performance.now(), which may
+   * stop while the computer sleeps.
+   */
+  wallNow: () => number;
 }
 
 /** What the controller just did, for the debug panel's log. */
@@ -59,6 +66,8 @@ export class GameController {
   effects: Effects = noEffects();
   private readonly listeners: ((n: ControllerNotice) => void)[] = [];
   private saved = { lastTickAt: NaN, phase: '', generation: NaN };
+  /** Wall-clock ms of the last update or command, or null before the first one. */
+  private lastWall: number | null = null;
 
   constructor(
     public state: GameState,
@@ -95,11 +104,26 @@ export class GameController {
    * run the lifecycle effects, and save if anything changed.
    */
   update(): void {
+    this.catchUpSuspend();
     const events = advanceTo(this.state, this.now());
     if (events.length > 0 || this.changedSinceSave()) this.save();
     this.notify({ events });
     this.runLifecycleEffects();
     this.nav = normalizeNav(this.nav, this.state);
+    this.lastWall = this.deps.wallNow();
+  }
+
+  /**
+   * The computer slept with the page visible (3.1): browsers often send no visibilitychange then, so
+   * the long gap since the last update counts as away (4.5). The player left at the last moment the
+   * sim saw, and returns now, so the catch-up plays the gap out as away.
+   */
+  private catchUpSuspend(): void {
+    const wall = this.deps.wallNow();
+    if (this.lastWall === null || this.state.away || wall - this.lastWall <= SUSPEND_GAP_MS) return;
+    const leftAt = this.state.lastSeenAt;
+    this.command('Player left (long pause)', (s) => setAway(s, leftAt, true));
+    this.command('Player returned', (s, now) => setAway(s, now, false));
   }
 
   /**
@@ -142,8 +166,18 @@ export class GameController {
     this.syncClocks();
     this.nav = normalizeNav(this.nav, this.state);
     this.save();
+    this.lastWall = this.deps.wallNow();
     this.notify({ events: result.events, command: { label, result } });
     return result;
+  }
+
+  /**
+   * The player leaves (the page is hidden or closed) or comes back (shown or loaded): tell the sim,
+   * which catches up first, then save (4.5). Nothing to do when it already knows.
+   */
+  setAway(away: boolean): void {
+    if (this.state.away === away) return;
+    this.command(away ? 'Player left' : 'Player returned', (s, now) => setAway(s, now, away));
   }
 
   /** A debug-only change (set a stat, new egg...): apply it now, then save. */

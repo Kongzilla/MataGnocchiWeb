@@ -18,6 +18,7 @@ const loaded = loadGame(store);
 const controller = new GameController(loaded ?? createGame(randomSeed(), clock.now()), {
   clock,
   realNow: () => performance.now(),
+  wallNow: () => Date.now(),
   save: (s) => {
     saveGame(store, s);
     debugClock?.persist();

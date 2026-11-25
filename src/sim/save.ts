@@ -8,7 +8,7 @@ import type { GameState, PetType } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 17;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -99,6 +99,23 @@ const MIGRATIONS: Record<number, Migration> = {
     if (!(PET_TYPES as readonly unknown[]).includes(state.petType)) return;
     stats.hunger = Math.min(stats.hunger, hungerMaxAt(state.petType as PetType, stats.happiness));
   },
+  // v14 → v15 (balance update 8): TIMER_UNITS 21600 → 151200 (progress × 7, the fraction of each
+  // period is kept), so periods of 105 min divide it.
+  14: (state) => {
+    if (!isRecord(state.timers)) return;
+    const timers = state.timers;
+    for (const [k, v] of Object.entries(timers)) if (isNum(v)) timers[k] = v * 7;
+  },
+  // v15 → v16 (balance update 8): the Happiness sleep regen starts as inactive; the first simulated
+  // minute starts it if the pet is asleep below Happiness 2.
+  15: (state) => {
+    if (isRecord(state.timers)) state.timers.happinessRegen = null;
+  },
+  // v16 → v17 (balance update 8): the away rule (4.5). An old save was written by a player who was
+  // there, so they are present.
+  16: (state) => {
+    state.away = false;
+  },
 };
 
 interface SaveFile {
@@ -187,6 +204,7 @@ function isGameState(v: unknown): v is GameState {
     v.cakeLog.every(isNum) &&
     isNumOrNull(v.coffeeRushUntil) &&
     isNumOrNull(v.unpairedBuskAt) &&
+    typeof v.away === 'boolean' &&
     BAR_STATS.every((k) => isNum(stats[k])) &&
     isNum(stats.money) &&
     ALL_TIMERS.every((k) =>
