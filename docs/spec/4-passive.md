@@ -44,10 +44,12 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
 | Decay | Always (awake and asleep, whatever the Fitness) | −0.5 | 6 h, from birth, shorter at Hunger 0 and when dirty (below) |
+| Sleep regen | Asleep (bed or power nap), Happiness < 2 | +0.5, up to 2 | 60 min |
 | Random sleep | Happiness < 1 and awake | 10% chance to fall asleep in bed (no roll if busy with an action when it fires) | Every 60 min |
 
 - Happiness ≤ 1: the pet refuses food (5.2, `5-actions.md`), unless Hunger < 1: a starving pet eats whatever its Happiness.
 - Happiness < 2: sleep energy regen is slower (see 4.5), and Energy is capped below 5 (4.5): a Happiness drop cuts the Energy above the new cap.
+- **Sleep regen:** a sad pet cheers up while it sleeps. Below Happiness 2, it gains 0.5 Happiness every 60 min asleep (in bed or during a power nap), whatever its Energy (it keeps going once Energy is full), until Happiness is back to 2. Like any conditional rule, the timer starts when the pet falls asleep below 2 (or drops below 2 while asleep) and resets when it wakes up or reaches 2 (3.2, `1-3-core.md`). It is a gain, so the losses of the same minute come first (3.3, `1-3-core.md`), and it comes before that minute's energy sleep regen, so the Energy cap it raises (4.5) already applies to it. It never reaches the type caps (6, `6-types.md`).
 - **Decay period:** Hunger 0 takes 2 h off the 6 h period awake and 1 h asleep. Hygiene < 2 (1.5 and below) takes 1 h off awake, and doesn't matter asleep. The cuts add up:
 
 | | Normal | Hunger 0 | Hygiene < 2 | Hunger 0 and Hygiene < 2 |

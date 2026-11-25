@@ -340,18 +340,26 @@ describe('Sleeping in bed and waking up', () => {
     });
 
     it('starts when Energy reaches the cap of the current Happiness', () => {
-      const s = pet('regular', { health: 5, happiness: 1, energy: 2.5 });
+      // In bed at Happiness 2 (regen every 45 min), then Happiness 1 at minute 30 (cap 4): the regen
+      // slows to every 60 min, so the last third of its period takes 20 min.
+      const s = pet('regular', { health: 5, energy: 2.5 });
       goToBed(s, at(s, 0));
-      runTo(s, 179); // sad regen: +0.5 every 60 min
+      setStats(s, { energy: 3.5 });
+      runTo(s, 30);
+      setStats(s, { happiness: 1 });
+      runTo(s, 49);
       expect(s.stats.energy).toBe(3.5);
       expect(s.autoWakeAtMinute).toBeNull();
-      runTo(s, 180); // 4: the cap at Happiness 1
+      runTo(s, 50); // 4: the cap at Happiness 1
       expect(s.stats.energy).toBe(4);
       const wakeAt = s.autoWakeAtMinute!;
-      expect(wakeAt - 180).toBeGreaterThanOrEqual(180);
-      expect(wakeAt - 180).toBeLessThanOrEqual(300);
-      const events = runTo(s, wakeAt);
-      expect(events).toContainEqual({ type: 'wokeUp', at: at(s, wakeAt), cause: 'auto' });
+      expect(wakeAt - 50).toBeGreaterThanOrEqual(180);
+      expect(wakeAt - 50).toBeLessThanOrEqual(300);
+      // The Happiness sleep regen (4.3) at minute 90 raises the cap to 4.5: Energy is below it again,
+      // so the wait restarts.
+      runTo(s, 90);
+      expect(s.stats).toMatchObject({ happiness: 1.5, energy: 4 });
+      expect(s.autoWakeAtMinute).toBeNull();
     });
 
     it('a cap dropping onto the Energy counts as reached', () => {

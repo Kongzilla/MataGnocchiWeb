@@ -27,6 +27,8 @@ export const PERIOD_MIN = {
   energyDecayVeryFit: 105,
   energyRegen: 45,
   energyRegenSad: 60,
+  /** Happiness sleep regen (4.3): asleep, below HAPPINESS_SLEEP_REGEN_BELOW. */
+  happinessRegen: 60,
   /** H1 (+0.5), H1b (+0.5) and H2 (+1) share one timer: switching between them is a rate change (4.1). */
   healthRegenH1: 60,
   healthRegenH1b: 2 * 60,
@@ -49,6 +51,9 @@ export const PERIOD_MIN = {
  * divides TIMER_UNITS (tested).
  */
 export const ENERGY_DECAY_CUT = { starving: 15, coffeeRush: 15 } as const;
+
+/** The Happiness sleep regen (4.3) runs below this Happiness, and its +0.5 steps stop at it. */
+export const HAPPINESS_SLEEP_REGEN_BELOW = 2;
 
 /**
  * Minutes taken off the happiness decay period (4.3): at Hunger 0 (awake or asleep), and awake

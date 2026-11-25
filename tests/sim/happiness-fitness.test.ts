@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { goToBed, timerInfo, wakeUp } from '../../src/sim';
+import { advanceTo, goToBed, timerInfo, wakeUp } from '../../src/sim';
 import { at, begin, newborn, pet, runTo, setStats, surviveTo } from '../helpers';
 
 describe('4.3 Happiness', () => {
@@ -141,6 +141,86 @@ describe('4.3 Happiness', () => {
     expect(s.stats.happiness).toBe(3.5);
     surviveTo(s, 360, { health: 5, energy: 4 });
     expect(s.stats.happiness).toBe(3);
+  });
+
+  describe('sleep regen: asleep below Happiness 2, +0.5 every 60 min, up to 2', () => {
+    it('+0.5 every 60 min in bed, and stops at 2', () => {
+      const s = pet('regular', { happiness: 1 });
+      goToBed(s, at(s, 0));
+      expect(s.timers.happinessRegen).toBe(0);
+      runTo(s, 59);
+      expect(s.stats.happiness).toBe(1);
+      runTo(s, 60);
+      expect(s.stats.happiness).toBe(1.5);
+      runTo(s, 119);
+      expect(s.stats.happiness).toBe(1.5);
+      runTo(s, 120);
+      expect(s.stats.happiness).toBe(2);
+      expect(s.timers.happinessRegen).toBeNull();
+      runTo(s, 240);
+      expect(s.stats.happiness).toBe(2);
+    });
+
+    it('not while awake', () => {
+      const s = pet('regular', { happiness: 1 });
+      expect(s.timers.happinessRegen).toBeNull();
+      runTo(s, 120);
+      expect(s.stats.happiness).toBe(1);
+      expect(s.timers.happinessRegen).toBeNull();
+    });
+
+    it('a power nap counts as asleep: the timer runs during the nap and resets when it ends', () => {
+      const s = pet('regular', { happiness: 1 });
+      const endsAt = begin(s, at(s, 0), 'powerNap');
+      runTo(s, 10);
+      expect(timerInfo(s, 'happinessRegen')).toMatchObject({ periodMin: 60, minutesUntilFire: 50 });
+      advanceTo(s, endsAt);
+      expect(s.timers.happinessRegen).toBeNull();
+    });
+
+    it('starts when Happiness drops below 2 while asleep', () => {
+      // Hunger and Hygiene 5: the happiness decay asleep fires at 360 (2 → 1.5).
+      const s = pet('regular', { health: 5, hunger: 5, hygiene: 5 });
+      goToBed(s, at(s, 0));
+      runTo(s, 359);
+      expect(s.stats.happiness).toBe(2);
+      expect(s.timers.happinessRegen).toBeNull();
+      runTo(s, 360);
+      expect(s.stats.happiness).toBe(1.5);
+      expect(s.timers.happinessRegen).toBe(0);
+      runTo(s, 419);
+      expect(s.stats.happiness).toBe(1.5);
+      runTo(s, 420);
+      expect(s.stats.happiness).toBe(2);
+    });
+
+    it('resets when the pet wakes up', () => {
+      const s = pet('regular', { happiness: 1 });
+      goToBed(s, at(s, 0));
+      setStats(s, { energy: 2.5 }); // no tired wake: Happiness stays 1
+      runTo(s, 50);
+      expect(wakeUp(s, at(s, 50)).ok).toBe(true);
+      expect(s.timers.happinessRegen).toBeNull();
+      runTo(s, 55);
+      goToBed(s, at(s, 55));
+      // Without the reset it would fire at minute 65. It restarts at 55 → fires at 115.
+      runTo(s, 114);
+      expect(s.stats.happiness).toBe(1);
+      runTo(s, 115);
+      expect(s.stats.happiness).toBe(1.5);
+    });
+
+    it('keeps going at full Energy, and comes before the energy regen: the cap it raises counts', () => {
+      // Happiness 1.5: Energy 4.5 is full (its cap). At 60 the regen takes Happiness to 2 first, so
+      // the cap is 5 and the energy regen (now every 45 min, a rate change) fires in the same minute.
+      const s = pet('regular', { happiness: 1.5 });
+      goToBed(s, at(s, 0));
+      setStats(s, { energy: 4.5 });
+      runTo(s, 59);
+      expect(s.stats).toMatchObject({ happiness: 1.5, energy: 4.5 });
+      runTo(s, 60);
+      expect(s.stats).toMatchObject({ happiness: 2, energy: 5 });
+    });
   });
 
   describe('random sleep', () => {

@@ -109,7 +109,10 @@ describe('4.1 Health', () => {
     it('needs Happiness ≥ 2: at Hunger 5 and Happiness 1.5 it is H1', () => {
       const s = pet();
       goToBed(s, at(s, 0));
-      setStats(s, { hunger: 5, happiness: 1.5 });
+      setStats(s, { hunger: 5 });
+      runTo(s, 1);
+      // From minute 1, so the Happiness sleep regen (4.3) brings it back to 2 at 61, after H1 at 60.
+      setStats(s, { happiness: 1.5 });
       expect(statAt(s, 59, 'health')).toBe(2);
       expect(statAt(s, 60, 'health')).toBe(2.5);
       expect(statAt(s, 120, 'health')).toBe(3);
@@ -244,15 +247,20 @@ describe('4.1 Health', () => {
       expect(s.timers.miserable).toBeNull();
     });
 
-    it('applies while asleep too', () => {
+    it('applies while asleep too, until the Happiness sleep regen lifts it off 0', () => {
       const s = pet('regular', { health: 4, happiness: 0 });
-      goToBed(s, at(s, 0));
-      const refill = { hunger: 2, hygiene: 4, energy: 1 };
+      const refill = { hunger: 2, hygiene: 4, energy: 2 };
+      surviveTo(s, 500, refill);
+      expect(goToBed(s, at(s, 500)).ok).toBe(true);
       surviveTo(s, 539, refill);
       expect(s.stats.health).toBe(4);
       surviveTo(s, 540, refill);
       expect(s.inBed).toBe(true);
-      expect(s.stats.health).toBe(3.5);
+      expect(s.stats).toMatchObject({ health: 3.5, happiness: 0 });
+      // 60 min after going to bed, the sleep regen (4.3) gives +0.5: H6 resets.
+      surviveTo(s, 560, refill);
+      expect(s.stats.happiness).toBe(0.5);
+      expect(s.timers.miserable).toBeNull();
     });
   });
 

@@ -9,6 +9,7 @@ export const CONDITIONAL_TIMERS: readonly ConditionalTimerKey[] = [
   'filthy',
   'miserable',
   'energyRegen',
+  'happinessRegen',
   'healthRegen',
   'randomSleep',
 ];
@@ -25,6 +26,7 @@ export function freshTimers(): Timers {
     filthy: null,
     miserable: null,
     energyRegen: null,
+    happinessRegen: null,
     healthRegen: null,
     randomSleep: null,
   };

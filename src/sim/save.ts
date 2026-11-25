@@ -8,7 +8,7 @@ import type { GameState, PetType } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -105,6 +105,11 @@ const MIGRATIONS: Record<number, Migration> = {
     if (!isRecord(state.timers)) return;
     const timers = state.timers;
     for (const [k, v] of Object.entries(timers)) if (isNum(v)) timers[k] = v * 7;
+  },
+  // v15 → v16 (balance update 8): the Happiness sleep regen starts as inactive; the first simulated
+  // minute starts it if the pet is asleep below Happiness 2.
+  15: (state) => {
+    if (isRecord(state.timers)) state.timers.happinessRegen = null;
   },
 };
 

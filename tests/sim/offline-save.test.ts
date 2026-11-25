@@ -227,7 +227,7 @@ describe('Save / load', () => {
     // New actions are available, and the next save is the current version.
     expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(15);
+    expect(SAVE_VERSION).toBe(16);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -364,7 +364,7 @@ describe('Save / load', () => {
     const s = loaded!;
     const old = JSON.parse(V10_SAVE).state;
     const { starvingEnergy, starvingSad, filthySad, ...kept } = old.timers;
-    expect(s.timers).toEqual(v14TimersToV15({ ...kept, miserable: null }));
+    expect(s.timers).toEqual({ ...v14TimersToV15({ ...kept, miserable: null }), happinessRegen: null });
     // And v11 → v12 (no coffee rush), v12 → v13 (Energy 4 cut to 3, the cap at Happiness 0).
     expect({ ...s, timers: null }).toEqual({
       ...old,
@@ -380,14 +380,11 @@ describe('Save / load', () => {
     expect(timerInfo(s, 'filthy')).toMatchObject({ periodMin: 720, fraction: 0.5, minutesUntilFire: 360 });
     expect(timerInfo(s, 'energyDecay')).toMatchObject({ periodMin: 75 });
 
-    // Happiness 0: H6 starts at the first simulated minute and fires a full 9 h later.
-    const minute = (m: number) => old.lastTickAt + m * MINUTE_MS;
-    advanceTo(s, minute(1));
+    // Happiness 0: H6 starts at the first simulated minute and fires a full 9 h later. (Not played
+    // out: this pet random-sleeps, and the Happiness sleep regen would lift it off 0 first.)
+    advanceTo(s, old.lastTickAt + MINUTE_MS);
     expect(s.timers.miserable).toBe(0);
-    advanceTo(s, minute(540));
-    const health = s.stats.health;
-    advanceTo(s, minute(541));
-    expect(s.stats.health).toBe(health - 0.5);
+    expect(timerInfo(s, 'miserable')).toMatchObject({ periodMin: 540, minutesUntilFire: 540 });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
 
@@ -496,12 +493,35 @@ describe('Save / load', () => {
         expect(Number.isInteger(v / 7), k).toBe(true); // every step and every period is a multiple of 7
         timers[k] = v / 7;
       }
+      // Awake: the Happiness sleep regen (v16) is off, as the v15 → v16 migration sets it.
+      expect(timers.happinessRegen).toBeNull();
+      delete timers.happinessRegen;
       const loaded = deserialize(JSON.stringify({ ...file, version: 14 }))!;
       expect(loaded).toEqual(s);
       const end = at(s, 4000);
       expect(advanceTo(loaded, end)).toEqual(advanceTo(s, end));
       expect(loaded).toEqual(s);
     });
+  });
+
+  it('migrates a version 15 save (before the Happiness sleep regen): it starts at the first minute', () => {
+    const old = newborn();
+    setStats(old, { happiness: 1, energy: 2 });
+    goToBed(old, at(old, 0));
+    runTo(old, 30);
+    const file = JSON.parse(serialize(old));
+    delete file.state.timers.happinessRegen;
+    const s = deserialize(JSON.stringify({ ...file, version: 15 }))!;
+    expect(s.timers.happinessRegen).toBeNull();
+    expect({ ...s, timers: null }).toEqual({ ...old, timers: null });
+    // The first simulated minute starts it, and it fires a full 60 min later.
+    advanceTo(s, at(s, 31));
+    expect(s.timers.happinessRegen).toBe(0);
+    advanceTo(s, at(s, 90));
+    expect(s.stats.happiness).toBe(1);
+    advanceTo(s, at(s, 91));
+    expect(s.stats.happiness).toBe(1.5);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
 
   it('rejects a coffee rush time that is not a number or null', () => {
@@ -638,6 +658,7 @@ function fromV6Timers(timers: Record<string, number | null> | null): Record<stri
     ...kept,
     happinessDecay: timers.happinessDecay ?? 0, // v6 → v7: unconditional
     miserable: null, // v10 → v11: H6
+    happinessRegen: null, // v15 → v16: the Happiness sleep regen
   });
 }
 
