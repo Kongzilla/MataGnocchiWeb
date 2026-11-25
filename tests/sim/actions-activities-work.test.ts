@@ -683,14 +683,14 @@ describe('5.8 Work', () => {
 });
 
 describe('5.8 Busking', () => {
-  it('10 min, 2 h cooldown, no Energy cost; at Art 0 a roll under 10% pays 2 coins', () => {
-    check(pet(), 'busking', 10, 2, { money: 2 }, 0.099);
+  it('10 min, 1 h 30 cooldown, no Energy cost; at Art 0 a roll under 10% pays 2 coins', () => {
+    check(pet(), 'busking', 10, 1.5, { money: 2 }, 0.099);
   });
 
   it('at Art 0: 2 coins under 10%, 1 coin under 60%, nothing from 60%', () => {
-    check(pet(), 'busking', 10, 2, { money: 1 }, 0.1);
-    check(pet(), 'busking', 10, 2, { money: 1 }, 0.599);
-    check(pet(), 'busking', 10, 2, {}, 0.6);
+    check(pet(), 'busking', 10, 1.5, { money: 1 }, 0.1);
+    check(pet(), 'busking', 10, 1.5, { money: 1 }, 0.599);
+    check(pet(), 'busking', 10, 1.5, {}, 0.6);
   });
 
   it('at Art 5: 6 coins under 10%, 5 under 35%, 4 under 70%, 3 under 90%, 2 from 90%', () => {
@@ -708,7 +708,7 @@ describe('5.8 Busking', () => {
     ] as const) {
       expect(buskingPay(5, roll), `roll ${roll}`).toBe(coins);
     }
-    check(pet('regular', { art: 5 }), 'busking', 10, 2, { money: 5 }, 0.2);
+    check(pet('regular', { art: 5 }), 'busking', 10, 1.5, { money: 5 }, 0.2);
   });
 
   it('the pay table: one row per 0.5 Art, each summing to 100% and matching its listed average', () => {
@@ -766,7 +766,7 @@ describe('5.8 Busking', () => {
 
   for (const type of ['artistic', 'nerd', 'active'] as PetType[]) {
     it(`${type}: no type changes (no Happiness cost)`, () => {
-      check(pet(type, { art: 5 }), 'busking', 10, 2, { money: 6 }, 0);
+      check(pet(type, { art: 5 }), 'busking', 10, 1.5, { money: 6 }, 0);
     });
   }
 });

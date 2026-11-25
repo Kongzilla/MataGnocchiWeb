@@ -325,7 +325,7 @@ export const WORK_ARTISTIC_HAPPINESS = -1;
  */
 export const BUSKING = {
   durationMs: 10 * MINUTE_MS,
-  cooldownMs: 2 * HOUR_MS,
+  cooldownMs: 90 * MINUTE_MS,
   pairWindowMs: 12 * HOUR_MS,
   pairEnergy: -0.5,
 } as const;
