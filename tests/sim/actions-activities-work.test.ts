@@ -659,49 +659,69 @@ describe('5.8 Busking', () => {
     check(pet(), 'busking', 10, 2, { money: 2 }, 0.099);
   });
 
-  it('at Art 0: 2 coins under 10%, 1 coin under 40%, nothing from 40%', () => {
+  it('at Art 0: 2 coins under 10%, 1 coin under 60%, nothing from 60%', () => {
     check(pet(), 'busking', 10, 2, { money: 1 }, 0.1);
-    check(pet(), 'busking', 10, 2, { money: 1 }, 0.399);
-    check(pet(), 'busking', 10, 2, {}, 0.4);
+    check(pet(), 'busking', 10, 2, { money: 1 }, 0.599);
+    check(pet(), 'busking', 10, 2, {}, 0.6);
   });
 
-  it('at Art 5: 3 coins under 25%, 2 under 75%, 1 under 90%, nothing from 90%', () => {
+  it('at Art 5: 6 coins under 10%, 5 under 35%, 4 under 70%, 3 under 90%, 2 from 90%', () => {
     for (const [roll, coins] of [
-      [0, 3],
-      [0.249, 3],
-      [0.25, 2],
-      [0.749, 2],
-      [0.75, 1],
-      [0.899, 1],
-      [0.9, 0],
-      [0.999, 0],
+      [0, 6],
+      [0.099, 6],
+      [0.1, 5],
+      [0.349, 5],
+      [0.35, 4],
+      [0.699, 4],
+      [0.7, 3],
+      [0.899, 3],
+      [0.9, 2],
+      [0.999, 2],
     ] as const) {
       expect(buskingPay(5, roll), `roll ${roll}`).toBe(coins);
     }
-    check(pet('regular', { art: 5 }), 'busking', 10, 2, { money: 3 }, 0.2);
+    check(pet('regular', { art: 5 }), 'busking', 10, 2, { money: 5 }, 0.2);
   });
 
-  it('the pay table: one row per 0.5 Art, each summing to 100%', () => {
-    expect(BUSKING_PAY).toHaveLength(11);
-    for (const row of BUSKING_PAY) expect(row.reduce((a, b) => a + b, 0)).toBe(100);
-    expect(buskingPayChances(0)).toEqual([60, 30, 10, 0]);
-    expect(buskingPayChances(2.5)).toEqual([35, 15, 40, 10]);
-    expect(buskingPayChances(5)).toEqual([10, 15, 50, 25]);
+  it('the pay table: one row per 0.5 Art, each summing to 100% and matching its listed average', () => {
+    const AVERAGES = [0.7, 1.15, 1.65, 1.9, 2.05, 2.2, 2.6, 3.05, 3.55, 3.7, 4.05];
+    expect(BUSKING_PAY).toHaveLength(AVERAGES.length);
+    BUSKING_PAY.forEach((row, i) => {
+      expect(row, `Art ${i / 2}`).toHaveLength(7);
+      expect(
+        row.reduce((a, b) => a + b, 0),
+        `Art ${i / 2}`,
+      ).toBe(100);
+      const average = row.reduce((sum, chance, coins) => sum + chance * coins, 0) / 100;
+      expect(average, `Art ${i / 2}`).toBeCloseTo(AVERAGES[i]!, 10);
+    });
+    expect(buskingPayChances(0)).toEqual([40, 50, 10, 0, 0, 0, 0]);
+    expect(buskingPayChances(2.5)).toEqual([0, 25, 40, 25, 10, 0, 0]);
+    expect(buskingPayChances(5)).toEqual([0, 0, 10, 20, 35, 25, 10]);
   });
 
-  it('the chance of at least one coin is still 40% + 5% per 0.5 Art', () => {
-    for (let step = 0; step <= 10; step++) {
-      const art = step * 0.5;
-      expect(100 - buskingPayChances(art)[0], `Art ${art}`).toBe(40 + 5 * step);
-      // The same through the roll: just under the chance pays, the chance itself doesn't.
-      expect(buskingPay(art, (40 + 5 * step) / 100 - 0.001)).toBeGreaterThan(0);
-      expect(buskingPay(art, (40 + 5 * step) / 100)).toBe(0);
+  it('every roll pays what its band says, the lowest rolls the most', () => {
+    for (const art of ART_LEVELS) {
+      const row = buskingPayChances(art);
+      let below = 0;
+      for (let coins = 6; coins >= 0; coins--) {
+        if (row[coins] === 0) continue;
+        // The first and last roll of the band pay `coins`.
+        expect(buskingPay(art, below / 100), `Art ${art}, ${coins} coins`).toBe(coins);
+        below += row[coins]!;
+        expect(buskingPay(art, below / 100 - 0.001), `Art ${art}, ${coins} coins`).toBe(coins);
+      }
     }
   });
 
+  it('from Art 1, a busk always pays at least 1 coin', () => {
+    for (const art of ART_LEVELS.filter((a) => a >= 1)) expect(buskingPay(art, 0.999), `Art ${art}`).toBeGreaterThan(0);
+    expect(buskingPay(0.5, 0.999)).toBe(0);
+  });
+
   for (const [art, mean] of [
-    [0, 0.5],
-    [5, 1.9],
+    [0, 0.7],
+    [5, 4.05],
   ] as const) {
     it(`pays about ${mean} coins on average at Art ${art}`, () => {
       let coins = 0;
@@ -718,7 +738,7 @@ describe('5.8 Busking', () => {
 
   for (const type of ['artistic', 'nerd', 'active'] as PetType[]) {
     it(`${type}: no type changes (no Happiness cost)`, () => {
-      check(pet(type, { art: 5 }), 'busking', 10, 2, { money: 3 }, 0);
+      check(pet(type, { art: 5 }), 'busking', 10, 2, { money: 6 }, 0);
     });
   }
 });

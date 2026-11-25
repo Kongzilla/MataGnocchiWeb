@@ -50,6 +50,7 @@ import {
   WORKOUT,
   WORKOUT_ACTIVE,
 } from './constants';
+import type { BuskingPayRow } from './constants';
 import { checkHealthDeath, isAdult, updateFitnessBonus } from './lifecycle';
 import { randomFloat } from './rng';
 import { checkCollapse } from './sleep';
@@ -453,8 +454,8 @@ export function artsChance(type: PetType, art: number): number {
   return type === 'artistic' ? Math.min(100, chance + ARTS_ARTISTIC.chanceBonus) : chance;
 }
 
-/** Busking pay chances (5.8): percent for 0, 1, 2 and 3 coins at this Art. */
-export function buskingPayChances(art: number): readonly [number, number, number, number] {
+/** Busking pay chances (5.8): percent for 0 to 6 coins at this Art. */
+export function buskingPayChances(art: number): BuskingPayRow {
   const row = BUSKING_PAY[art / STAT_STEP];
   if (!row) throw new Error(`No busking pay for Art ${art}`);
   return row;
@@ -462,7 +463,7 @@ export function buskingPayChances(art: number): readonly [number, number, number
 
 /**
  * Coins one busk pays for a roll in [0, 1) at this Art (5.8). The lowest rolls pay the most: the
- * 3-coin band comes first, then 2, then 1, and the rest pays nothing.
+ * 6-coin band comes first, then 5, and so on down to 1, and the rest pays nothing.
  */
 export function buskingPay(art: number, roll: number): number {
   const chances = buskingPayChances(art);

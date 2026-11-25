@@ -324,24 +324,26 @@ export const BUSKING = {
   pairWindowMs: 12 * HOUR_MS,
   pairEnergy: -0.5,
 } as const;
+/** Percent chances of 0, 1, 2, 3, 4, 5 and 6 coins for one busk. */
+export type BuskingPayRow = readonly [number, number, number, number, number, number, number];
 /**
  * Busking pay (5.8): one roll at completion. Each row is the Art level (0, 0.5, ... 5), and gives
- * the percent chance of 0, 1, 2 and 3 coins (each row sums to 100). The chance of at least one coin
- * is 40% + 5% per 0.5 Art.
+ * the percent chance of 0 to 6 coins (each row sums to 100; its average is in the spec, tested).
  */
 // biome-ignore format: one row per Art level
-export const BUSKING_PAY: readonly (readonly [number, number, number, number])[] = [
-  [60, 30, 10, 0], // Art 0
-  [55, 30, 15, 0], // 0.5
-  [50, 25, 20, 5], // 1
-  [45, 25, 25, 5], // 1.5
-  [40, 20, 35, 5], // 2
-  [35, 15, 40, 10], // 2.5
-  [30, 15, 45, 10], // 3
-  [25, 15, 45, 15], // 3.5
-  [20, 15, 50, 15], // 4
-  [15, 15, 50, 20], // 4.5
-  [10, 15, 50, 25], // 5
+export const BUSKING_PAY: readonly BuskingPayRow[] = [
+  //  0   1   2   3   4   5   6 coins
+  [40, 50, 10,  0,  0,  0,  0], // Art 0: 0.70 on average
+  [20, 50, 25,  5,  0,  0,  0], // 0.5: 1.15
+  [ 0, 50, 35, 15,  0,  0,  0], // 1: 1.65
+  [ 0, 40, 35, 20,  5,  0,  0], // 1.5: 1.90
+  [ 0, 35, 35, 20, 10,  0,  0], // 2: 2.05
+  [ 0, 25, 40, 25, 10,  0,  0], // 2.5: 2.20
+  [ 0, 20, 30, 25, 20,  5,  0], // 3: 2.60
+  [ 0, 10, 30, 25, 20, 10,  5], // 3.5: 3.05
+  [ 0,  0, 25, 25, 25, 20,  5], // 4: 3.55
+  [ 0,  0, 20, 20, 35, 20,  5], // 4.5: 3.70
+  [ 0,  0, 10, 20, 35, 25, 10], // 5: 4.05
 ];
 
 /** Fitness from which the pet counts as "fit" (4.6). */
