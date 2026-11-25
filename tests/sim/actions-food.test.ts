@@ -48,10 +48,10 @@ describe('5.3 Feeding: each item', () => {
     expect(events[0]).toMatchObject({ at: at(s, 1) + 5_000 });
   });
 
-  it('water: 5 s, free, +0.5 Hunger, no Hygiene cost, 4 h cooldown', () => {
+  it('water: 5 s, free, +1 Hunger, no Hygiene cost, 4 h cooldown', () => {
     const s = pet();
     const events = perform(s, at(s, 1), 'water');
-    expect(completedChanges(events)).toEqual({ hunger: 0.5 });
+    expect(completedChanges(events)).toEqual({ hunger: 1 });
     expect(events[0]).toMatchObject({ at: at(s, 1) + 5_000 });
     expect(s.cooldownUntil.water).toBe(at(s, 1) + 5_000 + 4 * HOUR_MS);
     expect(actionStatus(s, s.lastSeenAt, 'water')).toEqual({ kind: 'cooldown', readyAt: s.cooldownUntil.water });
@@ -106,12 +106,26 @@ describe('5.2 Food refusals (head shake)', () => {
     }
   });
 
+  it('water at Hunger 4 to 5 fills Hunger to 5 and never costs Fitness, even 1 over (drinks never overeat)', () => {
+    for (const hunger of [4, 4.5, 5]) {
+      const s = pet('regular', { hunger, fitness: 2 });
+      const events = perform(s, at(s, 1), 'water');
+      expect(s.stats.hunger, `Hunger ${hunger}`).toBe(5);
+      expect(s.stats.fitness, `Hunger ${hunger}`).toBe(2);
+      expect(events.some((e) => e.type === 'overate')).toBe(false);
+    }
+    // A meal reaching the margin still overeats.
+    const m = pet('regular', { hunger: 4, fitness: 2 });
+    perform(m, at(m, 1), 'burger'); // 4 + 3.5 = 7.5
+    expect(m.stats.fitness).toBe(1.5);
+  });
+
   it('Hunger 5: drinks (coffee, water) are allowed, and Hunger stays at 5', () => {
     for (const id of DRINKS) {
       const s = pet('regular', { hunger: 5, money: 99, fitness: 2 });
       const events = perform(s, at(s, 1), id);
       expect(s.stats.hunger).toBe(5);
-      expect(s.stats.fitness).toBe(2); // +0.5 over the maximum is not overeating
+      expect(s.stats.fitness).toBe(2); // drinks are never overeating
       expect(events.some((e) => e.type === 'overate')).toBe(false);
     }
     const c = pet('regular', { hunger: 5, energy: 2 });

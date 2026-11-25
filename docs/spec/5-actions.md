@@ -35,7 +35,7 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 | Salad bowl | Meal | 20 s | 1 | None | +2.5 Hunger. +0.5 Health, at most once per 24 h (the salad itself stays available). The 24 h count starts at the salad that got the bonus, even if Health was already 5 |
 | Ketchup | Meal | 5 s | Free | None | +1 Hunger, −1 Happiness (below 0, also −0.5 Intelligence, 4.3, `4-passive.md`; not for the anorexic type) |
 | Coffee | Drink | 5 s | 5 | None | +0.5 Hunger, +1 Energy. From the 4th coffee within 24 h, a 6 h coffee rush; from the 5th, −0.5 Health (see below) |
-| Water | Drink | 5 s | Free | 4 h | +0.5 Hunger |
+| Water | Drink | 5 s | Free | 4 h | +1 Hunger |
 
 **Too much coffee:** the coffees completed in the previous 24 h are counted when a coffee completes (the window is rolling: a coffee exactly 24 h old no longer counts, and every completed coffee counts in it, the costly ones too; a cancelled coffee doesn't).
 - With 3 or more (this coffee is at least the 4th), it starts a **coffee rush**: for 6 h from this completion, the awake energy decay is 15 min faster (4.5, `4-passive.md`), and the player can put the pet to bed or start a power nap only at Energy < 1 (5.4), and its open eyes are 1 px taller (7.2, `7-visuals.md`). A later coffee in the rush restarts the 6 h.

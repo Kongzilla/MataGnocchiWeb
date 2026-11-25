@@ -154,7 +154,7 @@ export const FOOD = {
   cake: { durationMs: 10 * SECOND_MS, cost: 2, hunger: 1.5, cooldownMs: 0, drink: false },
   salad: { durationMs: 20 * SECOND_MS, cost: 1, hunger: 2.5, cooldownMs: 0, drink: false },
   coffee: { durationMs: 5 * SECOND_MS, cost: 5, hunger: 0.5, cooldownMs: 0, drink: true },
-  water: { durationMs: 5 * SECOND_MS, cost: 0, hunger: 0.5, cooldownMs: 4 * HOUR_MS, drink: true },
+  water: { durationMs: 5 * SECOND_MS, cost: 0, hunger: 1, cooldownMs: 4 * HOUR_MS, drink: true },
   ketchup: { durationMs: 5 * SECOND_MS, cost: 0, hunger: 1, cooldownMs: 0, drink: false },
 } as const;
 export const MEAL_HYGIENE_COST = 0.5;

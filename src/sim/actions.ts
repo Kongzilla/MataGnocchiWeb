@@ -524,7 +524,8 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
   const hunger = s.stats.hunger;
   const target = hunger + food.hunger;
   // Overeating only counts against a maximum of 5: below it, the anorexic cap just cuts the meal.
-  if (max === STAT_MAX && target >= max + OVEREAT_MARGIN) {
+  // Meals only: a drink is allowed at Hunger 5 and never costs Fitness (4.2).
+  if (!food.drink && max === STAT_MAX && target >= max + OVEREAT_MARGIN) {
     changeStat(s, 'fitness', -OVEREAT_FITNESS_LOSS);
     events.push({ type: 'overate', at, fitnessLoss: OVEREAT_FITNESS_LOSS });
   }
