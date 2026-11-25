@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { HOUR_MS, MINUTE_MS } from '../../src/sim';
-import { formatCountdown, formatMoney, minutesLeft } from '../../src/ui/format';
+import { formatCountdown, formatJobLevel, formatMoney, minutesLeft } from '../../src/ui/format';
+
+describe('job level (5.8, 9.3)', () => {
+  it('"Lv" then the level', () => {
+    expect(formatJobLevel(0)).toBe('Lv 0');
+    expect(formatJobLevel(4)).toBe('Lv 4');
+    expect(formatJobLevel(10)).toBe('Lv 10');
+  });
+});
 
 describe('money (9.2, 9.3)', () => {
   it('the whole number of coins, as on the Money row and in a menu title', () => {

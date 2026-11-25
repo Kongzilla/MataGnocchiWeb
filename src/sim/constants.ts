@@ -1,4 +1,4 @@
-import type { PetType, Stats } from './types';
+import type { ActionId, PetType, StatKey, Stats } from './types';
 
 // Every number here comes from the spec (docs/spec/).
 
@@ -345,6 +345,17 @@ export const BUSKING_PAY: readonly BuskingPayRow[] = [
   [ 0,  0, 20, 20, 35, 20,  5], // 4.5: 3.70
   [ 0,  0, 10, 20, 35, 25, 10], // 5: 4.05
 ];
+
+/**
+ * Job levels (5.8, display only): the stat each job's skill comes from. The level is that stat in
+ * half points (STAT_STEP), so 0 to 10. It changes no rule, pay or cooldown.
+ */
+export const JOB_SKILL = {
+  deskJob: 'intelligence',
+  manualLabor: 'fitness',
+  busking: 'art',
+} as const satisfies Partial<Record<ActionId, StatKey>>;
+export type JobId = keyof typeof JOB_SKILL;
 
 /** Fitness from which the pet counts as "fit" (4.6). */
 export const FIT_THRESHOLD = 4;

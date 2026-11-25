@@ -24,6 +24,7 @@ import {
   HUNGER_OVERFLOW_HAPPINESS_ANOREXIC,
   HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC,
   HYPERPHAGIC_HAPPINESS_CAP,
+  JOB_SKILL,
   KETCHUP_HAPPINESS,
   MANUAL_LABOR,
   MANUAL_LABOR_ACTIVE,
@@ -50,7 +51,7 @@ import {
   WORKOUT,
   WORKOUT_ACTIVE,
 } from './constants';
-import type { BuskingPayRow } from './constants';
+import type { BuskingPayRow, JobId } from './constants';
 import { checkHealthDeath, isAdult, updateFitnessBonus } from './lifecycle';
 import { randomFloat } from './rng';
 import { checkCollapse } from './sleep';
@@ -442,6 +443,17 @@ export function videoGamesHappiness(type: PetType, roll: number): number {
     if (roll < below) return band.happiness;
   }
   return bands[bands.length - 1]!.happiness; // rounding: a roll just under 1
+}
+
+/** A job's level (5.8, display only): its stat (JOB_SKILL) in half points, 0 to 10. */
+export function jobLevelAt(stat: number): number {
+  return stat / STAT_STEP;
+}
+
+/** The level of this job for the pet right now (5.8), or null if `id` is not a job. */
+export function jobLevel(s: GameState, id: ActionId): number | null {
+  if (!(id in JOB_SKILL)) return null;
+  return jobLevelAt(s.stats[JOB_SKILL[id as JobId]]);
 }
 
 /**

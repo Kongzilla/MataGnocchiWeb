@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LIBRARY } from '../../src/render/sprites';
-import { ACTION_IDS, HOUR_MS, actionCost, advanceTo } from '../../src/sim';
+import { ACTION_IDS, HOUR_MS, actionCost, advanceTo, debugSetField } from '../../src/sim';
 import { STAT_ROWS } from '../../src/ui/bars';
 import { ACTION_ICONS, BED_ICONS, CATEGORIES, categoryViews, itemView, itemViews } from '../../src/ui/menu';
 import { begin, pet } from '../helpers';
@@ -97,6 +97,29 @@ describe('menu buttons follow actionStatus (5.2)', () => {
         .filter((c) => c.enabled)
         .map((c) => c.id),
     ).toEqual(['sleeping']);
+  });
+
+  it('each job shows its level (5.8), every other item none', () => {
+    const s = pet('regular', { intelligence: 2, fitness: 0.5, art: 5 });
+    expect(itemViews(s, s.lastSeenAt, 'work').map((i) => [i.id, i.level])).toEqual([
+      ['deskJob', 4],
+      ['manualLabor', 1],
+      ['busking', 10],
+    ]);
+    for (const c of CATEGORIES.filter((c) => c.id !== 'work'))
+      for (const item of itemViews(s, s.lastSeenAt, c.id)) expect(item.level, item.id).toBeNull();
+  });
+
+  it('the level shows in every state of the button and follows the stat', () => {
+    const s = pet('regular', { intelligence: 3, hygiene: 3 });
+    const end = begin(s, s.lastSeenAt, 'deskJob');
+    expect(itemView(s, s.lastSeenAt, 'deskJob')).toMatchObject({ level: 6, state: { kind: 'disabled' } });
+    advanceTo(s, end + 1000);
+    expect(itemView(s, end + 1000, 'deskJob')).toMatchObject({ level: 6, state: { kind: 'cooldown' } });
+    debugSetField(s, end + 1000, 'intelligence', 3.5);
+    expect(itemView(s, end + 1000, 'deskJob').level).toBe(7);
+    const dirty = pet('regular', { hygiene: 0, art: 1 });
+    expect(itemView(dirty, dirty.lastSeenAt, 'busking')).toMatchObject({ level: 2, state: { kind: 'enabled' } });
   });
 
   it('Sleep in bed at Energy ≥ 3 is still offered: the command refuses it with a head shake', () => {
