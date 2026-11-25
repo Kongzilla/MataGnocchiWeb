@@ -40,7 +40,7 @@ describe('timer units', () => {
   });
 
   it('rejects a period that does not divide TIMER_UNITS', () => {
-    expect(() => unitsPerMinute(7)).toThrow();
+    expect(() => unitsPerMinute(11)).toThrow();
   });
 });
 

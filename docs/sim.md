@@ -9,7 +9,7 @@
 - Intelligence and happiness lifespan bonuses are derived from the stats (the Intelligence one is active only while Intelligence is 5: it can drop through the Happiness overdraft). Only the fitness bonus needs a stored flag (on at Fitness 5, off below 4).
 
 ## Timers
-- Progress is an integer in 1/21600ths of a period (`TIMER_UNITS`, the LCM of all periods). Each minute adds `21600 / period`, the effect fires at 21600. Any new period must divide 21600 (tested). Changing `TIMER_UNITS` means a save migration that rescales stored progress.
+- Progress is an integer in 1/151200ths of a period (`TIMER_UNITS`, a common multiple of all periods). Each minute adds `151200 / period`, the effect fires at 151200. Any new period must divide 151200 (tested). Changing `TIMER_UNITS` means a save migration that rescales stored progress.
 - Unconditional timers (hunger, hygiene, fitness and happiness decay) start at 0 at birth. Conditional timers are `null` while their condition is false and start at 0 when it becomes true, with no gain that same minute, so the first effect lands one full period later.
 - A rate change on the same timer keeps the fractional progress (e.g. hunger awake 45 min ↔ asleep 90 min).
 - `syncConditionalTimers` runs after every tick, every command and every action event, so timers start and reset at the moment a condition changes.

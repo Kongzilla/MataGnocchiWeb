@@ -11,10 +11,11 @@ export const STAT_MAX = 5;
 export const STAT_STEP = 0.5;
 
 /**
- * Timer progress unit: one period = TIMER_UNITS. 21600 is the LCM of every rule period
- * below, so each minute adds the whole number TIMER_UNITS / period and the arithmetic is exact.
+ * Timer progress unit: one period = TIMER_UNITS. 151200 (21600 × 7, so 105-min periods fit too) is a
+ * multiple of every rule period below, so each minute adds the whole number TIMER_UNITS / period and
+ * the arithmetic is exact.
  */
-export const TIMER_UNITS = 21_600;
+export const TIMER_UNITS = 151_200;
 
 /** Rule periods in minutes (section 4). */
 export const PERIOD_MIN = {

@@ -227,7 +227,7 @@ describe('Save / load', () => {
     // New actions are available, and the next save is the current version.
     expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(14);
+    expect(SAVE_VERSION).toBe(15);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -364,7 +364,7 @@ describe('Save / load', () => {
     const s = loaded!;
     const old = JSON.parse(V10_SAVE).state;
     const { starvingEnergy, starvingSad, filthySad, ...kept } = old.timers;
-    expect(s.timers).toEqual({ ...kept, miserable: null });
+    expect(s.timers).toEqual(v14TimersToV15({ ...kept, miserable: null }));
     // And v11 → v12 (no coffee rush), v12 → v13 (Energy 4 cut to 3, the cap at Happiness 0).
     expect({ ...s, timers: null }).toEqual({
       ...old,
@@ -468,6 +468,40 @@ describe('Save / load', () => {
       expect(s.stats.happiness).toBe(happiness);
     }
     expect(v13('regular', { happiness: 0, hunger: 5 }).stats.hunger).toBe(5); // other types: cap 5
+  });
+
+  describe('migrates a version 14 save (before balance update 8): timer progress × 7', () => {
+    it('keeps the fraction of each period: H3 a quarter of the way through 4 h fires 3 h later', () => {
+      const file = JSON.parse(serialize(newborn()));
+      Object.assign(file.state.stats, { hunger: 0, health: 4 });
+      Object.assign(file.state.timers, { starving: 5400, hungerDecay: 10800, energyDecay: 0 });
+      const s = deserialize(JSON.stringify({ ...file, version: 14 }))!;
+      expect(s.timers).toMatchObject({ starving: 37_800, hungerDecay: 75_600, energyDecay: 0 });
+      expect(timerInfo(s, 'starving')).toMatchObject({ periodMin: 240, fraction: 0.25, minutesUntilFire: 180 });
+      advanceTo(s, at(s, 179));
+      expect(s.stats.health).toBe(4);
+      advanceTo(s, at(s, 180));
+      expect(s.stats.health).toBe(3.5); // H3
+    });
+
+    it('a save written in the old units plays on exactly like the current state', () => {
+      const s = newborn({ seed: 77 });
+      setStats(s, { hunger: 0.5, hygiene: 0.5, happiness: 0.5 });
+      runTo(s, 1000);
+      const file = JSON.parse(serialize(s));
+      const timers = file.state.timers as Record<string, number | null>;
+      expect(Object.values(timers).some((v) => v !== null && v > 0)).toBe(true);
+      for (const [k, v] of Object.entries(timers)) {
+        if (v === null) continue;
+        expect(Number.isInteger(v / 7), k).toBe(true); // every step and every period is a multiple of 7
+        timers[k] = v / 7;
+      }
+      const loaded = deserialize(JSON.stringify({ ...file, version: 14 }))!;
+      expect(loaded).toEqual(s);
+      const end = at(s, 4000);
+      expect(advanceTo(loaded, end)).toEqual(advanceTo(s, end));
+      expect(loaded).toEqual(s);
+    });
   });
 
   it('rejects a coffee rush time that is not a number or null', () => {
@@ -600,11 +634,18 @@ function fromV6Timers(timers: Record<string, number | null> | null): Record<stri
   if (timers === null) return null;
   // v7 → v8 added starvingSad and filthySad; v10 → v11 removes them with starvingEnergy.
   const { starvingEnergy: _, ...kept } = timers;
-  return {
+  return v14TimersToV15({
     ...kept,
     happinessDecay: timers.happinessDecay ?? 0, // v6 → v7: unconditional
     miserable: null, // v10 → v11: H6
-  };
+  });
+}
+
+/** What the v14 → v15 migration does to the timers: progress × 7 (TIMER_UNITS 21600 → 151200). */
+function v14TimersToV15(timers: Record<string, number | null>): Record<string, number | null> {
+  const out: Record<string, number | null> = {};
+  for (const [k, v] of Object.entries(timers)) out[k] = v === null ? null : v * 7;
+  return out;
 }
 
 /**
