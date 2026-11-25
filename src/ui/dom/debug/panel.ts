@@ -1,4 +1,5 @@
 import {
+  ADULT_FROM_AGE,
   ACTION_IDS,
   ALL_TIMERS,
   BAR_STATS,
@@ -167,7 +168,7 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
   L.push('');
   L.push('PET');
   L.push(`  generation ${s.generation}   type ${s.petType}   phase ${s.phase}`);
-  L.push(`  look           ${s.hair}${s.mustache ? ' + mustache' : ''} (shown from 30 years)`);
+  L.push(`  look           ${s.hair}${s.mustache ? ' + mustache' : ''} (shown from ${ADULT_FROM_AGE} years)`);
   L.push(`  egg appeared   ${fmtTime(s.eggStartedAt)}`);
   if (s.phase === 'egg') L.push(`  hatches in     ${Math.max(0, Math.ceil((hatchAt(s) - now) / 1000))} s`);
   if (s.bornAt !== null) {

@@ -85,12 +85,13 @@ describe('appearanceFromState: age traits (7.3)', () => {
     return { stage: a.ageStage, mustache: a.mustache, cane: a.cane };
   };
 
-  it('under 30: regular', () => {
+  it('under 20: regular', () => {
     expect(traits(0)).toEqual({ stage: 'young', mustache: false, cane: false });
-    expect(traits(29)).toEqual({ stage: 'young', mustache: false, cane: false });
+    expect(traits(19)).toEqual({ stage: 'young', mustache: false, cane: false });
   });
 
-  it('30 to 50: mustache', () => {
+  it('20 to 50: mustache', () => {
+    expect(traits(20)).toEqual({ stage: 'adult', mustache: true, cane: false });
     expect(traits(30)).toEqual({ stage: 'adult', mustache: true, cane: false });
     expect(traits(50)).toEqual({ stage: 'adult', mustache: true, cane: false });
   });
@@ -106,8 +107,8 @@ describe('appearanceFromState: age traits (7.3)', () => {
   });
 
   it('age stage uses whole years', () => {
-    expect(ageStage(29)).toBe('young');
-    expect(ageStage(30)).toBe('adult');
+    expect(ageStage(19)).toBe('young');
+    expect(ageStage(20)).toBe('adult');
     expect(ageStage(50)).toBe('adult');
     expect(ageStage(51)).toBe('old');
   });

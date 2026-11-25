@@ -1,7 +1,7 @@
 export const PET_TYPES = ['regular', 'depressive', 'anorexic', 'hyperphagic', 'nerd', 'active', 'artistic'] as const;
 export type PetType = (typeof PET_TYPES)[number];
 
-/** Haircuts (7.3): each pet gets one when its egg appears, all with equal chance, shown from 30 years. */
+/** Haircuts (7.3): each pet gets one when its egg appears, all with equal chance, shown from 20 years. */
 export const HAIR_STYLES = [
   'crew',
   'sidePart',
@@ -127,9 +127,9 @@ export interface GameState {
   rng: number;
   generation: number;
   petType: PetType;
-  /** Haircut, rolled when the egg appears, shown from 30 years (7.3). */
+  /** Haircut, rolled when the egg appears, shown from 20 years (7.3). */
   hair: HairStyle;
-  /** The rare mustache, rolled when the egg appears, shown from 30 years (7.3). */
+  /** The rare mustache, rolled when the egg appears, shown from 20 years (7.3). */
   mustache: boolean;
   phase: Phase;
   /** Wall-clock ms when the egg appeared. Birth = eggStartedAt + 30 s. */

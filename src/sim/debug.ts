@@ -29,7 +29,7 @@ export function debugSetPetType(s: GameState, now: number, petType: PetType): Si
   return events;
 }
 
-/** Change the current pet's haircut and mustache (7.3), shown from 30 years. */
+/** Change the current pet's haircut and mustache (7.3), shown from 20 years. */
 export function debugSetLook(s: GameState, now: number, hair: HairStyle, mustache: boolean): SimEvent[] {
   const events = advanceTo(s, now);
   s.hair = hair;

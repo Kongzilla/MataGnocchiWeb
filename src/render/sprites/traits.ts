@@ -247,7 +247,7 @@ export const TRAIT_EYEBROW_RING = defineSprite({
 
 // ---------- age traits (7.3) ----------
 
-// Haircuts: from 30 on, each pet has one of these, rolled when its egg appears. Dark brown hair
+// Haircuts: from 20 on, each pet has one of these, rolled when its egg appears. Dark brown hair
 // with a brown sheen (never palette-swapped colors, so the depressive pet keeps its hair color),
 // a black outline where the hair stands out from the head. Clear of the eyes, mouth and blush.
 
