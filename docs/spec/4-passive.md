@@ -31,7 +31,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 
 - At Hunger 5, the pet refuses all meals. Drinks (coffee, water) are still allowed, and Hunger stays at 5.
 - At Hunger 0, the hunger decay has no effect (it doesn't overflow into Energy). Hunger 0 has three effects instead, for every type:
-  - **Energy:** the awake energy decay is 15 min faster (75 → 60 min, 90 → 75 at Fitness 5, 4.5).
+  - **Energy:** the awake energy decay is 15 min faster (90 → 75 min, 105 → 90 at Fitness 5, 4.5).
   - **Health:** H3 costs 0.5 Health every 4 h, awake or asleep (4.1).
   - **Happiness:** the happiness decay is 2 h faster awake (6 → 4 h) and 1 h faster asleep (6 → 5 h, 4.3).
 - **The maximum:** Hunger can't go above 5, or for the anorexic type above its cap: its Happiness, but never below 2 (Happiness 0 to 2 → 2, 3 → 3, 5 → 5).
@@ -77,15 +77,15 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 ### 4.5 Energy
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
-| Decay | Awake, Fitness < 5 | −0.5 | 75 min, 15 min less at Hunger 0 and in a coffee rush (below) |
-| Decay (very fit) | Awake, Fitness = 5 | −0.5 | 90 min, 15 min less at Hunger 0 and in a coffee rush |
-| Sleep regen | Asleep, Happiness ≥ 2 | +0.5 | 60 min |
-| Sleep regen (sad) | Asleep, Happiness < 2 | +0.5 | 90 min |
+| Decay | Awake, Fitness < 5 | −0.5 | 90 min, 15 min less at Hunger 0 and in a coffee rush (below) |
+| Decay (very fit) | Awake, Fitness = 5 | −0.5 | 105 min, 15 min less at Hunger 0 and in a coffee rush |
+| Sleep regen | Asleep, Happiness ≥ 2 | +0.5 | 45 min |
+| Sleep regen (sad) | Asleep, Happiness < 2 | +0.5 | 60 min |
 
 - Energy does not decay while asleep.
 - At Hunger 0, the decay period is 15 min shorter (4.2).
 - **Coffee rush:** for 6 h after too much coffee (the 4th or later coffee within 24 h, 5.3, `5-actions.md`), the decay period is 15 min shorter. Each further coffee in that window restarts the full 6 h from its own completion. A minute ending exactly 6 h after the coffee is no longer faster.
-- The two add up: 75 → 60 → 45 min (Fitness 5: 90 → 75 → 60). Each change (Hunger reaching 0 or going above 0, a rush starting or ending) is a rate change that keeps the progress (3.2, `1-3-core.md`).
+- The two add up: 90 → 75 → 60 min (Fitness 5: 105 → 90 → 75). Each change (Hunger reaching 0 or going above 0, a rush starting or ending) is a rate change that keeps the progress (3.2, `1-3-core.md`).
 - **Collapse:** when Energy goes from above 0 to 0, the pet loses 1 Health (H5) and falls asleep in bed. If it's busy with an action, the action completes first, then it collapses at that same moment (or right after the action is cancelled). Energy that is already 0 doesn't collapse again: further action costs overflow into Health (4.0), and the passive Energy decay has no effect.
 - **Energy cap:** the most Energy the pet can have depends on its Happiness:
 
@@ -112,7 +112,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - A workout gives no Fitness if Hunger < 2 **at the start** of the workout. It still counts as exercise for the decay timer.
 - Manual labor pays more from Fitness 2.5, and its cooldown gets shorter as Fitness rises (5.8, `5-actions.md`).
 - Fitness ≥ 4: the "fit" visual shows, the pet has no cane, and manual labor costs less energy.
-- Fitness = 5: energy decays every 90 minutes instead of 75.
+- Fitness = 5: energy decays every 105 minutes instead of 90.
 
 ### 4.7 Intelligence and Art
 - Intelligence is increased by reading and, for the nerd type, a 10% roll after every completed activity (6, `6-types.md`). It decreases only through the Happiness overdraft (4.3). The desk job's pay (5.8, `5-actions.md`) and the inheritance (8.4, `8-lifecycle.md`) read it as it is at that moment.

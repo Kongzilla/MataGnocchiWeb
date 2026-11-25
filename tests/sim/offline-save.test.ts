@@ -378,7 +378,7 @@ describe('Save / load', () => {
     expect(timerInfo(s, 'happinessDecay')).toMatchObject({ periodMin: 180, fraction: 0.5, minutesUntilFire: 90 });
     expect(timerInfo(s, 'starving')).toMatchObject({ periodMin: 240, fraction: 0.25, minutesUntilFire: 180 });
     expect(timerInfo(s, 'filthy')).toMatchObject({ periodMin: 720, fraction: 0.5, minutesUntilFire: 360 });
-    expect(timerInfo(s, 'energyDecay')).toMatchObject({ periodMin: 60 });
+    expect(timerInfo(s, 'energyDecay')).toMatchObject({ periodMin: 75 });
 
     // Happiness 0: H6 starts at the first simulated minute and fires a full 9 h later.
     const minute = (m: number) => old.lastTickAt + m * MINUTE_MS;

@@ -158,9 +158,9 @@ describe('5.1 Collapse after an action', () => {
 
   it('Energy decaying to 0 during an action waits for the action to complete', () => {
     const s = pet('regular', { energy: 0.5 });
-    // The energy decay timer started at birth fires at minute 75.
-    const endsAt = begin(s, at(s, 70), 'deskJob');
-    runTo(s, 76);
+    // The energy decay timer started at birth fires at minute 90.
+    const endsAt = begin(s, at(s, 85), 'deskJob');
+    runTo(s, 91);
     expect(s.stats.energy).toBe(0);
     expect(s.pendingCollapse).toBe(true);
     expect(s.inBed).toBe(false);
@@ -172,10 +172,10 @@ describe('5.1 Collapse after an action', () => {
 
   it('cancelling an action with a collapse waiting collapses right away', () => {
     const s = pet('regular', { energy: 0.5 });
-    begin(s, at(s, 70), 'deskJob');
-    runTo(s, 76);
-    const r = cancelAction(s, at(s, 77));
-    expect(r.events).toContainEqual({ type: 'collapsed', at: at(s, 77) });
+    begin(s, at(s, 85), 'deskJob');
+    runTo(s, 91);
+    const r = cancelAction(s, at(s, 92));
+    expect(r.events).toContainEqual({ type: 'collapsed', at: at(s, 92) });
     expect(s.inBed).toBe(true);
   });
 });

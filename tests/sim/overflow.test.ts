@@ -57,17 +57,19 @@ describe('4.2 Hunger 0: the passive hunger decay stops at 0, with no Energy drai
     const s = pet('regular', { hunger: 0, energy: 5, health: 4 });
     runTo(s, 45); // hunger decay fires at Hunger 0: nothing happens
     expect(s.stats).toMatchObject({ hunger: 0, energy: 5 });
-    runTo(s, 179);
-    expect(s.stats.energy).toBe(4); // energy decay every 60 min at Hunger 0 (4.5): at 60 and 120
     runTo(s, 180);
-    expect(s.stats.energy).toBe(3.5); // only the decay at 180, no extra drain at 3 h
+    expect(s.stats.energy).toBe(4); // energy decay every 75 min at Hunger 0 (4.5): at 75 and 150
+    runTo(s, 224);
+    expect(s.stats.energy).toBe(4); // no extra drain at 3 h
+    runTo(s, 225);
+    expect(s.stats.energy).toBe(3.5);
   });
 
   it('asleep: no Energy loss and no overflow, only H3', () => {
     const s = pet('regular', { hunger: 0, energy: 1, health: 4 });
     goToBed(s, at(s, 0));
     runTo(s, 239);
-    expect(s.stats).toMatchObject({ hunger: 0, energy: 2.5, health: 4 }); // +0.5 every hour
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 3.5, health: 4 }); // +0.5 every 45 min
     runTo(s, 240);
     expect(s.stats.health).toBe(3.5); // H3 every 4 h
   });
@@ -84,9 +86,9 @@ describe('4.0 Passive Energy decay does not overflow', () => {
     // The collapse waits for the action, so the pet stays awake at Energy 0 until it ends.
     // Hunger 2: no H1 regen in the way.
     const s = pet('regular', { energy: 2, health: 4, hunger: 2 });
-    const endsAt = begin(s, at(s, 70), 'deskJob'); // until minute 85
+    const endsAt = begin(s, at(s, 85), 'deskJob'); // until minute 100
     setStats(s, { energy: 0 }); // collapse pending
-    runTo(s, 75); // energy decay fires at Energy 0: nothing happens
+    runTo(s, 90); // energy decay fires at Energy 0: nothing happens
     expect(s.stats).toMatchObject({ energy: 0, health: 4 });
     expect(s.inBed).toBe(false);
     const events = advanceTo(s, endsAt);
@@ -98,9 +100,9 @@ describe('4.0 Passive Energy decay does not overflow', () => {
 
   it('the decay from 0.5 to 0 still collapses (−1 Health, into bed)', () => {
     const s = pet('regular', { energy: 0.5, health: 4, hunger: 2 });
-    runTo(s, 74);
+    runTo(s, 89);
     expect(s.stats.energy).toBe(0.5);
-    const events = runTo(s, 75);
+    const events = runTo(s, 90);
     expect(s.stats).toMatchObject({ energy: 0, health: 3 });
     expect(s.inBed).toBe(true);
     expect(events.filter((e) => e.type === 'collapsed')).toHaveLength(1);

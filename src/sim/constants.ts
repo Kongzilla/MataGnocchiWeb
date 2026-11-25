@@ -11,9 +11,9 @@ export const STAT_MAX = 5;
 export const STAT_STEP = 0.5;
 
 /**
- * Timer progress unit: one period = TIMER_UNITS. 151200 (21600 × 7, so 105-min periods fit too) is a
- * multiple of every rule period below, so each minute adds the whole number TIMER_UNITS / period and
- * the arithmetic is exact.
+ * Timer progress unit: one period = TIMER_UNITS. 151200 is the LCM of every rule period below
+ * (105 min included), so each minute adds the whole number TIMER_UNITS / period and the arithmetic
+ * is exact.
  */
 export const TIMER_UNITS = 151_200;
 
@@ -23,10 +23,10 @@ export const PERIOD_MIN = {
   hungerAsleep: 90,
   hungerHyperphagic: 36,
   hygiene: 90,
-  energyDecay: 75,
-  energyDecayVeryFit: 90,
-  energyRegen: 60,
-  energyRegenSad: 90,
+  energyDecay: 90,
+  energyDecayVeryFit: 105,
+  energyRegen: 45,
+  energyRegenSad: 60,
   /** H1 (+0.5), H1b (+0.5) and H2 (+1) share one timer: switching between them is a rate change (4.1). */
   healthRegenH1: 60,
   healthRegenH1b: 2 * 60,
