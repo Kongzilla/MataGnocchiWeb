@@ -1,6 +1,6 @@
 // Runs after `vite build`: the gallery and the debug tools must be in dist if and only if
 // VITE_GALLERY=1 (Netlify branch deploys and deploy previews). Production never has them. Every
-// build has the link preview image and its tags.
+// build has the link preview image and its tags, and the icons.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -17,13 +17,15 @@ const found = {
   'debug clock': text.includes('matagnocchi.debugClock'),
 };
 
-// Every build, production or not, shares the link preview (Open Graph): the image and its tags.
+// Every build, production or not, has the link preview (Open Graph: the image and its tags) and the icons.
 const SITE = 'https://matagnocchiweb.netlify.app/';
 const page = readFileSync(join(dist, 'index.html'), 'utf8');
 const always = {
   'link preview image (og-image.png)': existsSync(join(dist, 'og-image.png')),
   'og:image tag (absolute URL)': page.includes(`<meta property="og:image" content="${SITE}og-image.png" />`),
   'twitter:card tag': page.includes('<meta name="twitter:card" content="summary_large_image" />'),
+  'favicon (favicon.svg)': existsSync(join(dist, 'favicon.svg')) && page.includes('href="/favicon.svg"'),
+  'Apple touch icon': existsSync(join(dist, 'apple-touch-icon.png')) && page.includes('href="/apple-touch-icon.png"'),
 };
 
 const wrong = Object.entries(found).filter(([, present]) => present !== expected);

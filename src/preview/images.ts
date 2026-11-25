@@ -6,10 +6,11 @@ import { EGG_DURATION_MS, advanceTo, createGame, debugSetField, debugSetLook, go
 import type { ActionId, DebugField, GameState, HairStyle, PetType } from '../sim';
 import { noEffects } from '../ui/effects';
 import { sceneLayers } from '../ui/scene';
-import { type Deflate, encodePng } from './encode';
+import { type Deflate, encodePng, encodeSvg } from './encode';
 import { type Box, Raster } from './raster';
 
-// The link preview image (Open Graph, 1200×630), drawn from the game's own sprites and scene code with made-up pets. Never imported by the game: only
+// The link preview image (Open Graph, 1200×630) and the icons (favicon, Apple touch icon), drawn
+// from the game's own sprites and scene code with made-up pets. Never imported by the game: only
 // scripts/make-images.mjs runs it (`npm run images`), and the files it writes go in public/.
 
 /** Layout of the link preview image. Every scale is a whole number, so the pixel art stays sharp. */
@@ -27,6 +28,9 @@ export const PREVIEW = {
   /** The pet in the middle, cropped to its pixels. */
   petScale: 12,
 } as const;
+
+/** The icons: the middle pet's pixels, square; the Apple touch icon on the page's background. */
+export const ICONS = { appleTouchSize: 180, appleTouchPadding: 12 } as const;
 
 /** A made-up pet for one picture: young without a haircut, else an adult (under the cane's age). */
 export interface PreviewPet {
@@ -153,9 +157,29 @@ export function previewRaster(): Raster {
   return out.blit(pet.scaled(petScale), layout.pet.x, layout.pet.y);
 }
 
+/** The middle pet in a transparent square, centered (the favicon). */
+export function iconRaster(): Raster {
+  const pet = petRaster(MIDDLE_PET);
+  const side = Math.max(pet.width, pet.height);
+  return new Raster(side, side).blit(pet, Math.floor((side - pet.width) / 2), Math.floor((side - pet.height) / 2));
+}
+
+/** The Apple touch icon: the middle pet, as big as fits at a whole scale, on the page's background. */
+export function appleTouchRaster(): Raster {
+  const { appleTouchSize: size, appleTouchPadding: padding } = ICONS;
+  const pet = petRaster(MIDDLE_PET);
+  const scale = Math.floor((size - 2 * padding) / Math.max(pet.width, pet.height));
+  const big = pet.scaled(scale);
+  return new Raster(size, size)
+    .fill(PREVIEW.background)
+    .blit(big, Math.floor((size - big.width) / 2), Math.floor((size - big.height) / 2));
+}
+
 /** Every file `npm run images` writes into public/, by name. */
 export function previewFiles(deflate: Deflate): Record<string, Uint8Array | string> {
   return {
     'og-image.png': encodePng(previewRaster(), deflate),
+    'favicon.svg': encodeSvg(iconRaster()),
+    'apple-touch-icon.png': encodePng(appleTouchRaster(), deflate),
   };
 }
