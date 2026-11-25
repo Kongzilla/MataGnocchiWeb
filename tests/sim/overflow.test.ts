@@ -41,12 +41,12 @@ describe('4.0 Overflow from an action', () => {
   });
 
   it('Hunger → Energy → Health: manual labor at Hunger 0 and Energy 0.5', () => {
-    const s = pet('regular', { hunger: 0, energy: 0.5, health: 4, fitness: 1 });
+    const s = pet('regular', { hunger: 0, energy: 0.5, health: 4 });
     const events = perform(s, at(s, 0), 'manualLabor');
-    // −1 Energy: 0.5 → 0 and 0.5 into Health. −1 Hunger: all of it into Health (Energy is 0).
-    expect(completedChanges(events)).toMatchObject({ energy: -0.5, health: -1.5 });
+    // −1 Energy: 0.5 → 0 and 0.5 into Health. −0.5 Hunger: all of it into Health (Energy is 0).
+    expect(completedChanges(events)).toMatchObject({ energy: -0.5, health: -1 });
     // Then the collapse (Energy went from above 0 to 0): −1 Health more, in bed.
-    expect(s.stats.health).toBe(1.5);
+    expect(s.stats.health).toBe(2);
     expect(s.inBed).toBe(true);
     expect(events.filter((e) => e.type === 'collapsed')).toHaveLength(1);
   });

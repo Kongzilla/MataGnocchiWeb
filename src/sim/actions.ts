@@ -16,7 +16,6 @@ import {
   DEPRESSIVE_HAPPINESS_CAP,
   DESK_JOB,
   DOCTOR,
-  FIT_THRESHOLD,
   FOOD,
   FOOD_BONUS_WINDOW_MS,
   FOOD_REFUSAL_SAD,
@@ -27,7 +26,6 @@ import {
   JOB_SKILL,
   KETCHUP_HAPPINESS,
   MANUAL_LABOR,
-  MANUAL_LABOR_ACTIVE,
   MANUAL_LABOR_NERD_HAPPINESS,
   MINUTE_MS,
   MEAL_HYGIENE_COST,
@@ -295,6 +293,19 @@ export function manualLaborPay(fitness: number, malus: number): number {
   return Math.max(0, MANUAL_LABOR.basePay + bonus - malus);
 }
 
+/**
+ * Manual labor costs (5.8): the Energy and Hunger costs of the highest `MANUAL_LABOR.costsByFitness`
+ * tier reached, in half points like the pay.
+ */
+export function manualLaborCosts(fitness: number): { energy: number; hunger: number } {
+  const halfPoints = fitness / STAT_STEP;
+  let costs: { energy: number; hunger: number } = MANUAL_LABOR.costsByFitness[0];
+  for (const tier of MANUAL_LABOR.costsByFitness) {
+    if (halfPoints >= tier.fromFitness / STAT_STEP) costs = tier;
+  }
+  return { energy: costs.energy, hunger: costs.hunger };
+}
+
 /** Manual labor cooldown (5.8): 4 h, 15 min less per 0.5 Fitness (1 h 30 at Fitness 5). */
 export function manualLaborCooldownMs(fitness: number): number {
   return MANUAL_LABOR.cooldownMs - (fitness / STAT_STEP) * MANUAL_LABOR.cooldownPerFitnessStepMs;
@@ -505,10 +516,6 @@ function pay(s: GameState, coins: number): void {
   s.stats.money = Math.max(0, s.stats.money + coins);
 }
 
-function isFit(s: GameState): boolean {
-  return s.stats.fitness >= FIT_THRESHOLD;
-}
-
 function bonusAvailable(lastAt: number | null, at: number): boolean {
   return lastAt === null || at >= lastAt + FOOD_BONUS_WINDOW_MS;
 }
@@ -680,9 +687,9 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       return;
     case 'manualLabor': {
       pay(s, manualLaborPay(s.stats.fitness, a.laborPayMalus));
-      const costs = type === 'active' ? MANUAL_LABOR_ACTIVE : MANUAL_LABOR;
-      changeStat(s, 'energy', isFit(s) ? costs.energyFit : costs.energy);
-      changeStat(s, 'hunger', MANUAL_LABOR.hunger);
+      const costs = manualLaborCosts(s.stats.fitness);
+      if (costs.energy !== 0) changeStat(s, 'energy', costs.energy);
+      if (costs.hunger !== 0) changeStat(s, 'hunger', costs.hunger);
       if (type === 'nerd') loseHappiness(s, MANUAL_LABOR_NERD_HAPPINESS, c);
       if (type === 'artistic') loseHappiness(s, WORK_ARTISTIC_HAPPINESS, c);
       s.timers.fitnessDecay = 0; // counts as exercise, no Fitness gain (4.6)

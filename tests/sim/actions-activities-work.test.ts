@@ -24,6 +24,7 @@ import {
   buskingPay,
   buskingPayChances,
   manualLaborCooldownMs,
+  manualLaborCosts,
   manualLaborMalus,
   manualLaborPay,
 } from '../../src/sim/actions';
@@ -488,8 +489,8 @@ describe('5.8 Work', () => {
     expect(payFor('deskJob', { intelligence: 5, fitness: 0 })).toBe(7);
   });
 
-  it('manual labor: 15 min, 4 h cooldown at Fitness 0, pays 1 coin, −1 Energy, −1 Hunger', () => {
-    check(pet('regular', { energy: 3 }), 'manualLabor', 15, 4, { money: 1, energy: -1, hunger: -1 });
+  it('manual labor: 15 min, 4 h cooldown at Fitness 0, pays 1 coin, −1 Energy, −0.5 Hunger', () => {
+    check(pet('regular', { energy: 3 }), 'manualLabor', 15, 4, { money: 1, energy: -1, hunger: -0.5 });
   });
 
   it('manual labor pay depends on Fitness only', () => {
@@ -514,8 +515,32 @@ describe('5.8 Work', () => {
     }
   });
 
-  it('manual labor costs only 0.5 Energy at Fitness ≥ 4', () => {
-    check(pet('regular', { fitness: 4 }), 'manualLabor', 15, 2, { money: 2, energy: -0.5, hunger: -1 });
+  describe('manual labor costs by Fitness: 0 → −1 Energy −0.5 Hunger, 0.5–1.5 → −0.5 −0.5, 2–3.5 → −0.5 Energy, ≥ 4 → −0.5 Hunger', () => {
+    for (const [fitness, energy, hunger] of [
+      [0, -1, -0.5],
+      [0.5, -0.5, -0.5],
+      [1.5, -0.5, -0.5],
+      [2, -0.5, 0],
+      [3.5, -0.5, 0],
+      [4, 0, -0.5],
+      [5, 0, -0.5],
+    ] as const) {
+      it(`Fitness ${fitness}: ${energy} Energy, ${hunger} Hunger`, () => {
+        expect(manualLaborCosts(fitness)).toEqual({ energy, hunger });
+        const s = pet('regular', { fitness, energy: 3, hunger: 3 });
+        const expected: Record<string, number> = { money: manualLaborPay(fitness, 0) };
+        if (energy !== 0) expected.energy = energy;
+        if (hunger !== 0) expected.hunger = hunger;
+        expect(completedChanges(perform(s, at(s, 1), 'manualLabor'))).toEqual(expected);
+      });
+    }
+  });
+
+  it('manual labor costs read the Fitness at completion', () => {
+    const s = pet('regular', { fitness: 4, energy: 3, hunger: 3 });
+    const endsAt = begin(s, at(s, 1), 'manualLabor');
+    setStats(s, { fitness: 3.5 });
+    expect(completedChanges(advanceTo(s, endsAt))).toEqual({ money: 2, energy: -0.5 });
   });
 
   describe('manual labor cooldown: 4 h, 15 min less per 0.5 Fitness, at completion', () => {
@@ -642,7 +667,7 @@ describe('5.8 Work', () => {
   });
 
   it('a negative effect pushing a stat to 0 triggers its 0 rules (Hunger 0 → starving)', () => {
-    const s = pet('regular', { hunger: 1 });
+    const s = pet('regular', { hunger: 0.5 });
     perform(s, at(s, 1), 'manualLabor');
     expect(s.stats.hunger).toBe(0);
     expect(s.timers.starving).toBe(0);

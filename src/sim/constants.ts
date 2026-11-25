@@ -294,6 +294,8 @@ export const THERAPY_DEPRESSIVE_HAPPINESS = 2;
  * `cooldownMs` minus `cooldownPerFitnessStepMs` per 0.5 Fitness (STAT_STEP), both at completion.
  */
 export const DESK_JOB = { durationMs: 15 * MINUTE_MS, cooldownMs: 4 * HOUR_MS, basePay: 2, energy: -0.5 } as const;
+/** Fitness from which the pet counts as "fit" (4.6): no cane, and manual labor costs no Energy. */
+export const FIT_THRESHOLD = 4;
 export const MANUAL_LABOR = {
   durationMs: 15 * MINUTE_MS,
   /** Cooldown at Fitness 0 (4 h, so 1 h 30 at Fitness 5). */
@@ -304,13 +306,15 @@ export const MANUAL_LABOR = {
     { fromFitness: 2.5, bonus: 1 },
     { fromFitness: 5, bonus: 2 },
   ],
-  energy: -1,
-  /** Energy cost at Fitness >= FIT_THRESHOLD. */
-  energyFit: -0.5,
-  hunger: -1,
+  /** Energy and Hunger costs by the Fitness at completion: the highest tier reached (every type). */
+  costsByFitness: [
+    { fromFitness: 0, energy: -1, hunger: -0.5 },
+    { fromFitness: 0.5, energy: -0.5, hunger: -0.5 },
+    { fromFitness: 2, energy: -0.5, hunger: 0 },
+    { fromFitness: FIT_THRESHOLD, energy: 0, hunger: -0.5 },
+  ],
   malusEnergy: 2,
 } as const;
-export const MANUAL_LABOR_ACTIVE = { energy: -0.5, energyFit: 0 } as const;
 export const MANUAL_LABOR_NERD_HAPPINESS = -0.5;
 /** Artistic type: desk job and manual labor cost this much Happiness (not busking). */
 export const WORK_ARTISTIC_HAPPINESS = -1;
@@ -358,8 +362,6 @@ export const JOB_SKILL = {
 } as const satisfies Partial<Record<ActionId, StatKey>>;
 export type JobId = keyof typeof JOB_SKILL;
 
-/** Fitness from which the pet counts as "fit" (4.6). */
-export const FIT_THRESHOLD = 4;
 /** Depressive type: no Happiness gain above this, except therapy, walks and its activity roll (6). */
 export const DEPRESSIVE_HAPPINESS_CAP = 3;
 /** Depressive type: extra roll after every completed activity, exempt from the cap (6). */

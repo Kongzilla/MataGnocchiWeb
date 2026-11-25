@@ -110,8 +110,8 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - Fitness only increases through workouts (+0.5, at most once per 6 h by the workout cooldown).
 - Exercise = a completed workout or manual labor. Manual labor gives no Fitness, but resets the decay timer. A walk is not exercise.
 - A workout gives no Fitness if Hunger < 2 **at the start** of the workout. It still counts as exercise for the decay timer.
-- Manual labor pays more from Fitness 2.5, and its cooldown gets shorter as Fitness rises (5.8, `5-actions.md`).
-- Fitness ≥ 4: the "fit" visual shows, the pet has no cane, and manual labor costs less energy.
+- Manual labor pays more from Fitness 2.5, its Energy and Hunger costs depend on Fitness, and its cooldown gets shorter as Fitness rises (5.8, `5-actions.md`).
+- Fitness ≥ 4: the "fit" visual shows, the pet has no cane, and manual labor costs no Energy.
 - Fitness = 5: energy decays every 105 minutes instead of 90.
 
 ### 4.7 Intelligence and Art
