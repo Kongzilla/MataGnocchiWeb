@@ -79,6 +79,12 @@ export const GHOST_HIT_MARGIN = 2;
 
 /** Save at least this often (spec 3.1), on top of saving after every state change. */
 export const AUTOSAVE_MS = 30_000;
+/**
+ * A gap this long in real time between two updates of a visible page means the computer slept
+ * (spec 3.1): the player counts as away for it (4.5). Frames come many times a second, and the
+ * autosave keeps updating even a background tab.
+ */
+export const SUSPEND_GAP_MS = 5 * 60_000;
 
 /** HTML icons (buttons, menu, stats screen) are drawn at this integer scale. */
 export const HTML_ICON_SCALE = 3;
