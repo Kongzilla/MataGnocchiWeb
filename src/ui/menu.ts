@@ -126,7 +126,7 @@ export function itemView(s: GameState, now: number, id: MenuItemId): MenuItemVie
         : st.kind === 'unavailable'
           ? { kind: 'disabled' }
           : { kind: 'enabled' }; // available, or refused: still selectable (head shake)
-  const cost = actionCost(id);
+  const cost = actionCost(s, id);
   return { id, label: ACTION_LABELS[id], icon: ACTION_ICONS[id], price: cost > 0 ? cost : null, state };
 }
 

@@ -52,7 +52,7 @@ describe('money in the title of a menu with priced items (9.3)', () => {
   it('decided by the prices: every menu with a priced item shows it, every other one does not', () => {
     const s = pet('regular', { money: 7 });
     for (const c of CATEGORIES) {
-      const priced = c.items.some((item) => item !== 'bed' && actionCost(item) > 0);
+      const priced = c.items.some((item) => item !== 'bed' && actionCost(s, item) > 0);
       expect(balance(s, c.id), c.id).toBe(priced ? 7 : null);
     }
   });

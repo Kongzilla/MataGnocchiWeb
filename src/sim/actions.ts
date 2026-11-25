@@ -172,8 +172,8 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
   }
 }
 
-/** Money charged when the action completes. */
-export function actionCost(id: ActionId): number {
+/** Money charged when the action completes (checked at the start, 5.1). */
+export function actionCost(_s: GameState, id: ActionId): number {
   if (isFood(id)) return FOOD[id].cost;
   if (id === 'doctor') return DOCTOR.cost;
   if (id === 'therapy') return THERAPY.cost;
@@ -241,7 +241,7 @@ export function actionStatus(s: GameState, now: number, id: ActionId): ActionSta
   const readyAt = s.cooldownUntil[id];
   if (readyAt !== undefined && now < readyAt) return { kind: 'cooldown', readyAt };
   // Not enough money: greyed out, checked before every refusal, so it wins over them (5.2).
-  const cost = actionCost(id);
+  const cost = actionCost(s, id);
   if (s.stats.money < cost) return { kind: 'unaffordable', cost };
   const reason = actionRefusal(s, id);
   return reason ? { kind: 'refused', reason } : { kind: 'available' };

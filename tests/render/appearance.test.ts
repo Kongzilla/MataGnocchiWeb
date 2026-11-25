@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { advanceTo, createGame, goToBed, PET_TYPES } from '../../src/sim';
 import { appearanceFromState, ageStage } from '../../src/render/appearance';
+import { AGE_TRAITS } from '../../src/render/constants';
+import { ADULT_FROM_AGE } from '../../src/sim/constants';
 import { T0, at, begin, newborn, pet, setStats } from '../helpers';
 
 const statuses = (values: Parameters<typeof pet>[1]) => appearanceFromState(pet('regular', values)).statuses;
@@ -108,6 +110,10 @@ describe('appearanceFromState: age traits (7.3)', () => {
     expect(ageStage(30)).toBe('adult');
     expect(ageStage(50)).toBe('adult');
     expect(ageStage(51)).toBe('old');
+  });
+
+  it('the adult age is the sim’s: the looks and the adult rules share one constant', () => {
+    expect(AGE_TRAITS.adultFromAge).toBe(ADULT_FROM_AGE);
   });
 });
 

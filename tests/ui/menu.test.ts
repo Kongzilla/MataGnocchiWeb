@@ -41,7 +41,7 @@ describe('menu buttons follow actionStatus (5.2)', () => {
       state: { kind: 'enabled' },
     });
     expect(itemView(s, s.lastSeenAt, 'ketchup').price).toBeNull();
-    for (const id of ACTION_IDS) expect(itemView(s, s.lastSeenAt, id).price ?? 0).toBe(actionCost(id));
+    for (const id of ACTION_IDS) expect(itemView(s, s.lastSeenAt, id).price ?? 0).toBe(actionCost(s, id));
   });
 
   it('refused: still enabled (selecting it plays the head shake)', () => {
