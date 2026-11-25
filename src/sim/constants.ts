@@ -89,7 +89,7 @@ export const HAPPINESS_OVERDRAFT_INTELLIGENCE = -0.5;
 export const H5_EXHAUSTED_LOSS = 1;
 
 export const RANDOM_SLEEP_CHANCE = 0.1; // 4.3
-export const AUTO_WAKE_DELAY_MIN = { min: 30, max: 120 } as const; // 4.5
+export const AUTO_WAKE_DELAY_MIN = { min: 180, max: 300 } as const; // 4.5
 /** Going to bed is only allowed when Energy < this. */
 export const BED_ENERGY_LIMIT = 3;
 /** The player can only wake the pet when Energy >= this. */

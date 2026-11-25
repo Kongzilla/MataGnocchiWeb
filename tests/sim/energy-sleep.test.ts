@@ -121,7 +121,7 @@ describe('4.5 Energy', () => {
       // Happiness 3: still ≥ 2 after the decay at minute 360, so the cap stays 5 (4.5).
       setStats(s, { health: 5, happiness: 3 });
       goToBed(s, at(s, 0));
-      runTo(s, 290); // reaches 5 at 270; auto-wake can't happen before 300
+      runTo(s, 440); // reaches 5 at 270; auto-wake can't happen before 450
       expect(s.stats.energy).toBe(5);
       expect(s.inBed).toBe(true);
     });
@@ -261,7 +261,8 @@ describe('Sleeping in bed and waking up', () => {
     });
 
     it('auto-wake costs nothing', () => {
-      // Energy reaches 5 at minute 270, auto-wake 30-120 min later.
+      // Energy reaches 5 at minute 270, auto-wake 180-300 min later: clear of the happiness decays
+      // at 360 and 720.
       const s = pet('regular', { health: 5, happiness: 3, hunger: 5, hygiene: 5 });
       goToBed(s, at(s, 0));
       runTo(s, 270);
@@ -302,7 +303,7 @@ describe('Sleeping in bed and waking up', () => {
   });
 
   describe('auto-wake', () => {
-    it('wakes 30–120 min after Energy reached 5 in bed', () => {
+    it('wakes 180–300 min (3 to 5 h) after Energy reached 5 in bed', () => {
       const delays: number[] = [];
       for (let seed = 1; seed <= 40; seed++) {
         const s = newborn({ seed });
@@ -316,8 +317,8 @@ describe('Sleeping in bed and waking up', () => {
         expect(s.stats.energy).toBe(5);
         const wakeAt = s.autoWakeAtMinute!;
         const delay = wakeAt - 270;
-        expect(delay).toBeGreaterThanOrEqual(30);
-        expect(delay).toBeLessThanOrEqual(120);
+        expect(delay).toBeGreaterThanOrEqual(180);
+        expect(delay).toBeLessThanOrEqual(300);
         delays.push(delay);
         runTo(s, wakeAt - 1);
         expect(s.inBed).toBe(true);
@@ -333,7 +334,7 @@ describe('Sleeping in bed and waking up', () => {
       setStats(s, { happiness: 0.5 });
       goToBed(s, at(s, 0));
       // Sad regen is every 60 min: 2 → 3.5 (the cap at Happiness 0.5) takes 180 min; auto-wake at
-      // most 120 min later.
+      // most 300 min later.
       const events: SimEvent[] = surviveTo(s, 700, { health: 5, hunger: 4, hygiene: 4 });
       expect(events.some((e) => e.type === 'wokeUp' && e.cause === 'auto')).toBe(true);
     });
@@ -347,8 +348,8 @@ describe('Sleeping in bed and waking up', () => {
       runTo(s, 180); // 4: the cap at Happiness 1
       expect(s.stats.energy).toBe(4);
       const wakeAt = s.autoWakeAtMinute!;
-      expect(wakeAt - 180).toBeGreaterThanOrEqual(30);
-      expect(wakeAt - 180).toBeLessThanOrEqual(120);
+      expect(wakeAt - 180).toBeGreaterThanOrEqual(180);
+      expect(wakeAt - 180).toBeLessThanOrEqual(300);
       const events = runTo(s, wakeAt);
       expect(events).toContainEqual({ type: 'wokeUp', at: at(s, wakeAt), cause: 'auto' });
     });

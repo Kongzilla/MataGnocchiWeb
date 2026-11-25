@@ -30,7 +30,7 @@ export function checkCollapse(s: GameState, at: number, events: SimEvent[]): voi
 }
 
 /**
- * Auto-wake (4.5): in bed with Energy at its cap, wake after a random 30–120 min delay counted from
+ * Auto-wake (4.5): in bed with Energy at its cap, wake after a random 180–300 min delay counted from
  * the moment Energy reached it (a cap dropping onto the Energy counts). Not limited by the player's
  * waking rule.
  */
