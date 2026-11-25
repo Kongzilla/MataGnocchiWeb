@@ -62,9 +62,9 @@ describe('5.1 One action at a time, busy state', () => {
     const s = pet();
     begin(s, at(s, 1), 'burger');
     advanceTo(s, at(s, 1) + 29_999);
-    expect(s.stats).toMatchObject({ money: 5, hunger: 2, hygiene: 2 });
+    expect(s.stats).toMatchObject({ money: 8, hunger: 2, hygiene: 2 });
     advanceTo(s, at(s, 1) + 30_000);
-    expect(s.stats).toMatchObject({ money: 2, hunger: 5, hygiene: 1.5 });
+    expect(s.stats).toMatchObject({ money: 5, hunger: 5, hygiene: 1.5 });
   });
 
   it('no actions are available while not alive', () => {
@@ -166,7 +166,7 @@ describe('5.1 Collapse after an action', () => {
     expect(s.inBed).toBe(false);
     const events = advanceTo(s, endsAt);
     expect(events).toContainEqual({ type: 'collapsed', at: endsAt });
-    expect(s.stats.money).toBe(7); // the desk job still paid
+    expect(s.stats.money).toBe(10); // the desk job still paid
     expect(s.inBed).toBe(true);
   });
 

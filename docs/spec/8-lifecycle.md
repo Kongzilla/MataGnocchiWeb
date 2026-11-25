@@ -21,7 +21,7 @@
 - Clicking or tapping the ghost sends it to heaven: it floats up off the screen, faster and faster (3 s), the grave staying behind. Then the game resets (8.4) and a new egg phase begins.
 
 ### 8.4 Reset
-- All stats return to their starting values, including Money (5 coins).
+- All stats return to their starting values, including Money (8 coins).
 - **Inheritance**, after a natural death only (8.2; never after a death from health): the new pet starts with +0.5 in each of Intelligence, Art and Fitness that was 4 or 4.5 in the old pet when it died, and +1 for each that was 5. It is computed from the old pet's frozen stats when the reset runs.
 - All cooldowns, timers and bonuses are cleared.
 - The generation counter increases by 1, and a new type is rolled (see 6, `6-types.md`), then a new look (7.3, `7-visuals.md`).

@@ -79,7 +79,7 @@ describe('5.3 Feeding: each item', () => {
     begin(s, at(s, 1), 'burger');
     cancelAction(s, at(s, 1) + 29_000);
     advanceTo(s, at(s, 2));
-    expect(s.stats).toMatchObject({ hunger: 2, money: 5, hygiene: 2 });
+    expect(s.stats).toMatchObject({ hunger: 2, money: 8, hygiene: 2 });
   });
 
   it('eating resets the starving timer (H3) once Hunger is above 0', () => {

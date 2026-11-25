@@ -117,7 +117,7 @@ describe('6. Pet types', () => {
         fitness: 0,
         intelligence: 0,
         art: 0,
-        money: 5,
+        money: 8,
       });
     }
   });

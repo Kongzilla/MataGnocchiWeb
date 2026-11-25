@@ -34,7 +34,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 | Intelligence | 0 | Book *(proposed)* | Decreases only through the Happiness overdraft (4.3, `4-passive.md`) |
 | Art | 0 | Paint palette *(proposed)* | Can never decrease |
 | Age | 0 years | Shown as a number | Not a bar |
-| Money | 5 coins | Coin | Whole coins, no maximum |
+| Money | 8 coins | Coin | Whole coins, no maximum |
 
 ---
 
