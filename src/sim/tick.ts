@@ -1,7 +1,7 @@
 import { healthRegenAmount } from './conditions';
 import { DECAY_STEP, MINUTE_MS } from './constants';
 import { checkHealthDeath, checkNaturalDeath } from './lifecycle';
-import { checkAutoWake, checkCollapse, checkRandomSleep } from './sleep';
+import { checkAutoWake, checkAwayBedtime, checkCollapse, checkRandomSleep } from './sleep';
 import { changeStat } from './stats';
 import { stepTimer, syncConditionalTimers } from './timers';
 import type { GameState, SimEvent } from './types';
@@ -35,8 +35,9 @@ export function tick(s: GameState, events: SimEvent[]): void {
   if (stepTimer(s, 'energyRegen')) changeStat(s, 'energy', DECAY_STEP);
   if (stepTimer(s, 'healthRegen')) changeStat(s, 'health', healthRegenAmount(s)); // H1 / H1b / H2
 
-  // 4. State checks: energy collapse, auto-wake, random sleep, health death, natural death.
+  // 4. State checks: energy collapse, away bedtime, auto-wake, random sleep, health death, natural death.
   checkCollapse(s, at, events);
+  checkAwayBedtime(s, at, events);
   checkAutoWake(s, at, events);
   checkRandomSleep(s, at, events);
   if (checkHealthDeath(s, at, events)) return; // everything freezes

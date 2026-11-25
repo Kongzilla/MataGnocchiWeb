@@ -10,6 +10,7 @@ import {
   finishDeparture,
   goToBed,
   serialize,
+  setAway,
   startAction,
   timerInfo,
   wakeUp,
@@ -75,21 +76,55 @@ const COMMANDS: Command[] = (
 ).sort((a, b) => a[0] - b[0]);
 const END = born + 72 * H;
 
+/**
+ * A 48-hour scenario with the player leaving and returning (4.5): a bedtime from the passive decay, a
+ * held auto-wake that happens on return, a bedtime after an action, and one at the moment of leaving.
+ */
+const away = (value: boolean) => (s: GameState, now: number) => setAway(s, now, value);
+const AWAY_COMMANDS: Command[] = (
+  [
+    [born + 10 * MINUTE_MS + 3_000, (s, now) => debugSetField(s, now, 'energy', 1)],
+    [born + 20 * MINUTE_MS + 1_234, away(true)],
+    [born + 20 * H + 777, away(false)],
+    [born + 21 * H + 1_500, (s, now) => debugSetField(s, now, 'energy', 0.5)],
+    [born + 21 * H + 2_000, act('reading')],
+    [born + 21 * H + 3_000, away(true)],
+    [born + 30 * H + 999, away(false)],
+    [born + 31 * H + 5, wakeUp],
+    [born + 32 * H + 4_000, (s, now) => debugSetField(s, now, 'energy', 0.5)],
+    [born + 32 * H + 4_010, away(true)],
+    [born + 40 * H + 61_001, away(false)],
+    // Life support every 6 h.
+    ...[6, 12, 18, 24, 30, 36, 42].flatMap((h): Command[] => [
+      [born + h * H + 1_234, (s, now) => debugSetField(s, now, 'hunger', 5)],
+      [born + h * H + 1_235, (s, now) => debugSetField(s, now, 'hygiene', 5)],
+      [born + h * H + 1_236, (s, now) => debugSetField(s, now, 'health', 5)],
+      [born + h * H + 1_237, (s, now) => debugSetField(s, now, 'happiness', 3)],
+    ]),
+  ] satisfies Command[]
+).sort((a, b) => a[0] - b[0]);
+const AWAY_END = born + 48 * H;
+
 function eventsOf(r: { events: SimEvent[] } | SimEvent[]): SimEvent[] {
   return Array.isArray(r) ? r : r.events;
 }
 
 /** Offline: each command catches up in one go, then one final catch-up to the end. */
-function runOffline(seed: number): { state: GameState; events: SimEvent[] } {
+function runOffline(seed: number, commands = COMMANDS, end = END): { state: GameState; events: SimEvent[] } {
   const s = createGame(seed, T0);
   const events: SimEvent[] = [];
-  for (const [time, cmd] of COMMANDS) events.push(...eventsOf(cmd(s, time)));
-  events.push(...advanceTo(s, END));
+  for (const [time, cmd] of commands) events.push(...eventsOf(cmd(s, time)));
+  events.push(...advanceTo(s, end));
   return { state: s, events };
 }
 
 /** Live: random-sized steps from 1 ms to 3 h between the same commands. */
-function runLive(seed: number, chunkSeed: number): { state: GameState; events: SimEvent[] } {
+function runLive(
+  seed: number,
+  chunkSeed: number,
+  commands = COMMANDS,
+  end = END,
+): { state: GameState; events: SimEvent[] } {
   const s = createGame(seed, T0);
   const chunks = { rng: chunkSeed };
   const events: SimEvent[] = [];
@@ -100,11 +135,11 @@ function runLive(seed: number, chunkSeed: number): { state: GameState; events: S
       events.push(...advanceTo(s, now));
     }
   };
-  for (const [time, cmd] of COMMANDS) {
+  for (const [time, cmd] of commands) {
     stepTo(time);
     events.push(...eventsOf(cmd(s, time)));
   }
-  stepTo(END);
+  stepTo(end);
   return { state: s, events };
 }
 
@@ -142,6 +177,25 @@ describe('3.1 Offline catch-up', () => {
     expect(completed).toContain('walk');
     expect(completed).toContain('coffee');
     expect(randomSleeps).toBeGreaterThan(0); // in some seeds
+  });
+
+  it('gives the same result as live simulation with the player leaving and returning (4.5)', () => {
+    for (const seed of [1, 2, 3]) {
+      const offline = runOffline(seed, AWAY_COMMANDS, AWAY_END);
+      const sleeps = offline.events.filter((e) => e.type === 'fellAsleep');
+      // The passive bedtime at minute 90, after the reading, and at the moment of leaving.
+      expect(sleeps.map((e) => e.type === 'fellAsleep' && e.cause)).toEqual(['away', 'away', 'away']);
+      expect(sleeps[0]!.at).toBe(born + 90 * MINUTE_MS);
+      expect(sleeps[2]!.at).toBe(born + 32 * H + 4_010);
+      // The auto-wake due long before the first return happens at that return.
+      expect(offline.events).toContainEqual({ type: 'wokeUp', at: born + 20 * H + 777, cause: 'auto' });
+      expect(offline.events.some((e) => e.type === 'collapsed')).toBe(false);
+      for (const chunkSeed of [10, 20, 30]) {
+        const live = runLive(seed, chunkSeed, AWAY_COMMANDS, AWAY_END);
+        expect(live.state).toEqual(offline.state);
+        expect(live.events).toEqual(offline.events);
+      }
+    }
   });
 
   it('a 5-day absence from the egg equals minute-by-minute play', () => {
@@ -227,7 +281,7 @@ describe('Save / load', () => {
     // New actions are available, and the next save is the current version.
     expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(16);
+    expect(SAVE_VERSION).toBe(17);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -371,6 +425,7 @@ describe('Save / load', () => {
       timers: null,
       coffeeRushUntil: null,
       stats: { ...old.stats, energy: 3 },
+      away: false,
     });
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
@@ -522,6 +577,25 @@ describe('Save / load', () => {
     advanceTo(s, at(s, 91));
     expect(s.stats.happiness).toBe(1.5);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('migrates a version 16 save (before the away rule): the player is present', () => {
+    const old = newborn();
+    runTo(old, 30);
+    const file = JSON.parse(serialize(old));
+    delete file.state.away;
+    const s = deserialize(JSON.stringify({ ...file, version: 16 }))!;
+    expect(s.away).toBe(false);
+    expect(s).toEqual(old);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('rejects a save whose away flag is missing or not a boolean', () => {
+    const bad = JSON.parse(serialize(newborn()));
+    bad.state.away = 'yes';
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
+    delete bad.state.away;
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
   });
 
   it('rejects a coffee rush time that is not a number or null', () => {
@@ -733,13 +807,14 @@ const V10_SAVE = JSON.stringify({
 /** What the migrations after version 6 add to an older save. */
 function fromV6<T extends { timers: Record<string, number | null> | null }>(
   state: T,
-): T & { cakeLog: number[]; unpairedBuskAt: null; coffeeRushUntil: null } {
+): T & { cakeLog: number[]; unpairedBuskAt: null; coffeeRushUntil: null; away: false } {
   return {
     ...state,
     timers: fromV6Timers(state.timers),
     cakeLog: [], // v8 → v9: empty cake log
     unpairedBuskAt: null, // v9 → v10: no busk waiting for its pair
     coffeeRushUntil: null, // v11 → v12: none of these saves has 4 coffees in its log
+    away: false, // v16 → v17: the player is present
   };
 }
 

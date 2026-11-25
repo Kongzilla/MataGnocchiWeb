@@ -102,6 +102,8 @@ export const WAKE_MIN_ENERGY = 0.5;
 /** Waking the pet (or cancelling a power nap) at Energy <= this costs Happiness (4.5). */
 export const TIRED_WAKE_MAX_ENERGY = 2;
 export const TIRED_WAKE_HAPPINESS = -0.5;
+/** While the player is away, an awake pet at Energy <= this goes to bed on its own, without collapsing (4.5). */
+export const AWAY_BEDTIME_MAX_ENERGY = 0.5;
 
 export const MINUTES_PER_YEAR = 120; // 4.8
 /**

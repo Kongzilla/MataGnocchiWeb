@@ -57,6 +57,6 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 1. Complete any action whose timer has ended.
 2. Apply passive **losses**.
 3. Apply passive **gains** (the Happiness sleep regen before the Energy one, 4.3, `4-passive.md`).
-4. Check states, in this order: energy collapse, auto-wake, random sleep, health death, natural death.
+4. Check states, in this order: energy collapse, away bedtime (4.5, `4-passive.md`), auto-wake, random sleep, health death, natural death.
 
 Actions are timed to the exact millisecond, not rounded to minutes (a 5-second coffee takes 5 seconds). The simulation processes minute steps and action events (completions, bath steps) in time order, so an action always completes before the passive rules of the following minute (step 1). An action event that falls exactly on a minute boundary is processed right after that minute's step, the same as a player command at that moment.

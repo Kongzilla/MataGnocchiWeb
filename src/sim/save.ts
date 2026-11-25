@@ -8,7 +8,7 @@ import type { GameState, PetType } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -111,6 +111,11 @@ const MIGRATIONS: Record<number, Migration> = {
   15: (state) => {
     if (isRecord(state.timers)) state.timers.happinessRegen = null;
   },
+  // v16 → v17 (balance update 8): the away rule (4.5). An old save was written by a player who was
+  // there, so they are present.
+  16: (state) => {
+    state.away = false;
+  },
 };
 
 interface SaveFile {
@@ -199,6 +204,7 @@ function isGameState(v: unknown): v is GameState {
     v.cakeLog.every(isNum) &&
     isNumOrNull(v.coffeeRushUntil) &&
     isNumOrNull(v.unpairedBuskAt) &&
+    typeof v.away === 'boolean' &&
     BAR_STATS.every((k) => isNum(stats[k])) &&
     isNum(stats.money) &&
     ALL_TIMERS.every((k) =>

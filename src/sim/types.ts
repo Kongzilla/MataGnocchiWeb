@@ -181,11 +181,18 @@ export interface GameState {
    * Energy comes in pairs, 5.8).
    */
   unpairedBuskAt: number | null;
+  /**
+   * The player is away (set by `setAway`; the app sets it when the page is hidden or closed). It belongs
+   * to the player, not the pet: a new generation keeps it. While away, a tired pet goes to bed on its
+   * own and auto-wake is held until the player returns (4.5).
+   */
+  away: boolean;
 }
 
 export type StatKey = keyof Stats;
 
-export type SleepCause = 'player' | 'collapse' | 'random';
+/** `away`: an awake pet at Energy ≤ 0.5 while the player is away (4.5). */
+export type SleepCause = 'player' | 'collapse' | 'random' | 'away';
 export type WakeCause = 'player' | 'auto';
 
 /** Things that happened during simulation, with the wall-clock ms they happened at. */

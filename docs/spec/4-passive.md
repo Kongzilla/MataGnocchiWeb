@@ -103,6 +103,11 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - **Waking up** (by the player) is only allowed when Energy ≥ 0.5 (not at Energy 0).
 - **Waking a tired pet:** when the player wakes the pet from bed, or cancels a power nap, with Energy ≤ 2, it loses 0.5 Happiness. Auto-wake and a power nap that completes don't count.
 - **Auto-wake:** while sleeping in bed with Energy at its cap (5 from Happiness 2), the pet wakes up after a random delay of 3 to 5 hours (180–300 minutes), counted from the moment Energy reached the cap. A cap dropping onto the Energy (Happiness decaying) counts as reached; Energy falling below the cap again (Happiness rising) restarts the wait. Auto-wake is not limited by the waking rule.
+- **While the player is away** (the game page is hidden or closed), the pet looks after its own sleep:
+  - **Bedtime:** an awake pet at Energy 0.5 or less goes to bed on its own, without collapsing (no Health loss). This is checked every minute, right after the collapse (3.3, `1-3-core.md`), so the passive decay never takes an idle pet to 0. If it's busy, it goes to bed when the action ends (completed or cancelled). If its Energy is already 0.5 or less when the player leaves, it goes to bed at that moment.
+  - Energy that reaches 0 during an action while away (the action's own cost, or the passive decay while it lasts) still collapses when the action ends (−1 Health, H5): leaving during an action is the player's risk.
+  - **Auto-wake is held:** the wake-up time is still drawn when Energy reaches the cap, but the pet stays in bed when it comes. If it has come when the player returns, the pet wakes up at that moment (an auto-wake: no tired-wake cost); otherwise it wakes at that time as usual.
+  - Leaving and returning count at the moment they happen, so playing on and catching up later give the same result (3.1, `1-3-core.md`).
 
 ### 4.6 Fitness
 | Rule | Condition | Effect | Period |

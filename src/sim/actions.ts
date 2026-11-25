@@ -52,7 +52,7 @@ import {
 import type { BuskingPayRow, JobId } from './constants';
 import { checkHealthDeath, isAdult, updateFitnessBonus } from './lifecycle';
 import { randomFloat } from './rng';
-import { checkCollapse } from './sleep';
+import { checkAwayBedtime, checkCollapse } from './sleep';
 import { changeStat, hungerMax } from './stats';
 import { syncConditionalTimers } from './timers';
 import type {
@@ -370,9 +370,13 @@ export function abortAction(s: GameState, at: number, events: SimEvent[]): void 
   afterActionEnds(s, at, events);
 }
 
-/** Once the pet is no longer busy: a collapse waiting for the action happens now (4.5). */
+/**
+ * Once the pet is no longer busy: a collapse waiting for the action happens now, and while the player
+ * is away, a tired pet goes to bed (4.5).
+ */
 function afterActionEnds(s: GameState, at: number, events: SimEvent[]): void {
   checkCollapse(s, at, events);
+  checkAwayBedtime(s, at, events);
   if (checkHealthDeath(s, at, events)) return;
   updateFitnessBonus(s);
   syncConditionalTimers(s);

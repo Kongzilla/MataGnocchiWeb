@@ -3,7 +3,7 @@ import { bedEnergyLimit, isBusy } from './conditions';
 import { TIRED_WAKE_HAPPINESS, TIRED_WAKE_MAX_ENERGY, WAKE_MIN_ENERGY } from './constants';
 import { startNextGeneration } from './lifecycle';
 import { advanceTo } from './simulate';
-import { enterBed, leaveBed } from './sleep';
+import { checkAutoWake, checkAwayBedtime, enterBed, leaveBed } from './sleep';
 import { changeStat } from './stats';
 import { syncConditionalTimers } from './timers';
 import type { ActionId, CommandResult, GameState, PetType, RefusalReason, SimEvent } from './types';
@@ -97,6 +97,22 @@ export function cancelAction(s: GameState, now: number): CommandResult {
     tiredWakePenalty(s);
   }
   abortAction(s, now, events);
+  return { ok: true, events };
+}
+
+/**
+ * The player leaves (`away` true: the page is hidden or closed) or returns (false). Never refused.
+ * Leaving puts a tired pet to bed at once (Energy ≤ 0.5, awake, not busy); returning lets a held
+ * auto-wake that is due happen now (4.5).
+ */
+export function setAway(s: GameState, now: number, away: boolean): CommandResult {
+  const events = advanceTo(s, now);
+  s.away = away;
+  if (s.phase === 'alive') {
+    if (away) checkAwayBedtime(s, now, events);
+    else checkAutoWake(s, now, events);
+    syncConditionalTimers(s);
+  }
   return { ok: true, events };
 }
 

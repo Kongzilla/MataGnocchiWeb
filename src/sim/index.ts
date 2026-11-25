@@ -11,6 +11,7 @@ export {
   ackHatchAnimation,
   startAction,
   cancelAction,
+  setAway,
   isHeadShake,
 } from './commands';
 export {

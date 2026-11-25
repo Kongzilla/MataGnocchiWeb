@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { advanceTo, createGame, energyCap, energyCapAt, goToBed, wakeUp } from '../../src/sim';
+import {
+  advanceTo,
+  createGame,
+  energyCap,
+  energyCapAt,
+  goToBed,
+  sendGhostToHeaven,
+  setAway,
+  wakeUp,
+} from '../../src/sim';
 import type { SimEvent } from '../../src/sim';
-import { T0, at, newborn, perform, pet, runTo, setStats, statAt, surviveTo } from '../helpers';
+import { T0, at, begin, newborn, perform, pet, runTo, setStats, statAt, surviveTo } from '../helpers';
 
 describe('4.5 Energy', () => {
   describe('decay', () => {
@@ -383,6 +392,129 @@ describe('Sleeping in bed and waking up', () => {
       expect(s.autoWakeAtMinute).not.toBeNull();
       wakeUp(s, at(s, 270));
       expect(s.autoWakeAtMinute).toBeNull();
+    });
+  });
+
+  describe('while the player is away', () => {
+    it('an awake pet reaching Energy 0.5 goes to bed on its own, without collapsing', () => {
+      const s = pet('regular', { health: 3, energy: 1 });
+      setAway(s, at(s, 10), true);
+      runTo(s, 89);
+      expect(s.inBed).toBe(false);
+      const events = runTo(s, 90);
+      expect(s.stats).toMatchObject({ energy: 0.5, health: 3 });
+      expect(s.inBed).toBe(true);
+      expect(events).toContainEqual({ type: 'fellAsleep', at: at(s, 90), cause: 'away' });
+      expect(events.some((e) => e.type === 'collapsed')).toBe(false);
+      // In bed: the energy decay stops, the regen starts.
+      runTo(s, 150);
+      expect(s.stats.energy).toBe(1);
+    });
+
+    it('a present pet at Energy 0.5 stays awake (and collapses at 0)', () => {
+      const s = pet('regular', { health: 3, energy: 1 });
+      setAway(s, at(s, 10), true);
+      setAway(s, at(s, 20), false);
+      runTo(s, 90);
+      expect(s.inBed).toBe(false);
+      const events = runTo(s, 180);
+      expect(s.stats).toMatchObject({ energy: 0, health: 2 });
+      expect(events).toContainEqual({ type: 'fellAsleep', at: at(s, 180), cause: 'collapse' });
+    });
+
+    it('leaving at Energy 0.5 or less puts the pet to bed at once; above, it stays up', () => {
+      const tired = pet('regular', { energy: 0.5 });
+      const r = setAway(tired, at(tired, 3) + 500, true);
+      expect(r.ok).toBe(true);
+      expect(r.events).toContainEqual({ type: 'fellAsleep', at: at(tired, 3) + 500, cause: 'away' });
+      expect(tired.inBed).toBe(true);
+      expect(tired.away).toBe(true);
+      const fine = pet('regular', { energy: 1 });
+      expect(setAway(fine, at(fine, 3), true).events).toEqual([]);
+      expect(fine.inBed).toBe(false);
+    });
+
+    it('a busy pet finishes its action first, then goes to bed', () => {
+      const s = pet('regular', { energy: 0.5 });
+      const endsAt = begin(s, at(s, 1), 'reading');
+      setAway(s, at(s, 2), true);
+      expect(s.inBed).toBe(false);
+      const events = advanceTo(s, endsAt);
+      expect(events.map((e) => e.type)).toEqual(['actionCompleted', 'fellAsleep']);
+      expect(events[1]).toEqual({ type: 'fellAsleep', at: endsAt, cause: 'away' });
+      expect(s.inBed).toBe(true);
+    });
+
+    it('an action cost taking Energy to 0 still collapses (−1 Health)', () => {
+      // Manual labor at Fitness 1 costs −0.5 Energy (5.8).
+      const s = pet('regular', { health: 4, hunger: 3, fitness: 1, energy: 0.5 });
+      const endsAt = begin(s, at(s, 1), 'manualLabor');
+      setAway(s, at(s, 2), true);
+      const events = advanceTo(s, endsAt);
+      expect(s.stats).toMatchObject({ energy: 0, health: 3 });
+      expect(events).toContainEqual({ type: 'collapsed', at: endsAt });
+      expect(events).toContainEqual({ type: 'fellAsleep', at: endsAt, cause: 'collapse' });
+      expect(events.some((e) => e.type === 'fellAsleep' && e.cause === 'away')).toBe(false);
+    });
+
+    it('the passive decay reaching 0 during an action still collapses (the player’s risk)', () => {
+      const s = pet('regular', { health: 4, energy: 0.5 });
+      const endsAt = begin(s, at(s, 80), 'reading');
+      expect(endsAt).toBeGreaterThan(at(s, 90));
+      setAway(s, at(s, 81), true);
+      runTo(s, 90); // the decay fires mid-action: Energy 0, the collapse waits for the action
+      expect(s.stats.energy).toBe(0);
+      expect(s.inBed).toBe(false);
+      const events = advanceTo(s, endsAt);
+      expect(s.stats.health).toBe(3);
+      expect(events).toContainEqual({ type: 'fellAsleep', at: endsAt, cause: 'collapse' });
+    });
+
+    it('does nothing to a pet already in bed, or to an egg', () => {
+      const s = pet('regular', { energy: 0.5 });
+      goToBed(s, at(s, 0));
+      expect(setAway(s, at(s, 1), true).events).toEqual([]);
+      const egg = createGame(1, T0);
+      expect(setAway(egg, T0 + 1_000, true).events).toEqual([]);
+      expect(egg.away).toBe(true);
+    });
+
+    it('auto-wake is held, and a due wake happens when the player returns', () => {
+      const s = pet('regular', { health: 5, happiness: 3 });
+      goToBed(s, at(s, 0));
+      setAway(s, at(s, 1), true);
+      runTo(s, 270); // Energy 5: the delay is drawn as usual
+      const wakeAt = s.autoWakeAtMinute!;
+      expect(wakeAt).not.toBeNull();
+      const events = runTo(s, wakeAt + 100);
+      expect(s.inBed).toBe(true);
+      expect(events.some((e) => e.type === 'wokeUp')).toBe(false);
+      const happiness = s.stats.happiness;
+      const back = at(s, wakeAt + 100) + 12_345;
+      const r = setAway(s, back, false);
+      expect(r.events).toEqual([{ type: 'wokeUp', at: back, cause: 'auto' }]);
+      expect(s.inBed).toBe(false);
+      expect(s.stats.happiness).toBe(happiness); // no tired-wake cost
+    });
+
+    it('returning before the wake is due leaves the pet asleep until then', () => {
+      const s = pet('regular', { health: 5, happiness: 3 });
+      goToBed(s, at(s, 0));
+      setAway(s, at(s, 1), true);
+      runTo(s, 270);
+      const wakeAt = s.autoWakeAtMinute!;
+      expect(setAway(s, at(s, wakeAt - 10), false).events).toEqual([]);
+      expect(s.inBed).toBe(true);
+      expect(runTo(s, wakeAt)).toContainEqual({ type: 'wokeUp', at: at(s, wakeAt), cause: 'auto' });
+    });
+
+    it('a new generation keeps it: it is the player who is away, not the pet', () => {
+      const s = newborn();
+      setAway(s, at(s, 0), true);
+      setStats(s, { health: 0 });
+      sendGhostToHeaven(s, at(s, 1));
+      expect(s.generation).toBe(2);
+      expect(s.away).toBe(true);
     });
   });
 

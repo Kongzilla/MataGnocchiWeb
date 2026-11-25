@@ -6,9 +6,9 @@
   - `types.ts` (state and event types), `constants.ts` (every spec number), `rng.ts` (seeded mulberry32)
   - `stats.ts` (clamp, the Energy and anorexic Hunger caps, `changeStat` with the Hunger → Energy → Health overflow, `setStat` for debug without overflow), `conditions.ts` (awake/asleep/busy, current period of each timer, health regen amount)
   - `timers.ts` (timer stepping and sync), `tick.ts` (one simulated minute, spec 3.3 order)
-  - `sleep.ts` (collapse, auto-wake, random sleep), `lifecycle.ts` (age, lifespan bonuses, egg, hatch, deaths, reset)
+  - `sleep.ts` (collapse, away bedtime, auto-wake, random sleep), `lifecycle.ts` (age, lifespan bonuses, egg, hatch, deaths, reset)
   - `actions.ts` (section 5 actions: durations, cooldowns, refusals, effects, type modifiers, busy info)
-  - `simulate.ts` (`advanceTo`), `commands.ts` (player commands, incl. `startAction` / `cancelAction`), `debug.ts` (debug-only setters), `save.ts`, `index.ts` (public API)
+  - `simulate.ts` (`advanceTo`), `commands.ts` (player commands, incl. `startAction` / `cancelAction` and `setAway`), `debug.ts` (debug-only setters), `save.ts`, `index.ts` (public API)
 - `src/app/`: browser glue: `storage.ts` (localStorage adapter + in-memory fallback), `clock.ts` (debug clock), `seed.ts` (seed of a new game)
 - `src/ui/`: the main UI (spec 9). Pure modules (no DOM, no clock), type-checked by `tsconfig.ui.json`:
   - `constants.ts` (every UI number: screen positions, icon/bar/pie sizes, head-shake timings, the hatching and farewell lengths (from their poses), the ghost's rise, autosave, page layout, the pixel font's spacing and the minutes-left position)
