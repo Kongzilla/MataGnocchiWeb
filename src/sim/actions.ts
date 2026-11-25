@@ -443,6 +443,16 @@ export function videoGamesHappiness(type: PetType, roll: number): number {
   return bands[bands.length - 1]!.happiness; // rounding: a roll just under 1
 }
 
+/**
+ * Percent chance that arts give +0.5 Art at this Art (5.6), for this type: the artistic type adds
+ * ARTS_ARTISTIC.chanceBonus, at most 100 (6).
+ */
+export function artsChance(type: PetType, art: number): number {
+  const chance = ARTS.chanceByArt[art / STAT_STEP];
+  if (chance === undefined) throw new Error(`No arts chance for Art ${art}`);
+  return type === 'artistic' ? Math.min(100, chance + ARTS_ARTISTIC.chanceBonus) : chance;
+}
+
 /** Busking pay chances (5.8): percent for 0, 1, 2 and 3 coins at this Art. */
 export function buskingPayChances(art: number): readonly [number, number, number, number] {
   const row = BUSKING_PAY[art / STAT_STEP];
@@ -623,10 +633,9 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       s.timers.fitnessDecay = 0; // counted from the last completed exercise (4.6)
       return;
     case 'arts': {
-      // One roll, always drawn (even at Art 5). The artistic type gets Happiness on the same roll.
-      // No Energy cost, for every type (5.6).
-      const chance = type === 'artistic' ? ARTS_ARTISTIC.chance : ARTS.chance;
-      if (randomFloat(s) < chance) {
+      // One roll, always drawn (even at Art 5), against the chance for the Art at completion. The
+      // artistic type gets Happiness on the same roll. No Energy cost, for every type (5.6).
+      if (randomFloat(s) * 100 < artsChance(type, s.stats.art)) {
         changeStat(s, 'art', ARTS.art);
         if (type === 'artistic') gainHappiness(s, ARTS_ARTISTIC.happiness);
       }

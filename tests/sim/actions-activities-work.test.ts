@@ -3,6 +3,7 @@ import {
   ACTION_IDS,
   HOUR_MS,
   MINUTE_MS,
+  PET_TYPES,
   actionCost,
   actionStatus,
   advanceTo,
@@ -16,6 +17,7 @@ import type { ActionId, DebugField, GameState, PetType } from '../../src/sim';
 import { ADULT_FROM_AGE, BUSKING_PAY, MINUTES_PER_YEAR, VIDEO_GAMES, VIDEO_GAMES_NERD } from '../../src/sim/constants';
 import { isAdult } from '../../src/sim/lifecycle';
 import {
+  artsChance,
   buskingPay,
   buskingPayChances,
   manualLaborCooldownMs,
@@ -35,6 +37,9 @@ import {
   setStats,
   surviveTo,
 } from '../helpers';
+
+/** Every Art level, 0 to 5 in half points. */
+const ART_LEVELS = Array.from({ length: 11 }, (_, i) => i / 2);
 
 /**
  * Perform `id` at minute 1 and check its duration, cooldown and stat changes.
@@ -98,23 +103,56 @@ describe('5.6 Activities', () => {
     });
   });
 
-  it('arts: 8 min, 2 h cooldown, no Energy cost, and a roll under 40% gives +0.5 Art', () => {
-    check(pet(), 'arts', 8, 2, { art: 0.5 }, 0.399);
+  it('arts: 8 min, 2 h cooldown, no Energy cost, and at Art 4 a roll under 40% gives +0.5 Art', () => {
+    check(pet('regular', { art: 4 }), 'arts', 8, 2, { art: 0.5 }, 0.399);
   });
 
   it('arts: a failed roll gives nothing, and costs nothing', () => {
-    check(pet(), 'arts', 8, 2, {}, 0.4);
+    check(pet('regular', { art: 4 }), 'arts', 8, 2, {}, 0.4);
+  });
+
+  it('arts: the chance drops as Art rises, from 100% at Art 0 to 35% at 4.5 (and 5)', () => {
+    const table = [100, 90, 80, 70, 60, 55, 50, 45, 40, 35, 35];
+    for (const type of PET_TYPES.filter((t) => t !== 'artistic'))
+      expect(
+        ART_LEVELS.map((art) => artsChance(type, art)),
+        type,
+      ).toEqual(table);
+  });
+
+  it('arts: at each Art below 5, a roll just under the chance gives +0.5 Art, one at it gives nothing', () => {
+    for (const art of ART_LEVELS.slice(0, -1)) {
+      const chance = artsChance('regular', art) / 100;
+      const s = pet('regular', { art });
+      expect(completedChanges(performWithRoll(s, at(s, 1), 'arts', Math.min(chance, 1) - 0.001)), `Art ${art}`).toEqual(
+        {
+          art: 0.5,
+        },
+      );
+      if (chance >= 1) continue; // 100%: every roll succeeds
+      const t = pet('regular', { art });
+      expect(completedChanges(performWithRoll(t, at(t, 1), 'arts', chance)), `Art ${art}`).toEqual({});
+    }
+  });
+
+  it('arts: the chance is read at completion', () => {
+    const s = pet('regular', { art: 0 });
+    begin(s, at(s, 1), 'arts');
+    setStats(s, { art: 4 }); // 40% now: a roll of 0.5 fails
+    rigNextRoll(s, 0.5);
+    advanceTo(s, s.action!.endsAt);
+    expect(s.stats.art).toBe(4);
   });
 
   it('only reading, video games, working out, arts and walk are activities', () => {
     expect(ACTION_IDS.filter(isActivity)).toEqual(['reading', 'videoGames', 'workout', 'arts', 'walk']);
   });
 
-  it('arts gives Art about 40% of the time, and never Happiness, Intelligence, coins or an Energy cost', () => {
+  it('arts at Art 4 gives Art about 40% of the time, and never Happiness, Intelligence, coins or Energy', () => {
     let gotArt = 0;
     const N = 1000;
     for (let seed = 1; seed <= N; seed++) {
-      const s = pet('regular', { happiness: 3 });
+      const s = pet('regular', { happiness: 3, art: 4 });
       s.rng = seed;
       const c = completedChanges(perform(s, at(s, 1), 'arts'));
       if (c.art) gotArt++;
@@ -124,7 +162,9 @@ describe('5.6 Activities', () => {
     expect(gotArt / N).toBeLessThan(0.44);
   });
 
-  it('Art is capped at 5 and never decreases', () => {
+  it('Art is capped at 5 and never decreases; the roll is still drawn at Art 5', () => {
+    const t = pet('regular', { art: 5 });
+    expect(rollsAtCompletion(t, at(t, 1), 'arts')).toBe(1);
     const s = pet('regular', { art: 5 });
     performWithRoll(s, at(s, 1), 'arts', 0);
     expect(s.stats.art).toBe(5);

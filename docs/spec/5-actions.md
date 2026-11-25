@@ -84,7 +84,7 @@ All-or-nothing: cancelling has no effect.
 | Reading | 12 min | 4 h | +0.5 Intelligence, +0.5 Happiness | Reads in the armchair, turning a page every 2 s, a thought bubble showing what the book is about |
 | Video games | 6 min | 1.5 h | One roll at completion: 40% +1 Happiness, 60% +0.5 (nerd: see 6, `6-types.md`). The type caps apply | Sits in a gaming chair with a controller, in front of a slowly flashing screen |
 | Working out | 10 min | 6 h | +0.5 Fitness (see 4.6, `4-passive.md`), −0.5 Energy, −1 Hunger, −2 Hygiene. Resets the fitness decay timer | Loops between pull-ups, bench press and treadmill |
-| Arts | 8 min | 2 h | A 40% chance of +0.5 Art (one roll at completion). No costs (no Energy), no Happiness, no Intelligence, no coins (except the type rolls of 6, `6-types.md`) | Loops between playing the guitar and painting |
+| Arts | 8 min | 2 h | A chance of +0.5 Art that drops as Art rises (one roll at completion, see below). No costs (no Energy), no Happiness, no Intelligence, no coins (except the type rolls of 6, `6-types.md`) | Loops between playing the guitar and painting |
 | Go for a walk | 3 min | 1 h | A chance of +0.5 Happiness (one roll at completion, see below). No costs, no Fitness, not exercise (4.6, `4-passive.md`) | The gnocchi is seen from the side, walking in a park. Trees, flowers, rocks and benches scroll past in both the background and the foreground |
 
 **Happiness changes how long an activity takes** (not work, and never the cooldowns). It is measured when the activity starts, and applied after the type durations (6, `6-types.md`: the nerd's +5 min, the active type's 3-min workout, the artistic type's 15-min arts): at Happiness ≥ 4 the duration is × 0.75, rounded down to a whole minute; at Happiness < 2 it is × 1.3, rounded up. In minutes:
@@ -98,6 +98,15 @@ All-or-nothing: cancelling has no effect.
 | Go for a walk | 4 | 3 | 2 | 11 | 8 | 6 |
 
 **Walk chance:** 20%, plus 10% for each of Hunger, Energy, Happiness and Hygiene that is ≥ 4, plus a bonus when Happiness is low: +80% at Happiness 0, +50% at 0.5, +20% at 1, +10% at 1.5 (none from 2). All measured at completion, before the walk's own effect. The chance can exceed 100%, and then the walk always succeeds.
+
+**Arts chance:** one roll at completion, against the chance for the pet's Art at that moment. The artistic type adds 20 points, at most 100% (6, `6-types.md`).
+
+| Art | 0 | 0.5 | 1 | 1.5 | 2 | 2.5 | 3 | 3.5 | 4 | 4.5 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Chance of +0.5 Art | 100% | 90% | 80% | 70% | 60% | 55% | 50% | 45% | 40% | 35% |
+| Artistic | 100% | 100% | 100% | 90% | 80% | 75% | 70% | 65% | 60% | 55% |
+
+Art 5 is the maximum: the roll is still made (below), at the same chance as 4.5 (35%, artistic 55%), which only matters for the artistic type's Happiness.
 
 Random rolls use the seeded RNG. A roll is always made, even when it can't change anything (for example Art already 5). An action's own roll (video games, arts, walk) is drawn first, then the type's extra activity roll (depressive or nerd, see 6, `6-types.md`).
 

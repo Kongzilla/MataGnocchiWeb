@@ -11,6 +11,7 @@ import {
   startAction,
 } from '../../src/sim';
 import type { ActionId, PetType } from '../../src/sim';
+import { artsChance } from '../../src/sim/actions';
 import {
   at,
   begin,
@@ -113,10 +114,10 @@ describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15%
   });
 
   it("the action's own roll is drawn before the type roll", () => {
-    const s = pet('depressive', { happiness: 2 });
-    // First roll 0.149: under arts' 40% → Art. Second roll 0.9: the 15% roll fails.
+    const s = pet('depressive', { happiness: 2, art: 4 });
+    // First roll 0.149: under arts' 40% at Art 4 → Art. Second roll 0.9: the 15% roll fails.
     expect(completedChanges(performWithRoll(s, at(s, 1), 'arts', [0.149, 0.9]))).toEqual({ art: 0.5 });
-    const t = pet('depressive', { happiness: 2 });
+    const t = pet('depressive', { happiness: 2, art: 4 });
     expect(completedChanges(performWithRoll(t, at(t, 1), 'arts', [0.9, 0.149]))).toEqual({ happiness: 0.5 });
     // A walk that succeeds and a type roll that succeeds: +1, both exempt.
     const w = pet('depressive', { happiness: 3 });
@@ -379,13 +380,13 @@ describe('6 Nerd', () => {
     expect(rollsAtCompletion(s, at(s, 1), id)).toBe(OWN_ROLLS[id] ?? 0);
   });
 
-  it('arts follow the base rule (40% roll for Art, no Energy), then the Intelligence roll', () => {
-    const s = pet('nerd');
+  it('arts follow the base rule (40% roll for Art at Art 4, no Energy), then the Intelligence roll', () => {
+    const s = pet('nerd', { art: 4 });
     expect(completedChanges(performWithRoll(s, at(s, 1), 'arts', [0.399, FAIL]))).toEqual({ art: 0.5 });
-    const t = pet('nerd');
+    const t = pet('nerd', { art: 4 });
     expect(completedChanges(performWithRoll(t, at(t, 1), 'arts', [0.4, FAIL]))).toEqual({});
     // The Art roll comes first, then the Intelligence roll.
-    const u = pet('nerd');
+    const u = pet('nerd', { art: 4 });
     expect(completedChanges(performWithRoll(u, at(u, 1), 'arts', [0.4, 0.05]))).toEqual({ intelligence: 0.5 });
   });
 
@@ -502,8 +503,8 @@ describe('6 Active', () => {
 });
 
 describe('6 Artistic', () => {
-  it('arts: 15 min, 1.5 h cooldown, no Energy cost; a roll under 60% gives +0.5 Art and +0.5 Happiness', () => {
-    const s = pet('artistic');
+  it('arts: 15 min, 1.5 h cooldown, no Energy cost; at Art 4 a roll under 60% gives +0.5 Art and Happiness', () => {
+    const s = pet('artistic', { art: 4 });
     const events = performWithRoll(s, at(s, 1), 'arts', 0.599);
     const endsAt = at(s, 1) + 15 * MINUTE_MS;
     expect(events).toContainEqual(expect.objectContaining({ type: 'actionCompleted', at: endsAt }));
@@ -512,15 +513,15 @@ describe('6 Artistic', () => {
   });
 
   it('arts: a failed roll gives neither Art nor Happiness (no coins, no Intelligence)', () => {
-    const s = pet('artistic');
+    const s = pet('artistic', { art: 4 });
     expect(completedChanges(performWithRoll(s, at(s, 1), 'arts', 0.6))).toEqual({});
   });
 
-  it('arts: about 60% of the time, always Art and Happiness together, one roll', () => {
+  it('arts at Art 4: about 60% of the time, always Art and Happiness together, one roll', () => {
     let both = 0;
     const N = 1000;
     for (let seed = 1; seed <= N; seed++) {
-      const s = pet('artistic', { happiness: 3 });
+      const s = pet('artistic', { happiness: 3, art: 4 });
       s.rng = seed;
       const c = completedChanges(perform(s, at(s, 1), 'arts'));
       if (c.art) both++;
@@ -535,6 +536,17 @@ describe('6 Artistic', () => {
   it('arts at Art 5: a successful roll still gives the Happiness', () => {
     const s = pet('artistic', { art: 5 });
     expect(completedChanges(performWithRoll(s, at(s, 1), 'arts', 0))).toEqual({ happiness: 0.5 });
+  });
+
+  it('arts chance: the base table + 20 points, at most 100%', () => {
+    const levels = Array.from({ length: 11 }, (_, i) => i / 2);
+    expect(levels.map((art) => artsChance('artistic', art))).toEqual([100, 100, 100, 90, 80, 75, 70, 65, 60, 55, 55]);
+    const s = pet('artistic', { art: 5, happiness: 3 });
+    expect(completedChanges(performWithRoll(s, at(s, 1), 'arts', 0.549))).toEqual({ happiness: 0.5 });
+    const t = pet('artistic', { art: 5, happiness: 3 });
+    expect(completedChanges(performWithRoll(t, at(t, 1), 'arts', 0.55))).toEqual({});
+    const u = pet('artistic', { art: 1, happiness: 3 });
+    expect(completedChanges(performWithRoll(u, at(u, 1), 'arts', 0.999))).toEqual({ art: 0.5, happiness: 0.5 });
   });
 
   it('desk job and manual labor cost −1 Happiness', () => {

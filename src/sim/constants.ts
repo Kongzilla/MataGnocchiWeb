@@ -234,17 +234,24 @@ export const WORKOUT = {
   minHungerForFitness: 2,
 } as const;
 export const WORKOUT_ACTIVE = { durationMs: 3 * MINUTE_MS, energy: 0, happiness: 0.5 } as const;
-/** Arts: one roll at completion. Success gives `art` (and `happiness` for the artistic type). No Energy cost. */
+/**
+ * Arts (5.6): one roll at completion against the percent chance in `chanceByArt` for the Art at
+ * completion (one entry per 0.5 Art, 0 to 5). Success gives `art` (and `happiness` for the artistic
+ * type). At Art 5 the roll is still drawn and can't raise Art: its entry (the same as 4.5) only
+ * matters for the artistic type's Happiness. No Energy cost.
+ */
 export const ARTS = {
   durationMs: 8 * MINUTE_MS,
   cooldownMs: 2 * HOUR_MS,
   art: 0.5,
-  chance: 0.4,
+  /** Art 0, 0.5, 1 ... 4.5, 5. */
+  chanceByArt: [100, 90, 80, 70, 60, 55, 50, 45, 40, 35, 35],
 } as const;
+/** Artistic type (6): its arts chance is the table's + `chanceBonus` points, at most 100. */
 export const ARTS_ARTISTIC = {
   durationMs: 15 * MINUTE_MS,
   cooldownMs: 90 * MINUTE_MS,
-  chance: 0.6,
+  chanceBonus: 20,
   happiness: 0.5,
 } as const;
 /**
