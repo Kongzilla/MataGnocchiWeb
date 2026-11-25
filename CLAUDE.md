@@ -16,7 +16,7 @@ One line per top-level entry; what every file holds is in `docs/layout.md`.
 - `src/app/`: browser glue (storage, debug clock, seed of a new game)
 - `src/ui/`: the main UI (spec 9): pure modules, plus `dom/` for the DOM glue and the debug panel
 - `src/render/`: sprites and drawing (spec 7); only `canvas.ts` touches the DOM, the art is in `sprites/`
-- `src/preview/`, `public/`: the link preview image (spec 9.6), drawn from the sprites by `npm run images` and committed in `public/`; never imported by the game
+- `src/preview/`, `public/`: the link preview image and the icons (spec 9.6), drawn from the sprites by `npm run images` and committed in `public/`; never imported by the game
 - `gallery.html`, `src/gallery/main.ts`: sprite gallery (development only)
 - `netlify.toml`: Netlify deploy; production (`main`) is the game only, branch deploys and deploy previews add the gallery and the debug tools (`VITE_GALLERY=1`); the `debug` branch (kept equal to `main` by `.github/workflows/sync-debug.yml`, never committed to) is the permanent debug site
 - `scripts/`: `check-build.mjs` (what `dist` must and must not contain), `make-images.mjs` (`npm run images`) and `claude-guard-git.mjs` (the Claude Code guard hook)
@@ -33,7 +33,7 @@ One line per top-level entry; what every file holds is in `docs/layout.md`.
 - `npm run typecheck`: type-check everything, plus `src/sim` and the pure parts of `src/render` and `src/ui` without DOM types
 - `npm run lint`: Biome check (formatting + lint, no writes); `npm run format` applies the formatting and the safe lint fixes
 - `npm run build`: typecheck + production build + `check-build.mjs` (no gallery, no debug tools; `VITE_GALLERY=1 npm run build` includes both)
-- `npm run images`: redraw `public/og-image.png` from the sprites (after changing the art it shows), then commit it
+- `npm run images`: redraw `public/` (the link preview image, the favicon, the Apple touch icon) from the sprites after changing the art they show, then commit them
 
 ## Rules
 - The simulation core (`src/sim/`) never touches the DOM, `localStorage`, timers, or the real clock. Time comes in as a `now` argument. `tsconfig.sim.json` and a purity test enforce this.

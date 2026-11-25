@@ -6,9 +6,12 @@ import { appearanceFromState } from '../../src/render/appearance';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../../src/render/constants';
 import { resolveColor } from '../../src/render/palette';
 import { defineSprite } from '../../src/render/sprite';
-import { crc32, encodePng } from '../../src/preview/encode';
+import { crc32, encodePng, encodeSvg } from '../../src/preview/encode';
 import {
+  ICONS,
   MIDDLE_PET,
+  appleTouchRaster,
+  iconRaster,
   PREVIEW,
   SCREENS,
   petRaster,
@@ -179,7 +182,50 @@ describe('the link preview image', () => {
     const ihdr = chunks(png)[0]!;
     const view = new DataView(ihdr.body.buffer, ihdr.body.byteOffset);
     expect([view.getUint32(0), view.getUint32(4)]).toEqual([1200, 630]);
-    expect(Object.keys(previewFiles(deflate))).toEqual(['og-image.png']);
+    expect(Object.keys(previewFiles(deflate))).toEqual(['og-image.png', 'favicon.svg', 'apple-touch-icon.png']);
+  });
+});
+
+describe('the icons', () => {
+  it('SVG: one crisp rectangle per run of same-colored pixels, transparent pixels left out', () => {
+    const r = new Raster(4, 2);
+    r.setPixel(0, 0, [255, 0, 0]);
+    r.setPixel(1, 0, [255, 0, 0]);
+    r.setPixel(3, 0, [0, 0, 255]);
+    r.setPixel(2, 1, [0, 16, 0]);
+    const svg = encodeSvg(r);
+    expect(svg).toContain('viewBox="0 0 4 2"');
+    expect(svg).toContain('shape-rendering="crispEdges"');
+    expect(svg.match(/<rect /g)).toHaveLength(3);
+    expect(svg).toContain('<rect x="0" y="0" width="2" height="1" fill="#ff0000"/>');
+    expect(svg).toContain('<rect x="3" y="0" width="1" height="1" fill="#0000ff"/>');
+    expect(svg).toContain('<rect x="2" y="1" width="1" height="1" fill="#001000"/>');
+  });
+
+  it('the favicon: the middle pet in a transparent square', () => {
+    const icon = iconRaster();
+    const pet = petRaster(MIDDLE_PET);
+    expect(icon.width).toBe(icon.height);
+    expect(icon.width).toBe(Math.max(pet.width, pet.height));
+    const box = icon.opaqueBounds()!;
+    expect([box.width, box.height]).toEqual([pet.width, pet.height]);
+  });
+
+  it('the Apple touch icon: 180×180, the pet at a whole scale on the page background', () => {
+    const r = appleTouchRaster();
+    expect([r.width, r.height]).toEqual([ICONS.appleTouchSize, ICONS.appleTouchSize]);
+    expect(r.pixel(0, 0)).toEqual([0xf4, 0xef, 0xe1, 255]);
+    const pet = petRaster(MIDDLE_PET);
+    const scale = Math.floor((ICONS.appleTouchSize - 2 * ICONS.appleTouchPadding) / Math.max(pet.width, pet.height));
+    expect(scale).toBeGreaterThanOrEqual(4);
+  });
+
+  it('the committed public/favicon.svg and public/apple-touch-icon.png are what `npm run images` writes', () => {
+    const files = previewFiles(deflate);
+    expect(readFileSync(join(__dirname, '../../public/favicon.svg'), 'utf8')).toBe(files['favicon.svg']);
+    const png = new Uint8Array(readFileSync(join(__dirname, '../../public/apple-touch-icon.png')));
+    const view = new DataView(chunks(png)[0]!.body.buffer, chunks(png)[0]!.body.byteOffset);
+    expect([view.getUint32(0), view.getUint32(4)]).toEqual([180, 180]);
   });
 });
 
