@@ -45,9 +45,10 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 |---|---|---|---|
 | Decay | Always (awake and asleep, whatever the Fitness) | −0.5 | 6 h, from birth, shorter at Hunger 0 and when dirty (below) |
 | Sleep regen | Asleep (bed or power nap), Happiness < 2 | +0.5, up to 2 | 60 min |
-| Random sleep | Happiness < 1 and awake | 10% chance to fall asleep in bed (no roll if busy with an action when it fires) | Every 60 min |
+| Random sleep | Happiness < 1 and awake | 10% chance to fall asleep in bed (no roll if busy with an action, or if Energy is at its cap, when it fires) | Every 60 min |
 
 - Happiness ≤ 1: the pet refuses food (5.2, `5-actions.md`), unless Hunger < 1: a starving pet eats whatever its Happiness.
+- **Random sleep** is a sad pet dozing off when tired: at its Energy cap (4.5) it is rested, so that hour's roll is skipped, like a roll while busy. So a pet is never put in bed at its cap, where the auto-wake wait would start (4.5).
 - Happiness < 2: sleep energy regen is slower (see 4.5), and Energy is capped below 5 (4.5): a Happiness drop cuts the Energy above the new cap.
 - **Sleep regen:** a sad pet cheers up while it sleeps. Below Happiness 2, it gains 0.5 Happiness every 60 min asleep (in bed or during a power nap), whatever its Energy (it keeps going once Energy is full), until Happiness is back to 2. Like any conditional rule, the timer starts when the pet falls asleep below 2 (or drops below 2 while asleep) and resets when it wakes up or reaches 2 (3.2, `1-3-core.md`). It is a gain, so the losses of the same minute come first (3.3, `1-3-core.md`), and it comes before that minute's energy sleep regen, so the Energy cap it raises (4.5) already applies to it. It never reaches the type caps (6, `6-types.md`).
 - **Decay period:** Hunger 0 takes 2 h off the 6 h period awake and 1 h asleep. Hygiene < 2 (1.5 and below) takes 1 h off awake, and doesn't matter asleep. The cuts add up:
@@ -99,7 +100,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
   - When Happiness drops (for any reason), Energy above the new cap is cut down to it at that moment, and lost. Energy at or below the cap is untouched. When Happiness rises, the cap rises, but nothing comes back.
   - The cap is at least 3, so the cut never empties Energy: no collapse, no overflow. The debug tools respect it too.
   - Every other rule sees the capped Energy. For example, at Happiness 0 (cap 3) the player can't put the pet to bed (Energy < 3), the walk's Energy ≥ 4 bonus is out of reach at Happiness 0.5 or less, and a power nap at Happiness 0.5 gains at most what the cap allows.
-- **Going to bed** (by the player) is only allowed when Energy < 3, or Energy < 1 during a coffee rush (the power nap too, 5.4, `5-actions.md`). Collapse and random sleep put the pet in bed at any Energy.
+- **Going to bed** (by the player) is only allowed when Energy < 3, or Energy < 1 during a coffee rush (the power nap too, 5.4, `5-actions.md`). Collapse and random sleep put the pet in bed at any Energy (random sleep below its cap, 4.3).
 - **Waking up** (by the player) is only allowed when Energy ≥ 0.5 (not at Energy 0).
 - **Waking a tired pet:** when the player wakes the pet from bed, or cancels a power nap, with Energy ≤ 2, it loses 0.5 Happiness. Auto-wake and a power nap that completes don't count.
 - **Auto-wake:** while sleeping in bed with Energy at its cap (5 from Happiness 2), the pet wakes up after a random delay of 3 to 5 hours (180–300 minutes), counted from the moment Energy reached the cap. A cap dropping onto the Energy (Happiness decaying) counts as reached; Energy falling below the cap again (Happiness rising) restarts the wait. Auto-wake is not limited by the waking rule.

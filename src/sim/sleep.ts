@@ -55,9 +55,12 @@ export function checkAutoWake(s: GameState, at: number, events: SimEvent[]): voi
   if (!s.away && s.minutesAlive >= s.autoWakeAtMinute) leaveBed(s, 'auto', at, events);
 }
 
-/** Random sleep (4.3): Happiness < 1, awake and not busy → 10% chance every 60 min to go to bed. */
+/**
+ * Random sleep (4.3): Happiness < 1, awake, not busy and Energy below its cap → 10% chance every
+ * 60 min to go to bed. A roll that can't apply is skipped (no random number drawn).
+ */
 export function checkRandomSleep(s: GameState, at: number, events: SimEvent[]): void {
   if (!stepTimer(s, 'randomSleep')) return;
-  if (isAsleep(s) || isBusy(s)) return;
+  if (isAsleep(s) || isBusy(s) || s.stats.energy >= energyCap(s)) return;
   if (randomFloat(s) < RANDOM_SLEEP_CHANCE) enterBed(s, 'random', at, events);
 }

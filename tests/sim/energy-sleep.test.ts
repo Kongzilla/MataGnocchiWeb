@@ -340,8 +340,8 @@ describe('Sleeping in bed and waking up', () => {
 
     it('is not blocked by low Happiness', () => {
       const s = newborn({ seed: 3 });
-      setStats(s, { happiness: 0.5 });
-      goToBed(s, at(s, 0));
+      setStats(s, { happiness: 0.5, energy: 2 });
+      expect(goToBed(s, at(s, 0)).ok).toBe(true);
       // Sad regen is every 60 min: 2 → 3.5 (the cap at Happiness 0.5) takes 180 min; auto-wake at
       // most 300 min later.
       const events: SimEvent[] = surviveTo(s, 700, { health: 5, hunger: 4, hygiene: 4 });

@@ -229,7 +229,7 @@ describe('4.3 Happiness', () => {
       let asleep = 0;
       for (let seed = 1; seed <= N; seed++) {
         const s = newborn({ seed });
-        setStats(s, { happiness: 0.5 });
+        setStats(s, { happiness: 0.5, energy: 3 }); // below the cap of 3.5 (4.5)
         runTo(s, 59);
         expect(s.inBed).toBe(false);
         const events = runTo(s, 60);
@@ -246,8 +246,8 @@ describe('4.3 Happiness', () => {
       let sleptLater = 0;
       for (let seed = 1; seed <= 100; seed++) {
         const s = newborn({ seed });
-        setStats(s, { happiness: 0.5, energy: 4 });
-        const events = surviveTo(s, 300, { health: 5, hunger: 4, hygiene: 4 });
+        setStats(s, { happiness: 0.5, energy: 3 });
+        const events = surviveTo(s, 300, { health: 5, hunger: 4, hygiene: 4, energy: 3 });
         const first = events.find((e) => e.type === 'fellAsleep');
         if (first) {
           const minute = (first.at - s.bornAt!) / 60_000;
@@ -261,14 +261,27 @@ describe('4.3 Happiness', () => {
     it('can put the pet to bed even with Energy ≥ 3', () => {
       for (let seed = 1; seed <= 50; seed++) {
         const s = newborn({ seed });
-        setStats(s, { happiness: 0.5, energy: 3.5 }); // 3.5: the Energy cap at Happiness 0.5 (4.5)
+        setStats(s, { happiness: 0.5, energy: 3 }); // the player's bed needs < 3; the cap is 3.5 (4.5)
         runTo(s, 60);
         if (s.inBed) {
-          expect(s.stats.energy).toBe(3.5);
+          expect(s.stats.energy).toBe(3);
           return;
         }
       }
       throw new Error('no seed fell asleep');
+    });
+
+    it('is skipped at the Energy cap, without drawing a random number', () => {
+      for (let seed = 1; seed <= 50; seed++) {
+        const s = newborn({ seed });
+        setStats(s, { happiness: 0.5 }); // Energy 5 cut to the cap of 3.5 (4.5)
+        runTo(s, 59);
+        expect(s.stats.energy).toBe(3.5);
+        const rng = s.rng;
+        runTo(s, 60);
+        expect(s.inBed).toBe(false);
+        expect(s.rng).toBe(rng);
+      }
     });
 
     it('never happens with Happiness ≥ 1', () => {
