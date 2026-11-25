@@ -1,0 +1,249 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { inflateSync, deflateSync } from 'node:zlib';
+import { describe, expect, it } from 'vitest';
+import { appearanceFromState } from '../../src/render/appearance';
+import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../../src/render/constants';
+import { resolveColor } from '../../src/render/palette';
+import { defineSprite } from '../../src/render/sprite';
+import { crc32, encodePng, encodeSvg } from '../../src/preview/encode';
+import {
+  ICONS,
+  MIDDLE_PET,
+  appleTouchRaster,
+  iconRaster,
+  PREVIEW,
+  SCREENS,
+  petRaster,
+  previewFiles,
+  previewLayout,
+  previewRaster,
+  previewState,
+  screenRaster,
+} from '../../src/preview/images';
+import { Raster, hexToRgb } from '../../src/preview/raster';
+import { noEffects } from '../../src/ui/effects';
+import { sceneLayers } from '../../src/ui/scene';
+import { MAIN_BARS } from '../../src/ui/constants';
+
+const deflate = (data: Uint8Array) => new Uint8Array(deflateSync(data));
+
+/** The PNG's chunks: type and body. */
+function chunks(png: Uint8Array): { type: string; body: Uint8Array }[] {
+  const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
+  const out: { type: string; body: Uint8Array }[] = [];
+  for (let at = 8; at < png.length; ) {
+    const length = view.getUint32(at);
+    const type = String.fromCharCode(...png.subarray(at + 4, at + 8));
+    out.push({ type, body: png.subarray(at + 8, at + 8 + length) });
+    expect(view.getUint32(at + 8 + length), `${type} CRC`).toBe(crc32(png.subarray(at + 4, at + 8 + length)));
+    at += 12 + length;
+  }
+  return out;
+}
+
+describe('raster', () => {
+  it('draws sprites with the palette, transparent pixels left alone', () => {
+    const sprite = defineSprite({ name: 'test.dots', rows: ['k.', '.w'], origin: [0, 0] });
+    const r = new Raster(4, 4).draw([{ sprite, x: 1, y: 1, recolor: null }]);
+    expect(r.opaqueBounds()).toEqual({ x: 1, y: 1, width: 2, height: 2 });
+    expect(r.pixel(1, 1)).toEqual([...hexToRgb(resolveColor('k')), 255]);
+    expect(r.pixel(2, 1)[3]).toBe(0); // the transparent pixel
+    expect(r.pixel(2, 2)).toEqual([...hexToRgb(resolveColor('w')), 255]);
+  });
+
+  it('multiplies opaque pixels by a color (the night filter), leaves transparent ones', () => {
+    const r = new Raster(2, 1);
+    r.setPixel(0, 0, [255, 128, 10]);
+    r.multiply('#80ff00');
+    expect(r.pixel(0, 0)).toEqual([128, 128, 0, 255]);
+    expect(r.pixel(1, 0)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('scales by whole numbers, each pixel a square', () => {
+    const r = new Raster(2, 1);
+    r.setPixel(1, 0, [10, 20, 30]);
+    const big = r.scaled(3);
+    expect([big.width, big.height]).toEqual([6, 3]);
+    expect(big.pixel(3, 2)).toEqual([10, 20, 30, 255]);
+    expect(big.pixel(2, 2)[3]).toBe(0);
+    expect(() => r.scaled(1.5)).toThrow();
+  });
+
+  it('crops, blits only opaque pixels, and clips at the edges', () => {
+    const r = new Raster(4, 4).fill('#ffffff');
+    r.setPixel(2, 1, [1, 2, 3]);
+    expect(r.crop({ x: 2, y: 1, width: 2, height: 2 }).pixel(0, 0)).toEqual([1, 2, 3, 255]);
+    const dot = new Raster(2, 1);
+    dot.setPixel(1, 0, [9, 9, 9]);
+    const target = new Raster(3, 1).fill('#000000').blit(dot, 0, 0).blit(dot, 2, 0); // the second one hangs off
+    expect(target.pixel(0, 0)).toEqual([0, 0, 0, 255]);
+    expect(target.pixel(1, 0)).toEqual([9, 9, 9, 255]);
+    expect(new Raster(2, 2).opaqueBounds()).toBeNull();
+  });
+});
+
+describe('PNG encoding', () => {
+  it('CRC-32 as zlib computes it', () => {
+    expect(crc32(new TextEncoder().encode('IEND'))).toBe(0xae426082);
+    expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926);
+  });
+
+  it('a valid RGBA PNG whose pixels decode back to the raster', () => {
+    const r = new Raster(3, 2).fill('#f4efe1');
+    r.setPixel(1, 1, [255, 0, 128]);
+    const png = encodePng(r, deflate);
+    expect([...png.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+    const parts = chunks(png);
+    expect(parts.map((c) => c.type)).toEqual(['IHDR', 'IDAT', 'IEND']);
+    const ihdr = new DataView(parts[0]!.body.buffer, parts[0]!.body.byteOffset);
+    expect([ihdr.getUint32(0), ihdr.getUint32(4), parts[0]!.body[8], parts[0]!.body[9]]).toEqual([3, 2, 8, 6]);
+    const rows = inflateSync(parts[1]!.body);
+    expect(rows.length).toBe(2 * (3 * 4 + 1));
+    expect([...rows.subarray(13, 14)]).toEqual([0]); // filter type of the second row
+    expect([...rows.subarray(13 + 1 + 4, 13 + 1 + 8)]).toEqual([255, 0, 128, 255]);
+  });
+});
+
+describe('the link preview image', () => {
+  it('1200×630, the four screens at ×2 with their border, two per side, none overlapping the pet', () => {
+    const pet = petRaster(MIDDLE_PET);
+    const { screens, pet: box } = previewLayout(pet);
+    expect(screens).toHaveLength(SCREENS.length);
+    const inside = (b: { x: number; y: number; width: number; height: number }) =>
+      b.x >= 0 && b.y >= 0 && b.x + b.width <= PREVIEW.width && b.y + b.height <= PREVIEW.height;
+    for (const s of screens) {
+      expect(inside(s)).toBe(true);
+      expect(s.width).toBe(SCREEN_WIDTH * PREVIEW.screenScale + 2 * PREVIEW.border.width);
+      expect(s.height).toBe(SCREEN_HEIGHT * PREVIEW.screenScale + 2 * PREVIEW.border.width);
+      expect(s.x + s.width <= box.x || s.x >= box.x + box.width, 'clear of the pet').toBe(true);
+    }
+    expect(inside(box)).toBe(true);
+    const r = previewRaster();
+    expect([r.width, r.height]).toEqual([1200, 630]);
+    expect(r.pixel(0, 0)).toEqual([0xf4, 0xef, 0xe1, 255]);
+  });
+
+  it('the middle pet: the plain young regular gnocchi (no type trait), blushing and smiling', () => {
+    const a = appearanceFromState(previewState(MIDDLE_PET).state);
+    expect(a).toMatchObject({ petType: 'regular', ageStage: 'young', hair: null, action: null, cane: false });
+    expect(a.statuses).toMatchObject({ blush: true, happy: true, depressed: false, dirty: false, tired: false });
+  });
+
+  it('the four screens: who does what, all blushing, as the user chose', () => {
+    const looks = SCREENS.map((p) => {
+      const a = appearanceFromState(previewState(p).state);
+      return [
+        a.petType,
+        a.hair,
+        a.mustache,
+        a.action ?? (a.inBed && 'bed'),
+        a.statuses.blush,
+        a.statuses.happy,
+        a.cane,
+      ];
+    });
+    expect(looks).toEqual([
+      ['artistic', 'sideSweep', true, 'busking', true, false, false],
+      ['nerd', 'sidePonytail', false, 'reading', true, false, false],
+      ['hyperphagic', 'sidePartFlower', false, 'videoGames', true, true, false],
+      ['regular', 'kissCurl', false, 'bed', true, false, false],
+    ]);
+    // Busking at Art 5: the butterflies' pose.
+    expect(previewState(SCREENS[0]!).state.stats.art).toBe(5);
+  });
+
+  it('each screen is a game screen with the pet busy in it, or asleep in bed at night', () => {
+    for (const pet of SCREENS) {
+      const r = screenRaster(pet);
+      expect([r.width, r.height]).toEqual([SCREEN_WIDTH, SCREEN_HEIGHT]);
+      const { state } = previewState(pet);
+      if (pet.action!.id === 'bed') expect([state.inBed, state.action]).toEqual([true, null]);
+      else expect(state.action?.id).toBe(pet.action!.id);
+    }
+    // At night the corner is the night background through the filter, the Health bar keeps its colors.
+    const bar = MAIN_BARS[0];
+    const night = screenRaster(SCREENS[3]!);
+    const day = screenRaster(SCREENS[2]!);
+    expect(night.pixel(80, 2)).not.toEqual(day.pixel(80, 2));
+    expect(night.pixel(bar.x + 6, bar.y + 3)).toEqual(day.pixel(bar.x + 6, bar.y + 3));
+  });
+
+  it('reading thinks of space: the second topic is in the bubble', () => {
+    const { state, now } = previewState(SCREENS[1]!);
+    const ids = sceneLayers({ state, gameNow: now, realNow: now, effects: noEffects() }).world.map(
+      (c) => c.sprite.name,
+    );
+    expect(ids.some((id) => id.startsWith('prop.reading.thought.space.'))).toBe(true);
+  });
+
+  it('the committed public/og-image.png is a 1200×630 PNG (`npm run images` writes it)', () => {
+    const png = new Uint8Array(readFileSync(join(__dirname, '../../public/og-image.png')));
+    const ihdr = chunks(png)[0]!;
+    const view = new DataView(ihdr.body.buffer, ihdr.body.byteOffset);
+    expect([view.getUint32(0), view.getUint32(4)]).toEqual([1200, 630]);
+    expect(Object.keys(previewFiles(deflate))).toEqual(['og-image.png', 'favicon.svg', 'apple-touch-icon.png']);
+  });
+});
+
+describe('the icons', () => {
+  it('SVG: one crisp rectangle per run of same-colored pixels, transparent pixels left out', () => {
+    const r = new Raster(4, 2);
+    r.setPixel(0, 0, [255, 0, 0]);
+    r.setPixel(1, 0, [255, 0, 0]);
+    r.setPixel(3, 0, [0, 0, 255]);
+    r.setPixel(2, 1, [0, 16, 0]);
+    const svg = encodeSvg(r);
+    expect(svg).toContain('viewBox="0 0 4 2"');
+    expect(svg).toContain('shape-rendering="crispEdges"');
+    expect(svg.match(/<rect /g)).toHaveLength(3);
+    expect(svg).toContain('<rect x="0" y="0" width="2" height="1" fill="#ff0000"/>');
+    expect(svg).toContain('<rect x="3" y="0" width="1" height="1" fill="#0000ff"/>');
+    expect(svg).toContain('<rect x="2" y="1" width="1" height="1" fill="#001000"/>');
+  });
+
+  it('the favicon: the middle pet in a transparent square', () => {
+    const icon = iconRaster();
+    const pet = petRaster(MIDDLE_PET);
+    expect(icon.width).toBe(icon.height);
+    expect(icon.width).toBe(Math.max(pet.width, pet.height));
+    const box = icon.opaqueBounds()!;
+    expect([box.width, box.height]).toEqual([pet.width, pet.height]);
+  });
+
+  it('the Apple touch icon: 180×180, the pet at a whole scale on the page background', () => {
+    const r = appleTouchRaster();
+    expect([r.width, r.height]).toEqual([ICONS.appleTouchSize, ICONS.appleTouchSize]);
+    expect(r.pixel(0, 0)).toEqual([0xf4, 0xef, 0xe1, 255]);
+    const pet = petRaster(MIDDLE_PET);
+    const scale = Math.floor((ICONS.appleTouchSize - 2 * ICONS.appleTouchPadding) / Math.max(pet.width, pet.height));
+    expect(scale).toBeGreaterThanOrEqual(4);
+  });
+
+  it('the committed public/favicon.svg and public/apple-touch-icon.png are what `npm run images` writes', () => {
+    const files = previewFiles(deflate);
+    expect(readFileSync(join(__dirname, '../../public/favicon.svg'), 'utf8')).toBe(files['favicon.svg']);
+    const png = new Uint8Array(readFileSync(join(__dirname, '../../public/apple-touch-icon.png')));
+    const view = new DataView(chunks(png)[0]!.body.buffer, chunks(png)[0]!.body.byteOffset);
+    expect([view.getUint32(0), view.getUint32(4)]).toEqual([180, 180]);
+  });
+});
+
+describe('src/preview stays out of the game', () => {
+  const src = join(__dirname, '../../src');
+  const files = (dir: string) =>
+    (readdirSync(join(src, dir), { recursive: true }) as string[])
+      .filter((f) => f.endsWith('.ts'))
+      .map((f) => join(dir, f));
+
+  it('no game module imports it', () => {
+    for (const file of ['main.ts', ...['app', 'gallery', 'render', 'sim', 'ui'].flatMap(files)])
+      expect(readFileSync(join(src, file), 'utf8'), file).not.toMatch(/from\s+['"][^'"]*\/preview\//);
+  });
+
+  it('it is pure: no DOM, no real clock, no Math.random, no Node module', () => {
+    const forbidden =
+      /\b(Math\.random|Date\.now|new Date\(\)|window|document|HTMLCanvasElement|performance|localStorage)\b|from\s+['"]node:/;
+    for (const file of files('preview')) expect(readFileSync(join(src, file), 'utf8'), file).not.toMatch(forbidden);
+  });
+});

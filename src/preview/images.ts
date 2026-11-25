@@ -1,0 +1,185 @@
+import { appearanceFromState } from '../render/appearance';
+import { composeAppearance } from '../render/compose';
+import { AGE_TRAITS, PET_SCREEN_ORIGIN, SCREEN_HEIGHT, SCREEN_WIDTH } from '../render/constants';
+import { ANIMATIONS, LIBRARY } from '../render/sprites';
+import { EGG_DURATION_MS, advanceTo, createGame, debugSetField, debugSetLook, goToBed, startAction } from '../sim';
+import type { ActionId, DebugField, GameState, HairStyle, PetType } from '../sim';
+import { noEffects } from '../ui/effects';
+import { sceneLayers } from '../ui/scene';
+import { type Deflate, encodePng, encodeSvg } from './encode';
+import { type Box, Raster } from './raster';
+
+// The link preview image (Open Graph, 1200×630) and the icons (favicon, Apple touch icon), drawn
+// from the game's own sprites and scene code with made-up pets. Never imported by the game: only
+// scripts/make-images.mjs runs it (`npm run images`), and the files it writes go in public/.
+
+/** Layout of the link preview image. Every scale is a whole number, so the pixel art stays sharp. */
+export const PREVIEW = {
+  width: 1200,
+  height: 630,
+  /** The page's background (index.html `--bg`, light theme). */
+  background: '#f4efe1',
+  /** Around each game screen, like the canvas border on the page (`--border`). */
+  border: { color: '#1a1a1a', width: 4 },
+  /** The four screens: 160×144 at ×2, two per side, stacked. */
+  screenScale: 2,
+  screenGap: 12,
+  sideMargin: 24,
+  /** The pet in the middle, cropped to its pixels. */
+  petScale: 12,
+} as const;
+
+/** The icons: the middle pet's pixels, square; the Apple touch icon on the page's background. */
+export const ICONS = { appleTouchSize: 180, appleTouchPadding: 12 } as const;
+
+/** A made-up pet for one picture: young without a haircut, else an adult (under the cane's age). */
+export interface PreviewPet {
+  type: PetType;
+  hair: HairStyle | null;
+  mustache: boolean;
+  /** 3 and up: blush; 4 and up: the smile (7.2). */
+  happiness: number;
+  art?: number;
+  /**
+   * What it is doing, and how far into its pose (real time, ms): an action, or sleeping in bed
+   * (`bed`: the night filter and the moon, 5.4).
+   */
+  action?: { id: ActionId | 'bed'; atMs: number };
+}
+
+/** The middle pet: the plain regular gnocchi (young, no haircut, no type trait), blushing and smiling. */
+export const MIDDLE_PET: PreviewPet = { type: 'regular', hair: null, mustache: false, happiness: 4 };
+
+/** The four screens, left column top to bottom, then the right one. All blushing. */
+export const SCREENS: readonly PreviewPet[] = [
+  // Busking at Art 5: the pink and gold notes and the butterflies (5.8).
+  {
+    type: 'artistic',
+    hair: 'sideSweep',
+    mustache: true,
+    happiness: 3.5,
+    art: 5,
+    action: { id: 'busking', atMs: 6_500 },
+  },
+  // Reading in the armchair, thinking of the spaceship and the ringed planet (the second topic, 5.6).
+  { type: 'nerd', hair: 'sidePonytail', mustache: false, happiness: 3.5, action: { id: 'reading', atMs: 8_500 } },
+  // Video games, smiling.
+  {
+    type: 'hyperphagic',
+    hair: 'sidePartFlower',
+    mustache: false,
+    happiness: 4,
+    action: { id: 'videoGames', atMs: 1_000 },
+  },
+  // Asleep in bed, at night (5.4).
+  { type: 'regular', hair: 'kissCurl', mustache: false, happiness: 3.5, action: { id: 'bed', atMs: 3_000 } },
+];
+
+const T0 = Date.UTC(2026, 0, 1);
+
+/** A newborn turned into `pet`, its action started; returns the state and the game time to draw at. */
+export function previewState(pet: PreviewPet): { state: GameState; now: number } {
+  const s = createGame(1, T0, pet.type);
+  let now = T0 + EGG_DURATION_MS;
+  advanceTo(s, now);
+  const stats: Partial<Record<DebugField, number>> = {
+    age: pet.hair ? AGE_TRAITS.adultFromAge + 5 : 0,
+    health: 5,
+    hunger: 4,
+    hygiene: 5,
+    // Below the bed's limit (5.4) and not tired (7.2).
+    energy: 2,
+    fitness: 0,
+    happiness: pet.happiness,
+    art: pet.art ?? 0,
+  };
+  for (const [field, value] of Object.entries(stats)) debugSetField(s, now, field as DebugField, value);
+  if (pet.hair) debugSetLook(s, now, pet.hair, pet.mustache);
+  if (pet.action) {
+    const result = pet.action.id === 'bed' ? goToBed(s, now) : startAction(s, now, pet.action.id);
+    if (!result.ok) throw new Error(`${pet.type} refused ${pet.action.id}: ${result.reason}`);
+    now += pet.action.atMs;
+    advanceTo(s, now);
+  }
+  return { state: s, now };
+}
+
+/**
+ * The game screen (160×144) of this pet, as the game draws it: scenery, pet, the night filter in
+ * bed (over the background and the world only), then the Health bar, moon or busy clock on top.
+ */
+export function screenRaster(pet: PreviewPet): Raster {
+  const { state, now } = previewState(pet);
+  // The action's pose plays from its start (no clock yet: it starts as far back as the action ran).
+  const scene = sceneLayers({ state, gameNow: now, realNow: now, effects: noEffects() });
+  const screen = new Raster(SCREEN_WIDTH, SCREEN_HEIGHT).fill(scene.background).draw(scene.world);
+  if (scene.filter) screen.multiply(scene.filter);
+  return screen.draw(scene.overlay);
+}
+
+/** The pet alone (first frame of the plain idle pose), cropped to its pixels, transparent around it. */
+export function petRaster(pet: PreviewPet): Raster {
+  const { state } = previewState(pet);
+  const idle = ANIMATIONS.get('pose.idle');
+  if (!idle) throw new Error('The idle animation is missing');
+  const commands = composeAppearance(appearanceFromState(state), idle.frames[0]!, LIBRARY, PET_SCREEN_ORIGIN);
+  const full = new Raster(SCREEN_WIDTH, SCREEN_HEIGHT).draw(commands);
+  const bounds = full.opaqueBounds();
+  if (!bounds) throw new Error('The pet drew nothing');
+  return full.crop(bounds);
+}
+
+/** Where each screen (its border included) and the middle pet go on the preview image. */
+export function previewLayout(petSize: { width: number; height: number }): { screens: Box[]; pet: Box } {
+  const { width, height, border, screenScale, screenGap, sideMargin, petScale } = PREVIEW;
+  const w = SCREEN_WIDTH * screenScale + 2 * border.width;
+  const h = SCREEN_HEIGHT * screenScale + 2 * border.width;
+  const top = Math.floor((height - (2 * h + screenGap)) / 2);
+  const columns = [sideMargin, width - sideMargin - w];
+  const screens = columns.flatMap((x) =>
+    [0, 1].map((row) => ({ x, y: top + row * (h + screenGap), width: w, height: h })),
+  );
+  const pw = petSize.width * petScale;
+  const ph = petSize.height * petScale;
+  return { screens, pet: { x: Math.floor((width - pw) / 2), y: Math.floor((height - ph) / 2), width: pw, height: ph } };
+}
+
+/** The link preview image (1200×630). */
+export function previewRaster(): Raster {
+  const { background, border, screenScale, petScale } = PREVIEW;
+  const pet = petRaster(MIDDLE_PET);
+  const layout = previewLayout(pet);
+  const out = new Raster(PREVIEW.width, PREVIEW.height).fill(background);
+  SCREENS.forEach((p, i) => {
+    const box = layout.screens[i]!;
+    out.rect(box, border.color).blit(screenRaster(p).scaled(screenScale), box.x + border.width, box.y + border.width);
+  });
+  return out.blit(pet.scaled(petScale), layout.pet.x, layout.pet.y);
+}
+
+/** The middle pet in a transparent square, centered (the favicon). */
+export function iconRaster(): Raster {
+  const pet = petRaster(MIDDLE_PET);
+  const side = Math.max(pet.width, pet.height);
+  return new Raster(side, side).blit(pet, Math.floor((side - pet.width) / 2), Math.floor((side - pet.height) / 2));
+}
+
+/** The Apple touch icon: the middle pet, as big as fits at a whole scale, on the page's background. */
+export function appleTouchRaster(): Raster {
+  const { appleTouchSize: size, appleTouchPadding: padding } = ICONS;
+  const pet = petRaster(MIDDLE_PET);
+  const scale = Math.floor((size - 2 * padding) / Math.max(pet.width, pet.height));
+  const big = pet.scaled(scale);
+  return new Raster(size, size)
+    .fill(PREVIEW.background)
+    .blit(big, Math.floor((size - big.width) / 2), Math.floor((size - big.height) / 2));
+}
+
+/** Every file `npm run images` writes into public/, by name. */
+export function previewFiles(deflate: Deflate): Record<string, Uint8Array | string> {
+  return {
+    'og-image.png': encodePng(previewRaster(), deflate),
+    'favicon.svg': encodeSvg(iconRaster()),
+    'apple-touch-icon.png': encodePng(appleTouchRaster(), deflate),
+  };
+}
