@@ -239,6 +239,10 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     start(): void {
       layout();
       window.addEventListener('resize', layout);
+      // Away (4.5): the player is away while the page is hidden or closed. A save from a closed page
+      // says away, so loading catches up as away, then marks the player present (unless the page
+      // opened in a background tab).
+      controller.setAway(document.visibilityState === 'hidden');
       // Saves (spec 3.1): after every state change (controller), every 30 s, when hidden or left.
       // The interval also keeps the simulation going in a background tab, where frames stop.
       setInterval(() => {
@@ -246,10 +250,25 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
         controller.save();
       }, AUTOSAVE_MS);
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') controller.save();
-        else refresh(); // catch-up as soon as the tab is visible again
+        if (document.visibilityState === 'hidden') {
+          controller.setAway(true);
+          controller.save();
+        } else {
+          controller.setAway(false); // catches up as away first
+          refresh();
+        }
       });
-      window.addEventListener('pagehide', () => controller.save());
+      window.addEventListener('pagehide', () => {
+        controller.setAway(true);
+        controller.save();
+      });
+      // Back from the back-forward cache: the page was left, not closed.
+      window.addEventListener('pageshow', (e) => {
+        if (e.persisted && document.visibilityState === 'visible') {
+          controller.setAway(false);
+          refresh();
+        }
+      });
       frame();
     },
   };

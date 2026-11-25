@@ -46,6 +46,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 - On load, the game simulates every minute from the last saved simulation time up to now, so the result is identical to having kept the game open.
 - If the device clock moved backward (now is earlier than the last saved time), nothing is simulated and the saved time is updated to now. Every saved timestamp (egg start, birth, last simulated minute, the running action, cooldowns, food bonuses, coffees, the coffee rush, cakes, the last unpaired busk) moves back by the same amount, so the partial minute, the action's remaining time and the cooldowns stay as they were.
 - The game saves after every state change, on `visibilitychange` and `pagehide`, and every 30 seconds.
+- Hiding or closing the page marks the player as away (4.5, `4-passive.md`), and the save says so. Showing the page again, or loading it in a visible tab, catches up as away, then marks the player present.
 
 ### 3.2 Timer rules
 - **Unconditional periodic rules** (for example hunger loss) start their timer at birth (the moment the egg hatches).

@@ -5,6 +5,7 @@ import {
   finishDeparture,
   goToBed,
   sendGhostToHeaven,
+  setAway,
   startAction,
   wakeUp,
 } from '../sim';
@@ -144,6 +145,15 @@ export class GameController {
     this.save();
     this.notify({ events: result.events, command: { label, result } });
     return result;
+  }
+
+  /**
+   * The player leaves (the page is hidden or closed) or comes back (shown or loaded): tell the sim,
+   * which catches up first, then save (4.5). Nothing to do when it already knows.
+   */
+  setAway(away: boolean): void {
+    if (this.state.away === away) return;
+    this.command(away ? 'Player left' : 'Player returned', (s, now) => setAway(s, now, away));
   }
 
   /** A debug-only change (set a stat, new egg...): apply it now, then save. */

@@ -2,6 +2,7 @@ import {
   ADULT_FROM_AGE,
   ACTION_IDS,
   ALL_TIMERS,
+  AWAY_BEDTIME_MAX_ENERGY,
   BAR_STATS,
   COFFEE_OVERDOSE,
   FOOD_BONUS_WINDOW_MS,
@@ -201,6 +202,9 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
       }`,
     );
     L.push(`  pending collapse: ${s.pendingCollapse ? 'yes' : 'no'}`);
+    L.push(
+      `  player away: ${s.away ? `yes (tired pet goes to bed at Energy ≤ ${AWAY_BEDTIME_MAX_ENERGY}, auto-wake held)` : 'no'}`,
+    );
 
     L.push('');
     L.push('ACTION');
@@ -419,6 +423,15 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     );
   });
 
+  // Away (4.5) without leaving the tab, to watch it at a high speed. Hiding and showing the page
+  // still set it as usual (showing it marks the player present again).
+  const awayLabel = () => (controller.state.away ? 'Come back (player present)' : 'Leave (player away)');
+  const awayButton = button(awayLabel(), () => {
+    controller.setAway(!controller.state.away);
+    awayButton.textContent = awayLabel();
+    refresh();
+  });
+
   const wipeButton = button('Wipe save and clock, new game', () => {
     if (!confirm('Delete the save and start a new game?')) return;
     clearGame(store);
@@ -440,6 +453,7 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     row('Set stat', fieldSelect, fieldInput, setFieldButton),
     row('Pet type', typeSelect, setTypeButton, newEggButton),
     row('Look (30+)', hairSelect, el('label', {}, [mustacheInput, 'mustache']), setLookButton),
+    row('Player', awayButton),
     row('Save', wipeButton),
     row('Pages', el('a', { href: './gallery.html', textContent: 'Sprite gallery →' })),
     statusLine,
@@ -457,6 +471,7 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
   setInterval(() => {
     if (!details.open) return;
     statePre.textContent = describeState(controller.state, clock, Date.now(), clock.now());
+    awayButton.textContent = awayLabel();
     logPre.textContent = log.join('\n');
   }, REFRESH_MS);
 }
