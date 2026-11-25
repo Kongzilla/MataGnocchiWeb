@@ -24,6 +24,7 @@ import {
   HUNGER_OVERFLOW_HAPPINESS_ANOREXIC,
   HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC,
   HYPERPHAGIC_HAPPINESS_CAP,
+  JOB_SKILL,
   KETCHUP_HAPPINESS,
   MANUAL_LABOR,
   MANUAL_LABOR_ACTIVE,
@@ -50,7 +51,8 @@ import {
   WORKOUT,
   WORKOUT_ACTIVE,
 } from './constants';
-import { checkHealthDeath, updateFitnessBonus } from './lifecycle';
+import type { BuskingPayRow, JobId } from './constants';
+import { checkHealthDeath, isAdult, updateFitnessBonus } from './lifecycle';
 import { randomFloat } from './rng';
 import { checkCollapse } from './sleep';
 import { changeStat, hungerMax } from './stats';
@@ -172,10 +174,13 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
   }
 }
 
-/** Money charged when the action completes. */
-export function actionCost(id: ActionId): number {
+/**
+ * Money charged when the action completes (checked at the start, 5.1). The doctor's price depends
+ * on the age (5.7): read at the start for the check and at completion for the charge.
+ */
+export function actionCost(s: GameState, id: ActionId): number {
   if (isFood(id)) return FOOD[id].cost;
-  if (id === 'doctor') return DOCTOR.cost;
+  if (id === 'doctor') return isAdult(s) ? DOCTOR.adultCost : DOCTOR.cost;
   if (id === 'therapy') return THERAPY.cost;
   return 0;
 }
@@ -241,7 +246,7 @@ export function actionStatus(s: GameState, now: number, id: ActionId): ActionSta
   const readyAt = s.cooldownUntil[id];
   if (readyAt !== undefined && now < readyAt) return { kind: 'cooldown', readyAt };
   // Not enough money: greyed out, checked before every refusal, so it wins over them (5.2).
-  const cost = actionCost(id);
+  const cost = actionCost(s, id);
   if (s.stats.money < cost) return { kind: 'unaffordable', cost };
   const reason = actionRefusal(s, id);
   return reason ? { kind: 'refused', reason } : { kind: 'available' };
@@ -440,8 +445,29 @@ export function videoGamesHappiness(type: PetType, roll: number): number {
   return bands[bands.length - 1]!.happiness; // rounding: a roll just under 1
 }
 
-/** Busking pay chances (5.8): percent for 0, 1, 2 and 3 coins at this Art. */
-export function buskingPayChances(art: number): readonly [number, number, number, number] {
+/** A job's level (5.8, display only): its stat (JOB_SKILL) in half points, 0 to 10. */
+export function jobLevelAt(stat: number): number {
+  return stat / STAT_STEP;
+}
+
+/** The level of this job for the pet right now (5.8), or null if `id` is not a job. */
+export function jobLevel(s: GameState, id: ActionId): number | null {
+  if (!(id in JOB_SKILL)) return null;
+  return jobLevelAt(s.stats[JOB_SKILL[id as JobId]]);
+}
+
+/**
+ * Percent chance that arts give +0.5 Art at this Art (5.6), for this type: the artistic type adds
+ * ARTS_ARTISTIC.chanceBonus, at most 100 (6).
+ */
+export function artsChance(type: PetType, art: number): number {
+  const chance = ARTS.chanceByArt[art / STAT_STEP];
+  if (chance === undefined) throw new Error(`No arts chance for Art ${art}`);
+  return type === 'artistic' ? Math.min(100, chance + ARTS_ARTISTIC.chanceBonus) : chance;
+}
+
+/** Busking pay chances (5.8): percent for 0 to 6 coins at this Art. */
+export function buskingPayChances(art: number): BuskingPayRow {
   const row = BUSKING_PAY[art / STAT_STEP];
   if (!row) throw new Error(`No busking pay for Art ${art}`);
   return row;
@@ -449,7 +475,7 @@ export function buskingPayChances(art: number): readonly [number, number, number
 
 /**
  * Coins one busk pays for a roll in [0, 1) at this Art (5.8). The lowest rolls pay the most: the
- * 3-coin band comes first, then 2, then 1, and the rest pays nothing.
+ * 6-coin band comes first, then 5, and so on down to 1, and the rest pays nothing.
  */
 export function buskingPay(art: number, roll: number): number {
   const chances = buskingPayChances(art);
@@ -498,7 +524,8 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
   const hunger = s.stats.hunger;
   const target = hunger + food.hunger;
   // Overeating only counts against a maximum of 5: below it, the anorexic cap just cuts the meal.
-  if (max === STAT_MAX && target >= max + OVEREAT_MARGIN) {
+  // Meals only: a drink is allowed at Hunger 5 and never costs Fitness (4.2).
+  if (!food.drink && max === STAT_MAX && target >= max + OVEREAT_MARGIN) {
     changeStat(s, 'fitness', -OVEREAT_FITNESS_LOSS);
     events.push({ type: 'overate', at, fitnessLoss: OVEREAT_FITNESS_LOSS });
   }
@@ -620,10 +647,9 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       s.timers.fitnessDecay = 0; // counted from the last completed exercise (4.6)
       return;
     case 'arts': {
-      // One roll, always drawn (even at Art 5). The artistic type gets Happiness on the same roll.
-      // No Energy cost, for every type (5.6).
-      const chance = type === 'artistic' ? ARTS_ARTISTIC.chance : ARTS.chance;
-      if (randomFloat(s) < chance) {
+      // One roll, always drawn (even at Art 5), against the chance for the Art at completion. The
+      // artistic type gets Happiness on the same roll. No Energy cost, for every type (5.6).
+      if (randomFloat(s) * 100 < artsChance(type, s.stats.art)) {
         changeStat(s, 'art', ARTS.art);
         if (type === 'artistic') gainHappiness(s, ARTS_ARTISTIC.happiness);
       }
@@ -639,11 +665,11 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       return;
     }
     case 'doctor':
-      pay(s, -DOCTOR.cost);
+      pay(s, -actionCost(s, 'doctor')); // the age at completion (5.7)
       changeStat(s, 'health', DOCTOR.health);
       return;
     case 'therapy':
-      pay(s, -THERAPY.cost);
+      pay(s, -actionCost(s, 'therapy'));
       gainHappiness(s, type === 'depressive' ? THERAPY_DEPRESSIVE_HAPPINESS : THERAPY.happiness, 'therapy');
       return;
     case 'deskJob':

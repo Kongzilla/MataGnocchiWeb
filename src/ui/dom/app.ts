@@ -11,7 +11,7 @@ import {
 } from '../constants';
 import type { GameController, Press } from '../controller';
 import { barRecolor } from '../bars';
-import { formatMoney } from '../format';
+import { formatJobLevel, formatMoney } from '../format';
 import type { CategoriesView, ControlsView, ItemsView, StatsView } from '../view';
 import { barCanvas, iconCanvas } from './icons';
 
@@ -129,6 +129,8 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
   function renderItems(view: ItemsView): Node[] {
     const items = view.items.map((item) => {
       const parts: Child[] = [iconCanvas(item.icon), el('span', { className: 'name', textContent: item.label })];
+      // A job's level (5.8, 9.3), display only, after the name.
+      if (item.level !== null) parts.push(el('span', { className: 'level', textContent: formatJobLevel(item.level) }));
       if (item.state.kind === 'cooldown') {
         // Greyed out with a countdown (5.2). Updated in place every second, see renderControls.
         parts.push(el('span', { className: 'countdown', textContent: `⏳ ${item.state.countdown}` }));

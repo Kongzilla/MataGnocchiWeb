@@ -1,4 +1,4 @@
-import type { PetType, Stats } from './types';
+import type { ActionId, PetType, StatKey, Stats } from './types';
 
 // Every number here comes from the spec (docs/spec/).
 
@@ -98,6 +98,11 @@ export const TIRED_WAKE_MAX_ENERGY = 2;
 export const TIRED_WAKE_HAPPINESS = -0.5;
 
 export const MINUTES_PER_YEAR = 120; // 4.8
+/**
+ * Age (whole years) from which the pet is an adult, for the rest of its life (7.3). The single
+ * source for the render's age looks (`AGE_TRAITS.adultFromAge`) and the sim's adult rules.
+ */
+export const ADULT_FROM_AGE = 20;
 export const BASE_LIFESPAN_YEARS = 60;
 export const LIFESPAN_BONUS_YEARS = 12;
 export const NATURAL_DEATH_WINDOW_MIN = 24 * 60;
@@ -149,7 +154,7 @@ export const FOOD = {
   cake: { durationMs: 10 * SECOND_MS, cost: 2, hunger: 1.5, cooldownMs: 0, drink: false },
   salad: { durationMs: 20 * SECOND_MS, cost: 1, hunger: 2.5, cooldownMs: 0, drink: false },
   coffee: { durationMs: 5 * SECOND_MS, cost: 5, hunger: 0.5, cooldownMs: 0, drink: true },
-  water: { durationMs: 5 * SECOND_MS, cost: 0, hunger: 0.5, cooldownMs: 4 * HOUR_MS, drink: true },
+  water: { durationMs: 5 * SECOND_MS, cost: 0, hunger: 1, cooldownMs: 4 * HOUR_MS, drink: true },
   ketchup: { durationMs: 5 * SECOND_MS, cost: 0, hunger: 1, cooldownMs: 0, drink: false },
 } as const;
 export const MEAL_HYGIENE_COST = 0.5;
@@ -229,17 +234,24 @@ export const WORKOUT = {
   minHungerForFitness: 2,
 } as const;
 export const WORKOUT_ACTIVE = { durationMs: 3 * MINUTE_MS, energy: 0, happiness: 0.5 } as const;
-/** Arts: one roll at completion. Success gives `art` (and `happiness` for the artistic type). No Energy cost. */
+/**
+ * Arts (5.6): one roll at completion against the percent chance in `chanceByArt` for the Art at
+ * completion (one entry per 0.5 Art, 0 to 5). Success gives `art` (and `happiness` for the artistic
+ * type). At Art 5 the roll is still drawn and can't raise Art: its entry (the same as 4.5) only
+ * matters for the artistic type's Happiness. No Energy cost.
+ */
 export const ARTS = {
   durationMs: 8 * MINUTE_MS,
   cooldownMs: 2 * HOUR_MS,
   art: 0.5,
-  chance: 0.4,
+  /** Art 0, 0.5, 1 ... 4.5, 5. */
+  chanceByArt: [100, 90, 80, 70, 60, 55, 50, 45, 40, 35, 35],
 } as const;
+/** Artistic type (6): its arts chance is the table's + `chanceBonus` points, at most 100. */
 export const ARTS_ARTISTIC = {
   durationMs: 15 * MINUTE_MS,
   cooldownMs: 90 * MINUTE_MS,
-  chance: 0.6,
+  chanceBonus: 20,
   happiness: 0.5,
 } as const;
 /**
@@ -258,9 +270,19 @@ export const WALK = {
   lowHappinessBonus: { 0: 0.8, 0.5: 0.5, 1: 0.2, 1.5: 0.1 } as Readonly<Partial<Record<number, number>>>,
 } as const;
 
-/** Healing (5.7). Doctor is refused at Health 5, therapy at Happiness 5. */
-export const DOCTOR = { durationMs: 13 * MINUTE_MS, cost: 4, cooldownMs: 4 * HOUR_MS, health: 1.5 } as const;
-export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 6, cooldownMs: 9 * HOUR_MS, happiness: 1.5 } as const;
+/**
+ * Healing (5.7). Doctor is refused at Health 5, therapy at Happiness 5. The doctor costs
+ * `adultCost` for an adult pet (from ADULT_FROM_AGE, to the end of its life), checked at the start
+ * and charged at completion, both at the age of that moment.
+ */
+export const DOCTOR = {
+  durationMs: 13 * MINUTE_MS,
+  cost: 6,
+  adultCost: 7,
+  cooldownMs: 4 * HOUR_MS,
+  health: 1.5,
+} as const;
+export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 7, cooldownMs: 9 * HOUR_MS, happiness: 1.5 } as const;
 export const THERAPY_DEPRESSIVE_HAPPINESS = 2;
 
 /**
@@ -302,25 +324,38 @@ export const BUSKING = {
   pairWindowMs: 12 * HOUR_MS,
   pairEnergy: -0.5,
 } as const;
+/** Percent chances of 0, 1, 2, 3, 4, 5 and 6 coins for one busk. */
+export type BuskingPayRow = readonly [number, number, number, number, number, number, number];
 /**
  * Busking pay (5.8): one roll at completion. Each row is the Art level (0, 0.5, ... 5), and gives
- * the percent chance of 0, 1, 2 and 3 coins (each row sums to 100). The chance of at least one coin
- * is 40% + 5% per 0.5 Art.
+ * the percent chance of 0 to 6 coins (each row sums to 100; its average is in the spec, tested).
  */
 // biome-ignore format: one row per Art level
-export const BUSKING_PAY: readonly (readonly [number, number, number, number])[] = [
-  [60, 30, 10, 0], // Art 0
-  [55, 30, 15, 0], // 0.5
-  [50, 25, 20, 5], // 1
-  [45, 25, 25, 5], // 1.5
-  [40, 20, 35, 5], // 2
-  [35, 15, 40, 10], // 2.5
-  [30, 15, 45, 10], // 3
-  [25, 15, 45, 15], // 3.5
-  [20, 15, 50, 15], // 4
-  [15, 15, 50, 20], // 4.5
-  [10, 15, 50, 25], // 5
+export const BUSKING_PAY: readonly BuskingPayRow[] = [
+  //  0   1   2   3   4   5   6 coins
+  [40, 50, 10,  0,  0,  0,  0], // Art 0: 0.70 on average
+  [20, 50, 25,  5,  0,  0,  0], // 0.5: 1.15
+  [ 0, 50, 35, 15,  0,  0,  0], // 1: 1.65
+  [ 0, 40, 35, 20,  5,  0,  0], // 1.5: 1.90
+  [ 0, 35, 35, 20, 10,  0,  0], // 2: 2.05
+  [ 0, 25, 40, 25, 10,  0,  0], // 2.5: 2.20
+  [ 0, 20, 30, 25, 20,  5,  0], // 3: 2.60
+  [ 0, 10, 30, 25, 20, 10,  5], // 3.5: 3.05
+  [ 0,  0, 25, 25, 25, 20,  5], // 4: 3.55
+  [ 0,  0, 20, 20, 35, 20,  5], // 4.5: 3.70
+  [ 0,  0, 10, 20, 35, 25, 10], // 5: 4.05
 ];
+
+/**
+ * Job levels (5.8, display only): the stat each job's skill comes from. The level is that stat in
+ * half points (STAT_STEP), so 0 to 10. It changes no rule, pay or cooldown.
+ */
+export const JOB_SKILL = {
+  deskJob: 'intelligence',
+  manualLabor: 'fitness',
+  busking: 'art',
+} as const satisfies Partial<Record<ActionId, StatKey>>;
+export type JobId = keyof typeof JOB_SKILL;
 
 /** Fitness from which the pet counts as "fit" (4.6). */
 export const FIT_THRESHOLD = 4;

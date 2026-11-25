@@ -22,6 +22,8 @@ export {
   busyInfo,
   happinessCap,
   isActivity,
+  jobLevel,
+  jobLevelAt,
   recentCoffees,
   videoGamesHappiness,
   walkChance,

@@ -4,7 +4,7 @@ import type { ActionId, GameState, HairStyle, PetType, Phase } from '../sim/type
 import { AGE_TRAITS, VISUAL_STATUS } from './constants';
 import type { RecolorName } from './palette';
 
-/** Age stage (7.3): under 30, 30 to 50, over 50. */
+/** Age stage (7.3): under 20, 20 to 50, over 50. */
 export type AgeStage = 'young' | 'adult' | 'old';
 
 /** Visual statuses (7.2). They can combine. */
@@ -38,9 +38,9 @@ export interface Appearance {
   /** Palette swap for the whole pet (the depressive type is paler), or null. */
   recolor: RecolorName | null;
   ageStage: AgeStage;
-  /** The pet's haircut, from 30 years (null before). */
+  /** The pet's haircut, from 20 years (null before). */
   hair: HairStyle | null;
-  /** The rare mustache, from 30 years, only for pets that rolled it. */
+  /** The rare mustache, from 20 years, only for pets that rolled it. */
   mustache: boolean;
   cane: boolean;
   statuses: VisualStatuses;

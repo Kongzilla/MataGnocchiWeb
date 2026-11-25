@@ -74,7 +74,7 @@ const SITUATIONS: Situation[] = [
   ),
 ];
 
-/** The looks to walk at each age: none shows before 30, then every haircut (with the mustache). */
+/** The looks to walk at each age: none shows before 20, then every haircut (with the mustache). */
 const looksFor = (stage: AgeStage): Look[] =>
   stage === 'young' ? [{ hair: 'crew', mustache: false }] : HAIR_STYLES.map((hair) => ({ hair, mustache: true }));
 

@@ -8,6 +8,11 @@ export function formatMoney(money: number): string {
   return String(money);
 }
 
+/** A job's level on its menu button (9.3): "Lv 4". */
+export function formatJobLevel(level: number): string {
+  return `Lv ${level}`;
+}
+
 /** The minutes left beside the busy clock (9.4): whole minutes, rounded down, then "m". Null under a minute. */
 export function minutesLeft(remainingMs: number): string | null {
   const minutes = Math.floor(remainingMs / MINUTE_MS);

@@ -1,10 +1,10 @@
-import { actionCost, actionStatus, isBusy } from '../sim';
+import { actionCost, actionStatus, isBusy, jobLevel } from '../sim';
 import type { ActionId, GameState } from '../sim';
 import { formatCountdown } from './format';
 import type { CategoryId } from './nav';
 
 // The actions menu (9.3): categories, their items, and what each button shows. Every state
-// comes from the simulation (actionStatus, actionCost, isBusy, inBed): no rule is decided here.
+// comes from the simulation (actionStatus, actionCost, jobLevel, isBusy, inBed): no rule is decided here.
 
 /** A menu item: an action, or the bed (Sleep in bed / Wake up, see goToBed and wakeUp). */
 export type MenuItemId = ActionId | 'bed';
@@ -101,6 +101,8 @@ export interface MenuItemView {
   icon: string;
   /** Coins charged at completion, or null when free. */
   price: number | null;
+  /** A job's level (5.8, display only), or null for everything else. */
+  level: number | null;
   state: ItemState;
 }
 
@@ -114,6 +116,7 @@ export function itemView(s: GameState, now: number, id: MenuItemId): MenuItemVie
       label: BED_LABELS[which],
       icon: BED_ICONS[which],
       price: null,
+      level: null,
       state: { kind: offered ? 'enabled' : 'disabled' },
     };
   }
@@ -126,8 +129,15 @@ export function itemView(s: GameState, now: number, id: MenuItemId): MenuItemVie
         : st.kind === 'unavailable'
           ? { kind: 'disabled' }
           : { kind: 'enabled' }; // available, or refused: still selectable (head shake)
-  const cost = actionCost(id);
-  return { id, label: ACTION_LABELS[id], icon: ACTION_ICONS[id], price: cost > 0 ? cost : null, state };
+  const cost = actionCost(s, id);
+  return {
+    id,
+    label: ACTION_LABELS[id],
+    icon: ACTION_ICONS[id],
+    price: cost > 0 ? cost : null,
+    level: jobLevel(s, id),
+    state,
+  };
 }
 
 export interface CategoryView {

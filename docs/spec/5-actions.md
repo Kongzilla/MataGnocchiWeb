@@ -35,7 +35,7 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 | Salad bowl | Meal | 20 s | 1 | None | +2.5 Hunger. +0.5 Health, at most once per 24 h (the salad itself stays available). The 24 h count starts at the salad that got the bonus, even if Health was already 5 |
 | Ketchup | Meal | 5 s | Free | None | +1 Hunger, −1 Happiness (below 0, also −0.5 Intelligence, 4.3, `4-passive.md`; not for the anorexic type) |
 | Coffee | Drink | 5 s | 5 | None | +0.5 Hunger, +1 Energy. From the 4th coffee within 24 h, a 6 h coffee rush; from the 5th, −0.5 Health (see below) |
-| Water | Drink | 5 s | Free | 4 h | +0.5 Hunger |
+| Water | Drink | 5 s | Free | 4 h | +1 Hunger |
 
 **Too much coffee:** the coffees completed in the previous 24 h are counted when a coffee completes (the window is rolling: a coffee exactly 24 h old no longer counts, and every completed coffee counts in it, the costly ones too; a cancelled coffee doesn't).
 - With 3 or more (this coffee is at least the 4th), it starts a **coffee rush**: for 6 h from this completion, the awake energy decay is 15 min faster (4.5, `4-passive.md`), and the player can put the pet to bed or start a power nap only at Energy < 1 (5.4), and its open eyes are 1 px taller (7.2, `7-visuals.md`). A later coffee in the rush restarts the 6 h.
@@ -84,7 +84,7 @@ All-or-nothing: cancelling has no effect.
 | Reading | 12 min | 4 h | +0.5 Intelligence, +0.5 Happiness | Reads in the armchair, turning a page every 2 s, a thought bubble showing what the book is about |
 | Video games | 6 min | 1.5 h | One roll at completion: 40% +1 Happiness, 60% +0.5 (nerd: see 6, `6-types.md`). The type caps apply | Sits in a gaming chair with a controller, in front of a slowly flashing screen |
 | Working out | 10 min | 6 h | +0.5 Fitness (see 4.6, `4-passive.md`), −0.5 Energy, −1 Hunger, −2 Hygiene. Resets the fitness decay timer | Loops between pull-ups, bench press and treadmill |
-| Arts | 8 min | 2 h | A 40% chance of +0.5 Art (one roll at completion). No costs (no Energy), no Happiness, no Intelligence, no coins (except the type rolls of 6, `6-types.md`) | Loops between playing the guitar and painting |
+| Arts | 8 min | 2 h | A chance of +0.5 Art that drops as Art rises (one roll at completion, see below). No costs (no Energy), no Happiness, no Intelligence, no coins (except the type rolls of 6, `6-types.md`) | Loops between playing the guitar and painting |
 | Go for a walk | 3 min | 1 h | A chance of +0.5 Happiness (one roll at completion, see below). No costs, no Fitness, not exercise (4.6, `4-passive.md`) | The gnocchi is seen from the side, walking in a park. Trees, flowers, rocks and benches scroll past in both the background and the foreground |
 
 **Happiness changes how long an activity takes** (not work, and never the cooldowns). It is measured when the activity starts, and applied after the type durations (6, `6-types.md`: the nerd's +5 min, the active type's 3-min workout, the artistic type's 15-min arts): at Happiness ≥ 4 the duration is × 0.75, rounded down to a whole minute; at Happiness < 2 it is × 1.3, rounded up. In minutes:
@@ -98,6 +98,15 @@ All-or-nothing: cancelling has no effect.
 | Go for a walk | 4 | 3 | 2 | 11 | 8 | 6 |
 
 **Walk chance:** 20%, plus 10% for each of Hunger, Energy, Happiness and Hygiene that is ≥ 4, plus a bonus when Happiness is low: +80% at Happiness 0, +50% at 0.5, +20% at 1, +10% at 1.5 (none from 2). All measured at completion, before the walk's own effect. The chance can exceed 100%, and then the walk always succeeds.
+
+**Arts chance:** one roll at completion, against the chance for the pet's Art at that moment. The artistic type adds 20 points, at most 100% (6, `6-types.md`).
+
+| Art | 0 | 0.5 | 1 | 1.5 | 2 | 2.5 | 3 | 3.5 | 4 | 4.5 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Chance of +0.5 Art | 100% | 90% | 80% | 70% | 60% | 55% | 50% | 45% | 40% | 35% |
+| Artistic | 100% | 100% | 100% | 90% | 80% | 75% | 70% | 65% | 60% | 55% |
+
+Art 5 is the maximum: the roll is still made (below), at the same chance as 4.5 (35%, artistic 55%), which only matters for the artistic type's Happiness.
 
 Random rolls use the seeded RNG. A roll is always made, even when it can't change anything (for example Art already 5). An action's own roll (video games, arts, walk) is drawn first, then the type's extra activity roll (depressive or nerd, see 6, `6-types.md`).
 
@@ -124,8 +133,10 @@ All-or-nothing: cancelling has no effect.
 
 | Action | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|
-| Doctor | 13 min | 4 | 4 h | +1.5 Health. Refused at Health 5 |
-| Therapy | 8 min | 6 | 9 h | +1.5 Happiness (depressive: +2). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
+| Doctor | 13 min | 6 (adult: 7) | 4 h | +1.5 Health. Refused at Health 5 |
+| Therapy | 8 min | 7 | 9 h | +1.5 Happiness (depressive: +2). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
+
+- **The doctor's price** is 7 coins for an adult pet: from 20 years (the age looks, 7.3, `7-visuals.md`) to the end of its life, old age included. The age is the one of the moment: the money is checked at the start with the price at that age, and charged at completion with the price at that age. A pet that turns adult during the visit pays 7, or all its money if it has less (money never goes below 0).
 
 **What they look like** (nothing covers the eyes or the mouth; the furniture and the other characters stay still in the head shake; the cane is put aside):
 - **Doctor** (8 s loop): the pet sits on the edge of a blue exam table with a paper sheet, its feet dangling in front of the pad, its hands resting on the table. An eye chart hangs on the wall. The doctor is a ravioli (a square of pasta with a crimped edge) with a head mirror on a grey band, a white coat with lapels and a pen in its pocket, and light-blue gloves, standing on a wooden step stool just in front of the table's right end. It is another character, never a gnocchi, so it can't give a pet's tint away.
@@ -140,26 +151,27 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 |---|---|---|---|---|---|
 | Desk job | 15 min | 4 h | 2 + floor(Intelligence) coins | −0.5 Energy | Loops between typing on a laptop at a desk, drawing on a whiteboard, and making a coffee at a coffee machine (no effect). No glasses |
 | Manual labor | 15 min | 4 h, 15 min less per 0.5 Fitness (see below) | 1 + Fitness bonus − malus coins, never below 0 (see below) | −1 Energy (−0.5 if Fitness ≥ 4), −1 Hunger. Counts as exercise (4.6, `4-passive.md`) | Wears a hard hat. Loops between mining and using a jackhammer |
-| Busking | 10 min | 2 h | 0 to 3 coins, by Art (table below), one roll at completion | −0.5 Energy for every second busk within 12 h (see below) | The pet plays the guitar and sings into a microphone on a mic stand, eyes closed, with music notes flying around it. Behind it are a bench and a bush, and a very small Eiffel Tower in the far background. Passers-by walk past in front |
+| Busking | 10 min | 2 h | 0 to 6 coins, by Art (table below), one roll at completion | −0.5 Energy for every second busk within 12 h (see below) | The pet plays the guitar and sings into a microphone on a mic stand, eyes closed, with music notes flying around it. Behind it are a bench and a bush, and a very small Eiffel Tower in the far background. Passers-by walk past in front |
 
 - Desk job pay uses only Intelligence. Manual labor pay uses only Fitness.
+- **Job level** (display only, 9.3, `9-interface.md`): each job has a level from 0 to 10, twice its stat (one level per 0.5): desk job → Intelligence, manual labor → Fitness, busking → Art. It shows how much the pet's skill counts for that job and changes no rule, pay or cooldown.
 - **Manual labor and Fitness:** the pay is 1 coin plus a Fitness bonus: +1 from Fitness 2.5, +2 at Fitness 5 (the highest bonus reached, they don't add up: Fitness 0 to 2 → 1 coin, 2.5 to 4.5 → 2, 5 → 3). Then the malus (below) applies, and the pay never goes below 0. The cooldown is 4 h minus 15 min per 0.5 Fitness: 4 h at Fitness 0, 3 h 45 at 0.5, 2 h 45 at 2.5, 1 h 30 at 5. Both use the Fitness when the job completes.
 - **Busking Energy comes in pairs:** a busk is free unless it completes less than 12 h after the last free busk that isn't paired yet. Then it costs 0.5 Energy (it overflows and can make the pet collapse, 4.0, 4.5, `4-passive.md`) and pairs with it; otherwise it is free and becomes the unpaired one. So 4 busks within 12 h cost 1 Energy, 3 cost 0.5, and one per 12 h costs nothing. A busk exactly 12 h later counts as free. Cancelled busks don't count.
-- **Busking pay:** one roll at completion, against the chances for the pet's Art. The chance of at least one coin is 40% + 5% per 0.5 Art (90% at Art 5).
+- **Busking pay:** one roll at completion, against the chances for the pet's Art at that moment. Columns are the coins earned, cells the chances (– is 0%). From Art 1 a busk always pays at least 1 coin. No pet type changes it.
 
-| Art | 0 coins | 1 coin | 2 coins | 3 coins |
-|---|---|---|---|---|
-| 0 | 60% | 30% | 10% | 0% |
-| 0.5 | 55% | 30% | 15% | 0% |
-| 1 | 50% | 25% | 20% | 5% |
-| 1.5 | 45% | 25% | 25% | 5% |
-| 2 | 40% | 20% | 35% | 5% |
-| 2.5 | 35% | 15% | 40% | 10% |
-| 3 | 30% | 15% | 45% | 10% |
-| 3.5 | 25% | 15% | 45% | 15% |
-| 4 | 20% | 15% | 50% | 15% |
-| 4.5 | 15% | 15% | 50% | 20% |
-| 5 | 10% | 15% | 50% | 25% |
+| Art | 0 | 1 | 2 | 3 | 4 | 5 | 6 | Average |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 40% | 50% | 10% | – | – | – | – | 0.70 |
+| 0.5 | 20% | 50% | 25% | 5% | – | – | – | 1.15 |
+| 1 | – | 50% | 35% | 15% | – | – | – | 1.65 |
+| 1.5 | – | 40% | 35% | 20% | 5% | – | – | 1.90 |
+| 2 | – | 35% | 35% | 20% | 10% | – | – | 2.05 |
+| 2.5 | – | 25% | 40% | 25% | 10% | – | – | 2.20 |
+| 3 | – | 20% | 30% | 25% | 20% | 5% | – | 2.60 |
+| 3.5 | – | 10% | 30% | 25% | 20% | 10% | 5% | 3.05 |
+| 4 | – | – | 25% | 25% | 25% | 20% | 5% | 3.55 |
+| 4.5 | – | – | 20% | 20% | 35% | 20% | 5% | 3.70 |
+| 5 | – | – | 10% | 20% | 35% | 25% | 10% | 4.05 |
 
 - **Manual labor malus:** −1 coin per full point of Energy below 2, measured when the job starts: Energy 1.5 → no malus, 1 or 0.5 → −1, 0 → −2.
 

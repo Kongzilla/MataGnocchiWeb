@@ -44,12 +44,12 @@ These can combine. They also show while asleep (in bed or during a power nap), w
 ### 7.3 Age traits
 | Age | Look |
 |---|---|
-| Under 30 | Regular |
-| 30 to 50 | Its haircut, and for one pet in ten a cartoon fake mustache with curled-up tips, over the mouth |
+| Under 20 | Regular |
+| 20 to 50 | Its haircut, and for one pet in ten a cartoon fake mustache with curled-up tips, over the mouth |
 | Over 50 | The same, plus a wooden cane held behind the right hand (no cane if Fitness ≥ 4) |
 
-Age is in whole years: 30 to 50 includes both 30 and 50, and the cane appears at 51. The cane is put aside while asleep and while an action keeps the right hand busy (holding something with it, or with both hands).
+Age is in whole years: 20 to 50 includes both 20 and 50, and the cane appears at 51. The cane is put aside while asleep and while an action keeps the right hand busy (holding something with it, or with both hands).
 
 - **Haircut:** every pet has one of 13 short haircuts, all with the same chance, whatever its type: crew cut, side part, short spikes, short curls, spring curl (one hair rolling up into a spiral), kiss curl (one hair curling on the forehead), flame tuft, bob with bangs, top bun, two buns, side part with a flower, long side sweep, side ponytail. Dark brown hair; the type traits (béret, headband, glasses) sit on it.
 - **Mustache:** a rare extra, 10% of pets, worn with any haircut.
-- Both are rolled when the egg appears (8.1, `8-lifecycle.md`), right after the type, and never change during the pet's life. They only show from 30 years.
+- Both are rolled when the egg appears (8.1, `8-lifecycle.md`), right after the type, and never change during the pet's life. They only show from 20 years.

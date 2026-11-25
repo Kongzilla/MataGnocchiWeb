@@ -1,4 +1,4 @@
-import { FIT_THRESHOLD } from '../sim/constants';
+import { ADULT_FROM_AGE, FIT_THRESHOLD } from '../sim/constants';
 
 // Every visual number from docs/spec/7-visuals.md (and the screen layout agreed for milestone 3).
 
@@ -80,8 +80,11 @@ export const ART_POSES = {
   fromArt: [5, 3],
 } as const;
 
-/** Age traits (7.3): the haircut (and the rare mustache) from 30 years, cane above 50 (so at 51), none at Fitness ≥ 4. */
+/**
+ * Age traits (7.3): the haircut (and the rare mustache) from the adult age, cane above 50 (so at
+ * 51), none at Fitness ≥ 4. The adult age is the sim's, so the looks and the adult rules agree.
+ */
 export const AGE_TRAITS = {
-  adultFromAge: 30,
+  adultFromAge: ADULT_FROM_AGE,
   caneFromAge: 51,
 } as const;

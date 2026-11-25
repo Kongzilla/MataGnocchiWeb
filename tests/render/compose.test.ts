@@ -430,7 +430,7 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
     { statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true, wired: true } },
     { statuses: { depressed: true, happy: false, blush: false, fit: false, dirty: true, tired: true, wired: false } },
   ];
-  // Young, then every haircut from 30 on, without and with the rare mustache and the cane.
+  // Young, then every haircut from 20 on, without and with the rare mustache and the cane.
   const ages: Partial<Appearance>[] = [
     {},
     ...HAIR_STYLES.flatMap((hair) => [{ hair }, { hair, mustache: true, cane: true }]),

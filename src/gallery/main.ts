@@ -626,8 +626,8 @@ function composerSection(): HTMLElement {
         'age',
         select<AgeStage>(
           [
-            ['young', 'young (< 30)'],
-            ['adult', 'adult (30–50)'],
+            ['young', 'young (< 20)'],
+            ['adult', 'adult (20–50)'],
             ['old', 'old (> 50)'],
           ],
           composer.ageStage,
@@ -638,7 +638,7 @@ function composerSection(): HTMLElement {
         ),
       ]),
       el('label', {}, [
-        'haircut (from 30)',
+        'haircut (from 20)',
         select(
           HAIR_STYLES.map((h) => [h, h]),
           composer.hair,
@@ -648,7 +648,7 @@ function composerSection(): HTMLElement {
           },
         ),
       ]),
-      checkbox('rare mustache (from 30)', composer.mustache, (v) => {
+      checkbox('rare mustache (from 20)', composer.mustache, (v) => {
         composer.mustache = v;
         refreshParts();
       }),

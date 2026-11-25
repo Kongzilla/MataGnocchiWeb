@@ -3,17 +3,24 @@ import {
   ACTION_IDS,
   HOUR_MS,
   MINUTE_MS,
+  PET_TYPES,
+  actionCost,
   actionStatus,
   advanceTo,
   cancelAction,
+  JOB_SKILL,
   isActivity,
+  jobLevel,
+  jobLevelAt,
   startAction,
   videoGamesHappiness,
   walkChance,
 } from '../../src/sim';
 import type { ActionId, DebugField, GameState, PetType } from '../../src/sim';
-import { BUSKING_PAY, VIDEO_GAMES, VIDEO_GAMES_NERD } from '../../src/sim/constants';
+import { ADULT_FROM_AGE, BUSKING_PAY, MINUTES_PER_YEAR, VIDEO_GAMES, VIDEO_GAMES_NERD } from '../../src/sim/constants';
+import { isAdult } from '../../src/sim/lifecycle';
 import {
+  artsChance,
   buskingPay,
   buskingPayChances,
   manualLaborCooldownMs,
@@ -33,6 +40,9 @@ import {
   setStats,
   surviveTo,
 } from '../helpers';
+
+/** Every Art level, 0 to 5 in half points. */
+const ART_LEVELS = Array.from({ length: 11 }, (_, i) => i / 2);
 
 /**
  * Perform `id` at minute 1 and check its duration, cooldown and stat changes.
@@ -96,23 +106,56 @@ describe('5.6 Activities', () => {
     });
   });
 
-  it('arts: 8 min, 2 h cooldown, no Energy cost, and a roll under 40% gives +0.5 Art', () => {
-    check(pet(), 'arts', 8, 2, { art: 0.5 }, 0.399);
+  it('arts: 8 min, 2 h cooldown, no Energy cost, and at Art 4 a roll under 40% gives +0.5 Art', () => {
+    check(pet('regular', { art: 4 }), 'arts', 8, 2, { art: 0.5 }, 0.399);
   });
 
   it('arts: a failed roll gives nothing, and costs nothing', () => {
-    check(pet(), 'arts', 8, 2, {}, 0.4);
+    check(pet('regular', { art: 4 }), 'arts', 8, 2, {}, 0.4);
+  });
+
+  it('arts: the chance drops as Art rises, from 100% at Art 0 to 35% at 4.5 (and 5)', () => {
+    const table = [100, 90, 80, 70, 60, 55, 50, 45, 40, 35, 35];
+    for (const type of PET_TYPES.filter((t) => t !== 'artistic'))
+      expect(
+        ART_LEVELS.map((art) => artsChance(type, art)),
+        type,
+      ).toEqual(table);
+  });
+
+  it('arts: at each Art below 5, a roll just under the chance gives +0.5 Art, one at it gives nothing', () => {
+    for (const art of ART_LEVELS.slice(0, -1)) {
+      const chance = artsChance('regular', art) / 100;
+      const s = pet('regular', { art });
+      expect(completedChanges(performWithRoll(s, at(s, 1), 'arts', Math.min(chance, 1) - 0.001)), `Art ${art}`).toEqual(
+        {
+          art: 0.5,
+        },
+      );
+      if (chance >= 1) continue; // 100%: every roll succeeds
+      const t = pet('regular', { art });
+      expect(completedChanges(performWithRoll(t, at(t, 1), 'arts', chance)), `Art ${art}`).toEqual({});
+    }
+  });
+
+  it('arts: the chance is read at completion', () => {
+    const s = pet('regular', { art: 0 });
+    begin(s, at(s, 1), 'arts');
+    setStats(s, { art: 4 }); // 40% now: a roll of 0.5 fails
+    rigNextRoll(s, 0.5);
+    advanceTo(s, s.action!.endsAt);
+    expect(s.stats.art).toBe(4);
   });
 
   it('only reading, video games, working out, arts and walk are activities', () => {
     expect(ACTION_IDS.filter(isActivity)).toEqual(['reading', 'videoGames', 'workout', 'arts', 'walk']);
   });
 
-  it('arts gives Art about 40% of the time, and never Happiness, Intelligence, coins or an Energy cost', () => {
+  it('arts at Art 4 gives Art about 40% of the time, and never Happiness, Intelligence, coins or Energy', () => {
     let gotArt = 0;
     const N = 1000;
     for (let seed = 1; seed <= N; seed++) {
-      const s = pet('regular', { happiness: 3 });
+      const s = pet('regular', { happiness: 3, art: 4 });
       s.rng = seed;
       const c = completedChanges(perform(s, at(s, 1), 'arts'));
       if (c.art) gotArt++;
@@ -122,7 +165,9 @@ describe('5.6 Activities', () => {
     expect(gotArt / N).toBeLessThan(0.44);
   });
 
-  it('Art is capped at 5 and never decreases', () => {
+  it('Art is capped at 5 and never decreases; the roll is still drawn at Art 5', () => {
+    const t = pet('regular', { art: 5 });
+    expect(rollsAtCompletion(t, at(t, 1), 'arts')).toBe(1);
     const s = pet('regular', { art: 5 });
     performWithRoll(s, at(s, 1), 'arts', 0);
     expect(s.stats.art).toBe(5);
@@ -373,12 +418,41 @@ describe('5.6 Go for a walk', () => {
 });
 
 describe('5.7 Healing', () => {
-  it('doctor: 13 min, 4 coins, 4 h cooldown, +1.5 Health', () => {
-    check(pet(), 'doctor', 13, 4, { health: 1.5, money: -4 });
+  it('doctor: 13 min, 6 coins, 4 h cooldown, +1.5 Health', () => {
+    check(pet('regular', { money: 6 }), 'doctor', 13, 4, { health: 1.5, money: -6 });
   });
 
-  it('therapy: 8 min, 6 coins, 9 h cooldown, +1.5 Happiness', () => {
-    check(pet('regular', { money: 6 }), 'therapy', 8, 9, { happiness: 1.5, money: -6 });
+  it('doctor: 7 coins for an adult, from the adult age to old age', () => {
+    check(pet('regular', { money: 9, age: ADULT_FROM_AGE - 1 }), 'doctor', 13, 4, { health: 1.5, money: -6 });
+    for (const age of [ADULT_FROM_AGE, 50, 51, 70]) {
+      const s = pet('regular', { money: 9, age });
+      expect(actionCost(s, 'doctor'), `age ${age}`).toBe(7);
+      expect(completedChanges(perform(s, at(s, 1), 'doctor')), `age ${age}`).toEqual({ health: 1.5, money: -7 });
+    }
+  });
+
+  it('doctor: an adult with 6 coins can’t afford it (greyed out with its price)', () => {
+    const s = pet('regular', { money: 6, age: ADULT_FROM_AGE });
+    expect(actionStatus(s, s.lastSeenAt, 'doctor')).toEqual({ kind: 'unaffordable', cost: 7 });
+    expect(startAction(s, s.lastSeenAt, 'doctor')).toMatchObject({ reason: 'not-enough-money', headShake: false });
+  });
+
+  it('doctor: turning adult during the visit charges the adult price, never below 0 coins', () => {
+    for (const [money, after] of [
+      [9, 2],
+      [6, 0],
+    ]) {
+      const s = pet('regular', { money: money!, age: ADULT_FROM_AGE - 1 });
+      s.minutesAlive = ADULT_FROM_AGE * MINUTES_PER_YEAR - 5; // adult 5 min into the 13-min visit
+      perform(s, s.lastSeenAt, 'doctor');
+      expect(isAdult(s)).toBe(true);
+      expect(s.stats.money).toBe(after);
+      expect(s.stats.health).toBe(3.5);
+    }
+  });
+
+  it('therapy: 8 min, 7 coins, 9 h cooldown, +1.5 Happiness', () => {
+    check(pet('regular', { money: 7 }), 'therapy', 8, 9, { happiness: 1.5, money: -7 });
   });
 
   it('doctor is refused at Health 5, therapy at Happiness 5 (head shake)', () => {
@@ -392,10 +466,10 @@ describe('5.7 Healing', () => {
   });
 
   it('not enough money: greyed out, no head shake', () => {
-    const s = pet('regular', { money: 5 });
-    expect(actionStatus(s, s.lastSeenAt, 'therapy')).toEqual({ kind: 'unaffordable', cost: 6 });
+    const s = pet('regular', { money: 6 });
+    expect(actionStatus(s, s.lastSeenAt, 'therapy')).toEqual({ kind: 'unaffordable', cost: 7 });
     expect(startAction(s, s.lastSeenAt, 'therapy')).toMatchObject({ reason: 'not-enough-money', headShake: false });
-    setStats(s, { money: 3 });
+    setStats(s, { money: 5 });
     expect(startAction(s, s.lastSeenAt, 'doctor')).toMatchObject({ reason: 'not-enough-money', headShake: false });
     expect(s.action).toBeNull();
   });
@@ -588,49 +662,69 @@ describe('5.8 Busking', () => {
     check(pet(), 'busking', 10, 2, { money: 2 }, 0.099);
   });
 
-  it('at Art 0: 2 coins under 10%, 1 coin under 40%, nothing from 40%', () => {
+  it('at Art 0: 2 coins under 10%, 1 coin under 60%, nothing from 60%', () => {
     check(pet(), 'busking', 10, 2, { money: 1 }, 0.1);
-    check(pet(), 'busking', 10, 2, { money: 1 }, 0.399);
-    check(pet(), 'busking', 10, 2, {}, 0.4);
+    check(pet(), 'busking', 10, 2, { money: 1 }, 0.599);
+    check(pet(), 'busking', 10, 2, {}, 0.6);
   });
 
-  it('at Art 5: 3 coins under 25%, 2 under 75%, 1 under 90%, nothing from 90%', () => {
+  it('at Art 5: 6 coins under 10%, 5 under 35%, 4 under 70%, 3 under 90%, 2 from 90%', () => {
     for (const [roll, coins] of [
-      [0, 3],
-      [0.249, 3],
-      [0.25, 2],
-      [0.749, 2],
-      [0.75, 1],
-      [0.899, 1],
-      [0.9, 0],
-      [0.999, 0],
+      [0, 6],
+      [0.099, 6],
+      [0.1, 5],
+      [0.349, 5],
+      [0.35, 4],
+      [0.699, 4],
+      [0.7, 3],
+      [0.899, 3],
+      [0.9, 2],
+      [0.999, 2],
     ] as const) {
       expect(buskingPay(5, roll), `roll ${roll}`).toBe(coins);
     }
-    check(pet('regular', { art: 5 }), 'busking', 10, 2, { money: 3 }, 0.2);
+    check(pet('regular', { art: 5 }), 'busking', 10, 2, { money: 5 }, 0.2);
   });
 
-  it('the pay table: one row per 0.5 Art, each summing to 100%', () => {
-    expect(BUSKING_PAY).toHaveLength(11);
-    for (const row of BUSKING_PAY) expect(row.reduce((a, b) => a + b, 0)).toBe(100);
-    expect(buskingPayChances(0)).toEqual([60, 30, 10, 0]);
-    expect(buskingPayChances(2.5)).toEqual([35, 15, 40, 10]);
-    expect(buskingPayChances(5)).toEqual([10, 15, 50, 25]);
+  it('the pay table: one row per 0.5 Art, each summing to 100% and matching its listed average', () => {
+    const AVERAGES = [0.7, 1.15, 1.65, 1.9, 2.05, 2.2, 2.6, 3.05, 3.55, 3.7, 4.05];
+    expect(BUSKING_PAY).toHaveLength(AVERAGES.length);
+    BUSKING_PAY.forEach((row, i) => {
+      expect(row, `Art ${i / 2}`).toHaveLength(7);
+      expect(
+        row.reduce((a, b) => a + b, 0),
+        `Art ${i / 2}`,
+      ).toBe(100);
+      const average = row.reduce((sum, chance, coins) => sum + chance * coins, 0) / 100;
+      expect(average, `Art ${i / 2}`).toBeCloseTo(AVERAGES[i]!, 10);
+    });
+    expect(buskingPayChances(0)).toEqual([40, 50, 10, 0, 0, 0, 0]);
+    expect(buskingPayChances(2.5)).toEqual([0, 25, 40, 25, 10, 0, 0]);
+    expect(buskingPayChances(5)).toEqual([0, 0, 10, 20, 35, 25, 10]);
   });
 
-  it('the chance of at least one coin is still 40% + 5% per 0.5 Art', () => {
-    for (let step = 0; step <= 10; step++) {
-      const art = step * 0.5;
-      expect(100 - buskingPayChances(art)[0], `Art ${art}`).toBe(40 + 5 * step);
-      // The same through the roll: just under the chance pays, the chance itself doesn't.
-      expect(buskingPay(art, (40 + 5 * step) / 100 - 0.001)).toBeGreaterThan(0);
-      expect(buskingPay(art, (40 + 5 * step) / 100)).toBe(0);
+  it('every roll pays what its band says, the lowest rolls the most', () => {
+    for (const art of ART_LEVELS) {
+      const row = buskingPayChances(art);
+      let below = 0;
+      for (let coins = 6; coins >= 0; coins--) {
+        if (row[coins] === 0) continue;
+        // The first and last roll of the band pay `coins`.
+        expect(buskingPay(art, below / 100), `Art ${art}, ${coins} coins`).toBe(coins);
+        below += row[coins]!;
+        expect(buskingPay(art, below / 100 - 0.001), `Art ${art}, ${coins} coins`).toBe(coins);
+      }
     }
   });
 
+  it('from Art 1, a busk always pays at least 1 coin', () => {
+    for (const art of ART_LEVELS.filter((a) => a >= 1)) expect(buskingPay(art, 0.999), `Art ${art}`).toBeGreaterThan(0);
+    expect(buskingPay(0.5, 0.999)).toBe(0);
+  });
+
   for (const [art, mean] of [
-    [0, 0.5],
-    [5, 1.9],
+    [0, 0.7],
+    [5, 4.05],
   ] as const) {
     it(`pays about ${mean} coins on average at Art ${art}`, () => {
       let coins = 0;
@@ -647,9 +741,32 @@ describe('5.8 Busking', () => {
 
   for (const type of ['artistic', 'nerd', 'active'] as PetType[]) {
     it(`${type}: no type changes (no Happiness cost)`, () => {
-      check(pet(type, { art: 5 }), 'busking', 10, 2, { money: 3 }, 0);
+      check(pet(type, { art: 5 }), 'busking', 10, 2, { money: 6 }, 0);
     });
   }
+});
+
+describe('5.8 Job levels (display only)', () => {
+  it('every half point of the stat is one level: 0 to 10', () => {
+    expect(jobLevelAt(0)).toBe(0);
+    expect(jobLevelAt(0.5)).toBe(1);
+    expect(jobLevelAt(2.5)).toBe(5);
+    expect(jobLevelAt(5)).toBe(10);
+    expect(ART_LEVELS.map(jobLevelAt)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+
+  it('desk job → Intelligence, manual labor → Fitness, busking → Art', () => {
+    expect(JOB_SKILL).toEqual({ deskJob: 'intelligence', manualLabor: 'fitness', busking: 'art' });
+    const s = pet('regular', { intelligence: 1.5, fitness: 3, art: 4.5 });
+    expect(jobLevel(s, 'deskJob')).toBe(3);
+    expect(jobLevel(s, 'manualLabor')).toBe(6);
+    expect(jobLevel(s, 'busking')).toBe(9);
+  });
+
+  it('only the three jobs have a level', () => {
+    const s = pet('regular', { intelligence: 5, fitness: 5, art: 5 });
+    expect(ACTION_IDS.filter((id) => jobLevel(s, id) !== null)).toEqual(['deskJob', 'manualLabor', 'busking']);
+  });
 });
 
 describe('5.8 Busking Energy comes in pairs', () => {
