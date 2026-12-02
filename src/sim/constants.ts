@@ -118,6 +118,18 @@ export const NATURAL_DEATH_WINDOW_MIN = 24 * 60;
 export const FIRST_PET_TYPE: PetType = 'regular';
 
 /**
+ * The next pet's type (6, 8.4), by the age in whole years of the pet before it, when the reset runs:
+ * below `allTypesFromAge`, only the `young` weights (Active, Artistic and Nerd, equal); from it, the
+ * `old` weights (all 7, slightly favoring the harder types; percent, they sum to 100). A type missing
+ * from a table can't be drawn. One random number per roll.
+ */
+export const NEXT_PET_TYPE = {
+  allTypesFromAge: 72,
+  young: { active: 1, artistic: 1, nerd: 1 },
+  old: { regular: 11, active: 12, artistic: 13, nerd: 14, hyperphagic: 15, depressive: 17, anorexic: 18 },
+} as const satisfies { allTypesFromAge: number; young: Partial<Record<PetType, number>>; old: Record<PetType, number> };
+
+/**
  * Stat inheritance (8.2, 8.4): after a natural death only, the new pet starts with `bonus` more in
  * each of `stats` that was at least `from` in the previous pet, `fullBonus` if it was `fullFrom`.
  */

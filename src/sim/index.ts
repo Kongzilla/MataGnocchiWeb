@@ -36,6 +36,8 @@ export {
   lifespanYears,
   lifespanBonuses,
   hatchAt,
+  nextPetType,
+  nextPetTypeWeights,
   type LifespanBonuses,
 } from './lifecycle';
 export {

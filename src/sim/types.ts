@@ -1,4 +1,5 @@
-export const PET_TYPES = ['regular', 'depressive', 'anorexic', 'hyperphagic', 'nerd', 'active', 'artistic'] as const;
+/** The pet types (6), easiest first: the order of the spec's table, the debug tools and the next-type weights. */
+export const PET_TYPES = ['regular', 'active', 'artistic', 'nerd', 'hyperphagic', 'depressive', 'anorexic'] as const;
 export type PetType = (typeof PET_TYPES)[number];
 
 /** Haircuts (7.3): each pet gets one when its egg appears, all with equal chance, shown from 20 years. */
