@@ -13,15 +13,21 @@ import {
 import { at, begin, completedChanges, perform, pet, runTo, setStats } from '../helpers';
 
 describe('5.4 Power nap', () => {
-  it('15 min, +1 Energy at the end, 3 h cooldown', () => {
+  it('15 min, +1.5 Energy at the end, 3 h cooldown', () => {
     const s = pet('regular', { energy: 2 });
     const endsAt = begin(s, at(s, 1), 'powerNap');
     expect(endsAt).toBe(at(s, 16));
     runTo(s, 15);
     expect(s.stats.energy).toBe(2);
     const events = advanceTo(s, endsAt);
-    expect(completedChanges(events)).toEqual({ energy: 1 });
+    expect(completedChanges(events)).toEqual({ energy: 1.5 });
     expect(s.cooldownUntil.powerNap).toBe(endsAt + 3 * HOUR_MS);
+  });
+
+  it('the +1.5 stops at the Energy cap', () => {
+    const s = pet('regular', { energy: 3.5 });
+    perform(s, at(s, 1), 'powerNap');
+    expect(s.stats.energy).toBe(5);
   });
 
   it('counts as asleep for passive rules: no energy decay, energy regen running, slower hunger', () => {
@@ -95,7 +101,7 @@ describe('5.4 Power nap', () => {
   it('a power nap that completes costs no Happiness', () => {
     const s = pet('regular', { energy: 0.5, happiness: 3 });
     perform(s, at(s, 1), 'powerNap');
-    expect(s.stats).toMatchObject({ energy: 1.5, happiness: 3 });
+    expect(s.stats).toMatchObject({ energy: 2, happiness: 3 });
   });
 
   it('cancelling follows the wake rule: refused at Energy 0', () => {

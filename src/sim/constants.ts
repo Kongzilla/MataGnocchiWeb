@@ -197,7 +197,7 @@ export const HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC = 0.5;
 export const HUNGER_OVERFLOW_HAPPINESS_ANOREXIC = -0.5;
 
 /** Power nap (5.4): refused when Energy >= maxEnergy. */
-export const POWER_NAP = { durationMs: 15 * MINUTE_MS, cooldownMs: 3 * HOUR_MS, maxEnergy: 4, energy: 1 } as const;
+export const POWER_NAP = { durationMs: 15 * MINUTE_MS, cooldownMs: 3 * HOUR_MS, maxEnergy: 4, energy: 1.5 } as const;
 
 /** Bath (5.5): +0.5 Hygiene per full 5 s, stops after 50 s. */
 export const BATH = { stepMs: 5 * SECOND_MS, durationMs: 50 * SECOND_MS, hygienePerStep: 0.5 } as const;
