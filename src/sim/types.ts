@@ -182,6 +182,11 @@ export interface GameState {
    */
   unpairedBuskAt: number | null;
   /**
+   * Wall-clock ms of the last overeat that cost no Fitness and isn't paired yet, or null (overeating
+   * Fitness comes in pairs, 4.2).
+   */
+  unpairedOvereatAt: number | null;
+  /**
    * Wall-clock ms at which each completed meal's delayed Hygiene loss is due, one entry per meal,
    * oldest first (4.4, 5.3). Each is applied, then removed, in the minute step whose end reaches it.
    */
@@ -225,6 +230,7 @@ export type SimEvent =
   | { type: 'actionCancelled'; at: number; action: ActionId }
   | { type: 'actionInterrupted'; at: number; action: ActionId; cause: 'diedOfHealth' | 'departed' }
   | { type: 'bathStep'; at: number; step: number; hygiene: number }
+  /** `fitnessLoss`: 0 for a free overeat (the first of a pair, 4.2). */
   | { type: 'overate'; at: number; fitnessLoss: number };
 
 export type RefusalReason =

@@ -187,8 +187,9 @@ describe('5.2 Food refusals (head shake)', () => {
       expect(s.stats.fitness, `Hunger ${hunger}`).toBe(2);
       expect(events.some((e) => e.type === 'overate')).toBe(false);
     }
-    // A meal reaching the margin still overeats.
+    // A meal reaching the margin still overeats (here the second of a pair, which costs Fitness).
     const m = pet('regular', { hunger: 4, fitness: 2 });
+    m.unpairedOvereatAt = at(m, 0);
     perform(m, at(m, 1), 'burger'); // 4 + 3.5 = 7.5
     expect(m.stats.fitness).toBe(1.5);
   });
@@ -287,13 +288,67 @@ describe('5.2 Food refusals (head shake)', () => {
   });
 });
 
-describe('4.2 Overeating', () => {
-  it('a meal pushing Hunger at least 1 above 5 costs 0.5 Fitness, Hunger is clamped to 5', () => {
+describe('4.2 Overeating: in pairs, the second within 6 h costs 0.5 Fitness', () => {
+  /** Burger from Hunger 2.5 (6: 1 over 5, an overeat) completing at `endsAt`. Returns its Fitness loss. */
+  const overeatAt = (s: GameState, endsAt: number): number => {
+    const start = endsAt - FOOD.burger.durationMs;
+    advanceTo(s, start);
+    setStats(s, { hunger: 2.5 });
+    const events = perform(s, start, 'burger');
+    const overate = events.find((e) => e.type === 'overate');
+    if (overate?.type !== 'overate') throw new Error('no overeat');
+    return overate.fitnessLoss;
+  };
+
+  it('a meal pushing Hunger at least 1 above 5 is an overeat; Hunger is clamped to 5; the first is free', () => {
     const s = pet('regular', { hunger: 2.5, fitness: 2 });
     const events = perform(s, at(s, 1), 'burger'); // 6.0
     expect(s.stats.hunger).toBe(5);
+    expect(s.stats.fitness).toBe(2);
+    expect(events).toContainEqual({ type: 'overate', at: at(s, 1) + 30_000, fitnessLoss: 0 });
+    expect(s.unpairedOvereatAt).toBe(at(s, 1) + 30_000);
+  });
+
+  it('the next one within 6 h costs 0.5 Fitness and pairs with it; the one after is free again', () => {
+    const s = pet('regular', { fitness: 2, money: 50 });
+    expect(overeatAt(s, at(s, 2))).toBe(0);
+    expect(overeatAt(s, at(s, 300))).toBe(0.5);
     expect(s.stats.fitness).toBe(1.5);
-    expect(events).toContainEqual({ type: 'overate', at: at(s, 1) + 30_000, fitnessLoss: 0.5 });
+    expect(s.unpairedOvereatAt).toBeNull();
+    expect(overeatAt(s, at(s, 310))).toBe(0);
+    expect(s.unpairedOvereatAt).toBe(at(s, 310));
+    expect(overeatAt(s, at(s, 320))).toBe(0.5);
+    expect(s.stats.fitness).toBe(1);
+  });
+
+  it('exactly 6 h after the unpaired one counts as free (and becomes the unpaired one); 1 ms less pairs', () => {
+    const s = pet('regular', { fitness: 2 });
+    expect(overeatAt(s, at(s, 2))).toBe(0);
+    surviveTo(s, 361);
+    expect(overeatAt(s, at(s, 362))).toBe(0);
+    expect(s.unpairedOvereatAt).toBe(at(s, 362));
+    expect(s.stats.fitness).toBe(2);
+
+    const t = pet('regular', { fitness: 2 });
+    expect(overeatAt(t, at(t, 2))).toBe(0);
+    surviveTo(t, 361);
+    expect(overeatAt(t, at(t, 362) - 1)).toBe(0.5);
+  });
+
+  it('a meal that is not an overeat leaves the unpaired one as it is', () => {
+    const s = pet('regular', { fitness: 2, money: 50 });
+    expect(overeatAt(s, at(s, 2))).toBe(0);
+    setStats(s, { hunger: 2 });
+    perform(s, at(s, 3), 'burger'); // 5.5: not overeating
+    expect(s.unpairedOvereatAt).toBe(at(s, 2));
+    expect(overeatAt(s, at(s, 10))).toBe(0.5);
+  });
+
+  it('a new egg (reset, 8.4) clears the unpaired one', () => {
+    const s = pet();
+    overeatAt(s, at(s, 2));
+    debugNewEgg(s, at(s, 3));
+    expect(s.unpairedOvereatAt).toBeNull();
   });
 
   it('less than 1 above the maximum is not overeating', () => {
@@ -304,12 +359,15 @@ describe('4.2 Overeating', () => {
     expect(events.some((e) => e.type === 'overate')).toBe(false);
   });
 
-  it('hyperphagic: overeating costs 0.5 Fitness, like every type', () => {
-    const s = pet('hyperphagic', { hunger: 4, fitness: 2, happiness: 4 });
+  it('hyperphagic: overeating pairs and costs Fitness like every type', () => {
+    const s = pet('hyperphagic', { hunger: 4, fitness: 2, happiness: 4, money: 20 });
     perform(s, at(s, 1), 'cake'); // 5.5: not overeating
+    expect(s.unpairedOvereatAt).toBeNull();
+    setStats(s, { hunger: 4 });
+    perform(s, s.lastSeenAt, 'salad'); // 6.5: free
     expect(s.stats.fitness).toBe(2);
     setStats(s, { hunger: 4 });
-    perform(s, s.lastSeenAt, 'salad'); // 6.5
+    perform(s, s.lastSeenAt, 'salad'); // 6.5: paired
     expect(s.stats.fitness).toBe(1.5);
     expect(s.stats.hunger).toBe(5);
   });
@@ -356,6 +414,7 @@ describe('5.3 Cake overindulgence: from the 3rd cake within 12 h, −0.5 Fitness
     const s = pet('regular', { hunger: 0, fitness: 3, money: 100 });
     cakes(s, at(s, 1), 3); // Hunger 4.5, Fitness 2.5
     expect(actionStatus(s, s.lastSeenAt, 'cake')).toEqual({ kind: 'available' });
+    s.unpairedOvereatAt = at(s, 1); // so this overeat is the costly second of a pair
     const fourth = completedChanges(perform(s, s.lastSeenAt, 'cake')); // 6 is 1 over 5: overeating
     expect(fourth.fitness).toBe(-1);
     expect(s.stats.fitness).toBe(1.5);

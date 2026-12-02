@@ -188,9 +188,12 @@ export const FOOD_REFUSAL_SAD = { maxHappiness: 1, minHunger: 1 } as const;
 export const CAKE_HAPPINESS_BONUS = 0.5;
 export const SALAD_HEALTH_BONUS = 0.5;
 export const FOOD_BONUS_WINDOW_MS = 24 * HOUR_MS;
-/** Overeating (4.2): a meal pushing Hunger at least this far above the maximum. */
-export const OVEREAT_MARGIN = 1;
-export const OVEREAT_FITNESS_LOSS = 0.5;
+/**
+ * Overeating (4.2): a meal pushing Hunger at least `margin` above a maximum of 5. Overeats come in
+ * pairs: one completed less than `pairWindowMs` after the last free one that isn't paired yet costs
+ * `fitnessLoss` and pairs with it; any other is free and becomes the unpaired one.
+ */
+export const OVEREAT = { margin: 1, fitnessLoss: 0.5, pairWindowMs: 6 * HOUR_MS } as const;
 /**
  * Anorexic type (4.2, 6): its Hunger can't go above its Happiness, but this cap is never below
  * `minCap`, so a Happiness drop can't empty Hunger.

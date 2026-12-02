@@ -284,7 +284,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(18);
+    expect(SAVE_VERSION).toBe(19);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -430,6 +430,7 @@ describe('Save / load', () => {
       stats: { ...old.stats, energy: 3 },
       away: false,
       mealHygieneDue: [],
+      unpairedOvereatAt: null,
     });
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
@@ -606,6 +607,29 @@ describe('Save / load', () => {
     expect(s.stats.hygiene).toBe(1);
     expect(s.mealHygieneDue).toEqual([at(s, 31) + 30_000]);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('migrates a version 18 save (before the overeating pairs): the next overeat is free', () => {
+    const old = newborn();
+    runTo(old, 30);
+    const file = JSON.parse(serialize(old));
+    delete file.state.unpairedOvereatAt;
+    const s = deserialize(JSON.stringify({ ...file, version: 18 }))!;
+    expect(s.unpairedOvereatAt).toBeNull();
+    expect(s).toEqual(old);
+    setStats(s, { hunger: 2.5, fitness: 2 });
+    const events = startAction(s, at(s, 31), 'burger').events.concat(advanceTo(s, at(s, 32)));
+    expect(events).toContainEqual(expect.objectContaining({ type: 'overate', fitnessLoss: 0 }));
+    expect(s.stats.fitness).toBe(2);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('rejects an unpaired overeat time that is not a number or null', () => {
+    const bad = JSON.parse(serialize(newborn()));
+    bad.state.unpairedOvereatAt = 'lunch';
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
+    delete bad.state.unpairedOvereatAt;
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
   });
 
   it('rejects a meal Hygiene list that is not a list of numbers', () => {
@@ -833,7 +857,14 @@ const V10_SAVE = JSON.stringify({
 /** What the migrations after version 6 add to an older save. */
 function fromV6<T extends { timers: Record<string, number | null> | null }>(
   state: T,
-): T & { cakeLog: number[]; unpairedBuskAt: null; coffeeRushUntil: null; away: false; mealHygieneDue: number[] } {
+): T & {
+  cakeLog: number[];
+  unpairedBuskAt: null;
+  coffeeRushUntil: null;
+  away: false;
+  mealHygieneDue: number[];
+  unpairedOvereatAt: null;
+} {
   return {
     ...state,
     timers: fromV6Timers(state.timers),
@@ -842,6 +873,7 @@ function fromV6<T extends { timers: Record<string, number | null> | null }>(
     coffeeRushUntil: null, // v11 → v12: none of these saves has 4 coffees in its log
     away: false, // v16 → v17: the player is present
     mealHygieneDue: [], // v17 → v18: no meal's delayed Hygiene loss waiting
+    unpairedOvereatAt: null, // v18 → v19: no overeat waiting for its pair
   };
 }
 

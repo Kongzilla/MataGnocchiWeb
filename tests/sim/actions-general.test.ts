@@ -257,9 +257,10 @@ describe('5.1 Actions complete while the game is closed', () => {
 });
 
 describe('3.1 Clock moved backward during an action', () => {
-  it("shifts the action, cooldowns, bonus times, the coffee and cake logs, the coffee rush, the unpaired busk and the meals' delayed Hygiene back", () => {
+  it("shifts the action, cooldowns, bonus times, the coffee and cake logs, the coffee rush, the unpaired busk and overeat, and the meals' delayed Hygiene back", () => {
     const s = pet('regular', { money: 20 });
     s.unpairedBuskAt = at(s, 0);
+    s.unpairedOvereatAt = at(s, 0) + 1;
     s.coffeeRushUntil = at(s, 300);
     perform(s, at(s, 1), 'cake');
     perform(s, at(s, 1) + 20_000, 'coffee');
@@ -280,6 +281,7 @@ describe('3.1 Clock moved backward during an action', () => {
     expect(s.mealHygieneDue).toEqual([at(s, 31) + 10_000]); // the cake's
     expect(before.mealHygieneDue).toEqual([at(s, 31) + 10_000 + HOUR_MS]);
     expect(s.unpairedBuskAt).toBe(before.unpairedBuskAt! - HOUR_MS);
+    expect(s.unpairedOvereatAt).toBe(before.unpairedOvereatAt! - HOUR_MS);
     expect(s.coffeeRushUntil).toBe(before.coffeeRushUntil! - HOUR_MS);
     // The remaining time is unchanged.
     expect(busyInfo(s, rewoundNow)!.remainingMs).toBe(10 * MINUTE_MS);

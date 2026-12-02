@@ -42,7 +42,7 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 - With 4 or more (at least the 5th), it also costs 0.5 Health. The Health loss can kill the pet (8.3, `8-lifecycle.md`).
 - Coffee is never refused for this.
 
-**Cake overindulgence:** a cake completed when 2 or more cakes were already completed in the previous 12 h also costs 0.5 Fitness. The window is rolling (a cake exactly 12 h old no longer counts), and the cakes that cost Fitness count in it too. A cancelled cake doesn't count. It stacks with the overeating penalty (4.2, `4-passive.md`), and cake is never refused for it.
+**Cake overindulgence:** a cake completed when 2 or more cakes were already completed in the previous 12 h also costs 0.5 Fitness. The window is rolling (a cake exactly 12 h old no longer counts), and the cakes that cost Fitness count in it too. A cancelled cake doesn't count. It stacks with the overeating penalty (4.2, `4-passive.md`: the second overeat of a pair), and cake is never refused for it.
 
 **What they look like** (front view, no table; the food never covers the eyes or the mouth):
 - **Meals** (burger, cake, salad): the food is held in both hands. Every 2 s the pet raises it to just under its mouth and takes a bite with its mouth wide open (a chomp, flat on top), then lowers it and chews (its body bobs once). The food shrinks at a few bites (whole, then three eaten stages), and the last bite finishes it. For the last 2 s the hands are free and a few crumbs fall. The salad is a bowl in the left hand and a fork in the right, which brings a leaf up to the mouth. The cane is put aside while the hands are busy.

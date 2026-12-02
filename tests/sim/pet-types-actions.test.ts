@@ -164,6 +164,7 @@ describe('6 Hyperphagic: Happiness capped at 4, except therapy and the hunger ov
 
   it('a meal pushing Hunger above 5 by any amount gives +0.5 Happiness, exempt from the cap', () => {
     const s = pet('hyperphagic', { hunger: 4, happiness: 4, fitness: 2, money: 20 });
+    s.unpairedOvereatAt = at(s, 0); // so the overeat is the costly second of a pair (4.2)
     perform(s, at(s, 1), 'burger'); // 7.5: overflow (and overeating)
     expect(s.stats).toMatchObject({ hunger: 5, happiness: 4.5, fitness: 1.5 });
 
@@ -250,6 +251,7 @@ describe('6 Anorexic: Hunger cannot exceed Happiness, never capped below 2', () 
 
   it('at Happiness 5 the cap is 5: overeating costs 0.5 Fitness, like every type', () => {
     const s = pet('anorexic', { happiness: 5, hunger: 2.5, fitness: 2, money: 20 });
+    s.unpairedOvereatAt = at(s, 0); // so the overeat is the costly second of a pair (4.2)
     const events = perform(s, at(s, 1), 'burger'); // 6 ≥ 5 + 1
     expect(events.some((e) => e.type === 'overate')).toBe(true);
     // The overflow's −0.5 Happiness then cuts Hunger to 4.5.

@@ -96,6 +96,7 @@ function freshLife(petType: PetType, look: Look, now: number): LifeFields {
     cakeLog: [],
     coffeeRushUntil: null,
     unpairedBuskAt: null,
+    unpairedOvereatAt: null,
     mealHygieneDue: [],
   };
 }

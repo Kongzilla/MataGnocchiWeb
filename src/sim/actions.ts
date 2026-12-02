@@ -32,8 +32,7 @@ import {
   NERD_ACTIVITY_EXTRA_MS,
   NERD_ACTIVITY_ROLL,
   NERD_WALK_BAD,
-  OVEREAT_FITNESS_LOSS,
-  OVEREAT_MARGIN,
+  OVEREAT,
   POWER_NAP,
   READING,
   SALAD_HEALTH_BONUS,
@@ -516,6 +515,21 @@ function buskingEnergy(s: GameState, at: number): void {
   }
 }
 
+/**
+ * Overeating Fitness comes in pairs (4.2): an overeat within 6 h of the last unpaired free one costs
+ * 0.5 Fitness and pairs with it; any other is free and becomes the unpaired one. An overeat exactly
+ * 6 h later counts as free. Returns the Fitness lost.
+ */
+function overeatFitnessLoss(s: GameState, at: number): number {
+  if (s.unpairedOvereatAt !== null && at < s.unpairedOvereatAt + OVEREAT.pairWindowMs) {
+    changeStat(s, 'fitness', -OVEREAT.fitnessLoss);
+    s.unpairedOvereatAt = null;
+    return OVEREAT.fitnessLoss;
+  }
+  s.unpairedOvereatAt = at;
+  return 0;
+}
+
 function pay(s: GameState, coins: number): void {
   s.stats.money = Math.max(0, s.stats.money + coins);
 }
@@ -540,9 +554,8 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
   const target = hunger + food.hunger;
   // Overeating only counts against a maximum of 5: below it, the anorexic cap just cuts the meal.
   // Meals only: a drink is allowed at Hunger 5 and never costs Fitness (4.2).
-  if (!food.drink && max === STAT_MAX && target >= max + OVEREAT_MARGIN) {
-    changeStat(s, 'fitness', -OVEREAT_FITNESS_LOSS);
-    events.push({ type: 'overate', at, fitnessLoss: OVEREAT_FITNESS_LOSS });
+  if (!food.drink && max === STAT_MAX && target >= max + OVEREAT.margin) {
+    events.push({ type: 'overate', at, fitnessLoss: overeatFitnessLoss(s, at) });
   }
   changeStat(s, 'hunger', Math.max(hunger, Math.min(target, max)) - hunger);
 
