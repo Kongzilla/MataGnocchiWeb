@@ -165,7 +165,11 @@ export const FOOD = {
   water: { durationMs: 5 * SECOND_MS, cost: 0, hunger: 1, cooldownMs: 4 * HOUR_MS, drink: true },
   ketchup: { durationMs: 5 * SECOND_MS, cost: 0, hunger: 1, cooldownMs: 0, drink: false },
 } as const;
-export const MEAL_HYGIENE_COST = 0.5;
+/**
+ * Meals' Hygiene (4.4, 5.3): `cost` at completion, then `delayedCost` more `delayMs` later, applied in
+ * the minute step whose end reaches that time (with the passive losses, 3.3). Drinks cost nothing.
+ */
+export const MEAL_HYGIENE = { cost: 1, delayedCost: 0.5, delayMs: 30 * MINUTE_MS } as const;
 export const COFFEE_ENERGY = 1;
 /** Too much coffee (5.3): a coffee completed with this many already in the window costs `health`. */
 export const COFFEE_OVERDOSE = { freeCount: 4, windowMs: 24 * HOUR_MS, health: -0.5 } as const;

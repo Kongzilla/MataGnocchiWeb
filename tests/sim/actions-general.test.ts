@@ -64,7 +64,7 @@ describe('5.1 One action at a time, busy state', () => {
     advanceTo(s, at(s, 1) + 29_999);
     expect(s.stats).toMatchObject({ money: 8, hunger: 2, hygiene: 2 });
     advanceTo(s, at(s, 1) + 30_000);
-    expect(s.stats).toMatchObject({ money: 5, hunger: 5, hygiene: 1.5 });
+    expect(s.stats).toMatchObject({ money: 5, hunger: 5, hygiene: 1 });
   });
 
   it('no actions are available while not alive', () => {
@@ -257,7 +257,7 @@ describe('5.1 Actions complete while the game is closed', () => {
 });
 
 describe('3.1 Clock moved backward during an action', () => {
-  it('shifts the action, cooldowns, bonus times, the coffee and cake logs, the coffee rush and the unpaired busk back', () => {
+  it("shifts the action, cooldowns, bonus times, the coffee and cake logs, the coffee rush, the unpaired busk and the meals' delayed Hygiene back", () => {
     const s = pet('regular', { money: 20 });
     s.unpairedBuskAt = at(s, 0);
     s.coffeeRushUntil = at(s, 300);
@@ -277,6 +277,8 @@ describe('3.1 Clock moved backward during an action', () => {
     expect(before.coffeeLog).toEqual([at(s, 1) + 25_000 + HOUR_MS]);
     expect(s.cakeLog).toEqual([at(s, 1) + 10_000]);
     expect(before.cakeLog).toEqual([at(s, 1) + 10_000 + HOUR_MS]);
+    expect(s.mealHygieneDue).toEqual([at(s, 31) + 10_000]); // the cake's
+    expect(before.mealHygieneDue).toEqual([at(s, 31) + 10_000 + HOUR_MS]);
     expect(s.unpairedBuskAt).toBe(before.unpairedBuskAt! - HOUR_MS);
     expect(s.coffeeRushUntil).toBe(before.coffeeRushUntil! - HOUR_MS);
     // The remaining time is unchanged.

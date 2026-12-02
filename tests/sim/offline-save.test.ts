@@ -284,7 +284,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(17);
+    expect(SAVE_VERSION).toBe(18);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -429,6 +429,7 @@ describe('Save / load', () => {
       coffeeRushUntil: null,
       stats: { ...old.stats, energy: 3 },
       away: false,
+      mealHygieneDue: [],
     });
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
@@ -591,6 +592,28 @@ describe('Save / load', () => {
     expect(s.away).toBe(false);
     expect(s).toEqual(old);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it("migrates a version 17 save (before the meals' delayed Hygiene): no loss is waiting", () => {
+    const old = newborn();
+    startAction(old, at(old, 1), 'burger'); // in progress: it gets the new rule when it completes
+    const file = JSON.parse(serialize(old));
+    delete file.state.mealHygieneDue;
+    const s = deserialize(JSON.stringify({ ...file, version: 17 }))!;
+    expect(s.mealHygieneDue).toEqual([]);
+    expect(s).toEqual(old);
+    advanceTo(s, at(s, 2));
+    expect(s.stats.hygiene).toBe(1);
+    expect(s.mealHygieneDue).toEqual([at(s, 31) + 30_000]);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('rejects a meal Hygiene list that is not a list of numbers', () => {
+    const bad = JSON.parse(serialize(newborn()));
+    bad.state.mealHygieneDue = ['later'];
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
+    delete bad.state.mealHygieneDue;
+    expect(deserialize(JSON.stringify(bad))).toBeNull();
   });
 
   it('rejects a save whose away flag is missing or not a boolean', () => {
@@ -810,7 +833,7 @@ const V10_SAVE = JSON.stringify({
 /** What the migrations after version 6 add to an older save. */
 function fromV6<T extends { timers: Record<string, number | null> | null }>(
   state: T,
-): T & { cakeLog: number[]; unpairedBuskAt: null; coffeeRushUntil: null; away: false } {
+): T & { cakeLog: number[]; unpairedBuskAt: null; coffeeRushUntil: null; away: false; mealHygieneDue: number[] } {
   return {
     ...state,
     timers: fromV6Timers(state.timers),
@@ -818,6 +841,7 @@ function fromV6<T extends { timers: Record<string, number | null> | null }>(
     unpairedBuskAt: null, // v9 → v10: no busk waiting for its pair
     coffeeRushUntil: null, // v11 → v12: none of these saves has 4 coffees in its log
     away: false, // v16 → v17: the player is present
+    mealHygieneDue: [], // v17 → v18: no meal's delayed Hygiene loss waiting
   };
 }
 

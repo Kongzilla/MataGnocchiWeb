@@ -5,6 +5,7 @@ import {
   actionStatus,
   advanceTo,
   cancelAction,
+  debugNewEgg,
   goToBed,
   recentCoffees,
   sendGhostToHeaven,
@@ -19,25 +20,25 @@ const MEALS = ['burger', 'cake', 'salad', 'ketchup'] as const;
 const DRINKS = ['coffee', 'water'] as const;
 
 describe('5.3 Feeding: each item', () => {
-  it('burger: 30 s, 3 coins, +3.5 Hunger, −0.5 Hygiene', () => {
+  it('burger: 30 s, 3 coins, +3.5 Hunger, −1 Hygiene', () => {
     const s = pet('regular', { hunger: 1 });
     const events = perform(s, at(s, 1), 'burger');
     expect(s.action).toBeNull();
-    expect(completedChanges(events)).toEqual({ hunger: 3.5, hygiene: -0.5, money: -3 });
+    expect(completedChanges(events)).toEqual({ hunger: 3.5, hygiene: -1, money: -3 });
     expect(events[0]).toMatchObject({ at: at(s, 1) + 30_000 });
   });
 
-  it('cake: 10 s, 2 coins, +1.5 Hunger, −0.5 Hygiene, +0.5 Happiness (first cake)', () => {
+  it('cake: 10 s, 2 coins, +1.5 Hunger, −1 Hygiene, +0.5 Happiness (first cake)', () => {
     const s = pet();
     const events = perform(s, at(s, 1), 'cake');
-    expect(completedChanges(events)).toEqual({ hunger: 1.5, hygiene: -0.5, happiness: 0.5, money: -2 });
+    expect(completedChanges(events)).toEqual({ hunger: 1.5, hygiene: -1, happiness: 0.5, money: -2 });
     expect(events[0]).toMatchObject({ at: at(s, 1) + 10_000 });
   });
 
-  it('salad: 20 s, 1 coin, +2.5 Hunger, −0.5 Hygiene, +0.5 Health (first salad)', () => {
+  it('salad: 20 s, 1 coin, +2.5 Hunger, −1 Hygiene, +0.5 Health (first salad)', () => {
     const s = pet();
     const events = perform(s, at(s, 1), 'salad');
-    expect(completedChanges(events)).toEqual({ hunger: 2.5, hygiene: -0.5, health: 0.5, money: -1 });
+    expect(completedChanges(events)).toEqual({ hunger: 2.5, hygiene: -1, health: 0.5, money: -1 });
     expect(events[0]).toMatchObject({ at: at(s, 1) + 20_000 });
   });
 
@@ -57,10 +58,10 @@ describe('5.3 Feeding: each item', () => {
     expect(actionStatus(s, s.lastSeenAt, 'water')).toEqual({ kind: 'cooldown', readyAt: s.cooldownUntil.water });
   });
 
-  it('ketchup: 5 s, free, +1 Hunger, −1 Happiness, −0.5 Hygiene (a meal), no cooldown', () => {
+  it('ketchup: 5 s, free, +1 Hunger, −1 Happiness, −1 Hygiene (a meal), no cooldown', () => {
     const s = pet('regular', { happiness: 3 });
     const events = perform(s, at(s, 1), 'ketchup');
-    expect(completedChanges(events)).toEqual({ hunger: 1, happiness: -1, hygiene: -0.5 });
+    expect(completedChanges(events)).toEqual({ hunger: 1, happiness: -1, hygiene: -1 });
     expect(events[0]).toMatchObject({ at: at(s, 1) + 5_000 });
     expect(s.cooldownUntil).toEqual({});
   });
@@ -88,6 +89,78 @@ describe('5.3 Feeding: each item', () => {
     expect(s.timers.starving).not.toBeNull();
     perform(s, at(s, 30), 'salad');
     expect(s.timers.starving).toBeNull();
+  });
+});
+
+describe('4.4 Meals: −1 Hygiene, then −0.5 more 30 min later', () => {
+  it('the delayed loss lands in the minute step whose end reaches completion + 30 min', () => {
+    const s = pet();
+    perform(s, at(s, 1), 'burger'); // completes at minute 1 + 30 s
+    expect(s.stats.hygiene).toBe(1);
+    expect(s.mealHygieneDue).toEqual([at(s, 31) + 30_000]);
+    runTo(s, 31);
+    expect(s.stats.hygiene).toBe(1);
+    runTo(s, 32);
+    expect(s.stats.hygiene).toBe(0.5);
+    expect(s.mealHygieneDue).toEqual([]);
+  });
+
+  it('due exactly on a minute boundary: that minute step applies it', () => {
+    const s = pet();
+    perform(s, at(s, 1) - 5_000, 'ketchup'); // completes exactly at minute 1, after its step
+    expect(s.mealHygieneDue).toEqual([at(s, 31)]);
+    advanceTo(s, at(s, 31) - 1);
+    expect(s.stats.hygiene).toBe(1);
+    advanceTo(s, at(s, 31));
+    expect(s.stats.hygiene).toBe(0.5);
+  });
+
+  it('each meal has its own; two due in the same minute both apply', () => {
+    const s = pet('regular', { hygiene: 5, hunger: 0, money: 20 });
+    perform(s, at(s, 1), 'cake'); // due at 31 min + 10 s
+    perform(s, at(s, 1) + 20_000, 'salad'); // due at 31 min + 40 s
+    perform(s, at(s, 10), 'ketchup'); // due at 40 min + 5 s
+    expect(s.stats.hygiene).toBe(2);
+    runTo(s, 32);
+    expect(s.stats.hygiene).toBe(1);
+    runTo(s, 41);
+    expect(s.stats.hygiene).toBe(0.5);
+  });
+
+  it('drinks have none, and a cancelled meal schedules nothing', () => {
+    const s = pet('regular', { money: 20 });
+    perform(s, at(s, 1), 'coffee');
+    perform(s, at(s, 2), 'water');
+    begin(s, at(s, 3), 'burger');
+    cancelAction(s, at(s, 3) + 10_000);
+    expect(s.mealHygieneDue).toEqual([]);
+    runTo(s, 40);
+    expect(s.stats.hygiene).toBe(2);
+  });
+
+  it('applies asleep too', () => {
+    const s = pet();
+    perform(s, at(s, 1), 'salad');
+    goToBed(s, at(s, 2));
+    runTo(s, 32);
+    expect(s.inBed).toBe(true);
+    expect(s.stats.hygiene).toBe(0.5);
+  });
+
+  it('at Hygiene 0 it does nothing (no overflow) and is still used up', () => {
+    const s = pet('regular', { hygiene: 1, health: 4 });
+    perform(s, at(s, 1), 'burger');
+    expect(s.stats.hygiene).toBe(0);
+    runTo(s, 32);
+    expect(s.stats).toMatchObject({ hygiene: 0, health: 4 });
+    expect(s.mealHygieneDue).toEqual([]);
+  });
+
+  it('a new egg (reset, 8.4) clears the pending losses', () => {
+    const s = pet();
+    perform(s, at(s, 1), 'burger');
+    debugNewEgg(s, at(s, 2));
+    expect(s.mealHygieneDue).toEqual([]);
   });
 });
 

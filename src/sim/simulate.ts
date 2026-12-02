@@ -32,6 +32,7 @@ export function advanceTo(s: GameState, now: number): SimEvent[] {
     s.cakeLog = s.cakeLog.map((t) => t - byMs);
     if (s.coffeeRushUntil !== null) s.coffeeRushUntil -= byMs;
     if (s.unpairedBuskAt !== null) s.unpairedBuskAt -= byMs;
+    s.mealHygieneDue = s.mealHygieneDue.map((t) => t - byMs);
     s.lastSeenAt = now;
     events.push({ type: 'clockMovedBack', at: now, byMs });
     return events;

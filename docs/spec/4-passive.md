@@ -71,7 +71,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 |---|---|---|---|
 | Decay | Always (awake and asleep) | −0.5 | 90 min |
 
-- Eating a meal costs −0.5 Hygiene. Drinks (coffee, water) don't count as meals.
+- Eating a meal costs −1 Hygiene when it completes, then −0.5 more 30 min later. Drinks (coffee, water) don't count as meals. The later loss counts as a passive loss: it is applied in the minute step whose end reaches it (3.3, `1-3-core.md`), awake or asleep, one for each meal, and a reset clears the ones still waiting (8.4, `8-lifecycle.md`).
 - Working out costs −2 Hygiene.
 - Work costs Hygiene, every type (5.8, `5-actions.md`): −1.5 for the desk job and busking, −2.5 for manual labor.
 - Hygiene doesn't overflow (4.0): at Hygiene 0, its decay, meal and work costs have no effect. The only Hygiene-0 damage is H4 (−0.5 Health every 12 h, awake or asleep).

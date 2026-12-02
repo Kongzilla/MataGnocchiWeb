@@ -28,7 +28,7 @@ import {
   MANUAL_LABOR,
   MANUAL_LABOR_NERD_HAPPINESS,
   MINUTE_MS,
-  MEAL_HYGIENE_COST,
+  MEAL_HYGIENE,
   NERD_ACTIVITY_EXTRA_MS,
   NERD_ACTIVITY_ROLL,
   NERD_WALK_BAD,
@@ -530,7 +530,11 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
   // afterwards: a Happiness loss below (ketchup, the overflow) cuts Hunger to the new cap.
   const max = hungerMax(s);
   pay(s, -food.cost);
-  if (!food.drink) changeStat(s, 'hygiene', -MEAL_HYGIENE_COST);
+  if (!food.drink) {
+    // −1 now, −0.5 more 30 min later (applied by the minute step, 4.4).
+    changeStat(s, 'hygiene', -MEAL_HYGIENE.cost);
+    s.mealHygieneDue.push(at + MEAL_HYGIENE.delayMs);
+  }
 
   const hunger = s.stats.hunger;
   const target = hunger + food.hunger;

@@ -182,6 +182,11 @@ export interface GameState {
    */
   unpairedBuskAt: number | null;
   /**
+   * Wall-clock ms at which each completed meal's delayed Hygiene loss is due, one entry per meal,
+   * oldest first (4.4, 5.3). Each is applied, then removed, in the minute step whose end reaches it.
+   */
+  mealHygieneDue: number[];
+  /**
    * The player is away (set by `setAway`; the app sets it when the page is hidden or closed). It belongs
    * to the player, not the pet: a new generation keeps it. While away, a tired pet goes to bed on its
    * own and auto-wake is held until the player returns (4.5).

@@ -26,7 +26,7 @@
 A cooldown is checked first, then the money, then these refusals: a button on cooldown is greyed out even if the action would also be refused, and so is a button the pet can't afford (a burger at Hunger 5 with no money is greyed out, not a head shake). Type refusals are checked before the Hygiene-0 refusal.
 
 ### 5.3 Feeding
-All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** (coffee, water) cost no Hygiene and are allowed at Hunger 5 (Hunger stays clamped at its maximum). They are still refused for the other food reasons.
+All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 more 30 min later (4.4, `4-passive.md`). **Drinks** (coffee, water) cost no Hygiene and are allowed at Hunger 5 (Hunger stays clamped at its maximum). They are still refused for the other food reasons.
 
 | Item | Kind | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|---|
