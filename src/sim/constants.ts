@@ -294,13 +294,19 @@ export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 7, cooldownMs: 9 * HOU
 export const THERAPY_DEPRESSIVE_HAPPINESS = 2;
 
 /**
- * Work (5.8). Pay = basePay + floor(Intelligence) for the desk job.
+ * Work (5.8). Every job costs `hygiene` at completion (4.4). Pay = basePay + floor(Intelligence) for the desk job.
  * Manual labor: basePay + the Fitness bonus − malus, never below 0. The Fitness bonus is the highest
  * tier of `fitnessPayBonus` reached (the tiers don't add up), none below the first. The malus is
  * 1 coin per full point of Energy below `malusEnergy`, measured at the start. The cooldown is
  * `cooldownMs` minus `cooldownPerFitnessStepMs` per 0.5 Fitness (STAT_STEP), both at completion.
  */
-export const DESK_JOB = { durationMs: 15 * MINUTE_MS, cooldownMs: 4 * HOUR_MS, basePay: 2, energy: -0.5 } as const;
+export const DESK_JOB = {
+  durationMs: 15 * MINUTE_MS,
+  cooldownMs: 4 * HOUR_MS,
+  basePay: 2,
+  energy: -0.5,
+  hygiene: -1.5,
+} as const;
 /** Fitness from which the pet counts as "fit" (4.6): no cane, and manual labor costs no Energy. */
 export const FIT_THRESHOLD = 4;
 export const MANUAL_LABOR = {
@@ -321,6 +327,7 @@ export const MANUAL_LABOR = {
     { fromFitness: FIT_THRESHOLD, energy: 0, hunger: -0.5 },
   ],
   malusEnergy: 2,
+  hygiene: -2.5,
 } as const;
 export const MANUAL_LABOR_NERD_HAPPINESS = -0.5;
 /** Artistic type: desk job and manual labor cost this much Happiness (not busking). */
@@ -335,6 +342,7 @@ export const BUSKING = {
   cooldownMs: 90 * MINUTE_MS,
   pairWindowMs: 12 * HOUR_MS,
   pairEnergy: -0.5,
+  hygiene: -1.5,
 } as const;
 /** Percent chances of 0, 1, 2, 3, 4, 5 and 6 coins for one busk. */
 export type BuskingPayRow = readonly [number, number, number, number, number, number, number];

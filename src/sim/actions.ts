@@ -687,6 +687,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       // The pay comes first: it uses the Intelligence from before any overdraft.
       pay(s, DESK_JOB.basePay + Math.floor(s.stats.intelligence));
       changeStat(s, 'energy', DESK_JOB.energy);
+      changeStat(s, 'hygiene', DESK_JOB.hygiene);
       if (type === 'artistic') loseHappiness(s, WORK_ARTISTIC_HAPPINESS, c);
       return;
     case 'manualLabor': {
@@ -694,6 +695,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       const costs = manualLaborCosts(s.stats.fitness);
       if (costs.energy !== 0) changeStat(s, 'energy', costs.energy);
       if (costs.hunger !== 0) changeStat(s, 'hunger', costs.hunger);
+      changeStat(s, 'hygiene', MANUAL_LABOR.hygiene);
       if (type === 'nerd') loseHappiness(s, MANUAL_LABOR_NERD_HAPPINESS, c);
       if (type === 'artistic') loseHappiness(s, WORK_ARTISTIC_HAPPINESS, c);
       s.timers.fitnessDecay = 0; // counts as exercise, no Fitness gain (4.6)
@@ -702,6 +704,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
     case 'busking':
       pay(s, buskingPay(s.stats.art, randomFloat(s)));
       buskingEnergy(s, at);
+      changeStat(s, 'hygiene', BUSKING.hygiene); // nothing at Hygiene 0 (artistic): no overflow (4.0)
       return;
   }
 }

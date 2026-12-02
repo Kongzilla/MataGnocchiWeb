@@ -432,11 +432,12 @@ describe('6 Nerd', () => {
   });
 
   it('manual labor costs −0.5 Happiness', () => {
-    const s = pet('nerd', { energy: 3 });
+    const s = pet('nerd', { energy: 3, hygiene: 4 });
     expect(completedChanges(perform(s, at(s, 1), 'manualLabor'))).toEqual({
       money: 1,
       energy: -1,
       hunger: -0.5,
+      hygiene: -2.5,
       happiness: -0.5,
     });
   });
@@ -495,10 +496,19 @@ describe('6 Active', () => {
   });
 
   it('manual labor costs the same as for the other types (no perk)', () => {
-    const s = pet('active');
-    expect(completedChanges(perform(s, at(s, 1), 'manualLabor'))).toEqual({ money: 1, energy: -1, hunger: -0.5 });
-    const fit = pet('active', { fitness: 4 });
-    expect(completedChanges(perform(fit, at(fit, 1), 'manualLabor'))).toEqual({ money: 2, hunger: -0.5 });
+    const s = pet('active', { hygiene: 4 });
+    expect(completedChanges(perform(s, at(s, 1), 'manualLabor'))).toEqual({
+      money: 1,
+      energy: -1,
+      hunger: -0.5,
+      hygiene: -2.5,
+    });
+    const fit = pet('active', { fitness: 4, hygiene: 4 });
+    expect(completedChanges(perform(fit, at(fit, 1), 'manualLabor'))).toEqual({
+      money: 2,
+      hunger: -0.5,
+      hygiene: -2.5,
+    });
   });
 });
 
@@ -551,12 +561,18 @@ describe('6 Artistic', () => {
 
   it('desk job and manual labor cost −1 Happiness', () => {
     const s = pet('artistic', { happiness: 3 });
-    expect(completedChanges(perform(s, at(s, 1), 'deskJob'))).toEqual({ money: 2, energy: -0.5, happiness: -1 });
-    const t = pet('artistic', { happiness: 3, energy: 3 });
+    expect(completedChanges(perform(s, at(s, 1), 'deskJob'))).toEqual({
+      money: 2,
+      energy: -0.5,
+      hygiene: -1.5,
+      happiness: -1,
+    });
+    const t = pet('artistic', { happiness: 3, energy: 3, hygiene: 4 });
     expect(completedChanges(perform(t, at(t, 1), 'manualLabor'))).toEqual({
       money: 1,
       energy: -1,
       hunger: -0.5,
+      hygiene: -2.5,
       happiness: -1,
     });
   });

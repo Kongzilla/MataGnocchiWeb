@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MINUTE_MS,
   SAVE_VERSION,
+  actionStatus,
   advanceTo,
   cancelAction,
   createGame,
@@ -278,8 +279,10 @@ describe('Save / load', () => {
     expect(s.stats.money).toBe(old.stats.money + 1 + 1); // 1 + the Fitness 2.5 bonus, no malus
     expect(s.cooldownUntil.manualLabor).toBe(old.action.endsAt + 9_900_000); // 2 h 45 at Fitness 2.5
     expect(s.timers.fitnessDecay).toBe(0); // counts as exercise now
-    // New actions are available, and the next save is the current version.
-    expect(startAction(s, s.lastSeenAt, 'busking').ok).toBe(true);
+    expect(s.stats.hygiene).toBe(0); // and costs 1.5 Hygiene (balance update 9)
+    // New actions are offered (busking is refused only because the job left the pet dirty), and the
+    // next save is the current version.
+    expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
     expect(SAVE_VERSION).toBe(17);
   });
