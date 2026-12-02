@@ -202,7 +202,7 @@ export const POWER_NAP = { durationMs: 15 * MINUTE_MS, cooldownMs: 3 * HOUR_MS, 
 /** Bath (5.5): +0.5 Hygiene per full 5 s, stops after 50 s. */
 export const BATH = { stepMs: 5 * SECOND_MS, durationMs: 50 * SECOND_MS, hygienePerStep: 0.5 } as const;
 /** Wash hands (5.5): all-or-nothing. */
-export const WASH_HANDS = { durationMs: 3 * SECOND_MS, cooldownMs: 3 * HOUR_MS, hygiene: 1 } as const;
+export const WASH_HANDS = { durationMs: 3 * SECOND_MS, cooldownMs: 15 * MINUTE_MS, hygiene: 1 } as const;
 
 /** Activities (5.6). */
 export const READING = {

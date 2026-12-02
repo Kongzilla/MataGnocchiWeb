@@ -69,7 +69,7 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 - Allowed at full Hygiene, but has no effect. No cost, no cooldown.
 
 **Wash hands**
-- 3 seconds, +1 Hygiene at the end, 3 h cooldown. All-or-nothing: cancelling has no effect.
+- 3 seconds, +1 Hygiene at the end, 15 min cooldown. All-or-nothing: cancelling has no effect.
 - Allowed at full Hygiene, but has no effect (the cooldown still starts). No cost.
 
 **What they look like:**

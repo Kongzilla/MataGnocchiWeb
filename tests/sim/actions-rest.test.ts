@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   HOUR_MS,
+  MINUTE_MS,
   actionStatus,
   advanceTo,
   cancelAction,
@@ -178,7 +179,7 @@ describe('5.5 Bathing', () => {
 });
 
 describe('5.5 Wash hands', () => {
-  it('3 s, +1 Hygiene at the end, 3 h cooldown', () => {
+  it('3 s, +1 Hygiene at the end, 15 min cooldown', () => {
     const s = pet('regular', { hygiene: 1 });
     const endsAt = begin(s, at(s, 1), 'washHands');
     expect(endsAt).toBe(at(s, 1) + 3_000);
@@ -186,8 +187,8 @@ describe('5.5 Wash hands', () => {
     expect(s.stats.hygiene).toBe(1);
     const events = advanceTo(s, endsAt);
     expect(completedChanges(events)).toEqual({ hygiene: 1 });
-    expect(s.cooldownUntil.washHands).toBe(endsAt + 3 * HOUR_MS);
-    expect(actionStatus(s, s.lastSeenAt, 'washHands')).toEqual({ kind: 'cooldown', readyAt: endsAt + 3 * HOUR_MS });
+    expect(s.cooldownUntil.washHands).toBe(endsAt + 15 * MINUTE_MS);
+    expect(actionStatus(s, s.lastSeenAt, 'washHands')).toEqual({ kind: 'cooldown', readyAt: endsAt + 15 * MINUTE_MS });
   });
 
   it('all-or-nothing: cancelling gives nothing and starts no cooldown', () => {
