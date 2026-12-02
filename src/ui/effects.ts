@@ -1,5 +1,5 @@
 import { FRAME_MS } from '../render/constants';
-import { GHOST_RISE_OFFSETS, HATCH_POP_MS, HEAD_SHAKE_MS, HEAD_SHAKE_OFFSETS } from './constants';
+import { EGG_TAPS, GHOST_RISE_OFFSETS, HATCH_POP_MS, HEAD_SHAKE_MS, HEAD_SHAKE_OFFSETS } from './constants';
 
 // Cosmetic animations of the UI, action poses included. They run on real elapsed time (not game
 // time), so they stay watchable at any debug speed. Every value comes from a `realNow` argument.
@@ -14,6 +14,8 @@ export interface Effects {
   departureStartedAt: number | null;
   /** The ghost floating up (8.3), played before `sendGhostToHeaven`. */
   ghostRiseAt: number | null;
+  /** The recent taps on the waiting bag (8.1), oldest first: the last one squashes it for a frame. */
+  eggTaps: number[];
   /** When the running action's pose started, in real time (9.5). */
   actionClock: ActionClock | null;
   /** When the idle pose with side trips started, in real time (7.1, 9.5). */
@@ -26,6 +28,7 @@ export function noEffects(): Effects {
     popStartedAt: null,
     departureStartedAt: null,
     ghostRiseAt: null,
+    eggTaps: [],
     actionClock: null,
     idleClock: null,
   };
@@ -97,4 +100,23 @@ export function ghostRiseOffset(startedAt: number | null, realNow: number): numb
   const last = GHOST_RISE_OFFSETS.length - 1;
   const i = Math.min(Math.floor(Math.max(0, realNow - startedAt) / FRAME_MS), last);
   return GHOST_RISE_OFFSETS[i]!;
+}
+
+/**
+ * A tap on the waiting bag at `realNow` (8.1, 9.1): the taps kept (those less than `EGG_TAPS.windowMs`
+ * old, this one included), and whether they make `EGG_TAPS.count`, which hatches the egg (the count
+ * then starts over).
+ */
+export function tapEgg(taps: readonly number[], realNow: number): { taps: number[]; hatch: boolean } {
+  const kept = [...taps.filter((t) => realNow - t < EGG_TAPS.windowMs), realNow];
+  const hatch = kept.length >= EGG_TAPS.count;
+  return { taps: hatch ? [] : kept, hatch };
+}
+
+/** True while the last tap on the bag squashes it (`EGG_TAPS.squashMs`, one frame). */
+export function isEggSquashed(taps: readonly number[], realNow: number): boolean {
+  const last = taps[taps.length - 1];
+  if (last === undefined) return false;
+  const elapsed = realNow - last;
+  return elapsed >= 0 && elapsed < EGG_TAPS.squashMs;
 }
