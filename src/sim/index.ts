@@ -9,6 +9,7 @@ export {
   sendGhostToHeaven,
   finishDeparture,
   ackHatchAnimation,
+  hatchNow,
   startAction,
   cancelAction,
   setAway,

@@ -55,6 +55,7 @@ const REFUSALS: Record<RefusalReason, string> = {
   'not-dead': 'there is no ghost',
   'not-departed': 'there is no farewell in progress',
   'no-hatch-animation': 'no hatching animation pending',
+  'not-egg': 'already hatched',
   asleep: 'the pet is asleep',
   cooldown: 'on cooldown',
   'not-busy': 'no action in progress',
