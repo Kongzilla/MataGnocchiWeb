@@ -325,11 +325,16 @@ export function beginAction(s: GameState, id: ActionId, at: number, events: SimE
   syncConditionalTimers(s);
 }
 
-/** Wall-clock ms of the next thing the current action does (a bath step or its completion). */
+/**
+ * Wall-clock ms of the next thing the current action does (a bath step or its completion). The bath's
+ * steps split its own length (`endsAt − startedAt`) into BATH.steps equal parts, the last one at its end.
+ */
 export function nextActionEventAt(s: GameState): number {
   const a = s.action;
   if (!a) return Infinity;
-  if (a.id === 'bath') return Math.min(a.endsAt, a.startedAt + (a.bathSteps + 1) * BATH.stepMs);
+  if (a.id === 'bath') {
+    return Math.min(a.endsAt, a.startedAt + ((a.bathSteps + 1) * (a.endsAt - a.startedAt)) / BATH.steps);
+  }
   return a.endsAt;
 }
 

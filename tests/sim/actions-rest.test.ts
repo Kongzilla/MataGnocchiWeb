@@ -136,6 +136,21 @@ describe('5.5 Bathing', () => {
     expect(s.action).toBeNull();
   });
 
+  it('its 10 steps split its own length: a shorter bath steps faster, for the same +5 Hygiene', () => {
+    const s = pet('regular', { hygiene: 0 });
+    const start = at(s, 1);
+    begin(s, start, 'bath');
+    s.action!.endsAt = start + 25_000; // as if it lasted 25 s
+    advanceTo(s, start + 2_499);
+    expect(s.stats.hygiene).toBe(0);
+    const step1 = advanceTo(s, start + 2_500);
+    expect(step1).toContainEqual({ type: 'bathStep', at: start + 2_500, step: 1, hygiene: 0.5 });
+    const end = advanceTo(s, start + 25_000);
+    expect(end.filter((e) => e.type === 'bathStep')).toHaveLength(9);
+    expect(end).toContainEqual(expect.objectContaining({ type: 'actionCompleted', at: start + 25_000 }));
+    expect(s.stats.hygiene).toBe(5);
+  });
+
   it('the filthy timer (H4) resets at the first step', () => {
     const s = pet('regular', { hygiene: 0 });
     expect(s.timers.filthy).toBe(0);
