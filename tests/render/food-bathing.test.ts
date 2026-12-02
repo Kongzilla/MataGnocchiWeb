@@ -10,7 +10,10 @@ import { ARMS_OVERHEAD, ARMS_SIP, KETCHUP_POSE } from '../../src/render/sprites/
 import { ARMS } from '../../src/render/sprites/gnocchi';
 import { FOOD, WASH_HANDS } from '../../src/sim/constants';
 import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
-import type { ActionId } from '../../src/sim/types';
+import type { ActionId, GameState } from '../../src/sim/types';
+import { noEffects } from '../../src/ui/effects';
+import { sceneLayers } from '../../src/ui/scene';
+import { begin, pet } from '../helpers';
 
 // 5d: the food (5.3) and bathing (5.5) poses. The eye, mouth and sulk rules over every type, look
 // and status are checked with the other poses in compose.test.ts.
@@ -63,6 +66,24 @@ describe('food and bathing poses (5.3, 5.5)', () => {
       expect(pose(action).frames.length * FRAME_MS, action).toBe(FOOD[action].durationMs);
     expect(WASH_HANDS_POSE.frames.length * FRAME_MS).toBe(WASH_HANDS.durationMs);
     expect(BATH_POSE.frames).toHaveLength(8); // a 4 s loop for the whole bath
+  });
+
+  it('exactly the poses as long as their action are timed to it (and fit a shorter action)', () => {
+    const timed = [...ANIMATIONS.values()].filter((a) => a.timedToAction).map((a) => a.name);
+    expect(timed.sort()).toEqual([...FOOD_POSES, 'washHands'].map((a) => `pose.${a}`).sort());
+  });
+
+  it('on screen, a meal half as long shows every other frame: at 0.5 s, what 1 s of the full meal shows', () => {
+    const full = pet('regular', { hunger: 1 });
+    begin(full, full.lastTickAt, 'burger');
+    const half = structuredClone(full);
+    half.action!.endsAt = half.action!.startedAt + FOOD.burger.durationMs / 2;
+    const at = (s: GameState, realNow: number) => {
+      const effects = { ...noEffects(), actionClock: { actionStartedAt: s.action!.startedAt, realStartedAt: 0 } };
+      return sceneLayers({ state: s, gameNow: s.lastTickAt, realNow, effects }).world;
+    };
+    for (const k of [1, 7, 29]) expect(at(half, k * FRAME_MS), `slot ${k}`).toEqual(at(full, 2 * k * FRAME_MS));
+    expect(at(half, 500)).not.toEqual(at(full, 500));
   });
 
   it('meals: bites raise the food to the open mouth, the last bite finishes it, then crumbs and free hands', () => {

@@ -1,4 +1,4 @@
-import { frameAt, sceneryOf } from '../render/animation';
+import { poseFrameAt, sceneryOf } from '../render/animation';
 import type { Animation, PoseFrame } from '../render/animation';
 import { appearanceFromState } from '../render/appearance';
 import type { Appearance } from '../render/appearance';
@@ -125,7 +125,8 @@ function petMoment(a: Appearance, input: SceneInput, animations: ReadonlyMap<str
   const actionPose = a.action !== null && animation.name !== 'pose.idle';
   const clock = actionPose ? actionClock(effects.actionClock, startedAt, input.gameNow, realNow) : null;
   const start = a.phase === 'departed' ? (effects.departureStartedAt ?? realNow) : (clock?.realStartedAt ?? 0);
-  return { animation, frame: frameAt(animation, start, realNow), elapsedMs: realNow - start };
+  const frame = poseFrameAt(animation, start, realNow, actionPose ? a.actionLengthMs : undefined);
+  return { animation, frame, elapsedMs: realNow - start };
 }
 
 /** The idle pose with side trips (7.1), which plays on its own clock. */

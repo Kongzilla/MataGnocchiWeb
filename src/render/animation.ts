@@ -114,6 +114,11 @@ export interface Animation {
   frames: readonly PoseFrame[];
   /** The scenery drawn under and over the pet while this animation plays (a name in SCENERIES). */
   scenery?: string;
+  /**
+   * The pose lasts exactly as long as its action normally does (the meals, the drinks, ketchup, washing
+   * hands). When the action runs shorter, it plays faster to fit, by skipping frames (`fittedFrameIndex`).
+   */
+  timedToAction?: true;
 }
 
 /** The scenery drawn with this frame of the animation: the frame's own, else the animation's. */
@@ -126,6 +131,34 @@ export function frameIndex(frameCount: number, elapsedMs: number): number {
   if (frameCount <= 0) throw new Error('An animation needs at least one frame');
   if (!(elapsedMs > 0)) return 0;
   return Math.floor(elapsedMs / FRAME_MS) % frameCount;
+}
+
+/**
+ * Index of the frame showing `elapsedMs` into a pose timed to its action (`timedToAction`), for an
+ * action lasting `actionMs`. Frames still change every FRAME_MS (7.1), but each one shows the pose at
+ * the same point of the action: slot k shows frame floor(k × pose length / action length). An action
+ * as long as the pose shows every frame (same as `frameIndex`); half as long, every other frame, so it
+ * still plays through to its last frames.
+ */
+export function fittedFrameIndex(frameCount: number, elapsedMs: number, actionMs: number): number {
+  if (frameCount <= 0) throw new Error('An animation needs at least one frame');
+  if (!(actionMs > 0)) throw new Error(`An action lasts some time, not ${actionMs} ms`);
+  const slot = elapsedMs > 0 ? Math.floor(elapsedMs / FRAME_MS) : 0;
+  return Math.floor((slot * frameCount * FRAME_MS) / actionMs) % frameCount;
+}
+
+/**
+ * The frame of a pose at wall-clock `now`, started at `startedAt`: fitted to the action's length
+ * `actionMs` when the pose is timed to its action, else played at its own pace (`frameAt`).
+ */
+export function poseFrameAt<T>(
+  anim: { frames: readonly T[]; timedToAction?: true },
+  startedAt: number,
+  now: number,
+  actionMs?: number,
+): T {
+  if (!anim.timedToAction || actionMs === undefined) return frameAt(anim, startedAt, now);
+  return anim.frames[fittedFrameIndex(anim.frames.length, now - startedAt, actionMs)]!;
 }
 
 /**

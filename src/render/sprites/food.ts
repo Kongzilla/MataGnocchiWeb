@@ -964,6 +964,7 @@ const twoHands = (raised: boolean) => (raised ? ARMS_RAISE : ARMS_HOLD);
 
 export const BURGER_POSE: Animation = {
   name: 'pose.burger',
+  timedToAction: true,
   frames: meal({
     food: [BURGER, BURGER_EATEN_1, BURGER_EATEN_2, BURGER_EATEN_3],
     durationMs: FOOD.burger.durationMs,
@@ -975,6 +976,7 @@ export const BURGER_POSE: Animation = {
 
 export const CAKE_POSE: Animation = {
   name: 'pose.cake',
+  timedToAction: true,
   frames: meal({
     food: [CAKE, CAKE_EATEN_1, CAKE_EATEN_2, CAKE_EATEN_3],
     durationMs: FOOD.cake.durationMs,
@@ -991,6 +993,7 @@ const FORK_RAISED_OFFSET: Point = [-1, -1];
 
 export const SALAD_POSE: Animation = {
   name: 'pose.salad',
+  timedToAction: true,
   frames: meal({
     food: [SALAD, SALAD_EATEN_1, SALAD_EATEN_2, SALAD_EATEN_3],
     durationMs: FOOD.salad.durationMs,
@@ -1031,6 +1034,7 @@ function sips(
 
 export const WATER_POSE: Animation = {
   name: 'pose.water',
+  timedToAction: true,
   frames: sips(
     [GLASS_FULL, GLASS_HALF, GLASS_EMPTY],
     (glass, step) => ({ body: body(ARMS_HOLD, step === 1 ? 1 : 0), eyes: 'open', hides: ['cane'], props: held(glass) }),
@@ -1053,6 +1057,7 @@ const STEAM = [STEAM_1, STEAM_2, STEAM_3] as const;
 
 export const COFFEE_POSE: Animation = {
   name: 'pose.coffee',
+  timedToAction: true,
   frames: sips(
     [MUG, MUG, MUG],
     (_mug, step) => ({
@@ -1096,6 +1101,7 @@ const ketchup = (squeeze: boolean, drop: boolean, shiver = 0): PoseFrame => ({
 /** 10 frames (5 s): two squeezes of 1 s, then a shiver. */
 export const KETCHUP_POSE: Animation = {
   name: 'pose.ketchup',
+  timedToAction: true,
   frames: [
     ketchup(false, false),
     ketchup(true, true),
