@@ -20,7 +20,7 @@ import {
 } from '../../src/ui/constants';
 import { noEffects } from '../../src/ui/effects';
 import type { Effects } from '../../src/ui/effects';
-import { hitGhost, isNight, sceneCommands, sceneLayers, textCommands } from '../../src/ui/scene';
+import { hitEgg, hitGhost, isNight, sceneCommands, sceneLayers, textCommands } from '../../src/ui/scene';
 import type { ScreenCommand } from '../../src/ui/scene';
 import { T0, begin, pet } from '../helpers';
 import { deadPet, departedPet } from './helpers';
@@ -168,6 +168,25 @@ describe('main screen (9.1)', () => {
     expect(jump!.y + jump!.sprite.origin[1]).toBe(PET_SCREEN_ORIGIN[1] - 2);
     expect(names(scene(s, { popStartedAt: 0 }, 500))).toEqual(['fx.pop']);
     expect(names(scene(s, { popStartedAt: 0 }, 1000))).toContain('icon.health');
+  });
+
+  it('the egg: a tap squashes the bag for one frame; it can be tapped in every shape (8.1, 9.1)', () => {
+    const egg = createGame(1, T0);
+    for (const realNow of [0, 1000, 1500]) {
+      const tapped = { eggTaps: [realNow] };
+      expect(names(scene(egg, tapped, realNow)), `${realNow}`).toEqual(['egg.squash']);
+      expect(names(scene(egg, tapped, realNow + 499))).toEqual(['egg.squash']);
+    }
+    // After the frame, the wobble carries on from its own clock (frame 2 at 1 s: upright).
+    expect(names(scene(egg, { eggTaps: [500] }, 1000))).toEqual(['egg']);
+    for (const realNow of [0, 500, 1000, 1500]) {
+      const cmds = scene(egg, {}, realNow);
+      const bag = cmds[0]!;
+      const bottom = bag.y + bag.sprite.rows.length - 3;
+      expect(hitEgg(cmds, bag.x + Math.floor(bag.sprite.rows[0]!.length / 2), bottom), bag.sprite.name).toBe(true);
+      expect(hitEgg(cmds, 3, 3)).toBe(false);
+    }
+    expect(hitEgg(scene(pet()), 80, 110)).toBe(false);
   });
 
   it('health death: grave and ghost, and the ghost can be clicked (8.3)', () => {

@@ -77,6 +77,13 @@ export const GHOST_RISE_MS = GHOST_RISE_OFFSETS.length * FRAME_MS;
 /** The ghost (8.3) can be clicked this many pixels around its drawn pixels. */
 export const GHOST_HIT_MARGIN = 2;
 
+/**
+ * Hatching early (8.1, 9.1): `count` taps on the waiting bag, the last one less than `windowMs` after
+ * the first, hatch it at once (`hatchNow`). Each tap before that squashes the bag for `squashMs` (one
+ * frame). A tap counts within `hitMargin` pixels of the bag's drawn pixels, like the ghost.
+ */
+export const EGG_TAPS = { count: 3, windowMs: 1500, squashMs: FRAME_MS, hitMargin: 2 } as const;
+
 /** Save at least this often (spec 3.1), on top of saving after every state change. */
 export const AUTOSAVE_MS = 30_000;
 /**
