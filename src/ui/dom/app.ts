@@ -219,7 +219,8 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     if (controller.clickScreen(...toScreen(e))) refresh();
   });
   canvas.addEventListener('mousemove', (e) => {
-    canvas.style.cursor = controller.isGhostAt(...toScreen(e)) ? 'pointer' : '';
+    const at = toScreen(e);
+    canvas.style.cursor = controller.isGhostAt(...at) || controller.isEggAt(...at) ? 'pointer' : '';
   });
 
   // ----- loop -----
