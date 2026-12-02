@@ -18,6 +18,7 @@ export {
   actionStatus,
   actionRefusal,
   actionDurationMs,
+  inCoffeeHaste,
   actionCooldownMs,
   actionCost,
   busyInfo,

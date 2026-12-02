@@ -10,6 +10,7 @@ import {
   CAKE_HAPPINESS_BONUS,
   CAKE_OVERINDULGENCE,
   COFFEE_ENERGY,
+  COFFEE_HASTE,
   COFFEE_OVERDOSE,
   COFFEE_RUSH,
   DEPRESSIVE_ACTIVITY_ROLL,
@@ -83,14 +84,29 @@ export function isActivity(id: ActionId): boolean {
 
 // ---------- Durations, cooldowns, costs ----------
 
+/** Work (5.8): the jobs, which the coffee haste leaves alone. */
+const WORK: ReadonlySet<ActionId> = new Set<ActionId>(['deskJob', 'manualLabor', 'busking']);
+
 /**
- * How long an action takes, for the current pet type and, for activities, the current Happiness
- * (5.6): the type durations first (the nerd's +5 min), then the Happiness pace.
+ * How long an action started at `at` takes, for the current pet type and, for activities, the current
+ * Happiness (5.6): the type durations first (the nerd's +5 min), then the Happiness pace, then the
+ * coffee haste (5.1), which halves everything but work, in exact ms.
  */
-export function actionDurationMs(s: GameState, id: ActionId): number {
+export function actionDurationMs(s: GameState, id: ActionId, at: number): number {
   const base = baseDurationMs(s, id);
-  if (!isActivity(id)) return base;
-  return pacedDurationMs(s.petType === 'nerd' ? base + NERD_ACTIVITY_EXTRA_MS : base, s.stats.happiness);
+  const typed = isActivity(id)
+    ? pacedDurationMs(s.petType === 'nerd' ? base + NERD_ACTIVITY_EXTRA_MS : base, s.stats.happiness)
+    : base;
+  return !WORK.has(id) && inCoffeeHaste(s, at) ? typed * COFFEE_HASTE.durationFactor : typed;
+}
+
+/**
+ * Coffee haste (5.1, 5.3): less than 1.5 h after the last completed coffee (the last entry of the
+ * coffee log, which every completed coffee joins). Exactly 1.5 h later it is over.
+ */
+export function inCoffeeHaste(s: GameState, at: number): boolean {
+  const last = s.coffeeLog[s.coffeeLog.length - 1];
+  return last !== undefined && at < last + COFFEE_HASTE.windowMs;
 }
 
 /** An activity's duration at this Happiness, in whole minutes, with exact integer arithmetic. */
@@ -315,7 +331,7 @@ export function beginAction(s: GameState, id: ActionId, at: number, events: SimE
   const action: ActiveAction = {
     id,
     startedAt: at,
-    endsAt: at + actionDurationMs(s, id),
+    endsAt: at + actionDurationMs(s, id, at),
     bathSteps: 0,
     workoutGivesFitness: id === 'workout' && s.stats.hunger >= WORKOUT.minHungerForFitness,
     laborPayMalus: id === 'manualLabor' ? manualLaborMalus(s.stats.energy) : 0,

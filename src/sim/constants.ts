@@ -192,6 +192,12 @@ export const COFFEE_OVERDOSE = { freeCount: 4, windowMs: 24 * HOUR_MS, health: -
  * (instead of BED_ENERGY_LIMIT and POWER_NAP.maxEnergy).
  */
 export const COFFEE_RUSH = { fromCount: 3, durationMs: 6 * HOUR_MS, sleepBelowEnergy: 1 } as const;
+/**
+ * Coffee haste (5.1, 5.3): an action started less than `windowMs` after the last completed coffee
+ * (any coffee) takes `durationFactor` of its time, applied last, in exact ms. Work is excluded, and
+ * cooldowns don't change.
+ */
+export const COFFEE_HASTE = { windowMs: 90 * MINUTE_MS, durationFactor: 0.5 } as const;
 export const KETCHUP_HAPPINESS = -1;
 /** Cake overindulgence (5.3): a cake completed with this many already in the window costs `fitness`. */
 export const CAKE_OVERINDULGENCE = { freeCount: 2, windowMs: 12 * HOUR_MS, fitness: -0.5 } as const;

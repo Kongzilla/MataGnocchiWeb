@@ -581,7 +581,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
 
     it('a minute ending exactly 6 h after the coffee is no longer faster', () => {
       const s = pet('regular', { energy: 5, hunger: 4, money: 100 });
-      coffees(s, at(s, 1) - 20_000, 4); // the 4th completes exactly at minute 1
+      coffees(s, at(s, 1) - 12_500, 4); // 5 s, then 3 hasted coffees of 2.5 s: the 4th completes exactly at minute 1
       expect(s.coffeeRushUntil).toBe(at(s, 361));
       runTo(s, 360);
       expect(timerInfo(s, 'energyDecay').periodMin).toBe(75);

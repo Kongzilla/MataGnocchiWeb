@@ -9,16 +9,18 @@ import {
   busyInfo,
   cancelAction,
   createGame,
+  debugNewEgg,
   debugSetField,
   deserialize,
   goToBed,
+  inCoffeeHaste,
   isAsleep,
   isBusy,
   serialize,
   startAction,
   wakeUp,
 } from '../../src/sim';
-import type { GameState } from '../../src/sim';
+import type { ActionId, GameState } from '../../src/sim';
 import { T0, at, begin, perform, pet, runTo, setStats } from '../helpers';
 
 describe('5.1 One action at a time, busy state', () => {
@@ -339,5 +341,121 @@ describe('debug setters during an action', () => {
     expect(isAsleep(s)).toBe(false);
     setStats(s, { energy: 4 });
     expect(s.action?.id).toBe('reading');
+  });
+});
+
+describe('5.1 Coffee haste: actions started within 1.5 h of a coffee take half the time', () => {
+  /** Drink a coffee started at `start`; returns its completion. */
+  const drink = (s: GameState, start: number): number => {
+    const endsAt = begin(s, start, 'coffee');
+    advanceTo(s, endsAt);
+    return endsAt;
+  };
+  /** How long `id` takes when started at `start` (then cancelled: no effect, no cooldown). */
+  const lengthOf = (s: GameState, start: number, id: ActionId): number => {
+    const endsAt = begin(s, start, id);
+    cancelAction(s, start);
+    return endsAt - start;
+  };
+  const READY = { health: 3, hunger: 1, happiness: 3, hygiene: 3, energy: 3, money: 100 };
+
+  it('from the completion of a coffee until 1 ms before 1.5 h later; exactly 1.5 h later it is over', () => {
+    const s = pet('regular', READY);
+    const c = drink(s, at(s, 1));
+    expect(inCoffeeHaste(s, c)).toBe(true);
+    expect(lengthOf(s, c, 'burger')).toBe(15_000);
+    expect(lengthOf(s, c + 90 * MINUTE_MS - 1, 'burger')).toBe(15_000);
+    setStats(s, { hunger: 1 });
+    expect(inCoffeeHaste(s, c + 90 * MINUTE_MS)).toBe(false);
+    expect(lengthOf(s, c + 90 * MINUTE_MS, 'burger')).toBe(30_000);
+  });
+
+  it('halves every action but work (desk job, manual labor, busking), compared with a pet without coffee', () => {
+    const s = pet('regular', READY);
+    const plain = pet('regular', READY);
+    const c = drink(s, at(s, 1));
+    const start = c + MINUTE_MS;
+    advanceTo(plain, start);
+    for (const id of ACTION_IDS) {
+      setStats(s, READY);
+      setStats(plain, READY);
+      const full = lengthOf(plain, start, id);
+      const work = id === 'deskJob' || id === 'manualLabor' || id === 'busking';
+      expect(lengthOf(s, start, id), id).toBe(work ? full : full / 2);
+    }
+  });
+
+  it('applies last, after the type durations and the Happiness pace, in exact ms (no rounding)', () => {
+    for (const [type, happiness, id, ms] of [
+      ['nerd', 1, 'reading', 23 * MINUTE_MS], // 12 + 5 = 17, × 1.3 rounded up = 23
+      ['nerd', 4, 'reading', 12 * MINUTE_MS], // 17 × 0.75 rounded down = 12
+      ['nerd', 3, 'walk', 8 * MINUTE_MS],
+      ['active', 3, 'workout', 3 * MINUTE_MS],
+      ['artistic', 1, 'arts', 20 * MINUTE_MS],
+    ] as const) {
+      const s = pet(type, { ...READY, energy: 2 });
+      const c = drink(s, at(s, 1)); // at Happiness 3: a sad pet would refuse it
+      setStats(s, { happiness, energy: 2 });
+      expect(lengthOf(s, c, id), `${type} ${id} at Happiness ${happiness}`).toBe(ms / 2);
+    }
+  });
+
+  it('a later coffee (itself hasted) restarts the 1.5 h', () => {
+    const s = pet('regular', READY);
+    const c1 = drink(s, at(s, 1));
+    const start2 = c1 + HOUR_MS;
+    const c2 = drink(s, start2);
+    expect(c2 - start2).toBe(2_500);
+    setStats(s, READY);
+    expect(lengthOf(s, c1 + 2 * HOUR_MS, 'walk')).toBe(1.5 * MINUTE_MS);
+    expect(lengthOf(s, c2 + 90 * MINUTE_MS, 'walk')).toBe(3 * MINUTE_MS);
+  });
+
+  it('measured at the start: an action running past the window stays halved; cooldowns and effects are unchanged', () => {
+    const s = pet('regular', { ...READY, hygiene: 0, energy: 2 });
+    const c = drink(s, at(s, 1));
+    const start = c + 90 * MINUTE_MS - 1_000;
+    const endsAt = begin(s, start, 'powerNap');
+    expect(endsAt - start).toBe(7.5 * MINUTE_MS);
+    const before = s.stats.energy;
+    advanceTo(s, endsAt);
+    expect(s.stats.energy).toBe(before + 1.5);
+    expect(s.cooldownUntil.powerNap).toBe(endsAt + 3 * HOUR_MS);
+
+    const t = pet('regular', { ...READY, hygiene: 0 });
+    const d = drink(t, at(t, 1));
+    const bathEnd = begin(t, d, 'bath');
+    expect(bathEnd - d).toBe(25_000); // 10 steps of 2.5 s, the same +5 Hygiene
+    advanceTo(t, bathEnd);
+    expect(t.stats.hygiene).toBe(5);
+    const washEnd = begin(t, bathEnd, 'washHands');
+    expect(washEnd - bathEnd).toBe(1_500);
+    advanceTo(t, washEnd);
+    expect(t.cooldownUntil.washHands).toBe(washEnd + 15 * MINUTE_MS);
+  });
+
+  it('a new pet starts without it (reset clears the coffee log)', () => {
+    const s = pet('regular', READY);
+    drink(s, at(s, 1));
+    debugNewEgg(s, s.lastSeenAt);
+    advanceTo(s, s.lastSeenAt + 31_000);
+    expect(s.phase).toBe('alive');
+    expect(inCoffeeHaste(s, s.lastSeenAt)).toBe(false);
+  });
+
+  it('moves with the coffee log when the clock moves back', () => {
+    const s = pet('regular', READY);
+    const c = drink(s, at(s, 1));
+    const rewound = c - 2 * HOUR_MS;
+    advanceTo(s, rewound);
+    expect(inCoffeeHaste(s, rewound + 90 * MINUTE_MS - 1)).toBe(true);
+    expect(inCoffeeHaste(s, rewound + 90 * MINUTE_MS)).toBe(false);
+  });
+
+  it('the busy pie follows the halved length', () => {
+    const s = pet('regular', READY);
+    const c = drink(s, at(s, 1));
+    begin(s, c, 'burger');
+    expect(busyInfo(s, c + 7_500)).toMatchObject({ remainingMs: 7_500, fractionRemaining: 0.5 });
   });
 });
