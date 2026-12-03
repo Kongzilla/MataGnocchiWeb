@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MINUTES_PER_YEAR,
   MINUTE_MS,
   SAVE_VERSION,
   actionStatus,
   advanceTo,
+  birthdayPending,
   cancelAction,
   createGame,
   debugSetField,
@@ -17,10 +19,11 @@ import {
   wakeUp,
 } from '../../src/sim';
 import type { ActionId, GameState, PetType, SimEvent } from '../../src/sim';
+import { ageStepsReachedAt } from '../../src/sim/lifecycle';
 import { randomInt } from '../../src/sim/rng';
 import { DebugClock } from '../../src/app/clock';
 import { SAVE_KEY, loadGame, memoryStore, saveGame } from '../../src/app/storage';
-import { T0, at, newborn, runTo, setStats } from '../helpers';
+import { T0, at, newborn, pet, runTo, setStats } from '../helpers';
 
 const H = 60 * MINUTE_MS;
 const born = T0 + 30_000;
@@ -284,7 +287,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(19);
+    expect(SAVE_VERSION).toBe(20);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -431,6 +434,7 @@ describe('Save / load', () => {
       away: false,
       mealHygieneDue: [],
       unpairedOvereatAt: null,
+      birthdaysCelebrated: ageStepsReachedAt(old.minutesAlive),
     });
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
@@ -622,6 +626,45 @@ describe('Save / load', () => {
     expect(events).toContainEqual(expect.objectContaining({ type: 'overate', fitnessLoss: 0 }));
     expect(s.stats.fitness).toBe(2);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('migrates a version 19 save (before the birthday): every age step reached counts as celebrated', () => {
+    // The look stays as it was: an adult keeps its haircut, an old pet its cane (7.3, 8.5).
+    const cases = [
+      [0, 0],
+      [19, 0],
+      [20, 1],
+      [49, 1],
+      [50, 2],
+      [80, 2],
+    ] as const;
+    for (const [years, celebrated] of cases) {
+      const old = pet('regular', { age: years });
+      const file = JSON.parse(serialize(old));
+      delete file.state.birthdaysCelebrated;
+      const s = deserialize(JSON.stringify({ ...file, version: 19 }))!;
+      expect(s.birthdaysCelebrated, `${years} years`).toBe(celebrated);
+      expect(s).toEqual(old);
+      expect(birthdayPending(s)).toBe(false);
+      expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+    }
+    // Whole years: one minute short of 50 is still one step.
+    const old = pet('regular', { age: 49 });
+    old.minutesAlive += MINUTES_PER_YEAR - 1;
+    const file = JSON.parse(serialize(old));
+    delete file.state.birthdaysCelebrated;
+    expect(deserialize(JSON.stringify({ ...file, version: 19 }))!.birthdaysCelebrated).toBe(1);
+  });
+
+  it('rejects a birthday count that is not a whole number from 0 to 2', () => {
+    for (const bad of [-1, 3, 0.5, '1', null]) {
+      const file = JSON.parse(serialize(newborn()));
+      file.state.birthdaysCelebrated = bad;
+      expect(deserialize(JSON.stringify(file)), String(bad)).toBeNull();
+    }
+    const file = JSON.parse(serialize(newborn()));
+    delete file.state.birthdaysCelebrated;
+    expect(deserialize(JSON.stringify(file))).toBeNull();
   });
 
   it('rejects an unpaired overeat time that is not a number or null', () => {
@@ -855,7 +898,7 @@ const V10_SAVE = JSON.stringify({
 });
 
 /** What the migrations after version 6 add to an older save. */
-function fromV6<T extends { timers: Record<string, number | null> | null }>(
+function fromV6<T extends { timers: Record<string, number | null> | null; minutesAlive: number }>(
   state: T,
 ): T & {
   cakeLog: number[];
@@ -864,6 +907,7 @@ function fromV6<T extends { timers: Record<string, number | null> | null }>(
   away: false;
   mealHygieneDue: number[];
   unpairedOvereatAt: null;
+  birthdaysCelebrated: number;
 } {
   return {
     ...state,
@@ -874,6 +918,7 @@ function fromV6<T extends { timers: Record<string, number | null> | null }>(
     away: false, // v16 → v17: the player is present
     mealHygieneDue: [], // v17 → v18: no meal's delayed Hygiene loss waiting
     unpairedOvereatAt: null, // v18 → v19: no overeat waiting for its pair
+    birthdaysCelebrated: ageStepsReachedAt(state.minutesAlive), // v19 → v20: the steps reached
   };
 }
 

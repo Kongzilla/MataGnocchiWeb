@@ -1,11 +1,11 @@
-import { ageYears } from '../sim/lifecycle';
+import { lookStage } from '../sim/lifecycle';
 import { inCoffeeRush, isAsleep } from '../sim/conditions';
-import type { ActionId, GameState, HairStyle, PetType, Phase } from '../sim/types';
-import { AGE_TRAITS, VISUAL_STATUS } from './constants';
+import type { ActionId, AgeStage, GameState, HairStyle, PetType, Phase } from '../sim/types';
+import { VISUAL_STATUS } from './constants';
 import type { RecolorName } from './palette';
 
-/** Age stage (7.3): under 20, 20 to 50, over 50. */
-export type AgeStage = 'young' | 'adult' | 'old';
+/** Age stage (7.3): young, adult from its 20th birthday cake, old from its 50th (8.5). */
+export type { AgeStage };
 
 /** Visual statuses (7.2). They can combine. */
 export interface VisualStatuses {
@@ -65,12 +65,6 @@ export interface Appearance {
   shaking: boolean;
 }
 
-export function ageStage(years: number): AgeStage {
-  if (years < AGE_TRAITS.adultFromAge) return 'young';
-  if (years < AGE_TRAITS.caneFromAge) return 'adult';
-  return 'old';
-}
-
 /** The look rolled when the egg appeared (7.3). */
 export type Look = Pick<GameState, 'hair' | 'mustache'>;
 
@@ -114,10 +108,11 @@ export function shownStatuses(phase: Phase, statuses: VisualStatuses): VisualSta
  *
  * A pet that left (8.2) plays the farewell: awake, out of bed, blushing, with no other status
  * showing (agreed with the user for 5g and 5h). Its traits, haircut and mustache stay, and the cane still follows its fitness.
+ * The age look is the last birthday cake's (7.3, 8.5), not the age's: a step waiting for its cake keeps the look before.
  */
 export function appearanceFromState(s: GameState): Appearance {
   const statuses = visualStatuses(s);
-  const stage = ageStage(ageYears(s));
+  const stage = lookStage(s);
   const left = s.phase === 'departed';
   return {
     phase: s.phase,

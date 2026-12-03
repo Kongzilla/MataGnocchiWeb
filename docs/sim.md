@@ -5,7 +5,7 @@
 - Wall-clock ms: `eggStartedAt`, `bornAt`, `endedAt`, `lastTickAt` (last simulated minute), `lastSeenAt` (for clock-rewind detection)
 - `minutesAlive` (age = floor(minutesAlive / 120)), `stats` (8 bar stats 0–5 in 0.5 steps incl. `art`, plus whole-coin `money`), `inBed`, `timers`
 - `away`: the player is away (set by `setAway`; belongs to the player, kept across generations)
-- `pendingCollapse`, `autoWakeAtMinute`, `naturalDeathAtMinute` (minute indexes, not wall-clock, so a clock rewind can't shift them), `fitnessBonusActive`, `hatchAnimationPending`
+- `pendingCollapse`, `autoWakeAtMinute`, `naturalDeathAtMinute` (minute indexes, not wall-clock, so a clock rewind can't shift them), `fitnessBonusActive`, `hatchAnimationPending`, `birthdaysCelebrated` (age steps whose cake has played, 0 to 2: the look follows it, 8.5)
 - Actions (wall-clock ms, shifted on clock rewind): `action` (`id`, `startedAt`, `endsAt`, `bathSteps`, `workoutGivesFitness`, `laborPayMalus`) or null, `cooldownUntil` (per action id), `cakeBonusAt`, `saladBonusAt`, `coffeeLog` (completion times of coffees in the last 24 h, pruned when a coffee completes), `cakeLog` (the same for cakes, 12 h), `coffeeRushUntil` (end of the coffee rush, or null), `unpairedBuskAt` (the last free busk not paired yet, or null), `unpairedOvereatAt` (the same for overeating's Fitness), `mealHygieneDue` (when each completed meal's delayed −0.5 Hygiene is due, applied by the minute step whose end reaches it)
 - Intelligence and happiness lifespan bonuses are derived from the stats (the Intelligence one is active only while Intelligence is 5: it can drop through the Happiness overdraft). Only the fitness bonus needs a stored flag (on at Fitness 5, off below 4).
 

@@ -1,4 +1,5 @@
-import { COFFEE_OVERDOSE, COFFEE_RUSH } from './constants';
+import { AGE_STEP_YEARS, COFFEE_OVERDOSE, COFFEE_RUSH } from './constants';
+import { ageStepsReachedAt } from './lifecycle';
 import { energyCapAt, hungerMaxAt } from './stats';
 import { ALL_TIMERS, UNCONDITIONAL_TIMERS } from './timers';
 import { ACTION_IDS, BAR_STATS, HAIR_STYLES, PET_TYPES } from './types';
@@ -8,7 +9,7 @@ import type { GameState, PetType } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -126,6 +127,11 @@ const MIGRATIONS: Record<number, Migration> = {
   18: (state) => {
     state.unpairedOvereatAt = null;
   },
+  // v19 → v20 (the birthday): the look waits for each age step's cake. A pet from before the update
+  // already shows the look of its age, so every step it has reached counts as celebrated.
+  19: (state) => {
+    state.birthdaysCelebrated = isNum(state.minutesAlive) ? ageStepsReachedAt(state.minutesAlive) : 0;
+  },
 };
 
 interface SaveFile {
@@ -203,6 +209,9 @@ function isGameState(v: unknown): v is GameState {
     typeof v.fitnessBonusActive === 'boolean' &&
     isNumOrNull(v.naturalDeathAtMinute) &&
     typeof v.hatchAnimationPending === 'boolean' &&
+    Number.isInteger(v.birthdaysCelebrated) &&
+    (v.birthdaysCelebrated as number) >= 0 &&
+    (v.birthdaysCelebrated as number) <= AGE_STEP_YEARS.length &&
     (v.action === null || isActiveAction(v.action)) &&
     isRecord(v.cooldownUntil) &&
     Object.entries(v.cooldownUntil).every(([k, t]) => isActionId(k) && isNum(t)) &&

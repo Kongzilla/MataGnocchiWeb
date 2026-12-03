@@ -10,6 +10,7 @@ export {
   finishDeparture,
   ackHatchAnimation,
   hatchNow,
+  celebrateBirthday,
   startAction,
   cancelAction,
   setAway,
@@ -35,6 +36,9 @@ export {
 export {
   createGame,
   ageYears,
+  ageStepsReached,
+  birthdayPending,
+  lookStage,
   lifespanYears,
   lifespanBonuses,
   hatchAt,

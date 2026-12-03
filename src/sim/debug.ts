@@ -1,5 +1,5 @@
 import { MINUTES_PER_YEAR } from './constants';
-import { startNextGeneration, updateFitnessBonus } from './lifecycle';
+import { ageStepsReached, startNextGeneration, updateFitnessBonus } from './lifecycle';
 import { advanceTo } from './simulate';
 import { cutToCaps, setStat } from './stats';
 import { syncConditionalTimers } from './timers';
@@ -9,12 +9,18 @@ import type { BarStat, GameState, HairStyle, PetType, SimEvent } from './types';
 
 export type DebugField = BarStat | 'money' | 'age';
 
-/** Set a stat, the money, or the age in years. Rule side effects (collapse, timers, bonuses) follow. */
+/**
+ * Set a stat, the money, or the age in years. Rule side effects (collapse, timers, bonuses) follow.
+ * A younger age takes back the birthdays of the steps it is now below (8.5); an older one leaves
+ * the new steps' cakes waiting, so they play.
+ */
 export function debugSetField(s: GameState, now: number, field: DebugField, value: number): SimEvent[] {
   const events = advanceTo(s, now);
   if (field === 'money') s.stats.money = Math.max(0, Math.floor(value));
-  else if (field === 'age') s.minutesAlive = Math.max(0, Math.floor(value)) * MINUTES_PER_YEAR;
-  else setStat(s, field, value);
+  else if (field === 'age') {
+    s.minutesAlive = Math.max(0, Math.floor(value)) * MINUTES_PER_YEAR;
+    s.birthdaysCelebrated = Math.min(s.birthdaysCelebrated, ageStepsReached(s));
+  } else setStat(s, field, value);
   updateFitnessBonus(s);
   if (s.phase === 'alive') syncConditionalTimers(s);
   return events;
@@ -29,7 +35,7 @@ export function debugSetPetType(s: GameState, now: number, petType: PetType): Si
   return events;
 }
 
-/** Change the current pet's haircut and mustache (7.3), shown from 20 years. */
+/** Change the current pet's haircut and mustache (7.3), shown from its adult birthday (8.5). */
 export function debugSetLook(s: GameState, now: number, hair: HairStyle, mustache: boolean): SimEvent[] {
   const events = advanceTo(s, now);
   s.hair = hair;

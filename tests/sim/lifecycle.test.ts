@@ -1,15 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ADULT_FROM_AGE,
+  AGE_STEP_YEARS,
+  DOCTOR,
   EGG_DURATION_MS,
   HAIR_STYLES,
   MINUTE_MS,
+  MINUTES_PER_YEAR,
   MUSTACHE_CHANCE,
+  OLD_FROM_AGE,
   PET_TYPES,
   ackHatchAnimation,
+  actionCost,
   advanceTo,
+  ageStepsReached,
   ageYears,
+  birthdayPending,
+  celebrateBirthday,
   createGame,
   debugNewEgg,
+  debugSetField,
   debugSetLook,
   nextPetType,
   nextPetTypeWeights,
@@ -18,7 +28,9 @@ import {
   hatchNow,
   lifespanBonuses,
   lifespanYears,
+  lookStage,
   sendGhostToHeaven,
+  setAway,
   startingStats,
 } from '../../src/sim';
 import type { GameState, HairStyle, PetType, SimEvent } from '../../src/sim';
@@ -362,6 +374,144 @@ describe('4.8 Age', () => {
     runTo(s, 240);
     expect(s.inBed).toBe(true);
     expect(ageYears(s)).toBe(2);
+  });
+});
+
+describe('8.5 Birthdays', () => {
+  /** A newborn set to `years` whole years, its birthdays left as they are (none celebrated). */
+  const aged = (years: number): GameState => {
+    const s = newborn();
+    setStats(s, { age: years });
+    return s;
+  };
+
+  it('two age steps: adult at 20 years, old at 50', () => {
+    expect(ADULT_FROM_AGE).toBe(20);
+    expect(OLD_FROM_AGE).toBe(50);
+    expect(AGE_STEP_YEARS).toEqual([20, 50]);
+  });
+
+  it('reaching 20 years leaves the adult cake waiting: the look stays young until it plays', () => {
+    const s = newborn();
+    surviveTo(s, ADULT_FROM_AGE * MINUTES_PER_YEAR - 1);
+    expect({ reached: ageStepsReached(s), pending: birthdayPending(s) }).toEqual({ reached: 0, pending: false });
+    runTo(s, ADULT_FROM_AGE * MINUTES_PER_YEAR);
+    expect(ageYears(s)).toBe(20);
+    expect({ reached: ageStepsReached(s), pending: birthdayPending(s) }).toEqual({ reached: 1, pending: true });
+    expect(lookStage(s)).toBe('young');
+    expect(s.birthdaysCelebrated).toBe(0);
+  });
+
+  it('steps count in whole years: one minute short of 50 is still the adult step', () => {
+    const s = aged(49);
+    s.minutesAlive += MINUTES_PER_YEAR - 1;
+    expect(ageStepsReached(s)).toBe(1);
+    s.minutesAlive += 1;
+    expect(ageStepsReached(s)).toBe(2);
+  });
+
+  it('celebrating a birthday shows the step’s look, one step per call, with an event', () => {
+    const s = aged(30);
+    const result = celebrateBirthday(s, at(s, 1));
+    expect(result.ok).toBe(true);
+    expect(result.events).toContainEqual({ type: 'birthdayCelebrated', at: at(s, 1), stage: 'adult' });
+    expect({ celebrated: s.birthdaysCelebrated, look: lookStage(s), pending: birthdayPending(s) }).toEqual({
+      celebrated: 1,
+      look: 'adult',
+      pending: false,
+    });
+  });
+
+  it('refused, with no head shake, when no cake is waiting', () => {
+    for (const years of [0, 19]) {
+      const s = aged(years);
+      expect(celebrateBirthday(s, at(s, 1))).toMatchObject({ ok: false, reason: 'no-birthday', headShake: false });
+    }
+    const s = aged(30);
+    celebrateBirthday(s, at(s, 1));
+    expect(celebrateBirthday(s, at(s, 2))).toMatchObject({ ok: false, reason: 'no-birthday', headShake: false });
+    expect(s.birthdaysCelebrated).toBe(1);
+  });
+
+  it('a cake waits however long it takes: the sim never celebrates on its own, away, asleep or busy', () => {
+    const s = aged(19);
+    setAway(s, at(s, 0), true);
+    surviveTo(s, 32 * MINUTES_PER_YEAR); // 64 h away: past both steps, nights in bed included
+    expect(ageYears(s)).toBe(51);
+    expect(s.phase).toBe('alive');
+    expect({ celebrated: s.birthdaysCelebrated, look: lookStage(s), pending: birthdayPending(s) }).toEqual({
+      celebrated: 0,
+      look: 'young',
+      pending: true,
+    });
+  });
+
+  it('both steps waiting: two cakes, the adult look first, then the old one', () => {
+    const s = aged(55);
+    expect(ageStepsReached(s)).toBe(2);
+    expect(celebrateBirthday(s, at(s, 1)).events).toContainEqual(expect.objectContaining({ stage: 'adult' }));
+    expect(birthdayPending(s)).toBe(true);
+    expect(celebrateBirthday(s, at(s, 2)).events).toContainEqual(expect.objectContaining({ stage: 'old' }));
+    expect({ look: lookStage(s), pending: birthdayPending(s) }).toEqual({ look: 'old', pending: false });
+  });
+
+  it('a pet that dies with a cake waiting keeps the look of its last cake: the cake is dropped', () => {
+    const s = aged(30);
+    setStats(s, { health: 0 });
+    runTo(s, 1);
+    expect(s.phase).toBe('dead');
+    expect(birthdayPending(s)).toBe(false);
+    expect(celebrateBirthday(s, at(s, 2))).toMatchObject({ ok: false, reason: 'no-birthday' });
+    expect(lookStage(s)).toBe('young');
+  });
+
+  it('a pet that leaves with a cake waiting keeps the look of its last cake: the cake is dropped', () => {
+    const s = aged(59);
+    setStats(s, { happiness: 0, intelligence: 0, fitness: 0 }); // no lifespan bonus
+    surviveTo(s, 2 * MINUTES_PER_YEAR + 24 * 60);
+    expect(s.phase).toBe('departed');
+    expect(birthdayPending(s)).toBe(false);
+    expect(celebrateBirthday(s, s.endedAt! + 1)).toMatchObject({ ok: false, reason: 'no-birthday' });
+    expect(lookStage(s)).toBe('young');
+  });
+
+  it('a new pet starts with no birthday celebrated', () => {
+    const s = aged(55);
+    celebrateBirthday(s, at(s, 1));
+    celebrateBirthday(s, at(s, 2));
+    setStats(s, { health: 0 });
+    runTo(s, 3);
+    sendGhostToHeaven(s, at(s, 4));
+    expect(s.phase).toBe('egg');
+    expect(s.birthdaysCelebrated).toBe(0);
+    expect(lookStage(s)).toBe('young');
+  });
+
+  it('the doctor’s adult price follows the age, not the cake (5.7)', () => {
+    const s = aged(ADULT_FROM_AGE);
+    expect(birthdayPending(s)).toBe(true);
+    expect(actionCost(s, 'doctor')).toBe(DOCTOR.adultCost);
+  });
+
+  it('debug: a younger age takes back the birthdays above it; an older one leaves the new cakes waiting', () => {
+    const s = aged(55);
+    celebrateBirthday(s, at(s, 1));
+    celebrateBirthday(s, at(s, 2));
+    debugSetField(s, at(s, 3), 'age', 30);
+    expect({ celebrated: s.birthdaysCelebrated, pending: birthdayPending(s) }).toEqual({
+      celebrated: 1,
+      pending: false,
+    });
+    debugSetField(s, at(s, 4), 'age', 10);
+    expect({ celebrated: s.birthdaysCelebrated, pending: birthdayPending(s) }).toEqual({
+      celebrated: 0,
+      pending: false,
+    });
+    debugSetField(s, at(s, 5), 'age', 60);
+    expect({ celebrated: s.birthdaysCelebrated, pending: birthdayPending(s) }).toEqual({
+      celebrated: 0,
+      pending: true,
+    });
   });
 });
 

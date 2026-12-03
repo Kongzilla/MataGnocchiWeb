@@ -1,8 +1,18 @@
 import { appearanceFromState } from '../render/appearance';
 import { composeAppearance } from '../render/compose';
-import { AGE_TRAITS, PET_SCREEN_ORIGIN, SCREEN_HEIGHT, SCREEN_WIDTH } from '../render/constants';
+import { PET_SCREEN_ORIGIN, SCREEN_HEIGHT, SCREEN_WIDTH } from '../render/constants';
 import { ANIMATIONS, LIBRARY } from '../render/sprites';
-import { EGG_DURATION_MS, advanceTo, createGame, debugSetField, debugSetLook, goToBed, startAction } from '../sim';
+import {
+  ADULT_FROM_AGE,
+  EGG_DURATION_MS,
+  advanceTo,
+  celebrateBirthday,
+  createGame,
+  debugSetField,
+  debugSetLook,
+  goToBed,
+  startAction,
+} from '../sim';
 import type { ActionId, DebugField, GameState, HairStyle, PetType } from '../sim';
 import { noEffects } from '../ui/effects';
 import { sceneLayers } from '../ui/scene';
@@ -83,7 +93,7 @@ export function previewState(pet: PreviewPet): { state: GameState; now: number }
   let now = T0 + EGG_DURATION_MS;
   advanceTo(s, now);
   const stats: Partial<Record<DebugField, number>> = {
-    age: pet.hair ? AGE_TRAITS.adultFromAge + 5 : 0,
+    age: pet.hair ? ADULT_FROM_AGE + 5 : 0,
     health: 5,
     hunger: 4,
     hygiene: 5,
@@ -94,7 +104,11 @@ export function previewState(pet: PreviewPet): { state: GameState; now: number }
     art: pet.art ?? 0,
   };
   for (const [field, value] of Object.entries(stats)) debugSetField(s, now, field as DebugField, value);
-  if (pet.hair) debugSetLook(s, now, pet.hair, pet.mustache);
+  if (pet.hair) {
+    debugSetLook(s, now, pet.hair, pet.mustache);
+    // Its adult birthday cake has played (8.5), so the haircut shows (7.3).
+    celebrateBirthday(s, now);
+  }
   if (pet.action) {
     const result = pet.action.id === 'bed' ? goToBed(s, now) : startAction(s, now, pet.action.id);
     if (!result.ok) throw new Error(`${pet.type} refused ${pet.action.id}: ${result.reason}`);

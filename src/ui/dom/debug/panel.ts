@@ -1,6 +1,6 @@
 import {
-  ADULT_FROM_AGE,
   ACTION_IDS,
+  AGE_STEP_YEARS,
   ALL_TIMERS,
   AWAY_BEDTIME_MAX_ENERGY,
   BAR_STATS,
@@ -11,8 +11,10 @@ import {
   HATCH_ANIMATION_WINDOW_MS,
   MINUTE_MS,
   PET_TYPES,
+  ageStepsReached,
   ageYears,
   busyInfo,
+  lookStage,
   createGame,
   debugNewEgg,
   debugSetField,
@@ -56,6 +58,7 @@ const REFUSALS: Record<RefusalReason, string> = {
   'not-departed': 'there is no farewell in progress',
   'no-hatch-animation': 'no hatching animation pending',
   'not-egg': 'already hatched',
+  'no-birthday': 'no birthday cake waiting',
   asleep: 'the pet is asleep',
   cooldown: 'on cooldown',
   'not-busy': 'no action in progress',
@@ -127,6 +130,8 @@ function describeEvent(e: SimEvent): string {
       return `Egg appeared (generation ${e.generation}, type ${e.petType}${inheritedText(e.inherited)})`;
     case 'hatched':
       return 'Hatched: the pet is born';
+    case 'birthdayCelebrated':
+      return `Birthday celebrated: the ${e.stage} look shows`;
     case 'collapsed':
       return `Collapsed from exhaustion (H5: −${H5_EXHAUSTED_LOSS} Health)`;
     case 'fellAsleep':
@@ -170,7 +175,12 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
   L.push('');
   L.push('PET');
   L.push(`  generation ${s.generation}   type ${s.petType}   phase ${s.phase}`);
-  L.push(`  look           ${s.hair}${s.mustache ? ' + mustache' : ''} (shown from ${ADULT_FROM_AGE} years)`);
+  L.push(
+    `  look           ${s.hair}${s.mustache ? ' + mustache' : ''} (shown from the ${AGE_STEP_YEARS[0]} years cake)`,
+  );
+  L.push(
+    `  birthdays      look ${lookStage(s)}, ${s.birthdaysCelebrated} of ${ageStepsReached(s)} reached steps celebrated (steps at ${AGE_STEP_YEARS.join(', ')} years)`,
+  );
   L.push(`  egg appeared   ${fmtTime(s.eggStartedAt)}`);
   if (s.phase === 'egg') L.push(`  hatches in     ${Math.max(0, Math.ceil((hatchAt(s) - now) / 1000))} s`);
   if (s.bornAt !== null) {

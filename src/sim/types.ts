@@ -88,6 +88,10 @@ export type ConditionalTimerKey = Exclude<TimerKey, UnconditionalTimerKey>;
  */
 export type Phase = 'egg' | 'alive' | 'dead' | 'departed';
 
+/** The look's age stages (7.3): young, then one per age step (8.5). */
+export const AGE_STAGES = ['young', 'adult', 'old'] as const;
+export type AgeStage = (typeof AGE_STAGES)[number];
+
 /** Every player action of section 5, except sleeping in bed (see goToBed / wakeUp). */
 export const ACTION_IDS = [
   'burger',
@@ -160,6 +164,11 @@ export interface GameState {
   naturalDeathAtMinute: number | null;
   /** The hatching animation should be shown (cleared by the UI, or 10 min after birth). */
   hatchAnimationPending: boolean;
+  /**
+   * How many age steps (`AGE_STEP_YEARS`) have had their birthday cake (8.5): 0 to 2. The look
+   * (7.3) follows it, not the age. Raised by `celebrateBirthday`, one step at a time.
+   */
+  birthdaysCelebrated: number;
   /** The action in progress (the pet is busy), or null. */
   action: ActiveAction | null;
   /** Wall-clock ms at which each action's cooldown ends. Missing = no cooldown. */
@@ -217,6 +226,8 @@ export type SimEvent =
       inherited: Partial<Record<'intelligence' | 'art' | 'fitness', number>>;
     }
   | { type: 'hatched'; at: number }
+  /** `stage`: the stage the pet's look moves to (8.5). */
+  | { type: 'birthdayCelebrated'; at: number; stage: AgeStage }
   | { type: 'collapsed'; at: number }
   | { type: 'fellAsleep'; at: number; cause: SleepCause }
   | { type: 'wokeUp'; at: number; cause: WakeCause }
@@ -245,6 +256,7 @@ export type RefusalReason =
   | 'not-departed'
   | 'no-hatch-animation'
   | 'not-egg'
+  | 'no-birthday'
   // Actions (section 5)
   | 'asleep'
   | 'cooldown'
