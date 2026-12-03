@@ -120,13 +120,13 @@ export const FIRST_PET_TYPE: PetType = 'regular';
 /**
  * The next pet's type (6, 8.4), by the age in whole years of the pet before it, when the reset runs:
  * below `allTypesFromAge`, only the `young` weights (Active, Artistic and Nerd, equal); from it, the
- * `old` weights (all 7, slightly favoring the harder types; percent, they sum to 100). A type missing
+ * `old` weights (all 7, slightly favoring the three hardest; percent, they sum to 100). A type missing
  * from a table can't be drawn. One random number per roll.
  */
 export const NEXT_PET_TYPE = {
   allTypesFromAge: 72,
   young: { active: 1, artistic: 1, nerd: 1 },
-  old: { regular: 11, active: 12, artistic: 13, nerd: 14, hyperphagic: 15, depressive: 17, anorexic: 18 },
+  old: { regular: 13, active: 13, artistic: 13, nerd: 13, hyperphagic: 16, depressive: 16, anorexic: 16 },
 } as const satisfies { allTypesFromAge: number; young: Partial<Record<PetType, number>>; old: Record<PetType, number> };
 
 /**

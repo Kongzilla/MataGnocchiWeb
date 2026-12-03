@@ -2,7 +2,7 @@
 
 - The first pet is always **Regular**. Every later pet is drawn at random, by the age (in whole years) the previous pet reached when it died, from old age or from Health (8.4, `8-lifecycle.md`):
   - **Under 72 years:** Active, Artistic or Nerd, with equal chance. Regular and the three hardest types are left out.
-  - **72 years or more** (the pet kept at least one lifespan bonus, 4.8, `4-passive.md`): any of the 7 types, the harder ones slightly more often: Regular 11%, Active 12%, Artistic 13%, Nerd 14%, Hyperphagic 15%, Depressive 17%, Anorexic 18%.
+  - **72 years or more** (the pet kept at least one lifespan bonus, 4.8, `4-passive.md`): any of the 7 types, the three hardest slightly more often: Regular, Active, Artistic and Nerd 13% each; Hyperphagic, Depressive and Anorexic 16% each.
 - The types are listed from the easiest to the hardest, in the table below and everywhere types are listed.
 - The type is decided when the egg appears, and is shown only by a small physical trait (no text label).
 - Rules below override the base rules.
