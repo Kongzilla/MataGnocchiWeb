@@ -73,10 +73,10 @@ export interface PoseFrame {
   /** Asleep, the eyes are always closed. `squint`: screwed shut (`eyes.squint`, a grimace). */
   eyes: 'open' | 'closed' | 'squint';
   /**
-   * Overrides the mouth (`mouth.open` while biting or sipping). Without it, the pet's own mouth:
-   * the smile when happy, else neutral.
+   * Overrides the mouth (`mouth.open` while biting or sipping, `mouth.blow` blowing out the
+   * birthday candles). Without it, the pet's own mouth: the smile when happy, else neutral.
    */
-  mouth?: 'open';
+  mouth?: 'open' | 'blow';
   /** Moves the whole pet (for example walking across the screen). Furniture stays. */
   offset?: Point;
   /** Seen from the side (the walk): face, trait and status layers use their `.side` sprites. */

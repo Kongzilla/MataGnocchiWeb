@@ -2,7 +2,7 @@ import { ACTION_IDS, HAIR_STYLES, PET_TYPES } from '../sim/types';
 import type { ActionId, BarStat, HairStyle, PetType, Phase } from '../sim/types';
 import { frameAt, frameIndex, sceneryOf } from '../render/animation';
 import type { Animation, PoseFrame } from '../render/animation';
-import { ageTraits, petRecolor, shownStatuses } from '../render/appearance';
+import { BIRTHDAY_STATUSES, ageTraits, petRecolor, shownStatuses } from '../render/appearance';
 import type { AgeStage, Appearance, Look, VisualStatuses } from '../render/appearance';
 import { PixelScreen } from '../render/canvas';
 import { LAYERS, composeAppearance, petParts, pickAnimation, resolvePart } from '../render/compose';
@@ -121,6 +121,8 @@ const POSE_CHOICES: PoseChoice[] = [
   ]),
   { name: 'pose.egg', label: 'egg (8.1)', phase: 'egg', action: null, inBed: false },
   { name: 'pose.hatch', label: 'hatching (8.1)', phase: 'alive', action: null, inBed: false, direct: true },
+  // Played by the UI when a birthday is waiting (8.5), with only the smile and the blush.
+  { name: 'pose.birthday', label: 'birthday cake (8.5)', phase: 'alive', action: null, inBed: false, direct: true },
   { name: 'pose.farewell', label: 'farewell (8.2)', phase: 'departed', action: null, inBed: false },
   { name: 'pose.ghost', label: 'grave and ghost (8.3)', phase: 'dead', action: null, inBed: false },
 ];
@@ -245,7 +247,8 @@ function petAppearance(
     ageStage,
     ...ageTraits(ageStage, statuses.fit, look),
     ...situation(poseName),
-    statuses: { ...shownStatuses(situation(poseName).phase, statuses) },
+    statuses:
+      poseName === 'pose.birthday' ? BIRTHDAY_STATUSES : { ...shownStatuses(situation(poseName).phase, statuses) },
     shaking,
   };
 }

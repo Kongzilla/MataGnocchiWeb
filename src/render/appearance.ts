@@ -98,6 +98,9 @@ export function visualStatuses(s: GameState): VisualStatuses {
 /** The farewell's statuses (8.2): the blush, like the ghost, and nothing else. */
 export const FAREWELL_STATUSES: VisualStatuses = { ...NO_VISUAL_STATUS, blush: true };
 
+/** The birthday cake's statuses (8.5): smiling and blushing, nothing else. */
+export const BIRTHDAY_STATUSES: VisualStatuses = { ...NO_VISUAL_STATUS, happy: true, blush: true };
+
 /** The statuses drawn: all of them, except in the farewell, which shows only the blush (8.2). */
 export function shownStatuses(phase: Phase, statuses: VisualStatuses): VisualStatuses {
   return phase === 'departed' ? FAREWELL_STATUSES : statuses;
