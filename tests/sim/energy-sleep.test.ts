@@ -151,7 +151,7 @@ describe('4.5 Energy cap', () => {
     expect(coffee.stats.energy).toBe(4.5);
 
     const nap = pet('regular', { happiness: 0.5, energy: 3 });
-    perform(nap, at(nap, 0), 'powerNap'); // +1
+    perform(nap, at(nap, 0), 'powerNap'); // +1.5
     expect(nap.stats.energy).toBe(3.5);
   });
 

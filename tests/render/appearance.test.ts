@@ -144,6 +144,16 @@ describe('appearanceFromState: type, sleep, action, phase', () => {
     });
   });
 
+  it("carries the action's real length (endsAt − startedAt), and none without an action", () => {
+    const s = pet();
+    expect(appearanceFromState(s).actionLengthMs).toBeUndefined();
+    const now = at(s, 1);
+    begin(s, now, 'burger');
+    expect(appearanceFromState(s).actionLengthMs).toBe(30_000);
+    s.action!.endsAt = now + 15_000;
+    expect(appearanceFromState(s).actionLengthMs).toBe(15_000);
+  });
+
   it('awake and busy with an action', () => {
     const s = newborn();
     setStats(s, { energy: 2 });

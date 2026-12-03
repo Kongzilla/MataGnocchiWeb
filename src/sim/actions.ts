@@ -10,6 +10,7 @@ import {
   CAKE_HAPPINESS_BONUS,
   CAKE_OVERINDULGENCE,
   COFFEE_ENERGY,
+  COFFEE_HASTE,
   COFFEE_OVERDOSE,
   COFFEE_RUSH,
   DEPRESSIVE_ACTIVITY_ROLL,
@@ -28,12 +29,11 @@ import {
   MANUAL_LABOR,
   MANUAL_LABOR_NERD_HAPPINESS,
   MINUTE_MS,
-  MEAL_HYGIENE_COST,
+  MEAL_HYGIENE,
   NERD_ACTIVITY_EXTRA_MS,
   NERD_ACTIVITY_ROLL,
   NERD_WALK_BAD,
-  OVEREAT_FITNESS_LOSS,
-  OVEREAT_MARGIN,
+  OVEREAT,
   POWER_NAP,
   READING,
   SALAD_HEALTH_BONUS,
@@ -84,14 +84,29 @@ export function isActivity(id: ActionId): boolean {
 
 // ---------- Durations, cooldowns, costs ----------
 
+/** Work (5.8): the jobs, which the coffee haste leaves alone. */
+const WORK: ReadonlySet<ActionId> = new Set<ActionId>(['deskJob', 'manualLabor', 'busking']);
+
 /**
- * How long an action takes, for the current pet type and, for activities, the current Happiness
- * (5.6): the type durations first (the nerd's +5 min), then the Happiness pace.
+ * How long an action started at `at` takes, for the current pet type and, for activities, the current
+ * Happiness (5.6): the type durations first (the nerd's +5 min), then the Happiness pace, then the
+ * coffee haste (5.1), which halves everything but work, in exact ms.
  */
-export function actionDurationMs(s: GameState, id: ActionId): number {
+export function actionDurationMs(s: GameState, id: ActionId, at: number): number {
   const base = baseDurationMs(s, id);
-  if (!isActivity(id)) return base;
-  return pacedDurationMs(s.petType === 'nerd' ? base + NERD_ACTIVITY_EXTRA_MS : base, s.stats.happiness);
+  const typed = isActivity(id)
+    ? pacedDurationMs(s.petType === 'nerd' ? base + NERD_ACTIVITY_EXTRA_MS : base, s.stats.happiness)
+    : base;
+  return !WORK.has(id) && inCoffeeHaste(s, at) ? typed * COFFEE_HASTE.durationFactor : typed;
+}
+
+/**
+ * Coffee haste (5.1, 5.3): less than 1.5 h after the last completed coffee (the last entry of the
+ * coffee log, which every completed coffee joins). Exactly 1.5 h later it is over.
+ */
+export function inCoffeeHaste(s: GameState, at: number): boolean {
+  const last = s.coffeeLog[s.coffeeLog.length - 1];
+  return last !== undefined && at < last + COFFEE_HASTE.windowMs;
 }
 
 /** An activity's duration at this Happiness, in whole minutes, with exact integer arithmetic. */
@@ -316,7 +331,7 @@ export function beginAction(s: GameState, id: ActionId, at: number, events: SimE
   const action: ActiveAction = {
     id,
     startedAt: at,
-    endsAt: at + actionDurationMs(s, id),
+    endsAt: at + actionDurationMs(s, id, at),
     bathSteps: 0,
     workoutGivesFitness: id === 'workout' && s.stats.hunger >= WORKOUT.minHungerForFitness,
     laborPayMalus: id === 'manualLabor' ? manualLaborMalus(s.stats.energy) : 0,
@@ -326,11 +341,16 @@ export function beginAction(s: GameState, id: ActionId, at: number, events: SimE
   syncConditionalTimers(s);
 }
 
-/** Wall-clock ms of the next thing the current action does (a bath step or its completion). */
+/**
+ * Wall-clock ms of the next thing the current action does (a bath step or its completion). The bath's
+ * steps split its own length (`endsAt − startedAt`) into BATH.steps equal parts, the last one at its end.
+ */
 export function nextActionEventAt(s: GameState): number {
   const a = s.action;
   if (!a) return Infinity;
-  if (a.id === 'bath') return Math.min(a.endsAt, a.startedAt + (a.bathSteps + 1) * BATH.stepMs);
+  if (a.id === 'bath') {
+    return Math.min(a.endsAt, a.startedAt + ((a.bathSteps + 1) * (a.endsAt - a.startedAt)) / BATH.steps);
+  }
   return a.endsAt;
 }
 
@@ -516,6 +536,21 @@ function buskingEnergy(s: GameState, at: number): void {
   }
 }
 
+/**
+ * Overeating Fitness comes in pairs (4.2): an overeat within 6 h of the last unpaired free one costs
+ * 0.5 Fitness and pairs with it; any other is free and becomes the unpaired one. An overeat exactly
+ * 6 h later counts as free. Returns the Fitness lost.
+ */
+function overeatFitnessLoss(s: GameState, at: number): number {
+  if (s.unpairedOvereatAt !== null && at < s.unpairedOvereatAt + OVEREAT.pairWindowMs) {
+    changeStat(s, 'fitness', -OVEREAT.fitnessLoss);
+    s.unpairedOvereatAt = null;
+    return OVEREAT.fitnessLoss;
+  }
+  s.unpairedOvereatAt = at;
+  return 0;
+}
+
 function pay(s: GameState, coins: number): void {
   s.stats.money = Math.max(0, s.stats.money + coins);
 }
@@ -530,15 +565,18 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
   // afterwards: a Happiness loss below (ketchup, the overflow) cuts Hunger to the new cap.
   const max = hungerMax(s);
   pay(s, -food.cost);
-  if (!food.drink) changeStat(s, 'hygiene', -MEAL_HYGIENE_COST);
+  if (!food.drink) {
+    // −1 now, −0.5 more 30 min later (applied by the minute step, 4.4).
+    changeStat(s, 'hygiene', -MEAL_HYGIENE.cost);
+    s.mealHygieneDue.push(at + MEAL_HYGIENE.delayMs);
+  }
 
   const hunger = s.stats.hunger;
   const target = hunger + food.hunger;
   // Overeating only counts against a maximum of 5: below it, the anorexic cap just cuts the meal.
   // Meals only: a drink is allowed at Hunger 5 and never costs Fitness (4.2).
-  if (!food.drink && max === STAT_MAX && target >= max + OVEREAT_MARGIN) {
-    changeStat(s, 'fitness', -OVEREAT_FITNESS_LOSS);
-    events.push({ type: 'overate', at, fitnessLoss: OVEREAT_FITNESS_LOSS });
+  if (!food.drink && max === STAT_MAX && target >= max + OVEREAT.margin) {
+    events.push({ type: 'overate', at, fitnessLoss: overeatFitnessLoss(s, at) });
   }
   changeStat(s, 'hunger', Math.max(hunger, Math.min(target, max)) - hunger);
 
@@ -687,6 +725,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       // The pay comes first: it uses the Intelligence from before any overdraft.
       pay(s, DESK_JOB.basePay + Math.floor(s.stats.intelligence));
       changeStat(s, 'energy', DESK_JOB.energy);
+      changeStat(s, 'hygiene', DESK_JOB.hygiene);
       if (type === 'artistic') loseHappiness(s, WORK_ARTISTIC_HAPPINESS, c);
       return;
     case 'manualLabor': {
@@ -694,6 +733,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       const costs = manualLaborCosts(s.stats.fitness);
       if (costs.energy !== 0) changeStat(s, 'energy', costs.energy);
       if (costs.hunger !== 0) changeStat(s, 'hunger', costs.hunger);
+      changeStat(s, 'hygiene', MANUAL_LABOR.hygiene);
       if (type === 'nerd') loseHappiness(s, MANUAL_LABOR_NERD_HAPPINESS, c);
       if (type === 'artistic') loseHappiness(s, WORK_ARTISTIC_HAPPINESS, c);
       s.timers.fitnessDecay = 0; // counts as exercise, no Fitness gain (4.6)
@@ -702,6 +742,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
     case 'busking':
       pay(s, buskingPay(s.stats.art, randomFloat(s)));
       buskingEnergy(s, at);
+      changeStat(s, 'hygiene', BUSKING.hygiene); // nothing at Hygiene 0 (artistic): no overflow (4.0)
       return;
   }
 }

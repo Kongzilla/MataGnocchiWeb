@@ -118,6 +118,18 @@ export const NATURAL_DEATH_WINDOW_MIN = 24 * 60;
 export const FIRST_PET_TYPE: PetType = 'regular';
 
 /**
+ * The next pet's type (6, 8.4), by the age in whole years of the pet before it, when the reset runs:
+ * below `allTypesFromAge`, only the `young` weights (Active, Artistic and Nerd, equal); from it, the
+ * `old` weights (all 7, slightly favoring the harder types; percent, they sum to 100). A type missing
+ * from a table can't be drawn. One random number per roll.
+ */
+export const NEXT_PET_TYPE = {
+  allTypesFromAge: 72,
+  young: { active: 1, artistic: 1, nerd: 1 },
+  old: { regular: 11, active: 12, artistic: 13, nerd: 14, hyperphagic: 15, depressive: 17, anorexic: 18 },
+} as const satisfies { allTypesFromAge: number; young: Partial<Record<PetType, number>>; old: Record<PetType, number> };
+
+/**
  * Stat inheritance (8.2, 8.4): after a natural death only, the new pet starts with `bonus` more in
  * each of `stats` that was at least `from` in the previous pet, `fullBonus` if it was `fullFrom`.
  */
@@ -165,7 +177,11 @@ export const FOOD = {
   water: { durationMs: 5 * SECOND_MS, cost: 0, hunger: 1, cooldownMs: 4 * HOUR_MS, drink: true },
   ketchup: { durationMs: 5 * SECOND_MS, cost: 0, hunger: 1, cooldownMs: 0, drink: false },
 } as const;
-export const MEAL_HYGIENE_COST = 0.5;
+/**
+ * Meals' Hygiene (4.4, 5.3): `cost` at completion, then `delayedCost` more `delayMs` later, applied in
+ * the minute step whose end reaches that time (with the passive losses, 3.3). Drinks cost nothing.
+ */
+export const MEAL_HYGIENE = { cost: 1, delayedCost: 0.5, delayMs: 30 * MINUTE_MS } as const;
 export const COFFEE_ENERGY = 1;
 /** Too much coffee (5.3): a coffee completed with this many already in the window costs `health`. */
 export const COFFEE_OVERDOSE = { freeCount: 4, windowMs: 24 * HOUR_MS, health: -0.5 } as const;
@@ -176,6 +192,12 @@ export const COFFEE_OVERDOSE = { freeCount: 4, windowMs: 24 * HOUR_MS, health: -
  * (instead of BED_ENERGY_LIMIT and POWER_NAP.maxEnergy).
  */
 export const COFFEE_RUSH = { fromCount: 3, durationMs: 6 * HOUR_MS, sleepBelowEnergy: 1 } as const;
+/**
+ * Coffee haste (5.1, 5.3): an action started less than `windowMs` after the last completed coffee
+ * (any coffee) takes `durationFactor` of its time, applied last, in exact ms. Work is excluded, and
+ * cooldowns don't change.
+ */
+export const COFFEE_HASTE = { windowMs: 90 * MINUTE_MS, durationFactor: 0.5 } as const;
 export const KETCHUP_HAPPINESS = -1;
 /** Cake overindulgence (5.3): a cake completed with this many already in the window costs `fitness`. */
 export const CAKE_OVERINDULGENCE = { freeCount: 2, windowMs: 12 * HOUR_MS, fitness: -0.5 } as const;
@@ -184,9 +206,12 @@ export const FOOD_REFUSAL_SAD = { maxHappiness: 1, minHunger: 1 } as const;
 export const CAKE_HAPPINESS_BONUS = 0.5;
 export const SALAD_HEALTH_BONUS = 0.5;
 export const FOOD_BONUS_WINDOW_MS = 24 * HOUR_MS;
-/** Overeating (4.2): a meal pushing Hunger at least this far above the maximum. */
-export const OVEREAT_MARGIN = 1;
-export const OVEREAT_FITNESS_LOSS = 0.5;
+/**
+ * Overeating (4.2): a meal pushing Hunger at least `margin` above a maximum of 5. Overeats come in
+ * pairs: one completed less than `pairWindowMs` after the last free one that isn't paired yet costs
+ * `fitnessLoss` and pairs with it; any other is free and becomes the unpaired one.
+ */
+export const OVEREAT = { margin: 1, fitnessLoss: 0.5, pairWindowMs: 6 * HOUR_MS } as const;
 /**
  * Anorexic type (4.2, 6): its Hunger can't go above its Happiness, but this cap is never below
  * `minCap`, so a Happiness drop can't empty Hunger.
@@ -197,12 +222,15 @@ export const HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC = 0.5;
 export const HUNGER_OVERFLOW_HAPPINESS_ANOREXIC = -0.5;
 
 /** Power nap (5.4): refused when Energy >= maxEnergy. */
-export const POWER_NAP = { durationMs: 15 * MINUTE_MS, cooldownMs: 3 * HOUR_MS, maxEnergy: 4, energy: 1 } as const;
+export const POWER_NAP = { durationMs: 15 * MINUTE_MS, cooldownMs: 3 * HOUR_MS, maxEnergy: 4, energy: 1.5 } as const;
 
-/** Bath (5.5): +0.5 Hygiene per full 5 s, stops after 50 s. */
-export const BATH = { stepMs: 5 * SECOND_MS, durationMs: 50 * SECOND_MS, hygienePerStep: 0.5 } as const;
+/**
+ * Bath (5.5): stops after 50 s, and gives +0.5 Hygiene at each of `steps` equal steps of its length
+ * (every full 5 s), applied as it goes.
+ */
+export const BATH = { steps: 10, durationMs: 50 * SECOND_MS, hygienePerStep: 0.5 } as const;
 /** Wash hands (5.5): all-or-nothing. */
-export const WASH_HANDS = { durationMs: 3 * SECOND_MS, cooldownMs: 3 * HOUR_MS, hygiene: 1 } as const;
+export const WASH_HANDS = { durationMs: 3 * SECOND_MS, cooldownMs: 15 * MINUTE_MS, hygiene: 1 } as const;
 
 /** Activities (5.6). */
 export const READING = {
@@ -294,13 +322,19 @@ export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 7, cooldownMs: 9 * HOU
 export const THERAPY_DEPRESSIVE_HAPPINESS = 2;
 
 /**
- * Work (5.8). Pay = basePay + floor(Intelligence) for the desk job.
+ * Work (5.8). Every job costs `hygiene` at completion (4.4). Pay = basePay + floor(Intelligence) for the desk job.
  * Manual labor: basePay + the Fitness bonus − malus, never below 0. The Fitness bonus is the highest
  * tier of `fitnessPayBonus` reached (the tiers don't add up), none below the first. The malus is
  * 1 coin per full point of Energy below `malusEnergy`, measured at the start. The cooldown is
  * `cooldownMs` minus `cooldownPerFitnessStepMs` per 0.5 Fitness (STAT_STEP), both at completion.
  */
-export const DESK_JOB = { durationMs: 15 * MINUTE_MS, cooldownMs: 4 * HOUR_MS, basePay: 2, energy: -0.5 } as const;
+export const DESK_JOB = {
+  durationMs: 15 * MINUTE_MS,
+  cooldownMs: 4 * HOUR_MS,
+  basePay: 2,
+  energy: -0.5,
+  hygiene: -1.5,
+} as const;
 /** Fitness from which the pet counts as "fit" (4.6): no cane, and manual labor costs no Energy. */
 export const FIT_THRESHOLD = 4;
 export const MANUAL_LABOR = {
@@ -321,6 +355,7 @@ export const MANUAL_LABOR = {
     { fromFitness: FIT_THRESHOLD, energy: 0, hunger: -0.5 },
   ],
   malusEnergy: 2,
+  hygiene: -2.5,
 } as const;
 export const MANUAL_LABOR_NERD_HAPPINESS = -0.5;
 /** Artistic type: desk job and manual labor cost this much Happiness (not busking). */
@@ -335,6 +370,7 @@ export const BUSKING = {
   cooldownMs: 90 * MINUTE_MS,
   pairWindowMs: 12 * HOUR_MS,
   pairEnergy: -0.5,
+  hygiene: -1.5,
 } as const;
 /** Percent chances of 0, 1, 2, 3, 4, 5 and 6 coins for one busk. */
 export type BuskingPayRow = readonly [number, number, number, number, number, number, number];

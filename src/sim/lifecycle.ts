@@ -8,6 +8,7 @@ import {
   MINUTES_PER_YEAR,
   MUSTACHE_CHANCE,
   NATURAL_DEATH_WINDOW_MIN,
+  NEXT_PET_TYPE,
   startingStats,
 } from './constants';
 import { randomFloat, randomInt } from './rng';
@@ -96,6 +97,8 @@ function freshLife(petType: PetType, look: Look, now: number): LifeFields {
     cakeLog: [],
     coffeeRushUntil: null,
     unpairedBuskAt: null,
+    unpairedOvereatAt: null,
+    mealHygieneDue: [],
   };
 }
 
@@ -110,9 +113,30 @@ export function createGame(seed: number, now: number, petType: PetType = FIRST_P
   return { rng: holder.rng, generation: 1, lastSeenAt: now, away: false, ...freshLife(petType, look, now) };
 }
 
-/** Every pet after the first is drawn from all 7 types with equal chance. */
+/** The type weights for the pet after one that reached `ageYears` (6, 8.4). */
+export function nextPetTypeWeights(ageYears: number): Readonly<Partial<Record<PetType, number>>> {
+  return ageYears < NEXT_PET_TYPE.allTypesFromAge ? NEXT_PET_TYPE.young : NEXT_PET_TYPE.old;
+}
+
+/**
+ * The next pet's type for a roll in [0, 1) (6, 8.4): the weights for the old pet's age, laid out in
+ * PET_TYPES order (easiest first), so the lowest rolls give the easiest type.
+ */
+export function nextPetType(ageYears: number, roll: number): PetType {
+  const weights = nextPetTypeWeights(ageYears);
+  const drawn = PET_TYPES.filter((t) => (weights[t] ?? 0) > 0);
+  const total = drawn.reduce((sum, t) => sum + weights[t]!, 0);
+  let below = 0;
+  for (const t of drawn) {
+    below += weights[t]!;
+    if (roll * total < below) return t;
+  }
+  return drawn[drawn.length - 1]!; // rounding: a roll just under 1
+}
+
+/** Every pet after the first: drawn by the age of the pet before it, read from its frozen state. */
 export function rollPetType(s: GameState): PetType {
-  return PET_TYPES[randomInt(s, 0, PET_TYPES.length - 1)]!;
+  return nextPetType(ageYears(s), randomFloat(s));
 }
 
 /**

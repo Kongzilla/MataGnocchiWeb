@@ -8,7 +8,7 @@ import type { GameState, PetType } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 19;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -116,6 +116,16 @@ const MIGRATIONS: Record<number, Migration> = {
   16: (state) => {
     state.away = false;
   },
+  // v17 → v18 (balance update 9): a meal costs Hygiene again 30 min after it. Meals eaten before the
+  // update were charged under the old rule, so no delayed loss is waiting.
+  17: (state) => {
+    state.mealHygieneDue = [];
+  },
+  // v18 → v19 (balance update 9): overeating Fitness comes in pairs; no overeat is waiting for its
+  // pair yet, so the first overeat after the load is free.
+  18: (state) => {
+    state.unpairedOvereatAt = null;
+  },
 };
 
 interface SaveFile {
@@ -204,6 +214,9 @@ function isGameState(v: unknown): v is GameState {
     v.cakeLog.every(isNum) &&
     isNumOrNull(v.coffeeRushUntil) &&
     isNumOrNull(v.unpairedBuskAt) &&
+    isNumOrNull(v.unpairedOvereatAt) &&
+    Array.isArray(v.mealHygieneDue) &&
+    v.mealHygieneDue.every(isNum) &&
     typeof v.away === 'boolean' &&
     BAR_STATS.every((k) => isNum(stats[k])) &&
     isNum(stats.money) &&

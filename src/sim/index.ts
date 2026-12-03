@@ -18,6 +18,7 @@ export {
   actionStatus,
   actionRefusal,
   actionDurationMs,
+  inCoffeeHaste,
   actionCooldownMs,
   actionCost,
   busyInfo,
@@ -36,6 +37,8 @@ export {
   lifespanYears,
   lifespanBonuses,
   hatchAt,
+  nextPetType,
+  nextPetTypeWeights,
   type LifespanBonuses,
 } from './lifecycle';
 export {

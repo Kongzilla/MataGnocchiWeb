@@ -51,6 +51,11 @@ export interface Appearance {
   action: ActionId | null;
   /** Wall-clock ms the action started, the start of its animation. */
   actionStartedAt: number | null;
+  /**
+   * How long the running action lasts (`endsAt − startedAt`, game ms): a pose timed to its action
+   * (`timedToAction`) fits its frames into it. Absent: the pose plays at its own pace.
+   */
+  actionLengthMs?: number;
   /** The pet's Art, which picks the arts and busking poses (`ART_POSES`). */
   art: number;
   /**
@@ -125,6 +130,7 @@ export function appearanceFromState(s: GameState): Appearance {
     inBed: !left && s.inBed,
     action: s.action?.id ?? null,
     actionStartedAt: s.action?.startedAt ?? null,
+    ...(s.action ? { actionLengthMs: s.action.endsAt - s.action.startedAt } : {}),
     art: s.stats.art,
     shaking: false,
   };

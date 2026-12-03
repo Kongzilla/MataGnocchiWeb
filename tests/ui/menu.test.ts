@@ -58,14 +58,14 @@ describe('menu buttons follow actionStatus (5.2)', () => {
   });
 
   it('cooldown: greyed out with a countdown to readyAt', () => {
-    const s = pet('regular', { hygiene: 2 });
-    const end = begin(s, s.lastSeenAt, 'washHands');
+    const s = pet();
+    const end = begin(s, s.lastSeenAt, 'water');
     const now = end + 1000;
     advanceTo(s, now);
-    expect(itemView(s, now, 'washHands').state).toEqual({
+    expect(itemView(s, now, 'water').state).toEqual({
       kind: 'cooldown',
-      readyAt: end + 3 * HOUR_MS,
-      countdown: '2h 59m',
+      readyAt: end + 4 * HOUR_MS,
+      countdown: '3h 59m',
     });
   });
 

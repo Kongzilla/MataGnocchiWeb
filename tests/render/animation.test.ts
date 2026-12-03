@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frameAt, frameIndex, sequence } from '../../src/render/animation';
+import { fittedFrameIndex, frameAt, frameIndex, poseFrameAt, sequence } from '../../src/render/animation';
 import { FRAME_MS } from '../../src/render/constants';
 import { fitScale } from '../../src/render/layout';
 import { IDLE } from '../../src/render/sprites/gnocchi';
@@ -34,6 +34,33 @@ describe('frame selection (7.1: 1 frame per 500 ms)', () => {
     expect(frameAt(anim, start, start + 1500)).toBe('a');
     // A long gap (throttled tab) lands on the right frame directly.
     expect(frameAt(anim, start, start + 3_600_000 + 500)).toBe('b');
+  });
+});
+
+describe('poses timed to their action, fitted to a shorter action', () => {
+  it('an action as long as the pose shows every frame, like frameIndex', () => {
+    for (const elapsed of [-1, 0, 499, 500, 1999, 2500, 29_999, 30_000])
+      expect(fittedFrameIndex(60, elapsed, 30_000), `${elapsed} ms`).toBe(frameIndex(60, elapsed));
+  });
+
+  it('half as long: still one frame per 500 ms, every other frame of the pose, through to its end', () => {
+    const shown = (frames: number, actionMs: number) =>
+      Array.from({ length: actionMs / FRAME_MS }, (_, k) => fittedFrameIndex(frames, k * FRAME_MS + 250, actionMs));
+    expect(shown(60, 15_000)).toEqual(Array.from({ length: 30 }, (_, k) => 2 * k)); // a burger: frames 0 to 58
+    expect(shown(10, 2_500)).toEqual([0, 2, 4, 6, 8]); // coffee, water, ketchup
+    expect(shown(6, 1_500)).toEqual([0, 2, 4]); // washing hands
+  });
+
+  it('rejects an action with no length', () => {
+    expect(() => fittedFrameIndex(10, 0, 0)).toThrow();
+  });
+
+  it('poseFrameAt fits only a pose timed to its action, and only when the action length is known', () => {
+    const frames = ['a', 'b', 'c', 'd'];
+    const start = 1_000;
+    expect(poseFrameAt({ frames, timedToAction: true }, start, start + 500, 1_000)).toBe('c');
+    expect(poseFrameAt({ frames, timedToAction: true }, start, start + 500)).toBe('b');
+    expect(poseFrameAt({ frames }, start, start + 500, 1_000)).toBe('b');
   });
 });
 

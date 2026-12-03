@@ -1,4 +1,5 @@
-export const PET_TYPES = ['regular', 'depressive', 'anorexic', 'hyperphagic', 'nerd', 'active', 'artistic'] as const;
+/** The pet types (6), easiest first: the order of the spec's table, the debug tools and the next-type weights. */
+export const PET_TYPES = ['regular', 'active', 'artistic', 'nerd', 'hyperphagic', 'depressive', 'anorexic'] as const;
 export type PetType = (typeof PET_TYPES)[number];
 
 /** Haircuts (7.3): each pet gets one when its egg appears, all with equal chance, shown from 20 years. */
@@ -182,6 +183,16 @@ export interface GameState {
    */
   unpairedBuskAt: number | null;
   /**
+   * Wall-clock ms of the last overeat that cost no Fitness and isn't paired yet, or null (overeating
+   * Fitness comes in pairs, 4.2).
+   */
+  unpairedOvereatAt: number | null;
+  /**
+   * Wall-clock ms at which each completed meal's delayed Hygiene loss is due, one entry per meal,
+   * oldest first (4.4, 5.3). Each is applied, then removed, in the minute step whose end reaches it.
+   */
+  mealHygieneDue: number[];
+  /**
    * The player is away (set by `setAway`; the app sets it when the page is hidden or closed). It belongs
    * to the player, not the pet: a new generation keeps it. While away, a tired pet goes to bed on its
    * own and auto-wake is held until the player returns (4.5).
@@ -220,6 +231,7 @@ export type SimEvent =
   | { type: 'actionCancelled'; at: number; action: ActionId }
   | { type: 'actionInterrupted'; at: number; action: ActionId; cause: 'diedOfHealth' | 'departed' }
   | { type: 'bathStep'; at: number; step: number; hygiene: number }
+  /** `fitnessLoss`: 0 for a free overeat (the first of a pair, 4.2). */
   | { type: 'overate'; at: number; fitnessLoss: number };
 
 export type RefusalReason =

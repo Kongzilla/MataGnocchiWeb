@@ -1,5 +1,5 @@
 import { healthRegenAmount } from './conditions';
-import { DECAY_STEP, MINUTE_MS } from './constants';
+import { DECAY_STEP, MEAL_HYGIENE, MINUTE_MS } from './constants';
 import { checkHealthDeath, checkNaturalDeath } from './lifecycle';
 import { checkAutoWake, checkAwayBedtime, checkCollapse, checkRandomSleep } from './sleep';
 import { changeStat } from './stats';
@@ -22,6 +22,7 @@ export function tick(s: GameState, events: SimEvent[]): void {
   // Passive Hunger and Energy decays stop at 0 (no overflow, 4.0); reaching 0 still collapses.
   if (stepTimer(s, 'hungerDecay') && s.stats.hunger > 0) changeStat(s, 'hunger', -DECAY_STEP);
   if (stepTimer(s, 'hygieneDecay')) changeStat(s, 'hygiene', -DECAY_STEP);
+  applyDueMealHygiene(s, at);
   if (stepTimer(s, 'energyDecay') && s.stats.energy > 0) changeStat(s, 'energy', -DECAY_STEP);
   if (stepTimer(s, 'happinessDecay')) changeStat(s, 'happiness', -DECAY_STEP);
   if (stepTimer(s, 'fitnessDecay')) changeStat(s, 'fitness', -DECAY_STEP);
@@ -44,4 +45,14 @@ export function tick(s: GameState, events: SimEvent[]): void {
   checkNaturalDeath(s, at, events);
 
   syncConditionalTimers(s);
+}
+
+/**
+ * The meals' delayed Hygiene losses (4.4) due by the end of this minute: −0.5 each (nothing at
+ * Hygiene 0, which doesn't overflow), then forgotten.
+ */
+function applyDueMealHygiene(s: GameState, at: number): void {
+  if (!s.mealHygieneDue.some((t) => t <= at)) return;
+  for (const t of s.mealHygieneDue) if (t <= at) changeStat(s, 'hygiene', -MEAL_HYGIENE.delayedCost);
+  s.mealHygieneDue = s.mealHygieneDue.filter((t) => t > at);
 }

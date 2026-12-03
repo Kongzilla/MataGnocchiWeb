@@ -478,7 +478,7 @@ describe('5.7 Healing', () => {
 
 describe('5.8 Work', () => {
   it('desk job: 15 min, 4 h cooldown, pays 2 + floor(Intelligence), −0.5 Energy', () => {
-    check(pet('regular', { intelligence: 2.5 }), 'deskJob', 15, 4, { money: 4, energy: -0.5 });
+    check(pet('regular', { intelligence: 2.5 }), 'deskJob', 15, 4, { money: 4, energy: -0.5, hygiene: -1.5 });
   });
 
   it('desk job pay depends on Intelligence only', () => {
@@ -490,7 +490,12 @@ describe('5.8 Work', () => {
   });
 
   it('manual labor: 15 min, 4 h cooldown at Fitness 0, pays 1 coin, −1 Energy, −0.5 Hunger', () => {
-    check(pet('regular', { energy: 3 }), 'manualLabor', 15, 4, { money: 1, energy: -1, hunger: -0.5 });
+    check(pet('regular', { energy: 3, hygiene: 4 }), 'manualLabor', 15, 4, {
+      money: 1,
+      energy: -1,
+      hunger: -0.5,
+      hygiene: -2.5,
+    });
   });
 
   it('manual labor pay depends on Fitness only', () => {
@@ -527,8 +532,8 @@ describe('5.8 Work', () => {
     ] as const) {
       it(`Fitness ${fitness}: ${energy} Energy, ${hunger} Hunger`, () => {
         expect(manualLaborCosts(fitness)).toEqual({ energy, hunger });
-        const s = pet('regular', { fitness, energy: 3, hunger: 3 });
-        const expected: Record<string, number> = { money: manualLaborPay(fitness, 0) };
+        const s = pet('regular', { fitness, energy: 3, hunger: 3, hygiene: 4 });
+        const expected: Record<string, number> = { money: manualLaborPay(fitness, 0), hygiene: -2.5 };
         if (energy !== 0) expected.energy = energy;
         if (hunger !== 0) expected.hunger = hunger;
         expect(completedChanges(perform(s, at(s, 1), 'manualLabor'))).toEqual(expected);
@@ -537,10 +542,10 @@ describe('5.8 Work', () => {
   });
 
   it('manual labor costs read the Fitness at completion', () => {
-    const s = pet('regular', { fitness: 4, energy: 3, hunger: 3 });
+    const s = pet('regular', { fitness: 4, energy: 3, hunger: 3, hygiene: 4 });
     const endsAt = begin(s, at(s, 1), 'manualLabor');
     setStats(s, { fitness: 3.5 });
-    expect(completedChanges(advanceTo(s, endsAt))).toEqual({ money: 2, energy: -0.5 });
+    expect(completedChanges(advanceTo(s, endsAt))).toEqual({ money: 2, energy: -0.5, hygiene: -2.5 });
   });
 
   describe('manual labor cooldown: 4 h, 15 min less per 0.5 Fitness, at completion', () => {
@@ -666,6 +671,21 @@ describe('5.8 Work', () => {
     expect(s.stats.fitness).toBe(1.5);
   });
 
+  it.each(['deskJob', 'manualLabor', 'busking'] as ActionId[])(
+    '%s costs its Hygiene at completion, without overflow, and Hygiene 0 starts H4',
+    (id) => {
+      const s = pet('regular', { hygiene: 1, energy: 3, hunger: 3 });
+      const endsAt = begin(s, at(s, 1), id);
+      advanceTo(s, endsAt - 1);
+      expect(s.stats.hygiene).toBe(1);
+      const before = { ...s.stats };
+      advanceTo(s, endsAt);
+      expect(s.stats.hygiene).toBe(0);
+      expect(s.stats.health).toBe(before.health); // what is left over goes nowhere
+      expect(s.timers.filthy).toBe(0);
+    },
+  );
+
   it('a negative effect pushing a stat to 0 triggers its 0 rules (Hunger 0 → starving)', () => {
     const s = pet('regular', { hunger: 0.5 });
     perform(s, at(s, 1), 'manualLabor');
@@ -674,7 +694,7 @@ describe('5.8 Work', () => {
   });
 
   it('each job has its own cooldown', () => {
-    const s = pet();
+    const s = pet('regular', { hygiene: 5 }); // two jobs' Hygiene costs: still clean enough for the third
     perform(s, at(s, 1), 'deskJob');
     expect(startAction(s, s.lastSeenAt, 'manualLabor').ok).toBe(true);
     advanceTo(s, s.action!.endsAt);
@@ -683,14 +703,14 @@ describe('5.8 Work', () => {
 });
 
 describe('5.8 Busking', () => {
-  it('10 min, 1 h 30 cooldown, no Energy cost; at Art 0 a roll under 10% pays 2 coins', () => {
-    check(pet(), 'busking', 10, 1.5, { money: 2 }, 0.099);
+  it('10 min, 1 h 30 cooldown, −1.5 Hygiene, no Energy cost; at Art 0 a roll under 10% pays 2 coins', () => {
+    check(pet(), 'busking', 10, 1.5, { money: 2, hygiene: -1.5 }, 0.099);
   });
 
   it('at Art 0: 2 coins under 10%, 1 coin under 60%, nothing from 60%', () => {
-    check(pet(), 'busking', 10, 1.5, { money: 1 }, 0.1);
-    check(pet(), 'busking', 10, 1.5, { money: 1 }, 0.599);
-    check(pet(), 'busking', 10, 1.5, {}, 0.6);
+    check(pet(), 'busking', 10, 1.5, { money: 1, hygiene: -1.5 }, 0.1);
+    check(pet(), 'busking', 10, 1.5, { money: 1, hygiene: -1.5 }, 0.599);
+    check(pet(), 'busking', 10, 1.5, { hygiene: -1.5 }, 0.6);
   });
 
   it('at Art 5: 6 coins under 10%, 5 under 35%, 4 under 70%, 3 under 90%, 2 from 90%', () => {
@@ -708,7 +728,7 @@ describe('5.8 Busking', () => {
     ] as const) {
       expect(buskingPay(5, roll), `roll ${roll}`).toBe(coins);
     }
-    check(pet('regular', { art: 5 }), 'busking', 10, 1.5, { money: 5 }, 0.2);
+    check(pet('regular', { art: 5 }), 'busking', 10, 1.5, { money: 5, hygiene: -1.5 }, 0.2);
   });
 
   it('the pay table: one row per 0.5 Art, each summing to 100% and matching its listed average', () => {
@@ -766,7 +786,7 @@ describe('5.8 Busking', () => {
 
   for (const type of ['artistic', 'nerd', 'active'] as PetType[]) {
     it(`${type}: no type changes (no Happiness cost)`, () => {
-      check(pet(type, { art: 5 }), 'busking', 10, 1.5, { money: 6 }, 0);
+      check(pet(type, { art: 5 }), 'busking', 10, 1.5, { money: 6, hygiene: -1.5 }, 0);
     });
   }
 });

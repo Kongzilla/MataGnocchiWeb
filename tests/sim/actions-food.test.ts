@@ -5,6 +5,7 @@ import {
   actionStatus,
   advanceTo,
   cancelAction,
+  debugNewEgg,
   goToBed,
   recentCoffees,
   sendGhostToHeaven,
@@ -19,25 +20,25 @@ const MEALS = ['burger', 'cake', 'salad', 'ketchup'] as const;
 const DRINKS = ['coffee', 'water'] as const;
 
 describe('5.3 Feeding: each item', () => {
-  it('burger: 30 s, 3 coins, +3.5 Hunger, −0.5 Hygiene', () => {
+  it('burger: 30 s, 3 coins, +3.5 Hunger, −1 Hygiene', () => {
     const s = pet('regular', { hunger: 1 });
     const events = perform(s, at(s, 1), 'burger');
     expect(s.action).toBeNull();
-    expect(completedChanges(events)).toEqual({ hunger: 3.5, hygiene: -0.5, money: -3 });
+    expect(completedChanges(events)).toEqual({ hunger: 3.5, hygiene: -1, money: -3 });
     expect(events[0]).toMatchObject({ at: at(s, 1) + 30_000 });
   });
 
-  it('cake: 10 s, 2 coins, +1.5 Hunger, −0.5 Hygiene, +0.5 Happiness (first cake)', () => {
+  it('cake: 10 s, 2 coins, +1.5 Hunger, −1 Hygiene, +0.5 Happiness (first cake)', () => {
     const s = pet();
     const events = perform(s, at(s, 1), 'cake');
-    expect(completedChanges(events)).toEqual({ hunger: 1.5, hygiene: -0.5, happiness: 0.5, money: -2 });
+    expect(completedChanges(events)).toEqual({ hunger: 1.5, hygiene: -1, happiness: 0.5, money: -2 });
     expect(events[0]).toMatchObject({ at: at(s, 1) + 10_000 });
   });
 
-  it('salad: 20 s, 1 coin, +2.5 Hunger, −0.5 Hygiene, +0.5 Health (first salad)', () => {
+  it('salad: 20 s, 1 coin, +2.5 Hunger, −1 Hygiene, +0.5 Health (first salad)', () => {
     const s = pet();
     const events = perform(s, at(s, 1), 'salad');
-    expect(completedChanges(events)).toEqual({ hunger: 2.5, hygiene: -0.5, health: 0.5, money: -1 });
+    expect(completedChanges(events)).toEqual({ hunger: 2.5, hygiene: -1, health: 0.5, money: -1 });
     expect(events[0]).toMatchObject({ at: at(s, 1) + 20_000 });
   });
 
@@ -57,10 +58,10 @@ describe('5.3 Feeding: each item', () => {
     expect(actionStatus(s, s.lastSeenAt, 'water')).toEqual({ kind: 'cooldown', readyAt: s.cooldownUntil.water });
   });
 
-  it('ketchup: 5 s, free, +1 Hunger, −1 Happiness, −0.5 Hygiene (a meal), no cooldown', () => {
+  it('ketchup: 5 s, free, +1 Hunger, −1 Happiness, −1 Hygiene (a meal), no cooldown', () => {
     const s = pet('regular', { happiness: 3 });
     const events = perform(s, at(s, 1), 'ketchup');
-    expect(completedChanges(events)).toEqual({ hunger: 1, happiness: -1, hygiene: -0.5 });
+    expect(completedChanges(events)).toEqual({ hunger: 1, happiness: -1, hygiene: -1 });
     expect(events[0]).toMatchObject({ at: at(s, 1) + 5_000 });
     expect(s.cooldownUntil).toEqual({});
   });
@@ -91,6 +92,78 @@ describe('5.3 Feeding: each item', () => {
   });
 });
 
+describe('4.4 Meals: −1 Hygiene, then −0.5 more 30 min later', () => {
+  it('the delayed loss lands in the minute step whose end reaches completion + 30 min', () => {
+    const s = pet();
+    perform(s, at(s, 1), 'burger'); // completes at minute 1 + 30 s
+    expect(s.stats.hygiene).toBe(1);
+    expect(s.mealHygieneDue).toEqual([at(s, 31) + 30_000]);
+    runTo(s, 31);
+    expect(s.stats.hygiene).toBe(1);
+    runTo(s, 32);
+    expect(s.stats.hygiene).toBe(0.5);
+    expect(s.mealHygieneDue).toEqual([]);
+  });
+
+  it('due exactly on a minute boundary: that minute step applies it', () => {
+    const s = pet();
+    perform(s, at(s, 1) - 5_000, 'ketchup'); // completes exactly at minute 1, after its step
+    expect(s.mealHygieneDue).toEqual([at(s, 31)]);
+    advanceTo(s, at(s, 31) - 1);
+    expect(s.stats.hygiene).toBe(1);
+    advanceTo(s, at(s, 31));
+    expect(s.stats.hygiene).toBe(0.5);
+  });
+
+  it('each meal has its own; two due in the same minute both apply', () => {
+    const s = pet('regular', { hygiene: 5, hunger: 0, money: 20 });
+    perform(s, at(s, 1), 'cake'); // due at 31 min + 10 s
+    perform(s, at(s, 1) + 20_000, 'salad'); // due at 31 min + 40 s
+    perform(s, at(s, 10), 'ketchup'); // due at 40 min + 5 s
+    expect(s.stats.hygiene).toBe(2);
+    runTo(s, 32);
+    expect(s.stats.hygiene).toBe(1);
+    runTo(s, 41);
+    expect(s.stats.hygiene).toBe(0.5);
+  });
+
+  it('drinks have none, and a cancelled meal schedules nothing', () => {
+    const s = pet('regular', { money: 20 });
+    perform(s, at(s, 1), 'coffee');
+    perform(s, at(s, 2), 'water');
+    begin(s, at(s, 3), 'burger');
+    cancelAction(s, at(s, 3) + 10_000);
+    expect(s.mealHygieneDue).toEqual([]);
+    runTo(s, 40);
+    expect(s.stats.hygiene).toBe(2);
+  });
+
+  it('applies asleep too', () => {
+    const s = pet();
+    perform(s, at(s, 1), 'salad');
+    goToBed(s, at(s, 2));
+    runTo(s, 32);
+    expect(s.inBed).toBe(true);
+    expect(s.stats.hygiene).toBe(0.5);
+  });
+
+  it('at Hygiene 0 it does nothing (no overflow) and is still used up', () => {
+    const s = pet('regular', { hygiene: 1, health: 4 });
+    perform(s, at(s, 1), 'burger');
+    expect(s.stats.hygiene).toBe(0);
+    runTo(s, 32);
+    expect(s.stats).toMatchObject({ hygiene: 0, health: 4 });
+    expect(s.mealHygieneDue).toEqual([]);
+  });
+
+  it('a new egg (reset, 8.4) clears the pending losses', () => {
+    const s = pet();
+    perform(s, at(s, 1), 'burger');
+    debugNewEgg(s, at(s, 2));
+    expect(s.mealHygieneDue).toEqual([]);
+  });
+});
+
 describe('5.2 Food refusals (head shake)', () => {
   function refusal(s: GameState, id: ActionId) {
     return startAction(s, s.lastSeenAt, id);
@@ -114,8 +187,9 @@ describe('5.2 Food refusals (head shake)', () => {
       expect(s.stats.fitness, `Hunger ${hunger}`).toBe(2);
       expect(events.some((e) => e.type === 'overate')).toBe(false);
     }
-    // A meal reaching the margin still overeats.
+    // A meal reaching the margin still overeats (here the second of a pair, which costs Fitness).
     const m = pet('regular', { hunger: 4, fitness: 2 });
+    m.unpairedOvereatAt = at(m, 0);
     perform(m, at(m, 1), 'burger'); // 4 + 3.5 = 7.5
     expect(m.stats.fitness).toBe(1.5);
   });
@@ -214,13 +288,67 @@ describe('5.2 Food refusals (head shake)', () => {
   });
 });
 
-describe('4.2 Overeating', () => {
-  it('a meal pushing Hunger at least 1 above 5 costs 0.5 Fitness, Hunger is clamped to 5', () => {
+describe('4.2 Overeating: in pairs, the second within 6 h costs 0.5 Fitness', () => {
+  /** Burger from Hunger 2.5 (6: 1 over 5, an overeat) completing at `endsAt`. Returns its Fitness loss. */
+  const overeatAt = (s: GameState, endsAt: number): number => {
+    const start = endsAt - FOOD.burger.durationMs;
+    advanceTo(s, start);
+    setStats(s, { hunger: 2.5 });
+    const events = perform(s, start, 'burger');
+    const overate = events.find((e) => e.type === 'overate');
+    if (overate?.type !== 'overate') throw new Error('no overeat');
+    return overate.fitnessLoss;
+  };
+
+  it('a meal pushing Hunger at least 1 above 5 is an overeat; Hunger is clamped to 5; the first is free', () => {
     const s = pet('regular', { hunger: 2.5, fitness: 2 });
     const events = perform(s, at(s, 1), 'burger'); // 6.0
     expect(s.stats.hunger).toBe(5);
+    expect(s.stats.fitness).toBe(2);
+    expect(events).toContainEqual({ type: 'overate', at: at(s, 1) + 30_000, fitnessLoss: 0 });
+    expect(s.unpairedOvereatAt).toBe(at(s, 1) + 30_000);
+  });
+
+  it('the next one within 6 h costs 0.5 Fitness and pairs with it; the one after is free again', () => {
+    const s = pet('regular', { fitness: 2, money: 50 });
+    expect(overeatAt(s, at(s, 2))).toBe(0);
+    expect(overeatAt(s, at(s, 300))).toBe(0.5);
     expect(s.stats.fitness).toBe(1.5);
-    expect(events).toContainEqual({ type: 'overate', at: at(s, 1) + 30_000, fitnessLoss: 0.5 });
+    expect(s.unpairedOvereatAt).toBeNull();
+    expect(overeatAt(s, at(s, 310))).toBe(0);
+    expect(s.unpairedOvereatAt).toBe(at(s, 310));
+    expect(overeatAt(s, at(s, 320))).toBe(0.5);
+    expect(s.stats.fitness).toBe(1);
+  });
+
+  it('exactly 6 h after the unpaired one counts as free (and becomes the unpaired one); 1 ms less pairs', () => {
+    const s = pet('regular', { fitness: 2 });
+    expect(overeatAt(s, at(s, 2))).toBe(0);
+    surviveTo(s, 361);
+    expect(overeatAt(s, at(s, 362))).toBe(0);
+    expect(s.unpairedOvereatAt).toBe(at(s, 362));
+    expect(s.stats.fitness).toBe(2);
+
+    const t = pet('regular', { fitness: 2 });
+    expect(overeatAt(t, at(t, 2))).toBe(0);
+    surviveTo(t, 361);
+    expect(overeatAt(t, at(t, 362) - 1)).toBe(0.5);
+  });
+
+  it('a meal that is not an overeat leaves the unpaired one as it is', () => {
+    const s = pet('regular', { fitness: 2, money: 50 });
+    expect(overeatAt(s, at(s, 2))).toBe(0);
+    setStats(s, { hunger: 2 });
+    perform(s, at(s, 3), 'burger'); // 5.5: not overeating
+    expect(s.unpairedOvereatAt).toBe(at(s, 2));
+    expect(overeatAt(s, at(s, 10))).toBe(0.5);
+  });
+
+  it('a new egg (reset, 8.4) clears the unpaired one', () => {
+    const s = pet();
+    overeatAt(s, at(s, 2));
+    debugNewEgg(s, at(s, 3));
+    expect(s.unpairedOvereatAt).toBeNull();
   });
 
   it('less than 1 above the maximum is not overeating', () => {
@@ -231,12 +359,15 @@ describe('4.2 Overeating', () => {
     expect(events.some((e) => e.type === 'overate')).toBe(false);
   });
 
-  it('hyperphagic: overeating costs 0.5 Fitness, like every type', () => {
-    const s = pet('hyperphagic', { hunger: 4, fitness: 2, happiness: 4 });
+  it('hyperphagic: overeating pairs and costs Fitness like every type', () => {
+    const s = pet('hyperphagic', { hunger: 4, fitness: 2, happiness: 4, money: 20 });
     perform(s, at(s, 1), 'cake'); // 5.5: not overeating
+    expect(s.unpairedOvereatAt).toBeNull();
+    setStats(s, { hunger: 4 });
+    perform(s, s.lastSeenAt, 'salad'); // 6.5: free
     expect(s.stats.fitness).toBe(2);
     setStats(s, { hunger: 4 });
-    perform(s, s.lastSeenAt, 'salad'); // 6.5
+    perform(s, s.lastSeenAt, 'salad'); // 6.5: paired
     expect(s.stats.fitness).toBe(1.5);
     expect(s.stats.hunger).toBe(5);
   });
@@ -283,6 +414,7 @@ describe('5.3 Cake overindulgence: from the 3rd cake within 12 h, −0.5 Fitness
     const s = pet('regular', { hunger: 0, fitness: 3, money: 100 });
     cakes(s, at(s, 1), 3); // Hunger 4.5, Fitness 2.5
     expect(actionStatus(s, s.lastSeenAt, 'cake')).toEqual({ kind: 'available' });
+    s.unpairedOvereatAt = at(s, 1); // so this overeat is the costly second of a pair
     const fourth = completedChanges(perform(s, s.lastSeenAt, 'cake')); // 6 is 1 over 5: overeating
     expect(fourth.fitness).toBe(-1);
     expect(s.stats.fitness).toBe(1.5);
@@ -449,7 +581,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
 
     it('a minute ending exactly 6 h after the coffee is no longer faster', () => {
       const s = pet('regular', { energy: 5, hunger: 4, money: 100 });
-      coffees(s, at(s, 1) - 20_000, 4); // the 4th completes exactly at minute 1
+      coffees(s, at(s, 1) - 12_500, 4); // 5 s, then 3 hasted coffees of 2.5 s: the 4th completes exactly at minute 1
       expect(s.coffeeRushUntil).toBe(at(s, 361));
       runTo(s, 360);
       expect(timerInfo(s, 'energyDecay').periodMin).toBe(75);

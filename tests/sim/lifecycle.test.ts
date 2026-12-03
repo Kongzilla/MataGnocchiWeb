@@ -11,6 +11,8 @@ import {
   createGame,
   debugNewEgg,
   debugSetLook,
+  nextPetType,
+  nextPetTypeWeights,
   finishDeparture,
   goToBed,
   lifespanBonuses,
@@ -21,7 +23,19 @@ import {
 import type { GameState, HairStyle, PetType, SimEvent } from '../../src/sim';
 import { startNextGeneration } from '../../src/sim/lifecycle';
 import { freshTimers } from '../../src/sim/timers';
-import { T0, at, newborn, perform, pet, rigNextRolls, runTo, setStats, surviveTo, wallMinute } from '../helpers';
+import {
+  T0,
+  at,
+  drawsBetween,
+  newborn,
+  perform,
+  pet,
+  rigNextRolls,
+  runTo,
+  setStats,
+  surviveTo,
+  wallMinute,
+} from '../helpers';
 
 describe('newborn left alone', () => {
   it('dies at 13 h: Hunger 0 at 3 h, H3 at 7 h and 11 h, then the collapse at 13 h', () => {
@@ -125,20 +139,122 @@ describe('6. Pet types', () => {
   it('the first pet is always Regular', () => {
     for (let seed = 1; seed <= 50; seed++) expect(createGame(seed, T0).petType).toBe('regular');
   });
+});
 
-  it('every later pet is drawn from all 7 types with equal chance', () => {
-    const counts = new Map<PetType, number>();
-    const N = 1400;
-    for (let seed = 1; seed <= N; seed++) {
-      const s = createGame(seed, T0);
+describe('6. The next pet type, by the age at death (8.4)', () => {
+  const YOUNG = { active: 1, artistic: 1, nerd: 1 };
+  const OLD = { regular: 11, active: 12, artistic: 13, nerd: 14, hyperphagic: 15, depressive: 17, anorexic: 18 };
+  /** An egg whose previous pet reached `minutes` of life, ready for startNextGeneration. */
+  const agedGame = (seed: number, minutes: number): GameState => {
+    const s = createGame(seed, T0);
+    s.minutesAlive = minutes;
+    return s;
+  };
+
+  it('the types are listed easiest first', () => {
+    expect(PET_TYPES).toEqual(['regular', 'active', 'artistic', 'nerd', 'hyperphagic', 'depressive', 'anorexic']);
+  });
+
+  it('weights: below 72 years Active, Artistic and Nerd only, equal; from 72 all 7, summing to 100', () => {
+    for (const age of [0, 30, 60, 71]) expect(nextPetTypeWeights(age), `age ${age}`).toEqual(YOUNG);
+    for (const age of [72, 84, 96]) expect(nextPetTypeWeights(age), `age ${age}`).toEqual(OLD);
+    expect(Object.values(OLD).reduce((a, b) => a + b, 0)).toBe(100);
+  });
+
+  it('a roll lays the weights out easiest first: the lowest rolls give the easiest type', () => {
+    for (const [roll, type] of [
+      [0, 'active'],
+      [0.333, 'active'],
+      [0.334, 'artistic'],
+      [0.666, 'artistic'],
+      [0.667, 'nerd'],
+      [0.9999, 'nerd'],
+    ] as const) {
+      expect(nextPetType(71, roll), `roll ${roll}`).toBe(type);
+    }
+    let below = 0;
+    for (const type of PET_TYPES) {
+      expect(nextPetType(72, below / 100 + 0.0001), `${type} from ${below}%`).toBe(type);
+      below += OLD[type];
+      expect(nextPetType(72, below / 100 - 0.0001), `${type} up to ${below}%`).toBe(type);
+    }
+  });
+
+  it('the threshold is strictly under 72: a pet of 71 years and 119 min gets the young draw', () => {
+    for (const [minutes, type] of [
+      [72 * 120 - 1, 'active'],
+      [72 * 120, 'regular'],
+    ] as const) {
+      const s = agedGame(1, minutes);
+      rigNextRolls(s, [0]);
       startNextGeneration(s, T0, []);
-      counts.set(s.petType, (counts.get(s.petType) ?? 0) + 1);
+      expect(s.petType, `${minutes} min`).toBe(type);
     }
-    expect(counts.size).toBe(7);
-    for (const n of counts.values()) {
-      expect(n).toBeGreaterThan(140); // expected 200 each
-      expect(n).toBeLessThan(260);
+  });
+
+  it('draws one random number, then the look (a forced type draws only the look)', () => {
+    const s = agedGame(7, 80 * 120);
+    const rng = s.rng;
+    startNextGeneration(s, T0, []);
+    expect(drawsBetween(rng, s.rng)).toBe(3); // the type, the haircut, the mustache
+    const f = agedGame(7, 80 * 120);
+    startNextGeneration(f, T0, [], 'depressive');
+    expect(drawsBetween(rng, f.rng)).toBe(2);
+    expect(f.petType).toBe('depressive');
+  });
+
+  for (const [age, weights, N] of [
+    [40, YOUNG, 3000],
+    [72, OLD, 5000],
+  ] as const) {
+    it(`at ${age} years, the types come out about as weighted`, () => {
+      const counts = new Map<PetType, number>();
+      for (let seed = 1; seed <= N; seed++) {
+        const s = agedGame(seed, age * 120);
+        startNextGeneration(s, T0, []);
+        counts.set(s.petType, (counts.get(s.petType) ?? 0) + 1);
+      }
+      const total = Object.values(weights).reduce((a: number, b: number) => a + b, 0);
+      expect([...counts.keys()].sort()).toEqual(Object.keys(weights).sort());
+      for (const [type, w] of Object.entries(weights)) {
+        const expected = (N * w) / total;
+        expect(counts.get(type as PetType)!, type).toBeGreaterThan(expected * 0.8);
+        expect(counts.get(type as PetType)!, type).toBeLessThan(expected * 1.2);
+      }
+    });
+  }
+
+  it('a health death counts too: the age is read from the frozen dead pet', () => {
+    for (const [age, type] of [
+      [30, 'nerd'],
+      [72, 'anorexic'],
+    ] as const) {
+      const s = newborn();
+      setStats(s, { age, health: 0 }); // dies at the next minute
+      advanceTo(s, s.lastSeenAt + MINUTE_MS);
+      expect(s.phase).toBe('dead');
+      rigNextRolls(s, [0.999]);
+      sendGhostToHeaven(s, s.lastSeenAt + MINUTE_MS);
+      expect(s.petType, `age ${age}`).toBe(type);
     }
+  });
+
+  it('a natural death at 72 or more gets the draw of all 7', () => {
+    const s = newborn();
+    setStats(s, { age: 72 });
+    surviveTo(s, 2000); // the natural death comes within 24 h
+    expect(s.phase).toBe('departed');
+    expect(ageYears(s)).toBeGreaterThanOrEqual(72);
+    rigNextRolls(s, [0.999]);
+    finishDeparture(s, s.lastSeenAt + MINUTE_MS);
+    expect(s.petType).toBe('anorexic');
+  });
+
+  it('a debug new egg with a forced type ignores the age and draws no type', () => {
+    const s = newborn();
+    setStats(s, { age: 30 });
+    debugNewEgg(s, s.lastSeenAt, 'regular');
+    expect(s.petType).toBe('regular');
   });
 });
 

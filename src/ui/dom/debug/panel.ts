@@ -153,7 +153,7 @@ function describeEvent(e: SimEvent): string {
     case 'bathStep':
       return `Bath step ${e.step}: Hygiene ${e.hygiene.toFixed(1)}`;
     case 'overate':
-      return `Overate: −${e.fitnessLoss} Fitness`;
+      return e.fitnessLoss > 0 ? `Overate: −${e.fitnessLoss} Fitness (paired)` : 'Overate: free (unpaired)';
   }
 }
 

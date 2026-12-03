@@ -461,6 +461,7 @@ const washing = (hands: 1 | 2 | null, water: 0 | 1 | 2, soap: 0 | 1 | 2): PoseFr
 /** 6 frames (3 s): rub, rub with soap, rinse, shake the water off. */
 export const WASH_HANDS_POSE: Animation = {
   name: 'pose.washHands',
+  timedToAction: true,
   frames: [washing(1, 1, 0), washing(2, 2, 1), washing(1, 1, 2), washing(2, 2, 2), washing(1, 1, 0), washing(null, 0, 0)],
 };
 

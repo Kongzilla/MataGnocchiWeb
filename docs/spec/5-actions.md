@@ -11,6 +11,10 @@
 - Negative effects can push a stat to 0, which then triggers that stat's 0 rules.
 - Refusal conditions (and money) are checked when the action starts. Money is charged when it completes.
 - If the pet dies (Health 0 or the natural death moment) during an action, the action is interrupted: no effect, no cost, no cooldown. A bath keeps the Hygiene already earned.
+- **Coffee haste:** an action started less than 1.5 h after a coffee completed (any coffee, 5.3) takes half its time. A later coffee restarts the 1.5 h; exactly 1.5 h after the last coffee, it is over.
+  - Every action but work (desk job, manual labor, busking): food (coffee included), activities (working out included), healing, the power nap, the bath and washing hands.
+  - It is measured when the action starts (an action running past the 1.5 h stays halved), and applied last, after the type durations and the Happiness pace (5.6), to the exact millisecond (no rounding: a 23-min reading takes 11 min 30 s). Cooldowns and effects don't change (a halved bath still gives +5 Hygiene, in steps of 2.5 s, 5.5).
+  - The animation fits: a pose as long as its action (the meals, the drinks, ketchup, washing hands) plays twice as fast by showing every other frame, still one frame per 500 ms (7.1, `7-visuals.md`), so the food is still finished and the crumbs still fall. The other poses loop as usual. The busy clock follows the halved time (9.4, `9-interface.md`).
 
 ### 5.2 Unavailable actions
 | Reason | Behavior |
@@ -26,7 +30,7 @@
 A cooldown is checked first, then the money, then these refusals: a button on cooldown is greyed out even if the action would also be refused, and so is a button the pet can't afford (a burger at Hunger 5 with no money is greyed out, not a head shake). Type refusals are checked before the Hygiene-0 refusal.
 
 ### 5.3 Feeding
-All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** (coffee, water) cost no Hygiene and are allowed at Hunger 5 (Hunger stays clamped at its maximum). They are still refused for the other food reasons.
+All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 more 30 min later (4.4, `4-passive.md`). **Drinks** (coffee, water) cost no Hygiene and are allowed at Hunger 5 (Hunger stays clamped at its maximum). They are still refused for the other food reasons.
 
 | Item | Kind | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|---|
@@ -34,7 +38,7 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 | Cake | Meal | 10 s | 2 | None | +1.5 Hunger. +0.5 Happiness, at most once per 24 h (the cake itself stays available). The 24 h count starts at the cake that got the bonus, even if Happiness was already at its cap. −0.5 Fitness from the 3rd cake within 12 h (see below) |
 | Salad bowl | Meal | 20 s | 1 | None | +2.5 Hunger. +0.5 Health, at most once per 24 h (the salad itself stays available). The 24 h count starts at the salad that got the bonus, even if Health was already 5 |
 | Ketchup | Meal | 5 s | Free | None | +1 Hunger, −1 Happiness (below 0, also −0.5 Intelligence, 4.3, `4-passive.md`; not for the anorexic type) |
-| Coffee | Drink | 5 s | 5 | None | +0.5 Hunger, +1 Energy. From the 4th coffee within 24 h, a 6 h coffee rush; from the 5th, −0.5 Health (see below) |
+| Coffee | Drink | 5 s | 5 | None | +0.5 Hunger, +1 Energy. For 1.5 h, the actions started take half the time (the coffee haste, 5.1). From the 4th coffee within 24 h, a 6 h coffee rush; from the 5th, −0.5 Health (see below) |
 | Water | Drink | 5 s | Free | 4 h | +1 Hunger |
 
 **Too much coffee:** the coffees completed in the previous 24 h are counted when a coffee completes (the window is rolling: a coffee exactly 24 h old no longer counts, and every completed coffee counts in it, the costly ones too; a cancelled coffee doesn't).
@@ -42,7 +46,7 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 - With 4 or more (at least the 5th), it also costs 0.5 Health. The Health loss can kill the pet (8.3, `8-lifecycle.md`).
 - Coffee is never refused for this.
 
-**Cake overindulgence:** a cake completed when 2 or more cakes were already completed in the previous 12 h also costs 0.5 Fitness. The window is rolling (a cake exactly 12 h old no longer counts), and the cakes that cost Fitness count in it too. A cancelled cake doesn't count. It stacks with the overeating penalty (4.2, `4-passive.md`), and cake is never refused for it.
+**Cake overindulgence:** a cake completed when 2 or more cakes were already completed in the previous 12 h also costs 0.5 Fitness. The window is rolling (a cake exactly 12 h old no longer counts), and the cakes that cost Fitness count in it too. A cancelled cake doesn't count. It stacks with the overeating penalty (4.2, `4-passive.md`: the second overeat of a pair), and cake is never refused for it.
 
 **What they look like** (front view, no table; the food never covers the eyes or the mouth):
 - **Meals** (burger, cake, salad): the food is held in both hands. Every 2 s the pet raises it to just under its mouth and takes a bite with its mouth wide open (a chomp, flat on top), then lowers it and chews (its body bobs once). The food shrinks at a few bites (whole, then three eaten stages), and the last bite finishes it. For the last 2 s the hands are free and a few crumbs fall. The salad is a bowl in the left hand and a fork in the right, which brings a leaf up to the mouth. The cane is put aside while the hands are busy.
@@ -54,7 +58,7 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 | Action | Duration | Cooldown | Rules |
 |---|---|---|---|
 | Sleep in bed | None (until woken or auto-wake) | None | Only if Energy < 3 (< 1 during a coffee rush, 5.3). The pet lies in a small bed with "Zzz" above it, and a small moon shows in the top corner of the screen. The button becomes **Wake up**, which follows the wake rules in 4.5 (`4-passive.md`) (including the Happiness cost at Energy ≤ 2) |
-| Power nap | 15 min | 3 h | Refused if Energy ≥ 4 (≥ 1 during a coffee rush, 5.3). +1 Energy at the end. Counts as asleep for passive rules. Cancelling follows the wake rules in 4.5 (`4-passive.md`) (including the Happiness cost at Energy ≤ 2) and gives no effect |
+| Power nap | 15 min | 3 h | Refused if Energy ≥ 4 (≥ 1 during a coffee rush, 5.3). +1.5 Energy at the end (no more than the Energy cap allows, 4.5, `4-passive.md`). Counts as asleep for passive rules. Cancelling follows the wake rules in 4.5 (`4-passive.md`) (including the Happiness cost at Energy ≤ 2) and gives no effect |
 
 **What they look like** (eyes closed, statuses and traits showing, the cane put aside):
 - **In bed:** a wooden bed seen from the side, headboard on the right. The pet lies on its side (7.1, `7-visuals.md`), head on a plump white pillow (rounded on top, shaded grey along the bottom, sunk a little into the mattress), under a blue blanket that rounds up over its body to a folded white sheet just under its cheeks. It breathes once every 2 s (the blanket rises 1 px), and three z's of growing size appear one by one above its head, then a 1 s pause (4 s loop). A depressed pet's sulk lines stand upright over the top of its head (the hair end, on the right), just touching it, under the z's.
@@ -64,12 +68,12 @@ All-or-nothing: cancelling has no effect. Meals cost −0.5 Hygiene. **Drinks** 
 ### 5.5 Bathing
 **Bath**
 - The pet bathes in a boiling metal pot, with a small towel on its forehead.
-- +0.5 Hygiene for every full 5 seconds, applied as it goes. Stops automatically after 50 seconds.
+- +0.5 Hygiene for every full 5 seconds, applied as it goes. Stops automatically after 50 seconds. Halved by the coffee haste (5.1), it lasts 25 s and gives the same +0.5 every 2.5 s.
 - Cancelling keeps the Hygiene already earned.
 - Allowed at full Hygiene, but has no effect. No cost, no cooldown.
 
 **Wash hands**
-- 3 seconds, +1 Hygiene at the end, 3 h cooldown. All-or-nothing: cancelling has no effect.
+- 3 seconds, +1 Hygiene at the end, 15 min cooldown. All-or-nothing: cancelling has no effect.
 - Allowed at full Hygiene, but has no effect (the cooldown still starts). No cost.
 
 **What they look like:**
@@ -87,7 +91,7 @@ All-or-nothing: cancelling has no effect.
 | Arts | 8 min | 2 h | A chance of +0.5 Art that drops as Art rises (one roll at completion, see below). No costs (no Energy), no Happiness, no Intelligence, no coins (except the type rolls of 6, `6-types.md`) | Loops between playing the guitar and painting |
 | Go for a walk | 3 min | 1 h | A chance of +0.5 Happiness (one roll at completion, see below). No costs, no Fitness, not exercise (4.6, `4-passive.md`) | The gnocchi is seen from the side, walking in a park. Trees, flowers, rocks and benches scroll past in both the background and the foreground |
 
-**Happiness changes how long an activity takes** (not work, and never the cooldowns). It is measured when the activity starts, and applied after the type durations (6, `6-types.md`: the nerd's +5 min, the active type's 3-min workout, the artistic type's 15-min arts): at Happiness ≥ 4 the duration is × 0.75, rounded down to a whole minute; at Happiness < 2 it is × 1.3, rounded up. In minutes:
+**Happiness changes how long an activity takes** (not work, and never the cooldowns). It is measured when the activity starts, and applied after the type durations (6, `6-types.md`: the nerd's +5 min, the active type's 3-min workout, the artistic type's 15-min arts): at Happiness ≥ 4 the duration is × 0.75, rounded down to a whole minute; at Happiness < 2 it is × 1.3, rounded up. The coffee haste (5.1) then halves the result. In minutes, without it:
 
 | Activity | Happiness < 2 | Happiness 2 to 3.5 | Happiness ≥ 4 | Nerd, < 2 | Nerd, 2 to 3.5 | Nerd, ≥ 4 |
 |---|---|---|---|---|---|---|
@@ -149,9 +153,9 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 
 | Job | Duration | Cooldown | Pay | Effects | Animation |
 |---|---|---|---|---|---|
-| Desk job | 15 min | 4 h | 2 + floor(Intelligence) coins | −0.5 Energy | Loops between typing on a laptop at a desk, drawing on a whiteboard, and making a coffee at a coffee machine (no effect). No glasses |
-| Manual labor | 15 min | 4 h, 15 min less per 0.5 Fitness (see below) | 1 + Fitness bonus − malus coins, never below 0 (see below) | Energy and Hunger by Fitness (see below). Counts as exercise (4.6, `4-passive.md`) | Wears a hard hat. Loops between mining and using a jackhammer |
-| Busking | 10 min | 1 h 30 | 0 to 6 coins, by Art (table below), one roll at completion | −0.5 Energy for every second busk within 12 h (see below) | The pet plays the guitar and sings into a microphone on a mic stand, eyes closed, with music notes flying around it. Behind it are a bench and a bush, and a very small Eiffel Tower in the far background. Passers-by walk past in front |
+| Desk job | 15 min | 4 h | 2 + floor(Intelligence) coins | −0.5 Energy, −1.5 Hygiene | Loops between typing on a laptop at a desk, drawing on a whiteboard, and making a coffee at a coffee machine (no effect). No glasses |
+| Manual labor | 15 min | 4 h, 15 min less per 0.5 Fitness (see below) | 1 + Fitness bonus − malus coins, never below 0 (see below) | Energy and Hunger by Fitness (see below), −2.5 Hygiene. Counts as exercise (4.6, `4-passive.md`) | Wears a hard hat. Loops between mining and using a jackhammer |
+| Busking | 10 min | 1 h 30 | 0 to 6 coins, by Art (table below), one roll at completion | −0.5 Energy for every second busk within 12 h (see below), −1.5 Hygiene (at Hygiene 0, for the artistic type, nothing) | The pet plays the guitar and sings into a microphone on a mic stand, eyes closed, with music notes flying around it. Behind it are a bench and a bush, and a very small Eiffel Tower in the far background. Passers-by walk past in front |
 
 - Desk job pay uses only Intelligence. Manual labor pay uses only Fitness.
 - **Job level** (display only, 9.3, `9-interface.md`): each job has a level from 0 to 10, twice its stat (one level per 0.5): desk job → Intelligence, manual labor → Fitness, busking → Art. It shows how much the pet's skill counts for that job and changes no rule, pay or cooldown.

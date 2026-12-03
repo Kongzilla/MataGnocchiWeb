@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   HOUR_MS,
+  MINUTE_MS,
   actionStatus,
   advanceTo,
   cancelAction,
@@ -13,15 +14,21 @@ import {
 import { at, begin, completedChanges, perform, pet, runTo, setStats } from '../helpers';
 
 describe('5.4 Power nap', () => {
-  it('15 min, +1 Energy at the end, 3 h cooldown', () => {
+  it('15 min, +1.5 Energy at the end, 3 h cooldown', () => {
     const s = pet('regular', { energy: 2 });
     const endsAt = begin(s, at(s, 1), 'powerNap');
     expect(endsAt).toBe(at(s, 16));
     runTo(s, 15);
     expect(s.stats.energy).toBe(2);
     const events = advanceTo(s, endsAt);
-    expect(completedChanges(events)).toEqual({ energy: 1 });
+    expect(completedChanges(events)).toEqual({ energy: 1.5 });
     expect(s.cooldownUntil.powerNap).toBe(endsAt + 3 * HOUR_MS);
+  });
+
+  it('the +1.5 stops at the Energy cap', () => {
+    const s = pet('regular', { energy: 3.5 });
+    perform(s, at(s, 1), 'powerNap');
+    expect(s.stats.energy).toBe(5);
   });
 
   it('counts as asleep for passive rules: no energy decay, energy regen running, slower hunger', () => {
@@ -95,7 +102,7 @@ describe('5.4 Power nap', () => {
   it('a power nap that completes costs no Happiness', () => {
     const s = pet('regular', { energy: 0.5, happiness: 3 });
     perform(s, at(s, 1), 'powerNap');
-    expect(s.stats).toMatchObject({ energy: 1.5, happiness: 3 });
+    expect(s.stats).toMatchObject({ energy: 2, happiness: 3 });
   });
 
   it('cancelling follows the wake rule: refused at Energy 0', () => {
@@ -127,6 +134,21 @@ describe('5.5 Bathing', () => {
     expect(s.stats.hygiene).toBe(5);
     expect(end).toContainEqual(expect.objectContaining({ type: 'actionCompleted', at: endsAt, action: 'bath' }));
     expect(s.action).toBeNull();
+  });
+
+  it('its 10 steps split its own length: a shorter bath steps faster, for the same +5 Hygiene', () => {
+    const s = pet('regular', { hygiene: 0 });
+    const start = at(s, 1);
+    begin(s, start, 'bath');
+    s.action!.endsAt = start + 25_000; // as if it lasted 25 s
+    advanceTo(s, start + 2_499);
+    expect(s.stats.hygiene).toBe(0);
+    const step1 = advanceTo(s, start + 2_500);
+    expect(step1).toContainEqual({ type: 'bathStep', at: start + 2_500, step: 1, hygiene: 0.5 });
+    const end = advanceTo(s, start + 25_000);
+    expect(end.filter((e) => e.type === 'bathStep')).toHaveLength(9);
+    expect(end).toContainEqual(expect.objectContaining({ type: 'actionCompleted', at: start + 25_000 }));
+    expect(s.stats.hygiene).toBe(5);
   });
 
   it('the filthy timer (H4) resets at the first step', () => {
@@ -172,7 +194,7 @@ describe('5.5 Bathing', () => {
 });
 
 describe('5.5 Wash hands', () => {
-  it('3 s, +1 Hygiene at the end, 3 h cooldown', () => {
+  it('3 s, +1 Hygiene at the end, 15 min cooldown', () => {
     const s = pet('regular', { hygiene: 1 });
     const endsAt = begin(s, at(s, 1), 'washHands');
     expect(endsAt).toBe(at(s, 1) + 3_000);
@@ -180,8 +202,8 @@ describe('5.5 Wash hands', () => {
     expect(s.stats.hygiene).toBe(1);
     const events = advanceTo(s, endsAt);
     expect(completedChanges(events)).toEqual({ hygiene: 1 });
-    expect(s.cooldownUntil.washHands).toBe(endsAt + 3 * HOUR_MS);
-    expect(actionStatus(s, s.lastSeenAt, 'washHands')).toEqual({ kind: 'cooldown', readyAt: endsAt + 3 * HOUR_MS });
+    expect(s.cooldownUntil.washHands).toBe(endsAt + 15 * MINUTE_MS);
+    expect(actionStatus(s, s.lastSeenAt, 'washHands')).toEqual({ kind: 'cooldown', readyAt: endsAt + 15 * MINUTE_MS });
   });
 
   it('all-or-nothing: cancelling gives nothing and starts no cooldown', () => {
