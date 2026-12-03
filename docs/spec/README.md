@@ -14,6 +14,6 @@ Section numbers are unchanged; a reference to a section in another file names th
 | `5-actions.md` | 5 Actions (5.1 general, 5.2 refusals, 5.3–5.8 each category, with what each looks like) | Changing an action's numbers, refusals or rolls, or drawing an action's pose |
 | `6-types.md` | 6 Pet types | Anything type-specific: a type's trait or rule changes |
 | `7-visuals.md` | 7 Visuals (7.1 art direction, 7.2 visual statuses, 7.3 age traits and the look) | Drawing art, sprite and layer rules, the screen and palette, statuses, haircuts |
-| `8-lifecycle.md` | 8 Lifecycle (egg, natural death, death from health, reset and inheritance) | The egg, hatching, the farewell, the ghost, reset |
+| `8-lifecycle.md` | 8 Lifecycle (egg, natural death, death from health, reset and inheritance, birthdays) | The egg, hatching, the farewell, the ghost, reset, the birthday cakes |
 | `9-interface.md` | 9 Interface (layout, main screen, stats screen, actions menu, busy indicator, animation clocks, link preview and icon) | Touching `src/ui/`: buttons, menu, bars, head shake, busy clock |
 | `10-milestones.md` | 10 Milestones | Planning: what each milestone covers |

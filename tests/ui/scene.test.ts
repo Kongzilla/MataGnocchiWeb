@@ -8,6 +8,7 @@ import { IDLE } from '../../src/render/sprites/gnocchi';
 import { MINUTE_MS, createGame, goToBed, wakeUp } from '../../src/sim';
 import type { GameState } from '../../src/sim';
 import {
+  BIRTHDAY_MS,
   DEPARTURE_MS,
   FONT_HEIGHT,
   MAIN_BARS,
@@ -362,5 +363,42 @@ describe('main screen (9.1)', () => {
       expect(sideTrunk(at(s, 33)).x).toBeLessThan(SCREEN_WIDTH);
       expect(sideTrunk(at(s, 34)).x).toBeGreaterThanOrEqual(SCREEN_WIDTH);
     });
+  });
+});
+
+describe('a birthday cake (8.5)', () => {
+  /** A pet whose 20 years cake is waiting, dirty and tired (statuses the cake doesn't show). */
+  const waiting = (): GameState => {
+    const s = pet('regular', { age: 20, hygiene: 0, energy: 1, happiness: 1 });
+    s.birthdaysCelebrated = 0;
+    return s;
+  };
+
+  it('plays `pose.birthday` from its clock, in real time, with the Health bar', () => {
+    const s = waiting();
+    const at = (realNow: number) => names(scene(s, { birthdayStartedAt: 1000 }, realNow));
+    expect(at(1000)).toEqual(expect.arrayContaining(['prop.birthday.table', 'prop.birthday.cake', 'icon.health']));
+    expect(at(1000)).toContain('prop.birthday.candles.lit.1');
+    expect(at(1000 + 6 * 500)).toEqual(expect.arrayContaining(['mouth.blow', 'prop.birthday.candles.blown']));
+    // Past the end, it stays on the last frame until the controller celebrates the step.
+    expect(at(1000 + BIRTHDAY_MS + 5000)).toContain('prop.birthday.candles.out');
+    expect(names(scene(s))).not.toContain('prop.birthday.cake');
+  });
+
+  it('smiling and blushing, no other status, and no head shake over it', () => {
+    const cmds = names(scene(waiting(), { birthdayStartedAt: 1000, headShakeAt: 1000 }, 1000));
+    expect(cmds).toEqual(expect.arrayContaining(['mouth.smile', 'cheeks.blush']));
+    for (const status of ['status.dust', 'status.darkCircles', 'status.sulk.brows', 'status.shake.cross']) {
+      expect(cmds).not.toContain(status);
+    }
+    const still = scene(waiting(), { birthdayStartedAt: 1000 }, 1000);
+    const shaken = scene(waiting(), { birthdayStartedAt: 1000, headShakeAt: 1000 }, 1000);
+    expect(trunk(shaken).x).toBe(trunk(still).x);
+  });
+
+  it('never over a pet that died or left', () => {
+    for (const s of [deadPet(), departedPet()]) {
+      expect(names(scene(s, { birthdayStartedAt: 1000 }, 1000))).not.toContain('prop.birthday.cake');
+    }
   });
 });

@@ -1,5 +1,6 @@
 import type { Animation } from '../render/animation';
 import { FRAME_MS, SCREEN_WIDTH } from '../render/constants';
+import { BIRTHDAY_POSE } from '../render/sprites/birthday';
 import { FAREWELL_POSE } from '../render/sprites/farewell';
 import { HATCH_POSE } from '../render/sprites/lifecycle';
 
@@ -67,6 +68,9 @@ export const HATCH_POP_MS = playedOnce(HATCH_POSE);
 /** Natural death (8.2): the farewell (`pose.farewell`, 17.5 s), then `finishDeparture`. */
 export const DEPARTURE_MS = playedOnce(FAREWELL_POSE);
 
+/** A birthday (8.5): the cake (`pose.birthday`, 5.5 s), then `celebrateBirthday`. */
+export const BIRTHDAY_MS = playedOnce(BIRTHDAY_POSE);
+
 /**
  * Death from health (8.3, agreed with the user for 5g): once clicked, the ghost floats up off the
  * screen by these y offsets, one per frame (3 s), then `sendGhostToHeaven`. The grave stays.
@@ -92,6 +96,19 @@ export const AUTOSAVE_MS = 30_000;
  * autosave keeps updating even a background tab.
  */
 export const SUSPEND_GAP_MS = 5 * 60_000;
+
+/**
+ * The birthday bar (9.2), under the Age number, with no outlines: a 1 px line exactly as wide as the
+ * stat bars (34 px), a 1 px upright tick at its right end, `height` tall, and a square dot 3×3
+ * centered on the line, moving one pixel at a time from the line's first column to the tick. The
+ * sprite has `margin` blank columns on each side, so the dot stays whole at both ends; the DOM pulls
+ * them back with negative margins, so the line lines up with the stat bars.
+ */
+export const BIRTHDAY_BAR = {
+  lineWidth: BAR_SEGMENTS * BAR_SEGMENT_STEP - 1,
+  height: 3,
+  margin: 1,
+} as const;
 
 /** HTML icons (buttons, menu, stats screen) are drawn at this integer scale. */
 export const HTML_ICON_SCALE = 3;

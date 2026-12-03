@@ -107,6 +107,16 @@ export function idleTripFrame(startedAt: number, elapsedMs: number): PoseFrame {
 }
 
 /**
+ * True while the idle trip has the pet idling in the middle of the screen, in front view: the wait
+ * at the start of each cycle (the birthday cake waits for it, 8.5). Not on the way out or back, nor
+ * at the far end.
+ */
+export function idleTripInMiddle(startedAt: number, elapsedMs: number): boolean {
+  const { cycle, i } = cycleAt(startedAt, Math.max(0, Math.floor(elapsedMs / FRAME_MS)));
+  return i < cycle.waitFrames;
+}
+
+/**
  * The game generates the cycles (`idleTripFrame`). This animation is what it plays from an idle
  * clock started at 0, its first cycles: the gallery plays it, the tests read its frames.
  */

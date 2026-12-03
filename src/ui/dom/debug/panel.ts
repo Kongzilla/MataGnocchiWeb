@@ -1,6 +1,6 @@
 import {
-  ADULT_FROM_AGE,
   ACTION_IDS,
+  AGE_STEP_YEARS,
   ALL_TIMERS,
   AWAY_BEDTIME_MAX_ENERGY,
   BAR_STATS,
@@ -11,8 +11,10 @@ import {
   HATCH_ANIMATION_WINDOW_MS,
   MINUTE_MS,
   PET_TYPES,
+  ageStepsReached,
   ageYears,
   busyInfo,
+  lookStage,
   createGame,
   debugNewEgg,
   debugSetField,
@@ -26,6 +28,7 @@ import {
 } from '../../../sim';
 import type { ActionId, DebugField, GameState, HairStyle, PetType, RefusalReason, SimEvent, Stats } from '../../../sim';
 import type { DebugClock } from '../../../app/clock';
+import { forceTheme, forcedTheme } from '../theme';
 import { randomSeed } from '../../../app/seed';
 import { clearGame } from '../../../app/storage';
 import type { KeyValueStore } from '../../../app/storage';
@@ -56,6 +59,7 @@ const REFUSALS: Record<RefusalReason, string> = {
   'not-departed': 'there is no farewell in progress',
   'no-hatch-animation': 'no hatching animation pending',
   'not-egg': 'already hatched',
+  'no-birthday': 'no birthday cake waiting',
   asleep: 'the pet is asleep',
   cooldown: 'on cooldown',
   'not-busy': 'no action in progress',
@@ -127,6 +131,8 @@ function describeEvent(e: SimEvent): string {
       return `Egg appeared (generation ${e.generation}, type ${e.petType}${inheritedText(e.inherited)})`;
     case 'hatched':
       return 'Hatched: the pet is born';
+    case 'birthdayCelebrated':
+      return `Birthday celebrated: the ${e.stage} look shows`;
     case 'collapsed':
       return `Collapsed from exhaustion (H5: −${H5_EXHAUSTED_LOSS} Health)`;
     case 'fellAsleep':
@@ -170,7 +176,12 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
   L.push('');
   L.push('PET');
   L.push(`  generation ${s.generation}   type ${s.petType}   phase ${s.phase}`);
-  L.push(`  look           ${s.hair}${s.mustache ? ' + mustache' : ''} (shown from ${ADULT_FROM_AGE} years)`);
+  L.push(
+    `  look           ${s.hair}${s.mustache ? ' + mustache' : ''} (shown from the ${AGE_STEP_YEARS[0]} years cake)`,
+  );
+  L.push(
+    `  birthdays      look ${lookStage(s)}, ${s.birthdaysCelebrated} of ${ageStepsReached(s)} reached steps celebrated (steps at ${AGE_STEP_YEARS.join(', ')} years)`,
+  );
   L.push(`  egg appeared   ${fmtTime(s.eggStartedAt)}`);
   if (s.phase === 'egg') L.push(`  hatches in     ${Math.max(0, Math.ceil((hatchAt(s) - now) / 1000))} s`);
   if (s.bornAt !== null) {
@@ -433,6 +444,20 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     refresh();
   });
 
+  // The page's theme, to check both without changing the system's setting. Not saved: a reload
+  // follows the system again.
+  const themeSelect = el('select', {}, [
+    el('option', { value: 'system', textContent: 'System' }),
+    el('option', { value: 'light', textContent: 'Light' }),
+    el('option', { value: 'dark', textContent: 'Dark' }),
+  ]);
+  themeSelect.value = forcedTheme() ?? 'system';
+  themeSelect.addEventListener('change', () => {
+    const v = themeSelect.value;
+    forceTheme(v === 'light' || v === 'dark' ? v : null);
+    refresh();
+  });
+
   const wipeButton = button('Wipe save and clock, new game', () => {
     if (!confirm('Delete the save and start a new game?')) return;
     clearGame(store);
@@ -455,6 +480,7 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     row('Pet type', typeSelect, setTypeButton, newEggButton),
     row('Look (30+)', hairSelect, el('label', {}, [mustacheInput, 'mustache']), setLookButton),
     row('Player', awayButton),
+    row('Theme', themeSelect),
     row('Save', wipeButton),
     row('Pages', el('a', { href: './gallery.html', textContent: 'Sprite gallery →' })),
     statusLine,

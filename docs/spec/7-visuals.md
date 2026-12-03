@@ -42,14 +42,14 @@ These can combine. They also show while asleep (in bed or during a power nap), w
 | Wired | In a coffee rush (5.3, `5-actions.md`) | Its open eyes are 1 px taller, the extra pixel on top (just under the sad eyebrows), so the dark circles stay right under them. Closed and screwed-shut eyes don't change. The nerd's lenses grow one row at the top to hold them (from the side, the lens moves up a row), for the whole rush, blinks and sleep included |
 
 ### 7.3 Age traits
-| Age | Look |
+| Step | Look |
 |---|---|
-| Under 20 | Regular |
-| 20 to 50 | Its haircut, and for one pet in ten a cartoon fake mustache with curled-up tips, over the mouth |
-| Over 50 | The same, plus a wooden cane held behind the right hand (no cane if Fitness ≥ 4) |
+| Young (from birth) | Regular |
+| Adult (from its 20th birthday) | Its haircut, and for one pet in ten a cartoon fake mustache with curled-up tips, over the mouth |
+| Old (from its 50th birthday) | The same, plus a wooden cane held behind the right hand (no cane if Fitness ≥ 4) |
 
-Age is in whole years: 20 to 50 includes both 20 and 50, and the cane appears at 51. The cane is put aside while asleep and while an action keeps the right hand busy (holding something with it, or with both hands).
+Age is in whole years: the pet reaches the adult step at 20 years and the old step at 50. A step's look shows only once its birthday cake has played (8.5, `8-lifecycle.md`): until then the pet keeps the look of the step before, even past its age. The cane is put aside while asleep and while an action keeps the right hand busy (holding something with it, or with both hands).
 
 - **Haircut:** every pet has one of 13 short haircuts, all with the same chance, whatever its type: crew cut, side part, short spikes, short curls, spring curl (one hair rolling up into a spiral), kiss curl (one hair curling on the forehead), flame tuft, bob with bangs, top bun, two buns, side part with a flower, long side sweep, side ponytail. Dark brown hair; the type traits (béret, headband, glasses) sit on it.
 - **Mustache:** a rare extra, 10% of pets, worn with any haircut.
-- Both are rolled when the egg appears (8.1, `8-lifecycle.md`), right after the type, and never change during the pet's life. They only show from 20 years.
+- Both are rolled when the egg appears (8.1, `8-lifecycle.md`), right after the type, and never change during the pet's life. They only show from its 20th birthday cake (8.5, `8-lifecycle.md`).

@@ -1,7 +1,7 @@
 import { abortAction, actionStatus, beginAction } from './actions';
 import { bedEnergyLimit, isBusy } from './conditions';
 import { TIRED_WAKE_HAPPINESS, TIRED_WAKE_MAX_ENERGY, WAKE_MIN_ENERGY } from './constants';
-import { hatch, startNextGeneration } from './lifecycle';
+import { birthdayPending, hatch, lookStage, startNextGeneration } from './lifecycle';
 import { advanceTo } from './simulate';
 import { checkAutoWake, checkAwayBedtime, enterBed, leaveBed } from './sleep';
 import { changeStat } from './stats';
@@ -28,6 +28,7 @@ const NO_HEAD_SHAKE: ReadonlySet<RefusalReason> = new Set<RefusalReason>([
   'not-departed',
   'no-hatch-animation',
   'not-egg',
+  'no-birthday',
 ]);
 
 export function isHeadShake(reason: RefusalReason): boolean {
@@ -153,5 +154,18 @@ export function ackHatchAnimation(s: GameState, now: number): CommandResult {
   const events = advanceTo(s, now);
   if (!s.hatchAnimationPending) return refuse('no-hatch-animation', events);
   s.hatchAnimationPending = false;
+  return { ok: true, events };
+}
+
+/**
+ * Called by the UI once a birthday cake has played (8.5): the next waiting age step is celebrated,
+ * so its look shows (7.3). One step per call: with both waiting, the second needs its own cake.
+ * Refused (no head shake) when no cake is waiting, a dead or departed pet's included.
+ */
+export function celebrateBirthday(s: GameState, now: number): CommandResult {
+  const events = advanceTo(s, now);
+  if (!birthdayPending(s)) return refuse('no-birthday', events);
+  s.birthdaysCelebrated += 1;
+  events.push({ type: 'birthdayCelebrated', at: now, stage: lookStage(s) });
   return { ok: true, events };
 }

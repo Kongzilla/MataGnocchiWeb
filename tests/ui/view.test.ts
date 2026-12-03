@@ -1,23 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { BAR_STATS, actionCost, debugSetField } from '../../src/sim';
+import { BAR_STATS, HOUR_MS, actionCost, advanceTo, debugSetField } from '../../src/sim';
 import type { GameState } from '../../src/sim';
 import { CATEGORIES } from '../../src/ui/menu';
 import { MAIN, STATS } from '../../src/ui/nav';
 import type { CategoryId, Nav } from '../../src/ui/nav';
 import { controlsView, statsView } from '../../src/ui/view';
 import { pet, setStats } from '../helpers';
-import { harness } from './helpers';
+import { deadPet, harness } from './helpers';
 
 describe('stats screen (9.2)', () => {
-  it('a bar for every 0–5 stat, Age as a number, Money as a coin count', () => {
+  it('a bar for every 0–5 stat, then Money as a coin count, then Age as a number', () => {
     const s = pet('regular', { art: 2.5, money: 12, age: 31 });
     const view = controlsView(s, STATS, s.lastSeenAt);
     expect(view.open).toBe('stats');
     if (view.panel?.kind !== 'stats') throw new Error('stats panel expected');
     expect(view.panel.rows.map((r) => r.stat)).toEqual(BAR_STATS);
     expect(view.panel.rows.find((r) => r.stat === 'art')!.segments).toEqual(['full', 'full', 'half', 'empty', 'empty']);
-    expect(view.panel.ageYears).toBe(31);
-    expect(view.panel.money).toBe(12);
+    expect(view.panel.counts).toEqual([
+      { id: 'money', label: 'Money', icon: 'icon.coin', value: '12 coins', amount: 12, birthday: null },
+      { id: 'age', label: 'Age', icon: 'icon.age', value: '31 years', amount: 31, birthday: expect.closeTo(11 / 30) },
+    ]);
   });
 
   it('follows the stats', () => {
@@ -31,6 +33,46 @@ describe('stats screen (9.2)', () => {
   it('no panel on the main screen', () => {
     const s = pet();
     expect(controlsView(s, MAIN, s.lastSeenAt)).toMatchObject({ open: null, panel: null });
+  });
+});
+
+describe('the birthday bar under the Age number (9.2)', () => {
+  const bar = (s: GameState): number | null => statsView(s).counts.find((r) => r.id === 'age')!.birthday;
+  /** A pet of `years` years (plus `minutes`) that has had `cakes` birthday cakes. */
+  const aged = (years: number, cakes: number, minutes = 0): GameState => {
+    const s = pet('regular', { age: years });
+    s.birthdaysCelebrated = cakes;
+    s.minutesAlive += minutes;
+    return s;
+  };
+
+  it('young: from birth to the 20 years cake, in exact minutes, not whole years', () => {
+    expect(bar(pet())).toBe(0);
+    expect(bar(aged(10, 0))).toBe(0.5);
+    expect(bar(aged(10, 0, 60))).toBe(0.525);
+  });
+
+  it('a waiting cake keeps the dot on the tick, however long it waits', () => {
+    expect(bar(aged(20, 0))).toBe(1);
+    expect(bar(aged(60, 0))).toBe(1);
+    expect(bar(aged(50, 1))).toBe(1);
+  });
+
+  it('once the 20 years cake has played, it starts again from the left, toward 50 years', () => {
+    expect(bar(aged(20, 1))).toBe(0);
+    expect(bar(aged(35, 1))).toBe(0.5);
+  });
+
+  it('no bar once the 50 years cake has played; none on the Money row', () => {
+    expect(bar(aged(50, 2))).toBeNull();
+    expect(statsView(pet()).counts.find((r) => r.id === 'money')!.birthday).toBeNull();
+  });
+
+  it('a dead pet’s bar is frozen, like its stats', () => {
+    const s = deadPet();
+    const frozen = bar(s);
+    advanceTo(s, s.lastSeenAt + 10 * HOUR_MS);
+    expect(bar(s)).toBe(frozen);
   });
 });
 
@@ -61,7 +103,7 @@ describe('money in the title of a menu with priced items (9.3)', () => {
     for (const money of [0, 3, 12, 123_456]) {
       const s = pet('regular', { money });
       expect(balance(s, 'food')).toBe(money);
-      expect(balance(s, 'food')).toBe(statsView(s).money);
+      expect(balance(s, 'food')).toBe(statsView(s).counts.find((r) => r.id === 'money')!.amount);
     }
     // Shown even when nothing in the menu is affordable.
     const broke = pet('regular', { money: 0 });

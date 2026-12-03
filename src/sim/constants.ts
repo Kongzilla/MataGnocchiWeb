@@ -107,10 +107,14 @@ export const AWAY_BEDTIME_MAX_ENERGY = 0.5;
 
 export const MINUTES_PER_YEAR = 120; // 4.8
 /**
- * Age (whole years) from which the pet is an adult, for the rest of its life (7.3). The single
- * source for the render's age looks (`AGE_TRAITS.adultFromAge`) and the sim's adult rules.
+ * Age (whole years) from which the pet is an adult, for the rest of its life: its adult step (7.3,
+ * 8.5) and the sim's adult rules (the doctor's price, 5.7).
  */
 export const ADULT_FROM_AGE = 20;
+/** Age (whole years) of the old step (7.3, 8.5): the cane, once its birthday cake has played. */
+export const OLD_FROM_AGE = 50;
+/** The age steps in order (8.5), each celebrated with a birthday cake: adult, then old. */
+export const AGE_STEP_YEARS = [ADULT_FROM_AGE, OLD_FROM_AGE] as const;
 export const BASE_LIFESPAN_YEARS = 60;
 export const LIFESPAN_BONUS_YEARS = 12;
 export const NATURAL_DEATH_WINDOW_MIN = 24 * 60;

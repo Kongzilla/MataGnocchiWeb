@@ -1,5 +1,6 @@
 import {
   ADULT_FROM_AGE,
+  AGE_STEP_YEARS,
   BASE_LIFESPAN_YEARS,
   EGG_DURATION_MS,
   FIRST_PET_TYPE,
@@ -14,9 +15,9 @@ import {
 import { randomFloat, randomInt } from './rng';
 import type { RngHolder } from './rng';
 import { freshTimers, syncConditionalTimers } from './timers';
-import { HAIR_STYLES, PET_TYPES } from './types';
+import { AGE_STAGES, HAIR_STYLES, PET_TYPES } from './types';
 import type { InheritedStat } from './constants';
-import type { GameState, PetType, SimEvent, Stats } from './types';
+import type { AgeStage, GameState, PetType, SimEvent, Stats } from './types';
 
 // ---------- Age and lifespan (4.8) ----------
 
@@ -27,6 +28,42 @@ export function ageYears(s: GameState): number {
 /** An adult from ADULT_FROM_AGE whole years, to the end of its life (7.3, the doctor's price 5.7). */
 export function isAdult(s: GameState): boolean {
   return ageYears(s) >= ADULT_FROM_AGE;
+}
+
+// ---------- Age steps and birthdays (7.3, 8.5) ----------
+
+/** How many age steps a pet of `minutesAlive` has reached (0 to 2), whether or not their cakes played. */
+export function ageStepsReachedAt(minutesAlive: number): number {
+  const years = Math.floor(minutesAlive / MINUTES_PER_YEAR);
+  return AGE_STEP_YEARS.filter((step) => years >= step).length;
+}
+
+export function ageStepsReached(s: GameState): number {
+  return ageStepsReachedAt(s.minutesAlive);
+}
+
+/** The stage the look shows (7.3): the last step whose birthday cake has played (8.5). */
+export function lookStage(s: GameState): AgeStage {
+  return AGE_STAGES[s.birthdaysCelebrated]!;
+}
+
+/** A living pet has reached a step whose birthday cake hasn't played yet (8.5). */
+export function birthdayPending(s: GameState): boolean {
+  return s.phase === 'alive' && s.birthdaysCelebrated < ageStepsReached(s);
+}
+
+/**
+ * How far the pet has come toward its next birthday cake (the birthday bar, 9.2), from 0 to 1: from
+ * the last celebrated step (birth before the first) to the next one, in exact minutes, not whole
+ * years. 1 while its cake is waiting. Null once every step is celebrated. Frozen with `minutesAlive`.
+ */
+export function birthdayProgress(s: GameState): number | null {
+  const celebrated = s.birthdaysCelebrated;
+  const to = AGE_STEP_YEARS[celebrated];
+  if (to === undefined) return null;
+  const from = celebrated === 0 ? 0 : AGE_STEP_YEARS[celebrated - 1]!;
+  const progress = (s.minutesAlive - from * MINUTES_PER_YEAR) / ((to - from) * MINUTES_PER_YEAR);
+  return Math.min(1, Math.max(0, progress));
 }
 
 export interface LifespanBonuses {
@@ -89,6 +126,7 @@ function freshLife(petType: PetType, look: Look, now: number): LifeFields {
     fitnessBonusActive: false,
     naturalDeathAtMinute: null,
     hatchAnimationPending: false,
+    birthdaysCelebrated: 0,
     action: null,
     cooldownUntil: {},
     cakeBonusAt: null,

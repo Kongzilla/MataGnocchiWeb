@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { advanceTo, createGame, goToBed, PET_TYPES } from '../../src/sim';
-import { appearanceFromState, ageStage } from '../../src/render/appearance';
-import { AGE_TRAITS } from '../../src/render/constants';
-import { ADULT_FROM_AGE } from '../../src/sim/constants';
+import { appearanceFromState } from '../../src/render/appearance';
 import { T0, at, begin, newborn, pet, setStats } from '../helpers';
 
 const statuses = (values: Parameters<typeof pet>[1]) => appearanceFromState(pet('regular', values)).statuses;
@@ -80,41 +78,49 @@ describe('appearanceFromState: the farewell (8.2)', () => {
 });
 
 describe('appearanceFromState: age traits (7.3)', () => {
+  // `pet` with an age has had the cakes of the steps it reached (8.5).
   const traits = (age: number, fitness = 0) => {
     const a = appearanceFromState(pet('regular', { age, fitness }));
     return { stage: a.ageStage, mustache: a.mustache, cane: a.cane };
   };
 
-  it('under 20: regular', () => {
+  it('young (under 20): regular', () => {
     expect(traits(0)).toEqual({ stage: 'young', mustache: false, cane: false });
     expect(traits(19)).toEqual({ stage: 'young', mustache: false, cane: false });
   });
 
-  it('20 to 50: mustache', () => {
+  it('adult (20 to 49): mustache', () => {
     expect(traits(20)).toEqual({ stage: 'adult', mustache: true, cane: false });
     expect(traits(30)).toEqual({ stage: 'adult', mustache: true, cane: false });
-    expect(traits(50)).toEqual({ stage: 'adult', mustache: true, cane: false });
+    expect(traits(49)).toEqual({ stage: 'adult', mustache: true, cane: false });
   });
 
-  it('over 50: mustache and cane', () => {
-    expect(traits(51)).toEqual({ stage: 'old', mustache: true, cane: true });
+  it('old (from 50): mustache and cane', () => {
+    expect(traits(50)).toEqual({ stage: 'old', mustache: true, cane: true });
     expect(traits(90)).toEqual({ stage: 'old', mustache: true, cane: true });
   });
 
   it('no cane at Fitness ≥ 4', () => {
-    expect(traits(51, 3.5).cane).toBe(true);
-    expect(traits(51, 4)).toEqual({ stage: 'old', mustache: true, cane: false });
+    expect(traits(50, 3.5).cane).toBe(true);
+    expect(traits(50, 4)).toEqual({ stage: 'old', mustache: true, cane: false });
   });
 
-  it('age stage uses whole years', () => {
-    expect(ageStage(19)).toBe('young');
-    expect(ageStage(20)).toBe('adult');
-    expect(ageStage(50)).toBe('adult');
-    expect(ageStage(51)).toBe('old');
-  });
-
-  it('the adult age is the sim’s: the looks and the adult rules share one constant', () => {
-    expect(AGE_TRAITS.adultFromAge).toBe(ADULT_FROM_AGE);
+  it('the look follows the birthday cakes, not the age (8.5): a step waiting for its cake keeps the look before', () => {
+    const look = (age: number, celebrated: number) => {
+      const s = pet('regular', { age });
+      s.birthdaysCelebrated = celebrated;
+      s.hair = 'crew';
+      s.mustache = true;
+      const a = appearanceFromState(s);
+      return { stage: a.ageStage, hair: a.hair, mustache: a.mustache, cane: a.cane };
+    };
+    const young = { stage: 'young', hair: null, mustache: false, cane: false };
+    const adult = { stage: 'adult', hair: 'crew', mustache: true, cane: false };
+    expect(look(30, 0)).toEqual(young);
+    expect(look(30, 1)).toEqual(adult);
+    expect(look(70, 0)).toEqual(young);
+    expect(look(70, 1)).toEqual(adult);
+    expect(look(70, 2)).toEqual({ ...adult, stage: 'old', cane: true });
   });
 });
 

@@ -1,4 +1,12 @@
-import { EGG_DURATION_MS, MINUTE_MS, advanceTo, createGame, debugSetField, startAction } from '../src/sim';
+import {
+  EGG_DURATION_MS,
+  MINUTE_MS,
+  advanceTo,
+  ageStepsReached,
+  createGame,
+  debugSetField,
+  startAction,
+} from '../src/sim';
 import type { ActionId, DebugField, GameState, PetType, SimEvent } from '../src/sim';
 import { randomFloat } from '../src/sim/rng';
 
@@ -62,11 +70,13 @@ export function statAt(s: GameState, minute: number, stat: keyof GameState['stat
 
 /**
  * A newborn of the given type with some stats set (at minute 0). Its Energy is set to 2, a middle
- * value the action tests build on (a real newborn starts at 5), unless `values` sets it.
+ * value the action tests build on (a real newborn starts at 5), unless `values` sets it. A pet given
+ * an age has had the birthday cakes of the steps it reached (8.5), so it shows the look of its age.
  */
 export function pet(type: PetType = 'regular', values: Partial<Record<DebugField, number>> = {}): GameState {
   const s = newborn({ type });
   setStats(s, { energy: 2, ...values });
+  if (values.age !== undefined) s.birthdaysCelebrated = ageStepsReached(s);
   return s;
 }
 

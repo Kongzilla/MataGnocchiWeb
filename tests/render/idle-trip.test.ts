@@ -7,7 +7,14 @@ import type { DrawCommand } from '../../src/render/compose';
 import { FRAME_MS, IDLE_TRIP, PET_SCREEN_ORIGIN, SCREEN_WIDTH } from '../../src/render/constants';
 import { LIBRARY } from '../../src/render/sprites';
 import { IDLE } from '../../src/render/sprites/gnocchi';
-import { IDLE_TRIP_POSE, cycleFrames, cycleLength, idleTripFrame, tripCycle } from '../../src/render/sprites/idleTrip';
+import {
+  IDLE_TRIP_POSE,
+  cycleFrames,
+  cycleLength,
+  idleTripFrame,
+  idleTripInMiddle,
+  tripCycle,
+} from '../../src/render/sprites/idleTrip';
 import type { TripCycle } from '../../src/render/sprites/idleTrip';
 import { walkStep } from '../../src/render/sprites/walk';
 import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
@@ -196,4 +203,21 @@ describe('on the screen', () => {
             for (const [px, py] of pixels(c)) if (hud.has(px * 1000 + py)) clashes.push(`${petType} ${hair}`);
     expect([...new Set(clashes)]).toEqual([]);
   }, 30_000);
+});
+
+describe('the middle of the screen, where the birthday cake waits for the pet (8.5)', () => {
+  it('only while it idles in the middle in front view: not walking out or back, nor at the far end', () => {
+    const start = 123_456;
+    for (let loop = 0; loop < 3; loop++) {
+      const first = Array.from({ length: loop }, (_, l) => cycleLength(tripCycle(start, l))).reduce((a, b) => a + b, 0);
+      const c = tripCycle(start, loop);
+      for (let i = 0; i < cycleLength(c); i++) {
+        const elapsed = (first + i) * FRAME_MS;
+        const f = idleTripFrame(start, elapsed);
+        const middle = x(f) === 0 && f.view !== 'side' && !f.flip;
+        expect(idleTripInMiddle(start, elapsed)).toBe(i < c.waitFrames);
+        if (i < c.waitFrames) expect(middle).toBe(true);
+      }
+    }
+  });
 });

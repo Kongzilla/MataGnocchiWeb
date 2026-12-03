@@ -130,6 +130,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 
 ### 4.8 Age and lifespan
 - Age increases by 1 year every 120 minutes after birth, awake or asleep. Base lifespan is 60 years (5 real days).
+- The pet reaches its adult step at 20 years and its old step at 50, each celebrated with a birthday cake (8.5, `8-lifecycle.md`).
 - Lifespan bonuses:
 
 | Bonus | Activation | Duration |

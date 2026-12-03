@@ -4,6 +4,7 @@ import { buildLibrary } from '../sprite';
 import type { Sprite } from '../sprite';
 import { ACTIVITY_ANIMATIONS, ACTIVITY_SPRITES } from './activities';
 import { BATHING_ANIMATIONS, BATHING_SPRITES } from './bathing';
+import { BIRTHDAY_ANIMATIONS, BIRTHDAY_SPRITES } from './birthday';
 import { FAREWELL_ANIMATIONS, FAREWELL_SCENERIES, FAREWELL_SPRITES } from './farewell';
 import { FONT_SPRITES } from './font';
 import { FOOD_ANIMATIONS, FOOD_SPRITES } from './food';
@@ -38,6 +39,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...HEALING_SPRITES,
   ...WORK_SPRITES,
   ...FAREWELL_SPRITES,
+  ...BIRTHDAY_SPRITES,
 ];
 export const LIBRARY = buildLibrary(ALL_SPRITES);
 
@@ -53,6 +55,7 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   ...WORK_ANIMATIONS,
   ...LIFECYCLE_ANIMATIONS,
   ...FAREWELL_ANIMATIONS,
+  ...BIRTHDAY_ANIMATIONS,
 ];
 export const ANIMATIONS: ReadonlyMap<string, Animation> = new Map(ALL_ANIMATIONS.map((a) => [a.name, a]));
 
