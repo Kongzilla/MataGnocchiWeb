@@ -1,0 +1,88 @@
+# MataGnocchi
+
+A tiny virtual gnocchi that lives in your browser. Feed it, wash it, send it to work and keep it happy.
+
+**[Play it here](https://matagnocchiweb.netlify.app/)**
+
+![A pixel-art gnocchi, smiling, between four game screens: busking, reading, video games and asleep in bed.](public/og-image.png)
+
+The name combines "Tamagotchi", "gnocchi" and "Mata ne!" (Japanese for "see you later").
+
+## The game
+
+You raise one pet at a time. It hatches from a bag of gnocchi pasta, and time keeps passing while the game is closed.
+
+- **Look after it.** Health, Hunger, Happiness, Hygiene and Energy change over time, and you train its Fitness, Intelligence and Art.
+- **Keep it busy.** It can eat, sleep, bathe, read, play video games, work out, make art, go for a walk, see a doctor or a therapist, and earn coins at a desk job, in manual labor or busking.
+- **Watch it grow up.** It celebrates birthdays and changes its look with age.
+- **Raise the next one.** When a pet's life ends, a new egg appears. Later generations can be of different types, each with its own trait and rules.
+
+The game is built for desktop browsers. Mobile support and installation as an app are the next milestone. Your progress is saved in your browser's `localStorage`.
+
+## Running it locally
+
+You need [Node.js](https://nodejs.org/) 22.12 or later.
+
+```sh
+git clone https://github.com/Kongzilla/MataGnocchiWeb.git
+cd MataGnocchiWeb
+npm install
+npm run dev
+```
+
+Then open http://localhost:5173/. In development, a debug panel under the game can speed up or skip time, set stats and force a pet type. A sprite gallery is at http://localhost:5173/gallery.html.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm test` | Run all tests once |
+| `npm run test:watch` | Run the tests in watch mode |
+| `npm run typecheck` | Type-check the project |
+| `npm run lint` | Check formatting and lint rules |
+| `npm run format` | Apply the formatting and safe lint fixes |
+| `npm run build` | Type-check, then make the production build in `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run images` | Redraw the icons and the link preview image in `public/` from the sprites |
+
+## How it's built
+
+TypeScript, Vite, Vitest and Biome, with no runtime dependencies. The game is drawn on a plain HTML canvas without a game engine, and every sprite is TypeScript data.
+
+| Folder | Contents |
+|---|---|
+| `src/sim/` | The simulation: state, rules, actions, lifecycle and saves |
+| `src/render/` | Sprites and drawing |
+| `src/ui/` | Buttons, menus, stats screen and game loop |
+| `src/app/` | Browser glue, such as storage |
+| `tests/` | Tests for each layer |
+| `docs/` | The game specification and implementation notes |
+
+The simulation is pure TypeScript with no access to the DOM or the real clock. Time is passed in, and randomness comes from a seeded generator stored in the save, so catching up after an absence gives the same result as leaving the game open.
+
+## Documentation
+
+- [Game specification](docs/spec/README.md): the source of truth for every rule and number (it contains spoilers)
+- [File layout](docs/layout.md): what each file holds
+- [History](docs/history.md): what each milestone and balance update added
+
+## Contributing
+
+Install the Git hooks once per clone:
+
+```sh
+npx lefthook install
+```
+
+- Work on a branch created from `origin/main`, and merge it by pull request.
+- Keep the branch up to date by rebasing it on `origin/main`, without merge commits.
+- Write commit messages as [Conventional Commits](https://www.conventionalcommits.org/).
+- Every commit must pass the type-check, the tests and the lint. Every push must also pass the build.
+- When a game rule changes, update the specification, the code and the tests together.
+
+[CLAUDE.md](CLAUDE.md) has the full conventions.
+
+## Deployment
+
+Netlify deploys `main` to production. Branch deploys and deploy previews also include the sprite gallery and the debug tools.
