@@ -8,11 +8,13 @@
 - **Hatching** (1 s): the bag jumps 2 px, stretched (500 ms), then bursts (500 ms): a yellow and white star, torn bits of plastic and gnocchi flying out. Then the pet appears.
 - If the player is away at hatching time and returns **within 10 minutes after birth**, the hatching animation plays as if it just happened. Aging and stats still count from the real birth time.
 - If the player returns more than 10 minutes after birth, the animation is skipped.
+- The animation only plays while the player is there (not away, 4.5): one cut short by the player leaving plays again from the start when they return, within the same 10 minutes.
 
 ### 8.2 Natural death
 - Happens at the scheduled moment (see 4.8, `4-passive.md`).
 - Animation (the farewell, 17.5 s, in side view): the pet walks down a street of houses (3 s, the street scrolling past), buys a bag of gnocchi pasta at the supermarket (4 s: in the doorway, the sliding doors close over it, a coin pops up, the doors open on it holding the bag), then comes home (10.5 s: in from the left carrying the bag in front of it, puts it down on its own spot, blinks, and walks off to the right, behind the bag).
 - The pet looks as it does, its type traits, haircut, mustache and cane (if not fit) included, but shows no status (7.2, `7-visuals.md`) except the blush, like the ghost, and it is awake even if it left from its bed.
+- The farewell only plays while the player is there: if the pet leaves while the player is away (4.5), the farewell waits for them, however long they are away, and plays in full when they return. One cut short by the player leaving plays again from the start.
 - Then the game resets (8.4) and a new egg phase begins: the bag on the floor is the new egg, on the same spot. The new pet inherits the old one's trained stats (8.4).
 
 ### 8.3 Death from health

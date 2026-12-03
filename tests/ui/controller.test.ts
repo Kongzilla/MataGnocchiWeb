@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EGG_DURATION_MS, HATCH_ANIMATION_WINDOW_MS, HOUR_MS, MINUTE_MS, advanceTo, createGame } from '../../src/sim';
-import { DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS, SUSPEND_GAP_MS } from '../../src/ui/constants';
+import { AUTOSAVE_MS, DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS, SUSPEND_GAP_MS } from '../../src/ui/constants';
 import { PET_SCREEN_ORIGIN } from '../../src/render/constants';
 import { T0, pet } from '../helpers';
 import type { ControllerNotice } from '../../src/ui/controller';
@@ -51,6 +51,73 @@ describe('lifecycle hooks (8.1–8.3)', () => {
     expect(h.controller.state.phase).toBe('egg');
     expect(h.controller.state.generation).toBe(generation + 1);
     expect(h.saves.at(-1)!.phase).toBe('egg');
+  });
+
+  describe('the player away: the hatching and the farewell wait for them (8.1, 8.2)', () => {
+    /** A hidden tab: no frames, only the autosave interval's update every 30 s, for `ms`. */
+    const hiddenTicks = (h: ReturnType<typeof harness>, ms: number) => {
+      for (let t = 0; t < ms; t += AUTOSAVE_MS) {
+        h.advance(AUTOSAVE_MS);
+        h.controller.update();
+      }
+    };
+
+    it('a pet that left while the page was hidden: the farewell waits, then plays in full on return', () => {
+      const h = harness(departedPet());
+      h.controller.setAway(true);
+      hiddenTicks(h, 2 * HOUR_MS);
+      expect(h.controller.state.phase).toBe('departed');
+      expect(h.controller.effects.departureStartedAt).toBeNull();
+      h.controller.setAway(false);
+      h.controller.update();
+      expect(h.controller.effects.departureStartedAt).toBe(h.real.t);
+      h.advance(1000, DEPARTURE_MS - 1);
+      h.controller.update();
+      expect(h.controller.state.phase).toBe('departed');
+      h.advance(1000, 1);
+      h.controller.update();
+      expect(h.controller.state.phase).toBe('egg');
+    });
+
+    it('leaving during the farewell: it starts over on return', () => {
+      const h = harness(departedPet());
+      h.controller.update();
+      h.advance(1000, DEPARTURE_MS - 1000);
+      h.controller.update();
+      h.controller.setAway(true);
+      hiddenTicks(h, 5 * MINUTE_MS);
+      expect(h.controller.state.phase).toBe('departed');
+      h.controller.setAway(false);
+      h.controller.update();
+      expect(h.controller.effects.departureStartedAt).toBe(h.real.t);
+      expect(h.controller.state.phase).toBe('departed');
+    });
+
+    it('an egg that hatched while the page was hidden: the hatching plays on a return within 10 min', () => {
+      const h = harness(createGame(1, T0));
+      h.controller.setAway(true);
+      hiddenTicks(h, EGG_DURATION_MS + 5 * MINUTE_MS);
+      expect(h.controller.state).toMatchObject({ phase: 'alive', hatchAnimationPending: true });
+      expect(h.controller.effects.popStartedAt).toBeNull();
+      h.controller.setAway(false);
+      h.controller.update();
+      expect(h.controller.effects.popStartedAt).toBe(h.real.t);
+      h.advance(1000, HATCH_POP_MS);
+      h.controller.update();
+      expect(h.controller.state.hatchAnimationPending).toBe(false);
+    });
+
+    it('the computer sleeping during the farewell: it starts over after the pause', () => {
+      const h = harness(departedPet());
+      h.controller.update();
+      h.advance(1000, 5000);
+      h.controller.update();
+      h.suspend(HOUR_MS);
+      h.real.t += HOUR_MS; // performance.now() may run on while the computer sleeps
+      h.controller.update();
+      expect(h.controller.state.phase).toBe('departed');
+      expect(h.controller.effects.departureStartedAt).toBe(h.real.t);
+    });
   });
 
   /** A harness on a new egg, with a point on the bag. */
