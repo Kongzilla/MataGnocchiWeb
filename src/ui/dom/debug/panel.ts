@@ -28,6 +28,7 @@ import {
 } from '../../../sim';
 import type { ActionId, DebugField, GameState, HairStyle, PetType, RefusalReason, SimEvent, Stats } from '../../../sim';
 import type { DebugClock } from '../../../app/clock';
+import { forceTheme, forcedTheme } from '../theme';
 import { randomSeed } from '../../../app/seed';
 import { clearGame } from '../../../app/storage';
 import type { KeyValueStore } from '../../../app/storage';
@@ -443,6 +444,20 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     refresh();
   });
 
+  // The page's theme, to check both without changing the system's setting. Not saved: a reload
+  // follows the system again.
+  const themeSelect = el('select', {}, [
+    el('option', { value: 'system', textContent: 'System' }),
+    el('option', { value: 'light', textContent: 'Light' }),
+    el('option', { value: 'dark', textContent: 'Dark' }),
+  ]);
+  themeSelect.value = forcedTheme() ?? 'system';
+  themeSelect.addEventListener('change', () => {
+    const v = themeSelect.value;
+    forceTheme(v === 'light' || v === 'dark' ? v : null);
+    refresh();
+  });
+
   const wipeButton = button('Wipe save and clock, new game', () => {
     if (!confirm('Delete the save and start a new game?')) return;
     clearGame(store);
@@ -465,6 +480,7 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     row('Pet type', typeSelect, setTypeButton, newEggButton),
     row('Look (30+)', hairSelect, el('label', {}, [mustacheInput, 'mustache']), setLookButton),
     row('Player', awayButton),
+    row('Theme', themeSelect),
     row('Save', wipeButton),
     row('Pages', el('a', { href: './gallery.html', textContent: 'Sprite gallery →' })),
     statusLine,

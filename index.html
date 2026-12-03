@@ -32,8 +32,9 @@
         --button: #fff3cf;
         --button-on: #f3d58a;
       }
+      /* Dark: the system's choice, unless the debug panel forces a theme (data-theme on <html>). */
       @media (prefers-color-scheme: dark) {
-        :root {
+        :root:not([data-theme='light']) {
           --bg: #1d1c1a;
           --fg: #ece8de;
           --muted: #a29e94;
@@ -42,6 +43,15 @@
           --button: #3a362e;
           --button-on: #6b5a2e;
         }
+      }
+      :root[data-theme='dark'] {
+        --bg: #1d1c1a;
+        --fg: #ece8de;
+        --muted: #a29e94;
+        --panel: #2a2824;
+        --border: #0d0d0d;
+        --button: #3a362e;
+        --button-on: #6b5a2e;
       }
       * { box-sizing: border-box; }
       body {
