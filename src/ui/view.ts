@@ -2,6 +2,7 @@ import { ageYears } from '../sim';
 import type { BarStat, GameState } from '../sim';
 import { STAT_ROWS, barCaps, barSegments } from './bars';
 import type { Segment } from './bars';
+import { formatMoney } from './format';
 import { ACTION_ICONS, ACTION_LABELS, category, categoryViews, itemViews } from './menu';
 import type { CategoryView, MenuItemView } from './menu';
 import { mainButtons } from './nav';
@@ -17,12 +18,22 @@ export interface StatRowView {
   segments: Segment[];
 }
 
-/** The stats screen (9.2): a bar for every 0–5 stat, Age as a number, Money as a coin count. */
+/** A stats screen row shown as a number (9.2): Age in years, Money in coins. */
+export interface CountRowView {
+  id: 'age' | 'money';
+  label: string;
+  icon: string;
+  /** The number and its unit, as shown: "31 years", "12 coins". */
+  value: string;
+  /** The bare number, for the tests and the menu's money (9.3). */
+  amount: number;
+}
+
+/** The stats screen (9.2): a bar for every 0–5 stat, then the count rows in their order. */
 export interface StatsView {
   kind: 'stats';
   rows: StatRowView[];
-  ageYears: number;
-  money: number;
+  counts: CountRowView[];
 }
 
 /** The actions menu (9.3): the six categories. */
@@ -68,9 +79,16 @@ export function statsView(s: GameState): StatsView {
       icon,
       segments: barSegments(s.stats[stat], barCaps(s, stat)),
     })),
-    ageYears: ageYears(s),
-    money: s.stats.money,
+    counts: [ageRow(ageYears(s)), moneyRow(s.stats.money)],
   };
+}
+
+function ageRow(years: number): CountRowView {
+  return { id: 'age', label: 'Age', icon: 'icon.age', value: `${years} years`, amount: years };
+}
+
+function moneyRow(money: number): CountRowView {
+  return { id: 'money', label: 'Money', icon: 'icon.coin', value: `${formatMoney(money)} coins`, amount: money };
 }
 
 function panelView(s: GameState, nav: Nav, now: number): PanelView {

@@ -16,8 +16,10 @@ describe('stats screen (9.2)', () => {
     if (view.panel?.kind !== 'stats') throw new Error('stats panel expected');
     expect(view.panel.rows.map((r) => r.stat)).toEqual(BAR_STATS);
     expect(view.panel.rows.find((r) => r.stat === 'art')!.segments).toEqual(['full', 'full', 'half', 'empty', 'empty']);
-    expect(view.panel.ageYears).toBe(31);
-    expect(view.panel.money).toBe(12);
+    expect(view.panel.counts).toEqual([
+      { id: 'age', label: 'Age', icon: 'icon.age', value: '31 years', amount: 31 },
+      { id: 'money', label: 'Money', icon: 'icon.coin', value: '12 coins', amount: 12 },
+    ]);
   });
 
   it('follows the stats', () => {
@@ -61,7 +63,7 @@ describe('money in the title of a menu with priced items (9.3)', () => {
     for (const money of [0, 3, 12, 123_456]) {
       const s = pet('regular', { money });
       expect(balance(s, 'food')).toBe(money);
-      expect(balance(s, 'food')).toBe(statsView(s).money);
+      expect(balance(s, 'food')).toBe(statsView(s).counts.find((r) => r.id === 'money')!.amount);
     }
     // Shown even when nothing in the menu is affordable.
     const broke = pet('regular', { money: 0 });

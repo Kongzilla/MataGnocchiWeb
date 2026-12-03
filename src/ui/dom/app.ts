@@ -102,16 +102,13 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     for (const r of stats.rows) {
       cells.push(iconCanvas(r.icon), el('span', { textContent: r.label }), barCanvas(r.segments, barRecolor(r.stat)));
     }
-    cells.push(
-      iconCanvas('icon.age'),
-      el('span', { textContent: 'Age' }),
-      el('span', { className: 'value', textContent: `${stats.ageYears} years` }),
-    );
-    cells.push(
-      iconCanvas('icon.coin'),
-      el('span', { textContent: 'Money' }),
-      el('span', { className: 'value', textContent: `${formatMoney(stats.money)} coins` }),
-    );
+    for (const r of stats.counts) {
+      cells.push(
+        iconCanvas(r.icon),
+        el('span', { textContent: r.label }),
+        el('span', { className: 'value', textContent: r.value }),
+      );
+    }
     return [el('div', { className: 'stats-grid' }, cells)];
   }
 
