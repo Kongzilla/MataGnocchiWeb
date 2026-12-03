@@ -180,7 +180,7 @@ describe('6. Pet types', () => {
 
 describe('6. The next pet type, by the age at death (8.4)', () => {
   const YOUNG = { active: 1, artistic: 1, nerd: 1 };
-  const OLD = { regular: 11, active: 12, artistic: 13, nerd: 14, hyperphagic: 15, depressive: 17, anorexic: 18 };
+  const OLD = { regular: 13, active: 13, artistic: 13, nerd: 13, hyperphagic: 16, depressive: 16, anorexic: 16 };
   /** An egg whose previous pet reached `minutes` of life, ready for startNextGeneration. */
   const agedGame = (seed: number, minutes: number): GameState => {
     const s = createGame(seed, T0);
