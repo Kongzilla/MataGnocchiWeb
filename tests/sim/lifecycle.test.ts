@@ -15,6 +15,7 @@ import {
   nextPetTypeWeights,
   finishDeparture,
   goToBed,
+  hatchNow,
   lifespanBonuses,
   lifespanYears,
   sendGhostToHeaven,
@@ -82,6 +83,42 @@ describe('8.1 Egg phase', () => {
     expect(s.phase).toBe('alive');
     expect(s.bornAt).toBe(T0 + EGG_DURATION_MS);
     expect(events).toEqual([{ type: 'hatched', at: T0 + EGG_DURATION_MS }]);
+  });
+
+  it('hatching early: the pet is born at that moment, and everything counts from there', () => {
+    const s = createGame(1, T0);
+    const now = T0 + 10_000;
+    const r = hatchNow(s, now);
+    expect(r).toEqual({ ok: true, events: [{ type: 'hatched', at: now }] });
+    expect(s).toMatchObject({ phase: 'alive', bornAt: now, lastTickAt: now, hatchAnimationPending: true });
+    // The first hunger decay is a full 45 min after this birth, not after egg start + 30 s.
+    advanceTo(s, now + 45 * MINUTE_MS - 1);
+    expect(s.stats.hunger).toBe(2);
+    advanceTo(s, now + 45 * MINUTE_MS);
+    expect(s.stats.hunger).toBe(1.5);
+    expect(s.minutesAlive).toBe(45);
+  });
+
+  it('hatching early is refused once the egg has hatched (no head shake), and leaves nothing behind', () => {
+    const s = createGame(1, T0);
+    expect(hatchNow(s, T0 + EGG_DURATION_MS)).toMatchObject({ ok: false, reason: 'not-egg', headShake: false });
+    expect(s.bornAt).toBe(T0 + EGG_DURATION_MS); // the catch-up hatched it on time
+    const dead = newborn();
+    setStats(dead, { health: 0 });
+    advanceTo(dead, at(dead, 1));
+    expect(hatchNow(dead, at(dead, 1))).toMatchObject({ ok: false, reason: 'not-egg' });
+  });
+
+  it('hatching early gives the same result live and offline', () => {
+    const play = (live: boolean): GameState => {
+      const s = createGame(5, T0);
+      if (live) for (let t = T0 + 999; t < T0 + 12_345; t += 999) advanceTo(s, t);
+      hatchNow(s, T0 + 12_345);
+      if (live) for (let t = s.lastSeenAt + 7_777; t < T0 + 3 * 60 * MINUTE_MS; t += 7_777) advanceTo(s, t);
+      advanceTo(s, T0 + 3 * 60 * MINUTE_MS);
+      return s;
+    };
+    expect(play(true)).toEqual(play(false));
   });
 
   it('when away at hatching time, aging and stats still count from the real birth time', () => {

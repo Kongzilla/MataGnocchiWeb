@@ -177,9 +177,11 @@ export function hatchAt(s: GameState): number {
   return s.eggStartedAt + EGG_DURATION_MS;
 }
 
-/** Birth: all timers and aging start now. The hatching animation becomes pending. */
-export function hatch(s: GameState, events: SimEvent[]): void {
-  const bornAt = hatchAt(s);
+/**
+ * Birth at `bornAt` (the end of the 30 s egg, or earlier when the player hatches it, 8.1): all timers
+ * and aging start then. The hatching animation becomes pending.
+ */
+export function hatch(s: GameState, events: SimEvent[], bornAt = hatchAt(s)): void {
   s.phase = 'alive';
   s.bornAt = bornAt;
   s.lastTickAt = bornAt;

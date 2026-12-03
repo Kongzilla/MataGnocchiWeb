@@ -4,6 +4,7 @@
 - A new game, or a new generation, starts with a wobbling plastic bag of gnocchi pasta. No information or stats are shown. The pet's look (haircut and rare mustache, 7.3, `7-visuals.md`) is rolled now, even for the first pet.
 - **The bag:** clear plastic tied at the top, the gnocchi showing through it, a red label with a little gnocchi on it. It wobbles by squashing (wider, shorter) and stretching (narrower, taller) in place, its bottom on the ground: upright, squashed, upright, stretched (2 s loop). It stands on the pet's spot, where the departing pet put it down (8.2).
 - After 30 seconds the bag pops and the pet is born. Birth time = egg start + 30 seconds. All timers and aging start at birth.
+- **Hatching early:** the player can hatch the bag before its 30 seconds are up (9.1, `9-interface.md`). The pet is then born at that moment, and everything else is the same: the hatching animation, and all timers and aging from that birth time.
 - **Hatching** (1 s): the bag jumps 2 px, stretched (500 ms), then bursts (500 ms): a yellow and white star, torn bits of plastic and gnocchi flying out. Then the pet appears.
 - If the player is away at hatching time and returns **within 10 minutes after birth**, the hatching animation plays as if it just happened. Aging and stats still count from the real birth time.
 - If the player returns more than 10 minutes after birth, the animation is skipped.
