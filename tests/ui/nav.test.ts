@@ -57,3 +57,15 @@ describe('navigation', () => {
     expect(normalizeNav(openCategory('sleeping'), pet())).toEqual(openCategory('sleeping'));
   });
 });
+
+describe('a birthday cake playing (8.5, 9.1)', () => {
+  it('Actions is greyed out, the chart still works', () => {
+    expect(mainButtons(pet(), true)).toEqual({ chart: true, primary: { kind: 'actions', enabled: false } });
+  });
+
+  it('an open actions menu closes; the stats screen stays open', () => {
+    expect(normalizeNav({ screen: 'menu', category: null }, pet(), true)).toEqual(MAIN);
+    expect(normalizeNav(openCategory('food'), pet(), true)).toEqual(MAIN);
+    expect(normalizeNav(STATS, pet(), true)).toEqual(STATS);
+  });
+});

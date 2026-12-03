@@ -1,7 +1,9 @@
 import {
   ackHatchAnimation,
   advanceTo,
+  birthdayPending,
   cancelAction,
+  celebrateBirthday,
   finishDeparture,
   goToBed,
   hatchNow,
@@ -13,8 +15,9 @@ import {
 import { appearanceFromState } from '../render/appearance';
 import { pickAnimation } from '../render/compose';
 import { ANIMATIONS } from '../render/sprites';
+import { idleTripInMiddle } from '../render/sprites/idleTrip';
 import type { CommandResult, GameState, SimEvent } from '../sim';
-import { DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS, SUSPEND_GAP_MS } from './constants';
+import { BIRTHDAY_MS, DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS, SUSPEND_GAP_MS } from './constants';
 import { actionClock, idleClock, noEffects, tapEgg } from './effects';
 import type { Effects } from './effects';
 import { ACTION_LABELS, BED_LABELS } from './menu';
@@ -110,7 +113,7 @@ export class GameController {
     if (events.length > 0 || this.changedSinceSave()) this.save();
     this.notify({ events });
     this.runLifecycleEffects();
-    this.nav = normalizeNav(this.nav, this.state);
+    this.nav = normalizeNav(this.nav, this.state, this.birthdayPlaying());
     this.lastWall = this.deps.wallNow();
   }
 
@@ -125,16 +128,23 @@ export class GameController {
     const leftAt = this.state.lastSeenAt;
     this.command('Player left (long pause)', (s) => setAway(s, leftAt, true));
     this.command('Player returned', (s, now) => setAway(s, now, false));
-    // The player saw nothing during the pause: the hatching and the farewell start over (8.1, 8.2).
+    // The player saw nothing during the pause: the hatching, the farewell and the birthday cake
+    // start over (8.1, 8.2, 8.5).
     this.effects.popStartedAt = null;
     this.effects.departureStartedAt = null;
+    this.effects.birthdayStartedAt = null;
+  }
+
+  /** True while a birthday cake plays (8.5): Actions is greyed out and the menu closes. */
+  birthdayPlaying(): boolean {
+    return this.effects.birthdayStartedAt !== null;
   }
 
   /**
-   * Hatching (8.1), natural death (8.2) and the ghost's rise (8.3): play the animation on real
-   * time, then tell the sim. The hatching and the farewell only play while the player is there:
-   * while away (the page hidden, where the autosave interval still runs updates), they wait, and
-   * one cut short by leaving starts over on return.
+   * Hatching (8.1), natural death (8.2), the ghost's rise (8.3) and the birthdays (8.5): play the
+   * animation on real time, then tell the sim. The hatching, the farewell and the birthday cake only
+   * play while the player is there: while away (the page hidden, where the autosave interval still
+   * runs updates), they wait, and one cut short by leaving starts over on return.
    */
   private runLifecycleEffects(): void {
     const s = this.state;
@@ -144,8 +154,10 @@ export class GameController {
     if (s.away) {
       fx.popStartedAt = null;
       fx.departureStartedAt = null;
+      fx.birthdayStartedAt = null;
     } else {
       this.runHatchAndFarewell(real);
+      this.runBirthday(real);
     }
 
     if (s.phase !== 'egg') fx.eggTaps = [];
@@ -180,12 +192,44 @@ export class GameController {
     }
   }
 
+  /**
+   * The birthday cake (8.5), with the player there: it starts when a cake is waiting and the pet is
+   * free (awake, out of bed, not busy, not hatching); on an idle side trip, once it is back in the
+   * middle in front view. It stops, to start over later, when the pet stops being free (it collapses
+   * or falls asleep) or the cake is dropped (dead or departed). Played through, the sim celebrates
+   * the step; with both steps waiting, the next update starts the second cake.
+   */
+  private runBirthday(real: number): void {
+    const s = this.state;
+    const fx = this.effects;
+    const free = s.phase === 'alive' && !s.inBed && s.action === null && fx.popStartedAt === null;
+    if (!birthdayPending(s) || !free) fx.birthdayStartedAt = null;
+    else if (fx.birthdayStartedAt === null) {
+      if (this.inTheMiddle(real)) fx.birthdayStartedAt = real;
+    } else if (real - fx.birthdayStartedAt >= BIRTHDAY_MS) {
+      fx.birthdayStartedAt = null;
+      this.command('Birthday celebrated', celebrateBirthday);
+    }
+  }
+
+  /**
+   * True when the pet is in the middle of the screen in front view: always, except on an idle side
+   * trip (7.1) away from the middle or walking. A trip whose clock hasn't started yet starts there.
+   */
+  private inTheMiddle(real: number): boolean {
+    const start = this.effects.idleClock;
+    if (start === null || !isIdleTrip(pickAnimation(appearanceFromState(this.state), ANIMATIONS).animation)) {
+      return true;
+    }
+    return idleTripInMiddle(start, real - start);
+  }
+
   /** Run a sim command now: head shake on a refusal that asks for it, then save. */
   command(label: string, run: (s: GameState, now: number) => CommandResult): CommandResult {
     const result = run(this.state, this.now());
     if (!result.ok && result.headShake) this.effects.headShakeAt = this.deps.realNow();
     this.syncClocks();
-    this.nav = normalizeNav(this.nav, this.state);
+    this.nav = normalizeNav(this.nav, this.state, this.birthdayPlaying());
     this.save();
     this.lastWall = this.deps.wallNow();
     this.notify({ events: result.events, command: { label, result } });
@@ -204,7 +248,7 @@ export class GameController {
   /** A debug-only change (set a stat, new egg...): apply it now, then save. */
   mutate(run: (s: GameState, now: number) => SimEvent[]): void {
     const events = run(this.state, this.now());
-    this.nav = normalizeNav(this.nav, this.state);
+    this.nav = normalizeNav(this.nav, this.state, this.birthdayPlaying());
     this.save();
     this.notify({ events });
   }
@@ -220,7 +264,7 @@ export class GameController {
 
   /** A button of the controls. Returns the command result when the button sent a command. */
   press(p: Press): CommandResult | null {
-    const buttons = mainButtons(this.state);
+    const buttons = mainButtons(this.state, this.birthdayPlaying());
     switch (p.kind) {
       case 'chart':
         if (buttons.chart) this.nav = toggleStats(this.nav);
@@ -246,13 +290,13 @@ export class GameController {
       case 'cancel':
         return this.command('Cancel', cancelAction);
     }
-    this.nav = normalizeNav(this.nav, this.state);
+    this.nav = normalizeNav(this.nav, this.state, this.birthdayPlaying());
     return null;
   }
 
   /** What the HTML controls show right now. */
   view(): ControlsView {
-    return controlsView(this.state, this.nav, this.now());
+    return controlsView(this.state, this.nav, this.now(), this.birthdayPlaying());
   }
 
   /**
@@ -267,13 +311,15 @@ export class GameController {
   /**
    * Start, keep or drop the clocks of the running action's pose and of the idle pose with side trips
    * (9.5). Run right after every command, so a pose started by the player begins on its first
-   * frame, and before every draw, so the idle trip restarts in the middle whenever it begins.
+   * frame, and before every draw, so the idle trip restarts in the middle whenever it begins. A
+   * birthday cake replaces the idle pose, so the trip starts again from the middle after it (8.5).
    */
   private syncClocks(): void {
     const fx = this.effects;
     const real = this.deps.realNow();
     fx.actionClock = actionClock(fx.actionClock, this.state.action?.startedAt ?? null, this.now(), real);
-    const tripping = isIdleTrip(pickAnimation(appearanceFromState(this.state), ANIMATIONS).animation);
+    const tripping =
+      !this.birthdayPlaying() && isIdleTrip(pickAnimation(appearanceFromState(this.state), ANIMATIONS).animation);
     fx.idleClock = idleClock(fx.idleClock, tripping, real);
   }
 

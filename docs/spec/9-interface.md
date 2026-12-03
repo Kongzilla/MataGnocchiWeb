@@ -17,6 +17,7 @@ What the main screen shows in each phase:
 | Egg (8.1, `8-lifecycle.md`) | The wobbling bag only. Each click or tap on the bag squashes it for one frame (500 ms); the third within 1.5 s (the last less than 1.5 s after the first) hatches it at once (8.1, `8-lifecycle.md`). Slower taps never add up | None |
 | Hatching (8.1, `8-lifecycle.md`) | The bag jumps, stretched, then bursts (1 s). The pet appears after it | Chart, Actions |
 | Alive | The pet and the Health bar. In bed: night (5.4, `5-actions.md`) and the moon in the top corner. Busy: the busy clock (9.4) | Chart, Actions (or Cancel) |
+| Birthday (8.5, `8-lifecycle.md`) | The pet blows out the candles of its birthday cake (about 5.5 s), and the Health bar. Its new look shows after it | Chart, Actions greyed out |
 | Departed (8.2, `8-lifecycle.md`) | The farewell (17.5 s), then the next egg. No bars | Chart, Actions greyed out |
 | Dead (8.3, `8-lifecycle.md`) | The grave and the ghost, no bars. Clicking or tapping the ghost makes it float up off the screen (3 s), then sends it to heaven. A rising ghost can't be clicked again | Chart (frozen stats), Actions greyed out |
 
@@ -24,6 +25,7 @@ What the main screen shows in each phase:
 
 ### 9.2 Stats screen
 - Bars for all 0–5 stats, then Money as a coin count, then Age as a number.
+- **Birthday bar:** under the Age number, a thin line exactly as wide as the stat bars, with a small upright tick at its right end, and a dot on the line showing how far the pet has come toward its next age step (8.5, `8-lifecycle.md`): from birth to 20 years (40 h) while young, from 20 to 50 years (60 h) once adult. The dot follows the exact time since the last step, not whole years, moving one pixel at a time. While a birthday cake is waiting, the dot stays on the tick; it starts again from the left once the cake has played. After the old step's cake there is no bar. A dead pet's bar is frozen, like its stats.
 - **Caps on the bars,** half points included:
   - **Hard caps** (the stat can't go above them: the Energy cap by Happiness, 4.5, `4-passive.md`, and the anorexic Hunger cap, 4.2, `4-passive.md`): the segments above the cap are not drawn at all. A cap at x.5 ends the bar with the left half of a segment (filled when the stat is at the cap), open on the right: only a whole segment has a right outline. Energy at Happiness 0.5 shows three segments and a half one.
   - **Conditional caps** (gains stop there, but some sources go past: the depressive type's Happiness cap 3 and the hyperphagic type's 4, 6, `6-types.md`): the empty segments above the cap are grey, outlined in dark grey. A Happiness already above the cap shows as usual, only its empty part above the cap is grey: in a half-filled segment, the empty half is grey with a dark grey outline, and the filled half keeps its black outline.
@@ -53,7 +55,7 @@ What the main screen shows in each phase:
 
 ### 9.5 Animation clocks
 - Countdowns and the busy clock follow game time, so the debug time multiplier speeds them up too.
-- Purely visual animations (idle, sleeping, every action's animation and its scenery, the head shake, the egg's wobble, the hatching, the farewell, the ghost's bob and rise) follow real time, so they keep their speed at any debug multiplier. The idle animation with side trips (7.1, `7-visuals.md`) starts when the pet becomes idle. An action's animation starts with the action and plays from there in real time; when the game is reloaded mid-action, it picks up as far in as the action has run. At a high multiplier the action may end before its animation has played through. Both come from elapsed time, never from counting frames (3.1, `1-3-core.md`).
+- Purely visual animations (idle, sleeping, every action's animation and its scenery, the head shake, the egg's wobble, the hatching, the birthday cake, the farewell, the ghost's bob and rise) follow real time, so they keep their speed at any debug multiplier. The idle animation with side trips (7.1, `7-visuals.md`) starts when the pet becomes idle. An action's animation starts with the action and plays from there in real time; when the game is reloaded mid-action, it picks up as far in as the action has run. At a high multiplier the action may end before its animation has played through. Both come from elapsed time, never from counting frames (3.1, `1-3-core.md`).
 
 ### 9.6 Link preview and icon
 - Sharing the game's address (WhatsApp, messages, social networks) shows a preview card: the title "MataGnocchi", the description "A tiny virtual gnocchi that lives in your browser. Feed it, wash it, send it to work and keep it happy.", and a 1200×630 image (Open Graph and X/Twitter card tags, pointing to the production site).

@@ -2,8 +2,17 @@ import { PixelScreen } from '../../render/canvas';
 import type { Recolor } from '../../render/palette';
 import { SEGMENT_SPRITES } from '../bars';
 import type { Segment } from '../bars';
-import { BAR_SEGMENTS, BAR_SEGMENT_HEIGHT, BAR_SEGMENT_STEP, BAR_SEGMENT_WIDTH, HTML_ICON_SCALE } from '../constants';
+import { BIRTHDAY_BAR_DARK, birthdayBarSprite } from '../birthdayBar';
+import {
+  BAR_SEGMENTS,
+  BAR_SEGMENT_HEIGHT,
+  BAR_SEGMENT_STEP,
+  BAR_SEGMENT_WIDTH,
+  BIRTHDAY_BAR,
+  HTML_ICON_SCALE,
+} from '../constants';
 import { uiSprite } from '../scene';
+import type { Theme } from './theme';
 
 // Pixel-art pieces of the HTML controls: each one is a small canvas drawn from sprite data.
 
@@ -33,5 +42,21 @@ export function barCanvas(
     if (seg === 'none') return;
     screen.drawSprite(uiSprite(SEGMENT_SPRITES[seg]), i * BAR_SEGMENT_STEP, 0, recolor);
   });
+  return canvas;
+}
+
+/**
+ * The birthday bar (9.2) on one canvas, its tick and dot bright white on the dark page. Its blank side
+ * columns, there so the dot stays whole at both ends, are pulled back with negative margins: the line
+ * takes the stat bars' width and lines up with them.
+ */
+export function birthdayBarCanvas(progress: number, theme: Theme, scale = HTML_ICON_SCALE): HTMLCanvasElement {
+  const sprite = birthdayBarSprite(progress);
+  const canvas = document.createElement('canvas');
+  canvas.className = 'birthday-bar';
+  const screen = new PixelScreen(canvas, sprite.width, sprite.height);
+  screen.setScale(scale);
+  screen.drawSprite(sprite, 0, 0, theme === 'dark' ? BIRTHDAY_BAR_DARK : null);
+  canvas.style.margin = `0 ${-BIRTHDAY_BAR.margin * scale}px`;
   return canvas;
 }

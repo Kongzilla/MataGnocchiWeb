@@ -1,4 +1,4 @@
-import { ageYears } from '../sim';
+import { ageYears, birthdayProgress } from '../sim';
 import type { BarStat, GameState } from '../sim';
 import { STAT_ROWS, barCaps, barSegments } from './bars';
 import type { Segment } from './bars';
@@ -27,6 +27,11 @@ export interface CountRowView {
   value: string;
   /** The bare number, for the tests and the menu's money (9.3). */
   amount: number;
+  /**
+   * Age only: the birthday bar under the number (9.2), how far toward the next birthday cake, 0 to
+   * 1 (`birthdayProgress`). Null for Money, and once every cake has played.
+   */
+  birthday: number | null;
 }
 
 /** The stats screen (9.2): a bar for every 0–5 stat, then the count rows in their order. */
@@ -79,16 +84,17 @@ export function statsView(s: GameState): StatsView {
       icon,
       segments: barSegments(s.stats[stat], barCaps(s, stat)),
     })),
-    counts: [moneyRow(s.stats.money), ageRow(ageYears(s))],
+    counts: [moneyRow(s.stats.money), ageRow(ageYears(s), birthdayProgress(s))],
   };
 }
 
-function ageRow(years: number): CountRowView {
-  return { id: 'age', label: 'Age', icon: 'icon.age', value: `${years} years`, amount: years };
+function ageRow(years: number, birthday: number | null): CountRowView {
+  return { id: 'age', label: 'Age', icon: 'icon.age', value: `${years} years`, amount: years, birthday };
 }
 
 function moneyRow(money: number): CountRowView {
-  return { id: 'money', label: 'Money', icon: 'icon.coin', value: `${formatMoney(money)} coins`, amount: money };
+  const value = `${formatMoney(money)} coins`;
+  return { id: 'money', label: 'Money', icon: 'icon.coin', value, amount: money, birthday: null };
 }
 
 function panelView(s: GameState, nav: Nav, now: number): PanelView {
@@ -104,10 +110,11 @@ function panelView(s: GameState, nav: Nav, now: number): PanelView {
   }
 }
 
-export function controlsView(s: GameState, nav: Nav, now: number): ControlsView {
+/** `birthday`: a birthday cake is playing (8.5): Actions is greyed out. */
+export function controlsView(s: GameState, nav: Nav, now: number, birthday = false): ControlsView {
   const a = s.action;
   return {
-    buttons: mainButtons(s),
+    buttons: mainButtons(s, birthday),
     busy: a ? { label: ACTION_LABELS[a.id], icon: ACTION_ICONS[a.id] } : null,
     open: nav.screen === 'main' ? null : nav.screen,
     panel: panelView(s, nav, now),

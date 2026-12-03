@@ -1,6 +1,6 @@
 import { poseFrameAt, sceneryOf } from '../render/animation';
 import type { Animation, PoseFrame } from '../render/animation';
-import { appearanceFromState } from '../render/appearance';
+import { BIRTHDAY_STATUSES, appearanceFromState } from '../render/appearance';
 import type { Appearance } from '../render/appearance';
 import { composeAppearance, pickAnimation } from '../render/compose';
 import { PET_SCREEN_ORIGIN, TRANSPARENT } from '../render/constants';
@@ -31,6 +31,7 @@ import {
 } from './constants';
 import {
   actionClock,
+  birthdayFrame,
   ghostRiseOffset,
   hatchPopFrame,
   headShakeOffset,
@@ -57,7 +58,7 @@ export interface SceneInput {
   state: GameState;
   /** Game time (the debug clock): the sim, countdowns and the busy clock. */
   gameNow: number;
-  /** Real elapsed time: cosmetic animations (every pose and its scenery, head shake, hatching, ghost rise). */
+  /** Real elapsed time: cosmetic animations (every pose and its scenery, head shake, hatching, birthday, ghost rise). */
   realNow: number;
   effects: Effects;
   /** The art to draw with. Defaults to the game's; tests pass their own. */
@@ -180,13 +181,29 @@ export function sceneCommands(input: SceneInput): ScreenCommand[] {
   return [...world, ...overlay];
 }
 
+/**
+ * The birthday cake (8.5), while its clock runs: `pose.birthday` from that clock (played once), or
+ * null when no cake plays.
+ */
+function birthdayMoment(input: SceneInput, animations: ReadonlyMap<string, Animation>): PetMoment | null {
+  const { state: s, effects, realNow } = input;
+  const cake = animations.get('pose.birthday');
+  const i = s.phase === 'alive' ? birthdayFrame(effects.birthdayStartedAt, realNow) : null;
+  if (i === null || !cake) return null;
+  return { animation: cake, frame: cake.frames[i]!, elapsedMs: realNow - effects.birthdayStartedAt! };
+}
+
 function worldAndOverlay(input: SceneInput): Pick<Scene, 'world' | 'overlay'> {
   const { state: s, realNow, effects } = input;
   const { library, animations, sceneries } = input.assets ?? GAME_ASSETS;
-  // Shaking its head (5.2), the pet also shuts its eyes, frowns and shows a red cross.
-  const a = { ...appearanceFromState(s), shaking: isHeadShaking(effects.headShakeAt, realNow) };
+  const birthday = birthdayMoment(input, animations);
+  // Shaking its head (5.2), the pet also shuts its eyes, frowns and shows a red cross. Blowing out
+  // its candles (8.5), it only smiles and blushes, and never shakes its head.
+  const a: Appearance = birthday
+    ? { ...appearanceFromState(s), statuses: BIRTHDAY_STATUSES, shaking: false }
+    : { ...appearanceFromState(s), shaking: isHeadShaking(effects.headShakeAt, realNow) };
   const [ox, oy] = PET_SCREEN_ORIGIN;
-  const { animation, frame, elapsedMs } = petMoment(a, input, animations);
+  const { animation, frame, elapsedMs } = birthday ?? petMoment(a, input, animations);
   const origin: Point = [ox, oy];
   const draw = (f: PoseFrame, shift: Point = [0, 0]): ScreenCommand[] =>
     composeAppearance(a, f, library, origin, { shift });
@@ -210,7 +227,7 @@ function worldAndOverlay(input: SceneInput): Pick<Scene, 'world' | 'overlay'> {
   if (pop !== null && hatch) return { world: draw(hatch.frames[pop]!), overlay: [] };
 
   // The head shake moves the pet and what it holds, not the furniture or the scenery (9.3).
-  const shake = headShakeOffset(effects.headShakeAt, realNow);
+  const shake = birthday ? 0 : headShakeOffset(effects.headShakeAt, realNow);
   // The scenery of this frame (the farewell changes place from frame to frame).
   const sceneryName = sceneryOf(animation, frame);
   const scenery = sceneryName ? sceneries.get(sceneryName) : undefined;
@@ -219,7 +236,7 @@ function worldAndOverlay(input: SceneInput): Pick<Scene, 'world' | 'overlay'> {
     ...draw(frame, [shake, 0]),
     ...(scenery ? sceneryCommands(scenery, 'front', elapsedMs, library) : []),
   ];
-  // Natural death (8.2): the farewell, with no bars.
+  // Natural death (8.2): the farewell, with no bars. The birthday cake keeps the Health bar (8.5).
   if (s.phase !== 'alive') return { world, overlay: [] };
 
   const overlay: ScreenCommand[] = [];

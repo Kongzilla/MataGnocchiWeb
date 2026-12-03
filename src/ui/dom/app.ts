@@ -13,7 +13,9 @@ import type { GameController, Press } from '../controller';
 import { barRecolor } from '../bars';
 import { formatJobLevel, formatMoney } from '../format';
 import type { CategoriesView, ControlsView, ItemsView, StatsView } from '../view';
-import { barCanvas, iconCanvas } from './icons';
+import { barCanvas, birthdayBarCanvas, iconCanvas } from './icons';
+import { currentTheme } from './theme';
+import type { Theme } from './theme';
 
 // DOM glue of the main UI: the game screen canvas, the HTML controls, the loop and the save
 // triggers. Everything it shows is decided by the controller and the pure modules of src/ui.
@@ -97,17 +99,16 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     return out;
   }
 
-  function renderStats(stats: StatsView): Node[] {
+  function renderStats(stats: StatsView, theme: Theme): Node[] {
     const cells: Node[] = [];
     for (const r of stats.rows) {
       cells.push(iconCanvas(r.icon), el('span', { textContent: r.label }), barCanvas(r.segments, barRecolor(r.stat)));
     }
     for (const r of stats.counts) {
-      cells.push(
-        iconCanvas(r.icon),
-        el('span', { textContent: r.label }),
-        el('span', { className: 'value', textContent: r.value }),
-      );
+      const value: Node[] = [el('span', { textContent: r.value })];
+      // The birthday bar under the Age number (9.2).
+      if (r.birthday !== null) value.push(birthdayBarCanvas(r.birthday, theme));
+      cells.push(iconCanvas(r.icon), el('span', { textContent: r.label }), el('div', { className: 'value' }, value));
     }
     return [el('div', { className: 'stats-grid' }, cells)];
   }
@@ -159,12 +160,12 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     ];
   }
 
-  function renderPanel(view: ControlsView): Node[] {
+  function renderPanel(view: ControlsView, theme: Theme): Node[] {
     const p = view.panel;
     if (p === null) return [];
     switch (p.kind) {
       case 'stats':
-        return renderStats(p);
+        return renderStats(p, theme);
       case 'categories':
         return renderCategories(p);
       case 'items':
@@ -174,12 +175,14 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
 
   // The controls are rebuilt only when their structure changes, so a click never lands on a
   // button that was replaced between mouse down and mouse up. Countdowns change every second:
-  // they are left out of the comparison and updated in place.
+  // they are left out of the comparison and updated in place. The theme is part of it: the
+  // birthday bar's colors follow it.
   let lastKey = '';
   const countdowns = new Map<string, HTMLElement>();
   function renderControls(): void {
     const view = controller.view();
-    const key = JSON.stringify(view, (k, v: unknown) => (k === 'countdown' ? undefined : v));
+    const theme = currentTheme();
+    const key = theme + JSON.stringify(view, (k, v: unknown) => (k === 'countdown' ? undefined : v));
     if (key === lastKey) {
       if (view.panel?.kind === 'items') {
         for (const item of view.panel.items) {
@@ -192,7 +195,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     lastKey = key;
     countdowns.clear();
     buttons.replaceChildren(...renderButtons(view));
-    panel.replaceChildren(...renderPanel(view));
+    panel.replaceChildren(...renderPanel(view, theme));
   }
 
   // ----- game screen -----

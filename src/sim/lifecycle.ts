@@ -52,6 +52,20 @@ export function birthdayPending(s: GameState): boolean {
   return s.phase === 'alive' && s.birthdaysCelebrated < ageStepsReached(s);
 }
 
+/**
+ * How far the pet has come toward its next birthday cake (the birthday bar, 9.2), from 0 to 1: from
+ * the last celebrated step (birth before the first) to the next one, in exact minutes, not whole
+ * years. 1 while its cake is waiting. Null once every step is celebrated. Frozen with `minutesAlive`.
+ */
+export function birthdayProgress(s: GameState): number | null {
+  const celebrated = s.birthdaysCelebrated;
+  const to = AGE_STEP_YEARS[celebrated];
+  if (to === undefined) return null;
+  const from = celebrated === 0 ? 0 : AGE_STEP_YEARS[celebrated - 1]!;
+  const progress = (s.minutesAlive - from * MINUTES_PER_YEAR) / ((to - from) * MINUTES_PER_YEAR);
+  return Math.min(1, Math.max(0, progress));
+}
+
 export interface LifespanBonuses {
   /** Active while Intelligence is 5 (it can drop through the Happiness overdraft, 4.3). */
   intelligence: boolean;

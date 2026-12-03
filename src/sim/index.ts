@@ -38,6 +38,7 @@ export {
   ageYears,
   ageStepsReached,
   birthdayPending,
+  birthdayProgress,
   lookStage,
   lifespanYears,
   lifespanBonuses,

@@ -20,19 +20,21 @@ export interface MainButtons {
   primary: PrimaryButton | null;
 }
 
-export function mainButtons(s: GameState): MainButtons {
+/** `birthday`: a birthday cake is playing (8.5), which greys out Actions. */
+export function mainButtons(s: GameState, birthday = false): MainButtons {
   if (s.phase === 'egg') return { chart: false, primary: null };
   if (s.action !== null) return { chart: true, primary: { kind: 'cancel' } };
-  return { chart: true, primary: { kind: 'actions', enabled: s.phase === 'alive' } };
+  return { chart: true, primary: { kind: 'actions', enabled: s.phase === 'alive' && !birthday } };
 }
 
 /**
  * The screen that can actually be open for this state: nothing but the pet during the egg phase,
- * and the actions menu closes when it can't be used (busy: Cancel replaces it; dead or departed).
+ * and the actions menu closes when it can't be used (busy: Cancel replaces it; dead or departed; a
+ * birthday cake playing, 8.5). The stats screen stays open.
  */
-export function normalizeNav(nav: Nav, s: GameState): Nav {
+export function normalizeNav(nav: Nav, s: GameState, birthday = false): Nav {
   if (s.phase === 'egg') return MAIN;
-  if (nav.screen === 'menu' && (s.phase !== 'alive' || s.action !== null)) return MAIN;
+  if (nav.screen === 'menu' && (s.phase !== 'alive' || s.action !== null || birthday)) return MAIN;
   return nav;
 }
 

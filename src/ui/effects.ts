@@ -1,5 +1,12 @@
 import { FRAME_MS } from '../render/constants';
-import { EGG_TAPS, GHOST_RISE_OFFSETS, HATCH_POP_MS, HEAD_SHAKE_MS, HEAD_SHAKE_OFFSETS } from './constants';
+import {
+  BIRTHDAY_MS,
+  EGG_TAPS,
+  GHOST_RISE_OFFSETS,
+  HATCH_POP_MS,
+  HEAD_SHAKE_MS,
+  HEAD_SHAKE_OFFSETS,
+} from './constants';
 
 // Cosmetic animations of the UI, action poses included. They run on real elapsed time (not game
 // time), so they stay watchable at any debug speed. Every value comes from a `realNow` argument.
@@ -14,6 +21,8 @@ export interface Effects {
   departureStartedAt: number | null;
   /** The ghost floating up (8.3), played before `sendGhostToHeaven`. */
   ghostRiseAt: number | null;
+  /** The birthday cake (8.5), played before `celebrateBirthday`. */
+  birthdayStartedAt: number | null;
   /** The recent taps on the waiting bag (8.1), oldest first: the last one squashes it for a frame. */
   eggTaps: number[];
   /** When the running action's pose started, in real time (9.5). */
@@ -28,6 +37,7 @@ export function noEffects(): Effects {
     popStartedAt: null,
     departureStartedAt: null,
     ghostRiseAt: null,
+    birthdayStartedAt: null,
     eggTaps: [],
     actionClock: null,
     idleClock: null,
@@ -89,6 +99,16 @@ export function headShakeOffset(startedAt: number | null, realNow: number): numb
 /** Frame of the hatching pose (0: the bag jumps, 1: it pops), or null when not playing. */
 export function hatchPopFrame(startedAt: number | null, realNow: number): number | null {
   return effectFrame(startedAt, realNow, HATCH_POP_MS);
+}
+
+/**
+ * Frame of the birthday cake (`pose.birthday`), or null when it isn't playing. Past the end it stays
+ * on the last frame until the controller sends `celebrateBirthday`.
+ */
+export function birthdayFrame(startedAt: number | null, realNow: number): number | null {
+  if (startedAt === null) return null;
+  const last = BIRTHDAY_MS / FRAME_MS - 1;
+  return Math.min(Math.floor(Math.max(0, realNow - startedAt) / FRAME_MS), last);
 }
 
 /**

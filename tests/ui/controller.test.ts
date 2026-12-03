@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { EGG_DURATION_MS, HATCH_ANIMATION_WINDOW_MS, HOUR_MS, MINUTE_MS, advanceTo, createGame } from '../../src/sim';
-import { AUTOSAVE_MS, DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS, SUSPEND_GAP_MS } from '../../src/ui/constants';
-import { PET_SCREEN_ORIGIN } from '../../src/render/constants';
-import { T0, pet } from '../helpers';
+import {
+  AUTOSAVE_MS,
+  BIRTHDAY_MS,
+  DEPARTURE_MS,
+  GHOST_RISE_MS,
+  HATCH_POP_MS,
+  SUSPEND_GAP_MS,
+} from '../../src/ui/constants';
+import { FRAME_MS, PET_SCREEN_ORIGIN } from '../../src/render/constants';
+import { cycleLength, tripCycle } from '../../src/render/sprites/idleTrip';
+import { T0, begin, pet } from '../helpers';
 import type { ControllerNotice } from '../../src/ui/controller';
 import { deadPet, departedPet, harness } from './helpers';
 
@@ -482,5 +490,166 @@ describe('actions menu and head shake (5.1, 5.2)', () => {
     const n = h.saves.length;
     h.controller.press({ kind: 'item', id: 'ketchup' });
     expect(h.saves.length).toBe(n + 1);
+  });
+});
+
+describe('birthdays (8.5)', () => {
+  /** A pet whose `years` years step(s) wait for their cakes (none celebrated), its hatching played. */
+  const waiting = (years = 20, values: Parameters<typeof pet>[1] = {}) => {
+    const s = pet('regular', { age: years, energy: 5, health: 5, hunger: 5, happiness: 3, ...values });
+    s.birthdaysCelebrated = 0;
+    s.hatchAnimationPending = false;
+    return s;
+  };
+  const labels = (notices: ControllerNotice[]) => notices.flatMap((n) => (n.command ? [n.command.label] : []));
+  const listen = (h: ReturnType<typeof harness>) => {
+    const notices: ControllerNotice[] = [];
+    h.controller.subscribe((n) => notices.push(n));
+    return notices;
+  };
+
+  it('plays at once for a free pet with the player there, then celebrates the step', () => {
+    const h = harness(waiting());
+    const notices = listen(h);
+    h.controller.update();
+    expect(h.controller.effects.birthdayStartedAt).toBe(h.real.t);
+    expect(h.controller.view().buttons.primary).toEqual({ kind: 'actions', enabled: false });
+    h.advance(1000, BIRTHDAY_MS - 1);
+    h.controller.update();
+    expect(h.controller.state.birthdaysCelebrated).toBe(0);
+    h.advance(1000, 1);
+    h.controller.update();
+    expect(h.controller.state.birthdaysCelebrated).toBe(1);
+    expect(h.controller.effects.birthdayStartedAt).toBeNull();
+    expect(labels(notices)).toEqual(['Birthday celebrated']);
+    expect(h.saves.at(-1)!.birthdaysCelebrated).toBe(1);
+    expect(h.controller.view().buttons.primary).toEqual({ kind: 'actions', enabled: true });
+  });
+
+  it('waits while the player is away, in bed or busy', () => {
+    const away = harness(waiting());
+    away.controller.setAway(true);
+    away.controller.update();
+    expect(away.controller.effects.birthdayStartedAt).toBeNull();
+    away.controller.setAway(false);
+    away.controller.update();
+    expect(away.controller.effects.birthdayStartedAt).toBe(away.real.t);
+
+    const inBed = harness(waiting(20, { energy: 2 }));
+    inBed.controller.state.inBed = true;
+    inBed.controller.update();
+    expect(inBed.controller.effects.birthdayStartedAt).toBeNull();
+
+    const s = waiting(20, { hunger: 3 });
+    const endsAt = begin(s, s.lastSeenAt, 'salad');
+    const busy = harness(s);
+    busy.controller.update();
+    expect(busy.controller.effects.birthdayStartedAt).toBeNull();
+    busy.advance(endsAt - s.lastSeenAt, 1000);
+    busy.controller.update();
+    expect(busy.controller.state.action).toBeNull();
+    expect(busy.controller.effects.birthdayStartedAt).toBe(busy.real.t);
+  });
+
+  it('on a side trip, waits until the pet is back in the middle; a depressed pet, which stays put, plays at once', () => {
+    const h = harness(waiting());
+    const c = tripCycle(h.real.t, 0);
+    h.controller.effects.idleClock = h.real.t;
+    // The pet sets off on its first walk out.
+    h.advance(0, c.waitFrames * FRAME_MS);
+    h.controller.update();
+    expect(h.controller.effects.birthdayStartedAt).toBeNull();
+    h.advance(0, (cycleLength(c) - c.waitFrames - 1) * FRAME_MS);
+    h.controller.update();
+    expect(h.controller.effects.birthdayStartedAt).toBeNull();
+    h.advance(0, FRAME_MS);
+    h.controller.update();
+    expect(h.controller.effects.birthdayStartedAt).toBe(h.real.t);
+    // While it plays, the idle trip is dropped: after the cake the pet sets off from the middle.
+    h.controller.sceneLayers();
+    expect(h.controller.effects.idleClock).toBeNull();
+
+    const sad = harness(waiting(20, { happiness: 1 }));
+    sad.controller.effects.idleClock = sad.real.t;
+    sad.advance(0, tripCycle(sad.real.t, 0).waitFrames * FRAME_MS);
+    sad.controller.update();
+    expect(sad.controller.effects.birthdayStartedAt).toBe(sad.real.t);
+  });
+
+  it('one cut short starts over: the player leaving, the computer sleeping, the pet falling asleep', () => {
+    const h = harness(waiting());
+    h.controller.update();
+    h.advance(1000, 3000);
+    h.controller.setAway(true);
+    h.controller.update();
+    expect(h.controller.effects.birthdayStartedAt).toBeNull();
+    h.advance(1000, 1000);
+    h.controller.setAway(false);
+    h.controller.update();
+    expect(h.controller.effects.birthdayStartedAt).toBe(h.real.t);
+
+    h.advance(0, 3000);
+    h.suspend(SUSPEND_GAP_MS + 1000);
+    h.controller.update();
+    expect(h.controller.effects.birthdayStartedAt).toBe(h.real.t);
+    expect(h.controller.state.birthdaysCelebrated).toBe(0);
+
+    h.advance(0, 3000);
+    h.controller.state.inBed = true;
+    h.controller.update();
+    expect(h.controller.effects.birthdayStartedAt).toBeNull();
+    h.controller.state.inBed = false;
+    h.advance(0, 1000);
+    h.controller.update();
+    expect(h.controller.effects.birthdayStartedAt).toBe(h.real.t);
+    expect(h.controller.state.birthdaysCelebrated).toBe(0);
+  });
+
+  it('both steps waiting: the second cake plays after the first', () => {
+    const h = harness(waiting(50));
+    const notices = listen(h);
+    h.controller.update();
+    h.advance(0, BIRTHDAY_MS);
+    h.controller.update();
+    expect(h.controller.state.birthdaysCelebrated).toBe(1);
+    h.controller.update();
+    expect(h.controller.effects.birthdayStartedAt).toBe(h.real.t);
+    h.advance(0, BIRTHDAY_MS);
+    h.controller.update();
+    h.controller.update();
+    expect(h.controller.state.birthdaysCelebrated).toBe(2);
+    expect(h.controller.effects.birthdayStartedAt).toBeNull();
+    expect(labels(notices)).toEqual(['Birthday celebrated', 'Birthday celebrated']);
+  });
+
+  it('closes an open actions menu, keeps the stats screen; Actions does nothing while it plays', () => {
+    const menu = harness(waiting());
+    menu.controller.nav = { screen: 'menu', category: 'food' };
+    menu.controller.update();
+    expect(menu.controller.nav).toEqual({ screen: 'main' });
+    menu.controller.press({ kind: 'actions' });
+    expect(menu.controller.nav).toEqual({ screen: 'main' });
+
+    const stats = harness(waiting());
+    stats.controller.nav = { screen: 'stats' };
+    stats.controller.update();
+    expect(stats.controller.nav).toEqual({ screen: 'stats' });
+    stats.controller.press({ kind: 'chart' });
+    expect(stats.controller.nav).toEqual({ screen: 'main' });
+  });
+
+  it('dropped if the pet dies with a cake waiting: nothing plays, nothing is celebrated', () => {
+    const h = harness(waiting(20, { health: 0.5, hunger: 0 }));
+    const notices = listen(h);
+    h.controller.update();
+    expect(h.controller.effects.birthdayStartedAt).not.toBeNull();
+    h.advance(10 * HOUR_MS, 1000);
+    h.controller.update();
+    expect(h.controller.state.phase).toBe('dead');
+    expect(h.controller.effects.birthdayStartedAt).toBeNull();
+    h.advance(0, BIRTHDAY_MS);
+    h.controller.update();
+    expect(labels(notices)).not.toContain('Birthday celebrated');
+    expect(h.controller.state.birthdaysCelebrated).toBe(0);
   });
 });
