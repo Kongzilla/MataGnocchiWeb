@@ -1,0 +1,52 @@
+# Marks the open pull requests that a push to main left behind. The "Rebased on main" job of
+# ci.yml only runs when a pull request changes, so its green result goes stale when main moves.
+# This puts an "Up to date with main" status on the head commit of every open pull request into
+# main. Rebasing the branch gives it a new head commit, checked by CI again.
+#
+# It only warns: branch protection, which could block the merge button, needs a public repository
+# or a paid plan.
+
+name: Pull requests up to date
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+concurrency:
+  # Only the latest tip of main matters.
+  group: pr-up-to-date
+  cancel-in-progress: true
+
+jobs:
+  mark:
+    name: Mark pull requests behind main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          main=$(gh api "repos/$REPO/commits/main" --jq .sha)
+          gh pr list --repo "$REPO" --base main --state open --limit 100 --json number,headRefOid \
+            --jq '.[] | "\(.number) \(.headRefOid)"' |
+          while read -r number head; do
+            behind=$(gh api "repos/$REPO/compare/$main...$head" --jq .behind_by)
+            if [ "$behind" -eq 0 ]; then
+              state=success
+              text="Contains the tip of main"
+            else
+              state=failure
+              text="Behind main by $behind commit(s): rebase before merging"
+            fi
+            echo "#$number: $text"
+            gh api "repos/$REPO/statuses/$head" -f state="$state" -f context="Up to date with main" \
+              -f description="$text" --silent
+          done
