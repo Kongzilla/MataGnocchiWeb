@@ -53,6 +53,74 @@ describe('lifecycle hooks (8.1–8.3)', () => {
     expect(h.saves.at(-1)!.phase).toBe('egg');
   });
 
+  /** A harness on a new egg, with a point on the bag. */
+  const eggHarness = () => {
+    const h = harness(createGame(1, T0));
+    const egg = h.controller.scene().find((c) => c.sprite.name === 'egg')!;
+    return { h, x: egg.x + Math.floor(egg.sprite.rows[0]!.length / 2), y: egg.y + egg.sprite.rows.length - 5 };
+  };
+
+  it('the egg: 3 taps on the bag within 1.5 s hatch it at once, and the hatching animation plays', () => {
+    const { h, x, y } = eggHarness();
+    h.advance(5000);
+    expect(h.controller.isEggAt(x, y)).toBe(true);
+    expect(h.controller.clickScreen(x, y)).toBe(true);
+    h.advance(600);
+    expect(h.controller.clickScreen(x, y)).toBe(true);
+    h.advance(899);
+    expect(h.controller.state.phase).toBe('egg');
+    expect(h.controller.clickScreen(x, y)).toBe(true);
+    expect(h.controller.state.phase).toBe('alive');
+    expect(h.controller.state.bornAt).toBe(h.clock.t);
+    expect(h.saves.at(-1)!.phase).toBe('alive');
+    h.controller.update();
+    expect(h.controller.effects.popStartedAt).toBe(h.real.t);
+    expect(h.controller.effects.eggTaps).toEqual([]);
+    expect(h.controller.isEggAt(x, y)).toBe(false);
+    h.advance(1000, HATCH_POP_MS);
+    h.controller.update();
+    expect(h.controller.state.hatchAnimationPending).toBe(false);
+  });
+
+  it('the egg: slow taps never add up; a 3rd tap 1.5 s after the 1st is too late', () => {
+    const { h, x, y } = eggHarness();
+    for (let i = 0; i < 4; i++) {
+      h.controller.clickScreen(x, y);
+      h.advance(750);
+    }
+    expect(h.controller.state.phase).toBe('egg');
+    h.advance(1500); // the earlier taps no longer count
+    h.controller.clickScreen(x, y); // 1st
+    h.advance(100);
+    h.controller.clickScreen(x, y); // 2nd
+    h.advance(1400);
+    h.controller.clickScreen(x, y); // exactly 1.5 s after the 1st: it only pairs with the 2nd
+    expect(h.controller.state.phase).toBe('egg');
+    h.advance(50);
+    h.controller.clickScreen(x, y); // the 2nd, the 3rd and this one: 1.45 s from the 2nd
+    expect(h.controller.state.phase).toBe('alive');
+  });
+
+  it('the egg: taps beside the bag do nothing', () => {
+    const { h } = eggHarness();
+    for (let i = 0; i < 5; i++) expect(h.controller.clickScreen(2, 2)).toBe(false);
+    expect(h.controller.effects.eggTaps).toEqual([]);
+    expect(h.controller.state.phase).toBe('egg');
+  });
+
+  it('the egg: the taps are real time (a debug clock speed does not matter), and a new egg starts at none', () => {
+    const { h, x, y } = eggHarness();
+    h.controller.clickScreen(x, y);
+    h.advance(10_000, 100); // game time races ahead, 100 real ms pass
+    h.controller.clickScreen(x, y);
+    expect(h.controller.effects.eggTaps).toHaveLength(2);
+    h.controller.update();
+    h.advance(EGG_DURATION_MS, 100);
+    h.controller.update(); // hatched on its own
+    expect(h.controller.state.phase).toBe('alive');
+    expect(h.controller.effects.eggTaps).toEqual([]);
+  });
+
   it('health death: clicking the ghost makes it rise (3 s), then sends it to heaven; clicking elsewhere does nothing', () => {
     const h = harness(deadPet());
     h.controller.update();

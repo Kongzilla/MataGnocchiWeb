@@ -4,6 +4,7 @@ import {
   cancelAction,
   finishDeparture,
   goToBed,
+  hatchNow,
   sendGhostToHeaven,
   setAway,
   startAction,
@@ -14,13 +15,13 @@ import { pickAnimation } from '../render/compose';
 import { ANIMATIONS } from '../render/sprites';
 import type { CommandResult, GameState, SimEvent } from '../sim';
 import { DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS, SUSPEND_GAP_MS } from './constants';
-import { actionClock, idleClock, noEffects } from './effects';
+import { actionClock, idleClock, noEffects, tapEgg } from './effects';
 import type { Effects } from './effects';
 import { ACTION_LABELS, BED_LABELS } from './menu';
 import type { MenuItemId } from './menu';
 import { MAIN, back, mainButtons, normalizeNav, openCategory, toggleMenu, toggleStats } from './nav';
 import type { CategoryId, Nav } from './nav';
-import { hitGhost, isIdleTrip, sceneLayers } from './scene';
+import { hitEgg, hitGhost, isIdleTrip, sceneLayers } from './scene';
 import type { Scene, ScreenCommand } from './scene';
 import { controlsView } from './view';
 import type { ControlsView } from './view';
@@ -152,6 +153,8 @@ export class GameController {
       this.command('Farewell finished', finishDeparture);
     }
 
+    if (s.phase !== 'egg') fx.eggTaps = [];
+
     if (s.phase !== 'dead') fx.ghostRiseAt = null;
     else if (fx.ghostRiseAt !== null && real - fx.ghostRiseAt >= GHOST_RISE_MS) {
       fx.ghostRiseAt = null;
@@ -281,11 +284,23 @@ export class GameController {
     return this.state.phase === 'dead' && this.effects.ghostRiseAt === null && hitGhost(this.scene(), x, y);
   }
 
+  /** True when (x, y) (screen pixels) is on the waiting bag (8.1): the DOM shows a pointer there. */
+  isEggAt(x: number, y: number): boolean {
+    return this.state.phase === 'egg' && hitEgg(this.scene(), x, y);
+  }
+
   /**
-   * A click or tap on the game screen (screen pixels). Clicking the ghost starts its rise (8.3);
+   * A click or tap on the game screen (screen pixels). Tapping the waiting bag squashes it, and the
+   * third tap within 1.5 s hatches it at once (8.1, 9.1). Clicking the ghost starts its rise (8.3);
    * `update()` sends it to heaven once it is off the screen. True when the click did something.
    */
   clickScreen(x: number, y: number): boolean {
+    if (this.isEggAt(x, y)) {
+      const { taps, hatch } = tapEgg(this.effects.eggTaps, this.deps.realNow());
+      this.effects.eggTaps = taps;
+      if (hatch) this.command('Egg tapped 3 times', hatchNow);
+      return true;
+    }
     if (!this.isGhostAt(x, y)) return false;
     this.effects.ghostRiseAt = this.deps.realNow();
     return true;

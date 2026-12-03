@@ -244,6 +244,7 @@ export type RefusalReason =
   | 'not-dead'
   | 'not-departed'
   | 'no-hatch-animation'
+  | 'not-egg'
   // Actions (section 5)
   | 'asleep'
   | 'cooldown'
