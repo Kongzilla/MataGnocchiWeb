@@ -18,7 +18,7 @@ export interface StatRowView {
   segments: Segment[];
 }
 
-/** A stats screen row shown as a number (9.2): Age in years, Money in coins. */
+/** A stats screen row shown as a number (9.2): Money in coins, then Age in years. */
 export interface CountRowView {
   id: 'age' | 'money';
   label: string;
@@ -79,7 +79,7 @@ export function statsView(s: GameState): StatsView {
       icon,
       segments: barSegments(s.stats[stat], barCaps(s, stat)),
     })),
-    counts: [ageRow(ageYears(s)), moneyRow(s.stats.money)],
+    counts: [moneyRow(s.stats.money), ageRow(ageYears(s))],
   };
 }
 

@@ -9,7 +9,7 @@ import { pet, setStats } from '../helpers';
 import { harness } from './helpers';
 
 describe('stats screen (9.2)', () => {
-  it('a bar for every 0–5 stat, Age as a number, Money as a coin count', () => {
+  it('a bar for every 0–5 stat, then Money as a coin count, then Age as a number', () => {
     const s = pet('regular', { art: 2.5, money: 12, age: 31 });
     const view = controlsView(s, STATS, s.lastSeenAt);
     expect(view.open).toBe('stats');
@@ -17,8 +17,8 @@ describe('stats screen (9.2)', () => {
     expect(view.panel.rows.map((r) => r.stat)).toEqual(BAR_STATS);
     expect(view.panel.rows.find((r) => r.stat === 'art')!.segments).toEqual(['full', 'full', 'half', 'empty', 'empty']);
     expect(view.panel.counts).toEqual([
-      { id: 'age', label: 'Age', icon: 'icon.age', value: '31 years', amount: 31 },
       { id: 'money', label: 'Money', icon: 'icon.coin', value: '12 coins', amount: 12 },
+      { id: 'age', label: 'Age', icon: 'icon.age', value: '31 years', amount: 31 },
     ]);
   });
 
