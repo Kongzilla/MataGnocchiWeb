@@ -125,15 +125,41 @@ export class GameController {
     const leftAt = this.state.lastSeenAt;
     this.command('Player left (long pause)', (s) => setAway(s, leftAt, true));
     this.command('Player returned', (s, now) => setAway(s, now, false));
+    // The player saw nothing during the pause: the hatching and the farewell start over (8.1, 8.2).
+    this.effects.popStartedAt = null;
+    this.effects.departureStartedAt = null;
   }
 
   /**
    * Hatching (8.1), natural death (8.2) and the ghost's rise (8.3): play the animation on real
-   * time, then tell the sim.
+   * time, then tell the sim. The hatching and the farewell only play while the player is there:
+   * while away (the page hidden, where the autosave interval still runs updates), they wait, and
+   * one cut short by leaving starts over on return.
    */
   private runLifecycleEffects(): void {
     const s = this.state;
     const real = this.deps.realNow();
+    const fx = this.effects;
+
+    if (s.away) {
+      fx.popStartedAt = null;
+      fx.departureStartedAt = null;
+    } else {
+      this.runHatchAndFarewell(real);
+    }
+
+    if (s.phase !== 'egg') fx.eggTaps = [];
+
+    if (s.phase !== 'dead') fx.ghostRiseAt = null;
+    else if (fx.ghostRiseAt !== null && real - fx.ghostRiseAt >= GHOST_RISE_MS) {
+      fx.ghostRiseAt = null;
+      this.command('Ghost sent to heaven', sendGhostToHeaven);
+    }
+  }
+
+  /** The hatching pop (8.1) and the farewell (8.2), with the player there. */
+  private runHatchAndFarewell(real: number): void {
+    const s = this.state;
     const fx = this.effects;
 
     if (s.phase === 'alive' && s.hatchAnimationPending && fx.popStartedAt === null) fx.popStartedAt = real;
@@ -151,14 +177,6 @@ export class GameController {
     else if (real - fx.departureStartedAt >= DEPARTURE_MS) {
       fx.departureStartedAt = null;
       this.command('Farewell finished', finishDeparture);
-    }
-
-    if (s.phase !== 'egg') fx.eggTaps = [];
-
-    if (s.phase !== 'dead') fx.ghostRiseAt = null;
-    else if (fx.ghostRiseAt !== null && real - fx.ghostRiseAt >= GHOST_RISE_MS) {
-      fx.ghostRiseAt = null;
-      this.command('Ghost sent to heaven', sendGhostToHeaven);
     }
   }
 
