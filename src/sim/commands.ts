@@ -1,7 +1,7 @@
 import { abortAction, actionStatus, beginAction } from './actions';
 import { bedEnergyLimit, isBusy } from './conditions';
 import { TIRED_WAKE_HAPPINESS, TIRED_WAKE_MAX_ENERGY, WAKE_MIN_ENERGY } from './constants';
-import { startNextGeneration } from './lifecycle';
+import { hatch, startNextGeneration } from './lifecycle';
 import { advanceTo } from './simulate';
 import { checkAutoWake, checkAwayBedtime, enterBed, leaveBed } from './sleep';
 import { changeStat } from './stats';
@@ -27,6 +27,7 @@ const NO_HEAD_SHAKE: ReadonlySet<RefusalReason> = new Set<RefusalReason>([
   'not-dead',
   'not-departed',
   'no-hatch-animation',
+  'not-egg',
 ]);
 
 export function isHeadShake(reason: RefusalReason): boolean {
@@ -133,6 +134,17 @@ export function finishDeparture(s: GameState, now: number, forcedType?: PetType)
   const events = advanceTo(s, now);
   if (s.phase !== 'departed') return refuse('not-departed', events);
   startNextGeneration(s, now, events, forcedType, true);
+  return { ok: true, events };
+}
+
+/**
+ * The player hatches the egg early (8.1: tapping the bag): the pet is born now, as if its 30 s were
+ * up. Refused (no head shake) once it has hatched.
+ */
+export function hatchNow(s: GameState, now: number): CommandResult {
+  const events = advanceTo(s, now);
+  if (s.phase !== 'egg') return refuse('not-egg', events);
+  hatch(s, events, now);
   return { ok: true, events };
 }
 

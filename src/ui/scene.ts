@@ -17,6 +17,7 @@ import type { BarCaps } from './bars';
 import {
   BAR_OFFSET,
   BAR_SEGMENT_STEP,
+  EGG_TAPS,
   GHOST_HIT_MARGIN,
   FONT_SPACING,
   MAIN_BARS,
@@ -28,7 +29,15 @@ import {
   PIE_POSITION,
   SCREEN_BG,
 } from './constants';
-import { actionClock, ghostRiseOffset, hatchPopFrame, headShakeOffset, idleClock, isHeadShaking } from './effects';
+import {
+  actionClock,
+  ghostRiseOffset,
+  hatchPopFrame,
+  headShakeOffset,
+  idleClock,
+  isEggSquashed,
+  isHeadShaking,
+} from './effects';
 import type { Effects } from './effects';
 import { minutesLeft } from './format';
 import { pieSprite } from './pie';
@@ -182,8 +191,11 @@ function worldAndOverlay(input: SceneInput): Pick<Scene, 'world' | 'overlay'> {
   const draw = (f: PoseFrame, shift: Point = [0, 0]): ScreenCommand[] =>
     composeAppearance(a, f, library, origin, { shift });
 
-  // Egg (8.1): the wobbling bag. No bars, no information.
-  if (s.phase === 'egg') return { world: draw(frame), overlay: [] };
+  // Egg (8.1): the wobbling bag, squashed for a frame by each tap (9.1). No bars, no information.
+  if (s.phase === 'egg') {
+    const squashed = isEggSquashed(effects.eggTaps, realNow) ? squashFrame(animation) : undefined;
+    return { world: draw(squashed ?? frame), overlay: [] };
+  }
 
   // Health death (8.3): the ghost bobs over the grave; once clicked, it rises off the screen (it
   // stops bobbing). The rise moves the pet origin, so the grave, on the ground, stays.
@@ -227,17 +239,35 @@ function worldAndOverlay(input: SceneInput): Pick<Scene, 'world' | 'overlay'> {
   return { world, overlay };
 }
 
+/** The egg's frame with the squashed bag (`egg.squash`), shown for a frame after a tap (9.1). */
+function squashFrame(egg: Animation): PoseFrame | undefined {
+  return egg.frames.find((f) => f.props?.some((p) => p.id === 'egg.squash'));
+}
+
 /** True when (x, y) (screen pixels) is on the ghost, or close to its drawn pixels. */
 export function hitGhost(commands: readonly ScreenCommand[], x: number, y: number): boolean {
-  const ghost = commands.find((c) => c.sprite.name === 'ghost');
-  if (!ghost) return false;
-  const m = GHOST_HIT_MARGIN;
-  for (let dy = -m; dy <= m; dy++) {
-    for (let dx = -m; dx <= m; dx++) {
-      const px = x + dx - ghost.x;
-      const py = y + dy - ghost.y;
-      const row = ghost.sprite.rows[py];
-      const c = row?.[px];
+  return hitSprite(commands, (name) => name === 'ghost', x, y, GHOST_HIT_MARGIN);
+}
+
+/** True when (x, y) (screen pixels) is on the waiting bag (8.1), in any of its shapes, or close to it. */
+export function hitEgg(commands: readonly ScreenCommand[], x: number, y: number): boolean {
+  return hitSprite(commands, (name) => name === 'egg' || name.startsWith('egg.'), x, y, EGG_TAPS.hitMargin);
+}
+
+/** True when (x, y) is within `margin` pixels of a drawn pixel of a sprite `isTarget` picks. */
+function hitSprite(
+  commands: readonly ScreenCommand[],
+  isTarget: (name: string) => boolean,
+  x: number,
+  y: number,
+  margin: number,
+): boolean {
+  const target = commands.find((c) => isTarget(c.sprite.name));
+  if (!target) return false;
+  for (let dy = -margin; dy <= margin; dy++) {
+    for (let dx = -margin; dx <= margin; dx++) {
+      const row = target.sprite.rows[y + dy - target.y];
+      const c = row?.[x + dx - target.x];
       if (c !== undefined && c !== TRANSPARENT) return true;
     }
   }
