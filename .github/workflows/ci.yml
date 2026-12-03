@@ -136,14 +136,32 @@ jobs:
           --from ${{ github.event.pull_request.base.sha }}
           --to ${{ github.event.pull_request.head.sha }}
 
-  ci-passed:
-    name: CI passed
-    if: always()
-    needs: [lint, typecheck, test, build, commits]
+  up-to-date:
+    name: Rebased on main
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # `commits` is skipped on pushes to main, which counts as passing.
+      # The default ref (the pull request merged into its base), so the script is there even on a
+      # branch older than it. The whole history, which also fetches the base as it is now.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Against the tip of the base now, not the one recorded when the run was triggered, so a
+      # re-run sees the merges made since. Branch names go through env, never into the script.
+      - env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/check-up-to-date.mjs "origin/$BASE_REF" "$HEAD_SHA"
+
+  ci-passed:
+    name: CI passed
+    if: always()
+    needs: [lint, typecheck, test, build, commits, up-to-date]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # `commits` and `up-to-date` are skipped on pushes to main, which counts as passing.
       - name: Check every job passed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: |

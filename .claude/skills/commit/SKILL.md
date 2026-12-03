@@ -11,7 +11,7 @@ Turn the uncommitted changes into a small series of commits. Do not push.
 
 ## 1. Look
 - `git status --short`, `git diff --stat`, `git log --oneline -8`.
-- `git branch --show-current`. If it is `main`, stop: create a branch first (`milestone-N-name`, `fix-name`, `balance-N`, or `chore/name` for tooling) with `git switch -c`.
+- `git branch --show-current`. If it is `main`, stop: create a branch first (`milestone-N-name`, `fix-name`, `balance-N`, or `chore/name` for tooling) from a fresh `origin/main`: `git fetch origin`, then `git switch --no-track -c <name> origin/main`.
 
 ## 2. Plan the commits (write the list before staging anything)
 One logical change per commit. Order:
@@ -45,4 +45,4 @@ With 2 or more new commits, check that each one builds on its own (N = number of
 The commits are not rewritten (the base is unchanged). If a commit fails, `git rebase --abort` and report which one.
 
 ## 5. Report
-Show `git log --oneline` for the new commits and anything left uncommitted.
+Show `git log --oneline` for the new commits and anything left uncommitted. Then `git fetch origin`: if `git merge-base --is-ancestor origin/main HEAD` fails, say that the branch must be rebased on `origin/main` before it can be pushed (the pre-push hook refuses it otherwise).

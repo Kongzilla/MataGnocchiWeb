@@ -27,8 +27,24 @@ pre-commit:
       # Biome: formatting + lint rules, no writes. Fix with `npm run format`.
       run: npm run lint
 
+# Lefthook skips a pre-push command unless `git diff HEAD @{push}` lists files: when the checked-out
+# branch has no upstream, is already pushed, or isn't the branch being pushed. It has no setting
+# for this (only `lefthook run --force`). So each command gets a file list of its own, never empty
+# (`files`), and names it in `run`, the only way Lefthook uses it; the command ignores the file.
 pre-push:
+  # One after the other, stopping at the first failure: the quick check first.
+  piped: true
   commands:
+    up-to-date:
+      # Every pushed branch but main and debug must be rebased on the remote's main (it is
+      # fetched first). Git gives the pushed refs on stdin. The script ignores the extra argument.
+      priority: 1
+      use_stdin: true
+      files: git ls-files lefthook.yml
+      run: node scripts/check-up-to-date.mjs --pre-push '{1}' {files}
     build:
-      # typecheck + production build (+ check-build.mjs once milestone 4 is merged)
-      run: npm run build
+      # typecheck + production build + check-build.mjs. `:` is the shell's no-op: it takes the
+      # file and does nothing (a `#` would start a YAML comment, which Lefthook never sees).
+      priority: 2
+      files: git ls-files lefthook.yml
+      run: 'npm run build && : {files}'
