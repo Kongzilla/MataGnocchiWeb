@@ -8,6 +8,12 @@ A tiny virtual gnocchi that lives in your browser. Feed it, wash it, send it to 
 
 The name combines "Tamagotchi", "gnocchi" and "Mata ne!" (Japanese for "see you later").
 
+## Why I made it
+
+I've always liked the idea of a virtual pet: something cute to care for that doesn't ask for a big commitment. I like Tamagotchi and its concept, but it often felt a bit too basic to me, and sometimes hard or high-maintenance. So I started one in the browser, where it's easy to launch. Ideally it can live either on your phone as an app or in a tab on your second screen.
+
+I've tried to make MataGnocchi cute enough that you want to look after it. It's also been an exercise in pixel art and game balancing: it isn't easy to make a pet that is forgiving and still needs your attention. I've tucked a few hidden mechanics in to give it some depth.
+
 ## The game
 
 You raise one pet at a time. It hatches from a bag of gnocchi pasta, and time keeps passing while the game is closed.
@@ -17,7 +23,11 @@ You raise one pet at a time. It hatches from a bag of gnocchi pasta, and time ke
 - **Watch it grow up.** It celebrates birthdays and changes its look with age.
 - **Raise the next one.** When a pet's life ends, a new egg appears. Later generations can be of different types, each with its own trait and rules.
 
-The game is built for desktop browsers. Mobile support and installation as an app are the next milestone. Your progress is saved in your browser's `localStorage`.
+The game is currently built for desktop browsers. Your progress is saved in your browser's `localStorage`.
+
+## What's next
+
+The next milestone is mobile support and installation as an app. I'm also still extending the game: new actions, jobs and foods, maybe new stats, more sprites and graphics, and perhaps some sound and music.
 
 ## Running it locally
 
