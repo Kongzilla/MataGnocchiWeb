@@ -9,7 +9,7 @@ import type { GameState, PetType } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 22;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -132,6 +132,16 @@ const MIGRATIONS: Record<number, Migration> = {
   19: (state) => {
     state.birthdaysCelebrated = isNum(state.minutesAlive) ? ageStepsReachedAt(state.minutesAlive) : 0;
   },
+  // v20 → v21 (balance update 11): a workout below Hunger 2 is refused instead of giving no Fitness,
+  // so the running action no longer stores whether it gives any. One already running gives it.
+  20: (state) => {
+    if (isRecord(state.action)) delete state.action.workoutGivesFitness;
+  },
+  // v21 → v22 (balance update 11): a failed walk gives +0.5 Happiness once per 3 h. None was given
+  // yet, so the first failed walk after the load gives it.
+  21: (state) => {
+    state.walkConsolationAt = null;
+  },
 };
 
 interface SaveFile {
@@ -181,7 +191,6 @@ function isActiveAction(v: unknown): boolean {
     isNum(v.startedAt) &&
     isNum(v.endsAt) &&
     isNum(v.bathSteps) &&
-    typeof v.workoutGivesFitness === 'boolean' &&
     isNum(v.laborPayMalus)
   );
 }
@@ -217,6 +226,7 @@ function isGameState(v: unknown): v is GameState {
     Object.entries(v.cooldownUntil).every(([k, t]) => isActionId(k) && isNum(t)) &&
     isNumOrNull(v.cakeBonusAt) &&
     isNumOrNull(v.saladBonusAt) &&
+    isNumOrNull(v.walkConsolationAt) &&
     Array.isArray(v.coffeeLog) &&
     v.coffeeLog.every(isNum) &&
     Array.isArray(v.cakeLog) &&

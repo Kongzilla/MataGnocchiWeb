@@ -32,11 +32,12 @@ describe('4.0 Overflow: the rule itself', () => {
 });
 
 describe('4.0 Overflow from an action', () => {
-  it('Hunger → Energy: a workout at Hunger 0.5 costs 0.5 more Energy', () => {
-    const s = pet('regular', { hunger: 0.5, energy: 3, hygiene: 3 });
-    const c = completedChanges(perform(s, at(s, 1), 'workout'));
-    // −0.5 Energy from the workout, −0.5 from the Hunger it couldn't take.
-    expect(c).toMatchObject({ hunger: -0.5, energy: -1 });
+  it('Hunger → Energy: manual labor at Fitness 1 and Hunger 0 costs 0.5 more Energy', () => {
+    const s = pet('regular', { hunger: 0, energy: 3, fitness: 1 });
+    const c = completedChanges(perform(s, at(s, 1), 'manualLabor'));
+    // −0.5 Energy from the job, −0.5 from the Hunger it couldn't take.
+    expect(c.energy).toBe(-1);
+    expect(c.hunger).toBeUndefined();
     expect(s.stats).toMatchObject({ hunger: 0, energy: 2 });
   });
 
@@ -119,9 +120,9 @@ describe('4.0 Hygiene does not overflow', () => {
   });
 
   it('the passive hygiene decay at Hygiene 0 costs nothing either', () => {
-    // Hunger 2.5: Hunger reaches 0 at minute 225, so H3 first hits at 465.
+    // Hunger 2.5: Hunger reaches 0 at minute 225, so H3 first hits at 465. H4 first hits at 360.
     const s = pet('regular', { hygiene: 0, hunger: 2.5, health: 4, energy: 5 });
-    runTo(s, 464); // hygiene decay fired 5 times at Hygiene 0; H4 not yet
+    runTo(s, 359); // hygiene decay fired 3 times at Hygiene 0; H4 not yet
     expect(s.stats.health).toBe(4);
   });
 });

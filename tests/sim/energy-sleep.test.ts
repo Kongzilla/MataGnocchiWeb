@@ -163,10 +163,10 @@ describe('4.5 Energy cap', () => {
     runTo(s, 360);
     expect(s.stats).toMatchObject({ happiness: 1.5, energy: 4.5 });
 
-    // Ketchup's −1 Happiness (2 → 1).
+    // Ketchup's −0.5 Happiness (2 → 1.5).
     const k = pet('regular', { energy: 5 });
     perform(k, at(k, 0), 'ketchup');
-    expect(k.stats).toMatchObject({ happiness: 1, energy: 4 });
+    expect(k.stats).toMatchObject({ happiness: 1.5, energy: 4.5 });
   });
 
   it('Energy at or below the new cap is untouched, and nothing comes back when Happiness rises', () => {

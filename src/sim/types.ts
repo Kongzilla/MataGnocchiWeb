@@ -123,8 +123,6 @@ export interface ActiveAction {
   endsAt: number;
   /** Bath only: number of +0.5 Hygiene steps already applied. */
   bathSteps: number;
-  /** Workout only: Hunger was ≥ 2 at the start, so it gives Fitness (4.6). */
-  workoutGivesFitness: boolean;
   /** Manual labor only: coins taken off the pay, from the Energy at the start (5.8). */
   laborPayMalus: number;
 }
@@ -173,10 +171,12 @@ export interface GameState {
   action: ActiveAction | null;
   /** Wall-clock ms at which each action's cooldown ends. Missing = no cooldown. */
   cooldownUntil: Partial<Record<ActionId, number>>;
-  /** Wall-clock ms of the last cake that got the +0.5 Happiness bonus (once per 24 h). */
+  /** Wall-clock ms of the last cake that got the +0.5 Happiness bonus (once per 6 h). */
   cakeBonusAt: number | null;
-  /** Wall-clock ms of the last salad that got the +0.5 Health bonus (once per 24 h). */
+  /** Wall-clock ms of the last salad that got the +0.5 Health bonus (once per 6 h). */
   saladBonusAt: number | null;
+  /** Wall-clock ms of the last failed walk that gave the +0.5 Happiness consolation (once per 3 h, 5.6). */
+  walkConsolationAt: number | null;
   /** Wall-clock ms of each coffee completed in the last 24 h, oldest first (too much coffee, 5.3). */
   coffeeLog: number[];
   /** Wall-clock ms of each cake completed in the last 12 h, oldest first (cake overindulgence, 5.3). */
@@ -271,6 +271,8 @@ export type RefusalReason =
   | 'not-allowed-for-type'
   /** Active type: reading, video games and arts at Energy > 3. */
   | 'too-energetic'
+  /** Working out at Hunger < 2. */
+  | 'too-hungry'
   | 'too-dirty';
 
 export type CommandResult =

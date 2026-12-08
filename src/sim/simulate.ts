@@ -28,6 +28,7 @@ export function advanceTo(s: GameState, now: number): SimEvent[] {
     }
     if (s.cakeBonusAt !== null) s.cakeBonusAt -= byMs;
     if (s.saladBonusAt !== null) s.saladBonusAt -= byMs;
+    if (s.walkConsolationAt !== null) s.walkConsolationAt -= byMs;
     s.coffeeLog = s.coffeeLog.map((t) => t - byMs);
     s.cakeLog = s.cakeLog.map((t) => t - byMs);
     if (s.coffeeRushUntil !== null) s.coffeeRushUntil -= byMs;

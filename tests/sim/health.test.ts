@@ -188,15 +188,15 @@ describe('4.1 Health', () => {
 
   // Life support for the Hygiene-0 and Happiness-0 tests: Hunger 2 every hour (never 0, no regen).
   describe('H4 filthy', () => {
-    it('−0.5 every 12 h while Hygiene = 0, and resets when Hygiene goes above 0', () => {
+    it('−0.5 every 6 h while Hygiene = 0, and resets when Hygiene goes above 0', () => {
       const s = newborn();
       setStats(s, { health: 4 });
       runTo(s, 10);
       setStats(s, { hygiene: 0 });
       const refill = { hunger: 2, energy: 4, happiness: 3 };
-      surviveTo(s, 729, refill);
+      surviveTo(s, 369, refill);
       expect(s.stats.health).toBe(4);
-      surviveTo(s, 730, refill);
+      surviveTo(s, 370, refill);
       expect(s.stats.health).toBe(3.5);
       setStats(s, { hygiene: 2 });
       expect(s.timers.filthy).toBeNull();
@@ -210,9 +210,9 @@ describe('4.1 Health', () => {
       setStats(s, { health: 4, hygiene: 0 });
       // Energy 1 every hour: never 5, so no auto-wake.
       const refill = { hunger: 2, energy: 1, happiness: 3 };
-      surviveTo(s, 719, refill);
+      surviveTo(s, 359, refill);
       expect(s.stats.health).toBe(4);
-      surviveTo(s, 720, refill);
+      surviveTo(s, 360, refill);
       expect(s.inBed).toBe(true);
       expect(s.stats.health).toBe(3.5);
     });
@@ -225,12 +225,14 @@ describe('4.1 Health', () => {
       expect(s.stats.health).toBe(4);
       surviveTo(s, 240, refill);
       expect(s.stats.health).toBe(3.5); // H3
+      surviveTo(s, 360, refill);
+      expect(s.stats.health).toBe(3); // H4
       surviveTo(s, 480, refill);
-      expect(s.stats.health).toBe(3); // H3
+      expect(s.stats.health).toBe(2.5); // H3
       surviveTo(s, 719, refill);
-      expect(s.stats.health).toBe(3);
+      expect(s.stats.health).toBe(2.5);
       surviveTo(s, 720, refill);
-      expect(s.stats.health).toBe(2); // H3 and H4 in the same minute
+      expect(s.stats.health).toBe(1.5); // H3 and H4 in the same minute
     });
   });
 

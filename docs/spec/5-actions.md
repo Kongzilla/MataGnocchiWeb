@@ -25,7 +25,7 @@
 
 **Food is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ its cap (its Happiness, never below 2, 4.2, `4-passive.md`).
 
-**Other refusals (head shake):** power nap at Energy ≥ 4 (≥ 1 during a coffee rush, 4.5, `4-passive.md`), doctor at Health 5, therapy at Happiness 5, video games for the artistic type, reading, video games and arts for the active type at Energy > 3 ("too energetic"), activities and work at Hygiene 0 (artistic: except arts and busking, see 4.4, `4-passive.md`), going to bed at Energy ≥ 3 (≥ 1 during a coffee rush), waking up (or cancelling a power nap) at Energy 0.
+**Other refusals (head shake):** power nap at Energy ≥ 4 (≥ 1 during a coffee rush, 4.5, `4-passive.md`), doctor at Health 5, therapy at Happiness 5, video games for the artistic type, working out at Hunger < 2 (every type, 4.6, `4-passive.md`), reading, video games and arts for the active type at Energy > 3 ("too energetic"), activities and work at Hygiene 0 (artistic: except arts and busking, see 4.4, `4-passive.md`), going to bed at Energy ≥ 3 (≥ 1 during a coffee rush), waking up (or cancelling a power nap) at Energy 0.
 
 A cooldown is checked first, then the money, then these refusals: a button on cooldown is greyed out even if the action would also be refused, and so is a button the pet can't afford (a burger at Hunger 5 with no money is greyed out, not a head shake). Type refusals are checked before the Hygiene-0 refusal.
 
@@ -35,9 +35,9 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 | Item | Kind | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|---|
 | Burger | Meal | 30 s | 3 | None | +3.5 Hunger |
-| Cake | Meal | 10 s | 2 | None | +1.5 Hunger. +0.5 Happiness, at most once per 24 h (the cake itself stays available). The 24 h count starts at the cake that got the bonus, even if Happiness was already at its cap. −0.5 Fitness from the 3rd cake within 12 h (see below) |
-| Salad bowl | Meal | 20 s | 1 | None | +2.5 Hunger. +0.5 Health, at most once per 24 h (the salad itself stays available). The 24 h count starts at the salad that got the bonus, even if Health was already 5 |
-| Ketchup | Meal | 5 s | Free | None | +1 Hunger, −1 Happiness (below 0, also −0.5 Intelligence, 4.3, `4-passive.md`; not for the anorexic type) |
+| Cake | Meal | 10 s | 2 | None | +1.5 Hunger. +0.5 Happiness, at most once per 6 h (the cake itself stays available). The 6 h count starts at the cake that got the bonus, even if Happiness was already at its cap. −0.5 Fitness from the 3rd cake within 12 h (see below) |
+| Salad bowl | Meal | 20 s | 1 | None | +2.5 Hunger. +0.5 Health, at most once per 6 h (the salad itself stays available). The 6 h count starts at the salad that got the bonus, even if Health was already 5 |
+| Ketchup | Meal | 5 s | Free | None | +1 Hunger, −0.5 Happiness (below 0, also −0.5 Intelligence, 4.3, `4-passive.md`; not for the anorexic type) |
 | Coffee | Drink | 5 s | 5 | None | +0.5 Hunger, +1 Energy. For 1.5 h, the actions started take half the time (the coffee haste, 5.1). From the 4th coffee within 24 h, a 6 h coffee rush; from the 5th, −0.5 Health (see below) |
 | Water | Drink | 5 s | Free | 4 h | +1 Hunger |
 
@@ -86,10 +86,10 @@ All-or-nothing: cancelling has no effect.
 | Activity | Duration | Cooldown | Effects | Animation |
 |---|---|---|---|---|
 | Reading | 12 min | 4 h | +0.5 Intelligence, +0.5 Happiness | Reads in the armchair, turning a page every 2 s, a thought bubble showing what the book is about |
-| Video games | 6 min | 1.5 h | One roll at completion: 40% +1 Happiness, 60% +0.5 (nerd: see 6, `6-types.md`). The type caps apply | Sits in a gaming chair with a controller, in front of a slowly flashing screen |
-| Working out | 10 min | 6 h | +0.5 Fitness (see 4.6, `4-passive.md`), −0.5 Energy, −1 Hunger, −2 Hygiene. Resets the fitness decay timer | Loops between pull-ups, bench press and treadmill |
+| Video games | 6 min | 1.5 h | One roll at completion: 40% +1.5 Happiness, 60% +1 (nerd: see 6, `6-types.md`). The type caps apply | Sits in a gaming chair with a controller, in front of a slowly flashing screen |
+| Working out | 10 min | 6 h | +0.5 Fitness (see 4.6, `4-passive.md`), Energy, Hunger and Hygiene costs by Fitness and type (4.6, `4-passive.md`). Resets the fitness decay timer. Refused at Hunger < 2 | Loops between pull-ups, bench press and treadmill |
 | Arts | 8 min | 2 h | A chance of +0.5 Art that drops as Art rises (one roll at completion, see below). No costs (no Energy), no Happiness, no Intelligence, no coins (except the type rolls of 6, `6-types.md`) | Loops between playing the guitar and painting |
-| Go for a walk | 3 min | 1 h | A chance of +0.5 Happiness (one roll at completion, see below). No costs, no Fitness, not exercise (4.6, `4-passive.md`) | The gnocchi is seen from the side, walking in a park. Trees, flowers, rocks and benches scroll past in both the background and the foreground |
+| Go for a walk | 3 min | 1 h | A chance of +1 Happiness, else +0.5 at most once per 3 h (one roll at completion, see below). No costs, no Fitness, not exercise (4.6, `4-passive.md`) | The gnocchi is seen from the side, walking in a park. Trees, flowers, rocks and benches scroll past in both the background and the foreground |
 
 **Happiness changes how long an activity takes** (not work, and never the cooldowns). It is measured when the activity starts, and applied after the type durations (6, `6-types.md`: the nerd's +5 min, the active type's 3-min workout, the artistic type's 15-min arts): at Happiness ≥ 4 the duration is × 0.75, rounded down to a whole minute; at Happiness < 2 it is × 1.3, rounded up. The coffee haste (5.1) then halves the result. In minutes, without it:
 
@@ -101,7 +101,9 @@ All-or-nothing: cancelling has no effect.
 | Arts | 11 (artistic: 20) | 8 (artistic: 15) | 6 (artistic: 11) | 17 | 13 | 9 |
 | Go for a walk | 4 | 3 | 2 | 11 | 8 | 6 |
 
-**Walk chance:** 20%, plus 10% for each of Hunger, Energy, Happiness and Hygiene that is ≥ 4, plus a bonus when Happiness is low: +80% at Happiness 0, +50% at 0.5, +20% at 1, +10% at 1.5 (none from 2). All measured at completion, before the walk's own effect. The chance can exceed 100%, and then the walk always succeeds.
+**Walk chance:** 30%, plus a bonus for each of Hunger, Energy, Hygiene and Health: +5% if it is ≥ 3, +10% if it is ≥ 4 (the two don't add up, so each stat gives at most 10%), plus a bonus when Happiness is low: +70% at Happiness 0, +40% at 0.5, +20% at 1, +10% at 1.5 (none from 2). All measured at completion, before the walk's own effect. The chance can exceed 100%, and then the walk always succeeds (always at Happiness 0).
+
+**A failed walk** still gives +0.5 Happiness, at most once per 3 h. The 3 h count starts at the failed walk that gave it (its completion), even if Happiness was already at its cap; exactly 3 h later it is given again. A successful walk doesn't use it up or restart it. The type caps treat it like any walk gain (6, `6-types.md`). The nerd's bad walk isn't softened: it costs its 0.5 and doesn't use up the +0.5 (6, `6-types.md`).
 
 **Arts chance:** one roll at completion, against the chance for the pet's Art at that moment. The artistic type adds 20 points, at most 100% (6, `6-types.md`).
 
@@ -137,10 +139,10 @@ All-or-nothing: cancelling has no effect.
 
 | Action | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|
-| Doctor | 13 min | 6 (adult: 7) | 4 h | +1.5 Health. Refused at Health 5 |
-| Therapy | 8 min | 7 | 9 h | +1.5 Happiness (depressive: +2). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
+| Doctor | 13 min | 6 (from 20 years: 7, from 50: 9) | 4 h | +2.5 Health. Refused at Health 5 |
+| Therapy | 8 min | 7 | 9 h | +2 Happiness (depressive: +2.5). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
 
-- **The doctor's price** is 7 coins for an adult pet: from 20 years (the age looks, 7.3, `7-visuals.md`) to the end of its life, old age included. The age is the one of the moment: the money is checked at the start with the price at that age, and charged at completion with the price at that age. A pet that turns adult during the visit pays 7, or all its money if it has less (money never goes below 0).
+- **The doctor's price** goes up with the pet's age steps (the ages of the looks, 7.3, `7-visuals.md`): 6 coins, 7 from 20 years (adult), 9 from 50 years (old) to the end of its life. The age is the one of the moment: the money is checked at the start with the price at that age, and charged at completion with the price at that age. A pet that turns adult during the visit pays 7, one that turns old pays 9, or all its money if it has less (money never goes below 0).
 
 **What they look like** (nothing covers the eyes or the mouth; the furniture and the other characters stay still in the head shake; the cane is put aside):
 - **Doctor** (8 s loop): the pet sits on the edge of a blue exam table with a paper sheet, its feet dangling in front of the pad, its hands resting on the table. An eye chart hangs on the wall. The doctor is a ravioli (a square of pasta with a crimped edge) with a head mirror on a grey band, a white coat with lapels and a pen in its pocket, and light-blue gloves, standing on a wooden step stool just in front of the table's right end. It is another character, never a gnocchi, so it can't give a pet's tint away.

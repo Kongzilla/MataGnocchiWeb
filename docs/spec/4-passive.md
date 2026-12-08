@@ -5,7 +5,7 @@
 ### 4.0 Overflow
 - Any decrease that would take **Hunger** below 0 sets Hunger to 0, and the remainder is subtracted from **Energy**.
 - Any decrease that would take **Energy** below 0 sets Energy to 0, and the remainder is subtracted from **Health**.
-- This applies to every decrease from an action (food, activities, work) and to the other costs that go through Hunger or Energy, **except the passive Hunger and Energy decays**, which just stop at 0: no passive rule takes Energy or Health through an empty stat. For example, a workout (−1 Hunger) at Hunger 0.5 sets Hunger to 0 and costs 0.5 more Energy.
+- This applies to every decrease from an action (food, activities, work) and to the other costs that go through Hunger or Energy, **except the passive Hunger and Energy decays**, which just stop at 0: no passive rule takes Energy or Health through an empty stat. For example, manual labor at Fitness 1 (−0.5 Energy, −0.5 Hunger) at Hunger 0 leaves Hunger at 0 and costs 0.5 more Energy.
 - Energy reaching 0 (from an action or the passive decay) still triggers the collapse (H5). Any overflow into Health is applied in addition to it.
 - Other stats just stop at 0. For example, a meal at Hygiene 0 leaves Hygiene at 0 and costs nothing else. Setting a stat with the debug tools doesn't overflow.
 
@@ -16,7 +16,7 @@
 | H1b Slow regen | Hunger ≥ 2.5 AND Happiness ≥ 0.5 AND Energy < 2 | +0.5 | 2 h |
 | H2 Full regen | Hunger = 5 AND Happiness ≥ 2 AND Energy ≥ 2 (replaces H1) | +1 | 60 min |
 | H3 Starving | Hunger = 0 | −0.5 | 4 h |
-| H4 Filthy | Hygiene = 0 | −0.5 | 12 h |
+| H4 Filthy | Hygiene = 0 | −0.5 | 6 h |
 | H5 Exhausted | Energy goes from above 0 to 0 | −1 | Once, at the moment it reaches 0 |
 | H6 Miserable | Happiness = 0 | −0.5 | 9 h |
 
@@ -38,7 +38,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - **The anorexic cap is a hard cap,** like the Energy cap (4.5): no meal or drink takes Hunger above it, and the excess is lost. When Happiness drops (the decay, ketchup, any cause), Hunger above the new cap is cut down to it at that moment, and lost; Hunger at or below it is untouched, and nothing comes back when Happiness rises. The cap is at least 2, so the cut never empties Hunger.
 - **Overeating:** a meal (never a drink) that would push Hunger at least 1 point above a maximum of 5 is an overeat (every type, hyperphagic included, and the anorexic type at Happiness 5, when its cap is 5). Hunger is then clamped to the maximum. While the anorexic cap is below 5, a meal that overshoots it is just cut to the cap, and is not an overeat.
 - **Overeating costs Fitness in pairs:** an overeat is free unless it happens less than 6 h after the last free overeat that isn't paired yet. Then it costs 0.5 Fitness and pairs with it; otherwise it is free and becomes the unpaired one. So 2 overeats within 6 h cost 0.5 Fitness, 4 cost 1, and one every 6 h costs nothing. An overeat exactly 6 h later counts as free. It is the meal's completion that counts (a cancelled meal is no overeat), and a reset clears the unpaired one (8.4, `8-lifecycle.md`).
-- For a meal, the anorexic maximum is its cap **before** the meal's own effects (a cake's +0.5 Happiness doesn't raise it). The hard cap still applies afterwards: ketchup's −1 Happiness, and the overflow loss below, cut Hunger to the new cap.
+- For a meal, the anorexic maximum is its cap **before** the meal's own effects (a cake's +0.5 Happiness doesn't raise it). The hard cap still applies afterwards: ketchup's −0.5 Happiness, and the overflow loss below, cut Hunger to the new cap.
 - **Hunger overflow (types):** when a **meal** would push Hunger above the maximum by any amount (more than 0), the hyperphagic type gains +0.5 Happiness (exempt from its Happiness cap), and the anorexic type loses 0.5 Happiness. Drinks never trigger it. This is applied after the meal's own effects (so a cake's capped +0.5 comes first), and it is measured against the maximum from before the meal. Then the anorexic hard cap applies to the result. The Fitness penalty above is separate (at least 1 point over a maximum of 5).
 
 ### 4.3 Happiness
@@ -62,7 +62,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - It is one timer: a change of period (Hunger reaching 0, Hygiene dropping below 2, falling asleep or waking up) is a rate change that keeps the progress (3.2, `1-3-core.md`).
 - Happiness 0: H6 costs 0.5 Health every 9 h, awake or asleep (4.1).
 - **Overdraft:** when an action's Happiness cost would take Happiness strictly below 0, the action also costs 0.5 Intelligence, flat (not the remainder), at most once per action, applied with the action's effects at completion. At Happiness 0.5, a −0.5 cost that lands on 0 doesn't count; at Happiness 0, any cost does. Intelligence stops at 0.
-  - Actions only (food, activities, work): ketchup (−1), the nerd's bad walk (−0.5, which in practice can't overdraw: the walk always succeeds at Happiness 0, and at 0.5 the loss lands on 0), the artistic type's desk job and manual labor (−1), the nerd's manual labor (−0.5). Not the tired wake (4.5) nor any passive decay.
+  - Actions only (food, activities, work): ketchup (−0.5), the nerd's bad walk (−0.5, which in practice can't overdraw: the walk always succeeds at Happiness 0, and at 0.5 the loss lands on 0), the artistic type's desk job and manual labor (−1), the nerd's manual labor (−0.5). Not the tired wake (4.5) nor any passive decay.
   - The anorexic type's food is exempt (ketchup and its own hunger-overflow loss), not its activities or work.
   - The desk job's pay is computed before its costs, so it uses the Intelligence from before the loss.
 - **Type caps (6, `6-types.md`):** the depressive type's Happiness gains are capped at 3, the hyperphagic type's at 4. A gain that would cross the cap is clamped to it, and a gain while at or above the cap has no effect. Losses are not affected. Each type has its own cap-exempt sources (see 6, `6-types.md`).
@@ -73,9 +73,9 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 | Decay | Always (awake and asleep) | −0.5 | 90 min |
 
 - Eating a meal costs −1 Hygiene when it completes, then −0.5 more 30 min later. Drinks (coffee, water) don't count as meals. The later loss counts as a passive loss: it is applied in the minute step whose end reaches it (3.3, `1-3-core.md`), awake or asleep, one for each meal, and a reset clears the ones still waiting (8.4, `8-lifecycle.md`).
-- Working out costs −2 Hygiene.
+- Working out costs −2 Hygiene, or −2.5 for the active type from Fitness 1 to 2.5 (4.6).
 - Work costs Hygiene, every type (5.8, `5-actions.md`): −1.5 for the desk job and busking, −2.5 for manual labor.
-- Hygiene doesn't overflow (4.0): at Hygiene 0, its decay, meal and work costs have no effect. The only Hygiene-0 damage is H4 (−0.5 Health every 12 h, awake or asleep).
+- Hygiene doesn't overflow (4.0): at Hygiene 0, its decay, meal and work costs have no effect. The only Hygiene-0 damage is H4 (−0.5 Health every 6 h, awake or asleep).
 - Hygiene < 2 (1.5 and below), awake: the happiness decay is 1 h faster (6 → 5 h, 4.3).
 - **Too dirty:** at Hygiene 0, the pet refuses all activities (5.6, `5-actions.md`) and work (5.8, `5-actions.md`) with a head shake. Exception: the artistic type can still do arts and busking. Food, sleeping, bathing and healing stay available. An action already running when Hygiene reaches 0 completes normally.
 
@@ -101,7 +101,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
   - It is a hard maximum, not a cost: no gain goes above it (sleep regen, the power nap, coffee), and the excess is lost.
   - When Happiness drops (for any reason), Energy above the new cap is cut down to it at that moment, and lost. Energy at or below the cap is untouched. When Happiness rises, the cap rises, but nothing comes back.
   - The cap is at least 3, so the cut never empties Energy: no collapse, no overflow. The debug tools respect it too.
-  - Every other rule sees the capped Energy. For example, at Happiness 0 (cap 3) the player can't put the pet to bed (Energy < 3), the walk's Energy ≥ 4 bonus is out of reach at Happiness 0.5 or less, and a power nap at Happiness 0.5 gains at most what the cap allows.
+  - Every other rule sees the capped Energy. For example, at Happiness 0 (cap 3) the player can't put the pet to bed (Energy < 3), the walk's higher Energy bonus (+10% at Energy ≥ 4, 5.6, `5-actions.md`) is out of reach at Happiness 0.5 or less (the +5% at Energy ≥ 3 isn't), and a power nap at Happiness 0.5 gains at most what the cap allows.
 - **Going to bed** (by the player) is only allowed when Energy < 3, or Energy < 1 during a coffee rush (the power nap too, 5.4, `5-actions.md`). Collapse and random sleep put the pet in bed at any Energy (random sleep below its cap, 4.3).
 - **Waking up** (by the player) is only allowed when Energy ≥ 0.5 (not at Energy 0).
 - **Waking a tired pet:** when the player wakes the pet from bed, or cancels a power nap, with Energy ≤ 2, it loses 0.5 Happiness. Auto-wake and a power nap that completes don't count.
@@ -119,7 +119,19 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 
 - Fitness only increases through workouts (+0.5, at most once per 6 h by the workout cooldown).
 - Exercise = a completed workout or manual labor. Manual labor gives no Fitness, but resets the decay timer. A walk is not exercise.
-- A workout gives no Fitness if Hunger < 2 **at the start** of the workout. It still counts as exercise for the decay timer.
+- A workout is refused (head shake) at Hunger < 2, for every type (5.2, `5-actions.md`). Only the Hunger **at the start** counts: if it drops below 2 during the workout, the workout still completes and gives its Fitness.
+- A workout at Fitness 5 is allowed: it gives no Fitness, but still counts as exercise for the decay timer.
+- **Workout costs** depend on the Fitness at completion, before the workout's own +0.5 (so the workout from 2.5 to 3 still pays the lower tier), and on the type:
+
+| Pet | Fitness | Energy | Hunger | Hygiene |
+|---|---|---|---|---|
+| Every type but active | 0 to 2.5 | −0.5 | −1 | −2 |
+| Every type but active | 3 to 4.5 | 0 | −2 | −2 |
+| Every type but active | 5 | 0 | −0.5 | −2 |
+| Active | 0 and 0.5 | −0.5 | −1 | −2 |
+| Active | 1 to 2.5 | 0 | −1 | −2.5 |
+| Active | 3 to 4.5 | 0 | −1.5 | −2 |
+| Active | 5 | 0 | −0.5 | −2 |
 - Manual labor pays more from Fitness 2.5, its Energy and Hunger costs depend on Fitness, and its cooldown gets shorter as Fitness rises (5.8, `5-actions.md`).
 - Fitness ≥ 4: the "fit" visual shows, the pet has no cane, and manual labor costs no Energy.
 - Fitness = 5: energy decays every 105 minutes instead of 90.

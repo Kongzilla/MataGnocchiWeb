@@ -185,11 +185,11 @@ describe('5.5 Bathing', () => {
     expect(s.stats.hygiene).toBe(4.5);
   });
 
-  it('passive hygiene decay is every 90 min, H4 every 12 h (see hunger-hygiene and health tests)', () => {
+  it('passive hygiene decay is every 90 min, H4 every 6 h (see hunger-hygiene and health tests)', () => {
     const s = pet('regular', { hygiene: 0.5 });
     runTo(s, 90);
     expect(s.stats.hygiene).toBe(0);
-    expect(timerInfo(s, 'filthy').periodMin).toBe(720);
+    expect(timerInfo(s, 'filthy').periodMin).toBe(360);
   });
 });
 

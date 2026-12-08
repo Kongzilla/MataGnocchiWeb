@@ -264,6 +264,7 @@ describe('3.1 Clock moved backward during an action', () => {
     s.unpairedBuskAt = at(s, 0);
     s.unpairedOvereatAt = at(s, 0) + 1;
     s.coffeeRushUntil = at(s, 300);
+    s.walkConsolationAt = at(s, 0) + 2;
     perform(s, at(s, 1), 'cake');
     perform(s, at(s, 1) + 20_000, 'coffee');
     perform(s, at(s, 2), 'reading');
@@ -276,6 +277,7 @@ describe('3.1 Clock moved backward during an action', () => {
     expect(s.action!.startedAt).toBe(before.action!.startedAt - HOUR_MS);
     expect(s.cooldownUntil.reading).toBe(before.cooldownUntil.reading! - HOUR_MS);
     expect(s.cakeBonusAt).toBe(before.cakeBonusAt! - HOUR_MS);
+    expect(s.walkConsolationAt).toBe(before.walkConsolationAt! - HOUR_MS);
     expect(s.coffeeLog).toEqual([at(s, 1) + 25_000]);
     expect(before.coffeeLog).toEqual([at(s, 1) + 25_000 + HOUR_MS]);
     expect(s.cakeLog).toEqual([at(s, 1) + 10_000]);
@@ -357,7 +359,7 @@ describe('5.1 Coffee haste: actions started within 1.5 h of a coffee take half t
     cancelAction(s, start);
     return endsAt - start;
   };
-  const READY = { health: 3, hunger: 1, happiness: 3, hygiene: 3, energy: 3, money: 100 };
+  const READY = { health: 3, hunger: 2, happiness: 3, hygiene: 3, energy: 3, money: 100 };
 
   it('from the completion of a coffee until 1 ms before 1.5 h later; exactly 1.5 h later it is over', () => {
     const s = pet('regular', READY);
@@ -395,7 +397,7 @@ describe('5.1 Coffee haste: actions started within 1.5 h of a coffee take half t
     ] as const) {
       const s = pet(type, { ...READY, energy: 2 });
       const c = drink(s, at(s, 1)); // at Happiness 3: a sad pet would refuse it
-      setStats(s, { happiness, energy: 2 });
+      setStats(s, { happiness, energy: 2, hunger: 2 }); // Hunger 2: enough to work out
       expect(lengthOf(s, c, id), `${type} ${id} at Happiness ${happiness}`).toBe(ms / 2);
     }
   });

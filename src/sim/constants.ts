@@ -36,7 +36,7 @@ export const PERIOD_MIN = {
   /** H3: Hunger = 0, awake or asleep. */
   starving: 4 * 60,
   /** H4: Hygiene = 0, awake or asleep. */
-  filthy: 12 * 60,
+  filthy: 6 * 60,
   /** H6: Happiness = 0, awake or asleep. */
   miserable: 9 * 60,
   /** Before the cuts of HAPPINESS_DECAY_CUT (4.3). */
@@ -107,8 +107,8 @@ export const AWAY_BEDTIME_MAX_ENERGY = 0.5;
 
 export const MINUTES_PER_YEAR = 120; // 4.8
 /**
- * Age (whole years) from which the pet is an adult, for the rest of its life: its adult step (7.3,
- * 8.5) and the sim's adult rules (the doctor's price, 5.7).
+ * Age (whole years) of the adult step (7.3, 8.5): the haircut, once its birthday cake has played. Both
+ * steps also raise the doctor's price (5.7), by the age alone.
  */
 export const ADULT_FROM_AGE = 20;
 /** Age (whole years) of the old step (7.3, 8.5): the cane, once its birthday cake has played. */
@@ -202,14 +202,15 @@ export const COFFEE_RUSH = { fromCount: 3, durationMs: 6 * HOUR_MS, sleepBelowEn
  * cooldowns don't change.
  */
 export const COFFEE_HASTE = { windowMs: 90 * MINUTE_MS, durationFactor: 0.5 } as const;
-export const KETCHUP_HAPPINESS = -1;
+export const KETCHUP_HAPPINESS = -0.5;
 /** Cake overindulgence (5.3): a cake completed with this many already in the window costs `fitness`. */
 export const CAKE_OVERINDULGENCE = { freeCount: 2, windowMs: 12 * HOUR_MS, fitness: -0.5 } as const;
 /** Too sad to eat (4.3): food is refused at Happiness <= maxHappiness, unless Hunger is below minHunger. */
 export const FOOD_REFUSAL_SAD = { maxHappiness: 1, minHunger: 1 } as const;
 export const CAKE_HAPPINESS_BONUS = 0.5;
 export const SALAD_HEALTH_BONUS = 0.5;
-export const FOOD_BONUS_WINDOW_MS = 24 * HOUR_MS;
+/** Each of the two bonuses above is given at most once in this time, counted from the last one given (5.3). */
+export const FOOD_BONUS_WINDOW_MS = 6 * HOUR_MS;
 /**
  * Overeating (4.2): a meal pushing Hunger at least `margin` above a maximum of 5. Overeats come in
  * pairs: one completed less than `pairWindowMs` after the last free one that isn't paired yet costs
@@ -251,29 +252,45 @@ export const VIDEO_GAMES = {
   durationMs: 6 * MINUTE_MS,
   cooldownMs: 90 * MINUTE_MS,
   happiness: [
-    { chance: 0.4, happiness: 1 },
-    { chance: 0.6, happiness: 0.5 },
+    { chance: 0.4, happiness: 1.5 },
+    { chance: 0.6, happiness: 1 },
   ],
 } as const;
 /** Nerd type: its own video-game bands (6). */
 export const VIDEO_GAMES_NERD = {
   happiness: [
-    { chance: 0.1, happiness: 1.5 },
-    { chance: 0.6, happiness: 1 },
-    { chance: 0.3, happiness: 0.5 },
+    { chance: 0.1, happiness: 2 },
+    { chance: 0.6, happiness: 1.5 },
+    { chance: 0.3, happiness: 1 },
   ],
 } as const;
 export const WORKOUT = {
   durationMs: 10 * MINUTE_MS,
   cooldownMs: 6 * HOUR_MS,
   fitness: 0.5,
-  energy: -0.5,
-  hunger: -1,
-  hygiene: -2,
-  /** No Fitness if Hunger is below this at the start (4.6). */
-  minHungerForFitness: 2,
+  /**
+   * Costs by the Fitness at completion, before the workout's own gain: the highest tier reached
+   * (4.6). Every type but the active one, which has its own (WORKOUT_ACTIVE).
+   */
+  costsByFitness: [
+    { fromFitness: 0, energy: -0.5, hunger: -1, hygiene: -2 },
+    { fromFitness: 3, energy: 0, hunger: -2, hygiene: -2 },
+    { fromFitness: 5, energy: 0, hunger: -0.5, hygiene: -2 },
+  ],
+  /** Refused below this Hunger (4.6, 5.2), every type. */
+  minHunger: 2,
 } as const;
-export const WORKOUT_ACTIVE = { durationMs: 3 * MINUTE_MS, energy: 0, happiness: 0.5 } as const;
+/** Active type (6): shorter, gives Happiness, and has its own costs by Fitness, read like WORKOUT's. */
+export const WORKOUT_ACTIVE = {
+  durationMs: 3 * MINUTE_MS,
+  happiness: 0.5,
+  costsByFitness: [
+    { fromFitness: 0, energy: -0.5, hunger: -1, hygiene: -2 },
+    { fromFitness: 1, energy: 0, hunger: -1, hygiene: -2.5 },
+    { fromFitness: 3, energy: 0, hunger: -1.5, hygiene: -2 },
+    { fromFitness: 5, energy: 0, hunger: -0.5, hygiene: -2 },
+  ],
+} as const;
 /**
  * Arts (5.6): one roll at completion against the percent chance in `chanceByArt` for the Art at
  * completion (one entry per 0.5 Art, 0 to 5). Success gives `art` (and `happiness` for the artistic
@@ -295,35 +312,39 @@ export const ARTS_ARTISTIC = {
   happiness: 0.5,
 } as const;
 /**
- * Go for a walk (5.6): one roll at completion. Chance = baseChance + chancePerStat for each of
- * `chanceStats` that is >= chanceStatMin, plus the low-Happiness bonus for the Happiness at
- * completion (none from 2). The chance can exceed 100%. No costs, not exercise.
+ * Go for a walk (5.6): one roll at completion. Chance = baseChance + a bonus for each of `chanceStats`
+ * (the highest tier of `chanceByStat` reached, the tiers don't add up), plus the low-Happiness bonus
+ * for the Happiness at completion (none from 2). The chance can exceed 100%. Success gives `happiness`;
+ * a failure gives `consolation.happiness`, at most once per `consolation.windowMs`, counted from the
+ * last walk that gave it. No costs, not exercise.
  */
 export const WALK = {
   durationMs: 3 * MINUTE_MS,
   cooldownMs: 1 * HOUR_MS,
-  happiness: 0.5,
-  baseChance: 0.2,
-  chancePerStat: 0.1,
-  chanceStatMin: 4,
-  chanceStats: ['hunger', 'energy', 'happiness', 'hygiene'],
-  lowHappinessBonus: { 0: 0.8, 0.5: 0.5, 1: 0.2, 1.5: 0.1 } as Readonly<Partial<Record<number, number>>>,
+  happiness: 1,
+  consolation: { happiness: 0.5, windowMs: 3 * HOUR_MS },
+  baseChance: 0.3,
+  chanceStats: ['hunger', 'energy', 'hygiene', 'health'],
+  chanceByStat: [
+    { from: 3, bonus: 0.05 },
+    { from: 4, bonus: 0.1 },
+  ],
+  lowHappinessBonus: { 0: 0.7, 0.5: 0.4, 1: 0.2, 1.5: 0.1 } as Readonly<Partial<Record<number, number>>>,
 } as const;
 
 /**
- * Healing (5.7). Doctor is refused at Health 5, therapy at Happiness 5. The doctor costs
- * `adultCost` for an adult pet (from ADULT_FROM_AGE, to the end of its life), checked at the start
- * and charged at completion, both at the age of that moment.
+ * Healing (5.7). Doctor is refused at Health 5, therapy at Happiness 5. The doctor's price depends on
+ * the age steps reached (AGE_STEP_YEARS): `costByAgeStep` holds it for a young, an adult and an old
+ * pet. Checked at the start and charged at completion, both at the age of that moment.
  */
 export const DOCTOR = {
   durationMs: 13 * MINUTE_MS,
-  cost: 6,
-  adultCost: 7,
+  costByAgeStep: [6, 7, 9],
   cooldownMs: 4 * HOUR_MS,
-  health: 1.5,
+  health: 2.5,
 } as const;
-export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 7, cooldownMs: 9 * HOUR_MS, happiness: 1.5 } as const;
-export const THERAPY_DEPRESSIVE_HAPPINESS = 2;
+export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 7, cooldownMs: 9 * HOUR_MS, happiness: 2 } as const;
+export const THERAPY_DEPRESSIVE_HAPPINESS = 2.5;
 
 /**
  * Work (5.8). Every job costs `hygiene` at completion (4.4). Pay = basePay + floor(Intelligence) for the desk job.
@@ -432,5 +453,5 @@ export const ACTIVITY_PACE = {
 } as const;
 /** Nerd type: extra roll after every completed activity (6). */
 export const NERD_ACTIVITY_ROLL = { chance: 0.1, intelligence: 0.5 } as const;
-/** Nerd type walk: p ≤ roll < p + this gives `happiness` instead of nothing (6). */
+/** Nerd type walk: p ≤ roll < p + this gives `happiness`, never the consolation (6). */
 export const NERD_WALK_BAD = { chance: 0.3, happiness: -0.5 } as const;

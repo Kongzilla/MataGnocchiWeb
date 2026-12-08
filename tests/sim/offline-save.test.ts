@@ -23,7 +23,7 @@ import { ageStepsReachedAt } from '../../src/sim/lifecycle';
 import { randomInt } from '../../src/sim/rng';
 import { DebugClock } from '../../src/app/clock';
 import { SAVE_KEY, loadGame, memoryStore, saveGame } from '../../src/app/storage';
-import { T0, at, newborn, pet, runTo, setStats } from '../helpers';
+import { T0, at, newborn, pet, rigNextRoll, runTo, setStats } from '../helpers';
 
 const H = 60 * MINUTE_MS;
 const born = T0 + 30_000;
@@ -268,7 +268,7 @@ describe('Save / load', () => {
     const s = loaded!;
     const old = JSON.parse(V2_SAVE).state;
     expect(s.stats).toEqual({ ...old.stats, art: 0 });
-    expect(s.action).toEqual({ ...old.action, laborPayMalus: 0 });
+    expect(s.action).toEqual({ ...v20ActionToV21(old.action), laborPayMalus: 0 });
     expect(s.cooldownUntil).toEqual(old.cooldownUntil);
     expect(s.timers).toEqual(fromV6Timers(v3TimersToV4(old.timers))); // then through the v3 → v4 migration
     expect(s.coffeeLog).toEqual([]); // and v4 → v5
@@ -287,7 +287,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(20);
+    expect(SAVE_VERSION).toBe(22);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -298,8 +298,8 @@ describe('Save / load', () => {
     expect(s.timers).toEqual(fromV6Timers(v3TimersToV4(old.timers)));
     expect({ ...s, timers: null }).toEqual(fromV6({ ...old, timers: null, coffeeLog: [], ...V6_LOOK }));
 
-    // The fraction of each period is kept. H4 was half-way through 4 h; now half-way through 12 h.
-    expect(timerInfo(s, 'filthy')).toMatchObject({ periodMin: 720, fraction: 0.5, minutesUntilFire: 360 });
+    // The fraction of each period is kept. H4 was half-way through 4 h; now half-way through 6 h.
+    expect(timerInfo(s, 'filthy')).toMatchObject({ periodMin: 360, fraction: 0.5, minutesUntilFire: 180 });
     // H3 was a third of the way through 3 h; now a third of 4 h.
     expect(timerInfo(s, 'starving')).toMatchObject({ periodMin: 240, minutesUntilFire: 160 });
     const minute = (m: number) => old.lastTickAt + m * MINUTE_MS;
@@ -307,9 +307,9 @@ describe('Save / load', () => {
     expect(s.stats.health).toBe(4);
     advanceTo(s, minute(160));
     expect(s.stats.health).toBe(3.5); // H3
-    advanceTo(s, minute(359));
+    advanceTo(s, minute(179));
     expect(s.stats.health).toBe(3.5);
-    advanceTo(s, minute(360));
+    advanceTo(s, minute(180));
     expect(s.stats.health).toBe(3); // H4
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
@@ -320,7 +320,9 @@ describe('Save / load', () => {
     const s = loaded!;
     const old = JSON.parse(V4_SAVE).state;
     expect(s.coffeeLog).toEqual([]);
-    expect({ ...s, coffeeLog: null }).toEqual(fromV6({ ...old, coffeeLog: null, ...V6_LOOK }));
+    expect({ ...s, coffeeLog: null }).toEqual(
+      fromV6({ ...old, action: v20ActionToV21(old.action), coffeeLog: null, ...V6_LOOK }),
+    );
 
     // The reading started under the old rules (8 min) still ends at its stored time,
     // and the cooldown stored under the old rules is kept as is.
@@ -435,13 +437,14 @@ describe('Save / load', () => {
       mealHygieneDue: [],
       unpairedOvereatAt: null,
       birthdaysCelebrated: ageStepsReachedAt(old.minutesAlive),
+      walkConsolationAt: null,
     });
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
-    // Hygiene 0 (awake) every 3 h, H3 every 4 h, H4 every 12 h.
+    // Hygiene 0 (awake) every 3 h, H3 every 4 h, H4 every 6 h.
     expect(timerInfo(s, 'happinessDecay')).toMatchObject({ periodMin: 180, fraction: 0.5, minutesUntilFire: 90 });
     expect(timerInfo(s, 'starving')).toMatchObject({ periodMin: 240, fraction: 0.25, minutesUntilFire: 180 });
-    expect(timerInfo(s, 'filthy')).toMatchObject({ periodMin: 720, fraction: 0.5, minutesUntilFire: 360 });
+    expect(timerInfo(s, 'filthy')).toMatchObject({ periodMin: 360, fraction: 0.5, minutesUntilFire: 180 });
     expect(timerInfo(s, 'energyDecay')).toMatchObject({ periodMin: 75 });
 
     // Happiness 0: H6 starts at the first simulated minute and fires a full 9 h later. (Not played
@@ -547,8 +550,9 @@ describe('Save / load', () => {
 
     it('a save written in the old units plays on exactly like the current state', () => {
       const s = newborn({ seed: 77 });
-      setStats(s, { hunger: 0.5, hygiene: 0.5, happiness: 0.5 });
+      setStats(s, { health: 5, hunger: 0.5, hygiene: 0.5, happiness: 0.5 });
       runTo(s, 1000);
+      expect(s.phase).toBe('alive');
       const file = JSON.parse(serialize(s));
       const timers = file.state.timers as Record<string, number | null>;
       expect(Object.values(timers).some((v) => v !== null && v > 0)).toBe(true);
@@ -654,6 +658,45 @@ describe('Save / load', () => {
     const file = JSON.parse(serialize(old));
     delete file.state.birthdaysCelebrated;
     expect(deserialize(JSON.stringify({ ...file, version: 19 }))!.birthdaysCelebrated).toBe(1);
+  });
+
+  it('migrates a version 20 save (before the workout refusal): a running workout gives Fitness', () => {
+    for (const workoutGivesFitness of [true, false]) {
+      const old = pet('regular', { hunger: 2 });
+      startAction(old, at(old, 1), 'workout');
+      const endsAt = old.action!.endsAt;
+      setStats(old, { hunger: 1 }); // as if started hungry, which the old rule allowed
+      const file = JSON.parse(serialize(old));
+      file.state.action.workoutGivesFitness = workoutGivesFitness;
+      const s = deserialize(JSON.stringify({ ...file, version: 20 }))!;
+      expect(s.action).not.toHaveProperty('workoutGivesFitness');
+      expect(s).toEqual(old);
+      advanceTo(s, endsAt);
+      expect(s.action).toBeNull();
+      expect(s.stats.fitness).toBe(0.5);
+      expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+    }
+    // Nothing to change when the pet is idle.
+    const idle = newborn();
+    expect(deserialize(JSON.stringify({ ...JSON.parse(serialize(idle)), version: 20 }))).toEqual(idle);
+  });
+
+  it('migrates a version 21 save (before the failed-walk Happiness): the next failed walk gives it', () => {
+    const old = pet('regular', { happiness: 2 });
+    startAction(old, at(old, 1), 'walk'); // in progress: it gets the new rule when it completes
+    const file = JSON.parse(serialize(old));
+    delete file.state.walkConsolationAt;
+    expect(deserialize(JSON.stringify(file))).toBeNull(); // required in the current version
+    const s = deserialize(JSON.stringify({ ...file, version: 21 }))!;
+    expect(s.walkConsolationAt).toBeNull();
+    expect(s).toEqual(old);
+    const endsAt = s.action!.endsAt;
+    advanceTo(s, endsAt - 1);
+    rigNextRoll(s, 0.9);
+    advanceTo(s, endsAt);
+    expect(s.stats.happiness).toBe(2.5);
+    expect(s.walkConsolationAt).toBe(endsAt);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
 
   it('rejects a birthday count that is not a whole number from 0 to 2', () => {
@@ -908,6 +951,7 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
   mealHygieneDue: number[];
   unpairedOvereatAt: null;
   birthdaysCelebrated: number;
+  walkConsolationAt: null;
 } {
   return {
     ...state,
@@ -919,7 +963,14 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
     mealHygieneDue: [], // v17 → v18: no meal's delayed Hygiene loss waiting
     unpairedOvereatAt: null, // v18 → v19: no overeat waiting for its pair
     birthdaysCelebrated: ageStepsReachedAt(state.minutesAlive), // v19 → v20: the steps reached
+    walkConsolationAt: null, // v21 → v22: no failed walk has given its Happiness yet
   };
+}
+
+/** What the v20 → v21 migration does to a running action: workoutGivesFitness is gone. */
+function v20ActionToV21(action: Record<string, unknown>): Record<string, unknown> {
+  const { workoutGivesFitness: _, ...kept } = action;
+  return kept;
 }
 
 /** What the v5 → v6 migration gives a pet from an older save. */

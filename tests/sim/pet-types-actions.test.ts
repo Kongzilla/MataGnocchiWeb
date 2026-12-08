@@ -55,7 +55,7 @@ describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15%
     const s = pet('depressive', { happiness: 2.5, hunger: 4, hygiene: 4 });
     performWithRoll(s, at(s, 1), 'reading', FAIL); // +0.5 → 3
     expect(s.stats.happiness).toBe(3);
-    performWithRoll(s, at(s, 30), 'videoGames', [0.5, FAIL]); // +0.5: no effect at the cap
+    performWithRoll(s, at(s, 30), 'videoGames', [0.5, FAIL]); // +1: no effect at the cap
     expect(s.stats.happiness).toBe(3);
     runTo(s, 260);
     setStats(s, { happiness: 3.5 });
@@ -66,13 +66,13 @@ describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15%
 
   it('a larger gain is cut at 3', () => {
     const s = pet('depressive', { happiness: 2.5 });
-    performWithRoll(s, at(s, 1), 'videoGames', [0, FAIL]); // video games' +1 would give 3.5
+    performWithRoll(s, at(s, 1), 'videoGames', [0, FAIL]); // video games' +1.5 would give 4
     expect(s.stats.happiness).toBe(3);
   });
 
-  it('therapy gives +2 and can go up to 5; above 3 other gains have no effect', () => {
-    const s = pet('depressive', { happiness: 2.5, money: 20 });
-    expect(completedChanges(perform(s, at(s, 1), 'therapy'))).toEqual({ happiness: 2, money: -7 });
+  it('therapy gives +2.5 and can go up to 5; above 3 other gains have no effect', () => {
+    const s = pet('depressive', { happiness: 2, money: 20 });
+    expect(completedChanges(perform(s, at(s, 1), 'therapy'))).toEqual({ happiness: 2.5, money: -7 });
     expect(s.stats.happiness).toBe(4.5);
     performWithRoll(s, at(s, 10), 'videoGames', [0, FAIL]);
     expect(s.stats.happiness).toBe(4.5);
@@ -84,7 +84,7 @@ describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15%
 
   it('a walk is exempt from the cap', () => {
     const s = pet('depressive', { happiness: 3 });
-    expect(completedChanges(performWithRoll(s, at(s, 1), 'walk', [0, FAIL]))).toEqual({ happiness: 0.5 });
+    expect(completedChanges(performWithRoll(s, at(s, 1), 'walk', [0, FAIL]))).toEqual({ happiness: 1 });
     const t = pet('depressive', { happiness: 4.5 });
     performWithRoll(t, at(t, 1), 'walk', [0, FAIL]);
     expect(t.stats.happiness).toBe(5);
@@ -94,9 +94,11 @@ describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15%
     const values = { happiness: 3, hunger: 3, hygiene: 3, energy: 3 };
     const own = OWN_ROLLS[id] ? [0.99] : []; // the action's own roll fails
     const hit = pet('depressive', values);
+    hit.walkConsolationAt = at(hit, 0); // a failed walk gives nothing of its own (5.6)
     performWithRoll(hit, at(hit, 1), id, [...own, 0.149]);
     expect(hit.stats.happiness).toBe(3.5);
     const miss = pet('depressive', values);
+    miss.walkConsolationAt = at(miss, 0);
     performWithRoll(miss, at(miss, 1), id, [...own, 0.15]);
     expect(miss.stats.happiness).toBe(3);
   });
@@ -109,8 +111,8 @@ describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15%
 
   it("video games' own roll is drawn before the type roll", () => {
     const s = pet('depressive', { happiness: 2 });
-    // First roll 0.5: +0.5 from video games. Second roll 0.149: the 15% roll gives +0.5.
-    expect(completedChanges(performWithRoll(s, at(s, 1), 'videoGames', [0.5, 0.149]))).toEqual({ happiness: 1 });
+    // First roll 0.5: +1 from video games. Second roll 0.149: the 15% roll gives +0.5.
+    expect(completedChanges(performWithRoll(s, at(s, 1), 'videoGames', [0.5, 0.149]))).toEqual({ happiness: 1.5 });
   });
 
   it("the action's own roll is drawn before the type roll", () => {
@@ -119,9 +121,9 @@ describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15%
     expect(completedChanges(performWithRoll(s, at(s, 1), 'arts', [0.149, 0.9]))).toEqual({ art: 0.5 });
     const t = pet('depressive', { happiness: 2, art: 4 });
     expect(completedChanges(performWithRoll(t, at(t, 1), 'arts', [0.9, 0.149]))).toEqual({ happiness: 0.5 });
-    // A walk that succeeds and a type roll that succeeds: +1, both exempt.
+    // A walk that succeeds (+1) and a type roll that succeeds (+0.5), both exempt.
     const w = pet('depressive', { happiness: 3 });
-    expect(completedChanges(performWithRoll(w, at(w, 1), 'walk', [0, 0]))).toEqual({ happiness: 1 });
+    expect(completedChanges(performWithRoll(w, at(w, 1), 'walk', [0, 0]))).toEqual({ happiness: 1.5 });
   });
 
   it('the roll is always drawn, even at Happiness 5', () => {
@@ -146,7 +148,7 @@ describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15%
 describe('6 Hyperphagic: Happiness capped at 4, except therapy and the hunger overflow', () => {
   it('gains stop at 4', () => {
     const s = pet('hyperphagic', { happiness: 3.5 });
-    performWithRoll(s, at(s, 1), 'videoGames', 0); // +1 → cut at 4
+    performWithRoll(s, at(s, 1), 'videoGames', 0); // +1.5 → cut at 4
     expect(s.stats.happiness).toBe(4);
     performWithRoll(s, at(s, 10), 'walk', 0); // walks are capped for this type
     expect(s.stats.happiness).toBe(4);
@@ -159,7 +161,7 @@ describe('6 Hyperphagic: Happiness capped at 4, except therapy and the hunger ov
     const s = pet('hyperphagic', { happiness: 4, money: 20 });
     expect(completedChanges(perform(s, at(s, 1), 'therapy'))).toEqual({ happiness: 1, money: -7 });
     const t = pet('hyperphagic', { happiness: 3, money: 20 });
-    expect(completedChanges(perform(t, at(t, 1), 'therapy'))).toEqual({ happiness: 1.5, money: -7 });
+    expect(completedChanges(perform(t, at(t, 1), 'therapy'))).toEqual({ happiness: 2, money: -7 });
   });
 
   it('a meal pushing Hunger above 5 by any amount gives +0.5 Happiness, exempt from the cap', () => {
@@ -169,8 +171,8 @@ describe('6 Hyperphagic: Happiness capped at 4, except therapy and the hunger ov
     expect(s.stats).toMatchObject({ hunger: 5, happiness: 4.5, fitness: 1.5 });
 
     const small = pet('hyperphagic', { hunger: 4.5, happiness: 4, fitness: 2, money: 20 });
-    perform(small, at(small, 1), 'ketchup'); // 5.5: overflow, not overeating; ketchup's −1 first
-    expect(small.stats).toMatchObject({ hunger: 5, happiness: 3.5, fitness: 2 });
+    perform(small, at(small, 1), 'ketchup'); // 5.5: overflow, not overeating; ketchup's −0.5 first
+    expect(small.stats).toMatchObject({ hunger: 5, happiness: 4, fitness: 2 });
   });
 
   it('exactly 5 is not an overflow', () => {
@@ -277,8 +279,8 @@ describe('6 Anorexic: Hunger cannot exceed Happiness, never capped below 2', () 
   });
 
   it('an overflow after the ketchup: both losses cut Hunger, never below 2', () => {
-    const s = pet('anorexic', { hunger: 2.5, fitness: 2 });
-    perform(s, at(s, 1), 'ketchup'); // 3.5 > 3: clamped to 3, ketchup −1, overflow −0.5
+    const s = pet('anorexic', { hunger: 2, happiness: 2.5, fitness: 2 });
+    perform(s, at(s, 1), 'ketchup'); // 3 > 2.5: clamped to 2.5, ketchup −0.5, overflow −0.5
     expect(s.stats).toMatchObject({ hunger: 2, happiness: 1.5, fitness: 2 });
   });
 
@@ -287,8 +289,8 @@ describe('6 Anorexic: Hunger cannot exceed Happiness, never capped below 2', () 
     perform(s, at(s, 1), 'cake'); // exactly 3
     expect(s.stats).toMatchObject({ hunger: 3, happiness: 3.5 });
     const k = pet('anorexic', { hunger: 2, happiness: 3 });
-    perform(k, at(k, 1), 'ketchup'); // exactly 3, then the ketchup's −1 cuts it to the cap of 2
-    expect(k.stats).toMatchObject({ hunger: 2, happiness: 2 });
+    perform(k, at(k, 1), 'ketchup'); // exactly 3, then the ketchup's −0.5 cuts it to the cap of 2.5
+    expect(k.stats).toMatchObject({ hunger: 2.5, happiness: 2.5 });
   });
 
   it("the cake's own +0.5 Happiness doesn't raise the maximum for that meal", () => {
@@ -341,14 +343,14 @@ describe('6 Nerd', () => {
     expect(n).toBe(begin(r, at(r, 1), id) - at(r, 1));
   });
 
-  it('video games: its own roll, 10% +1.5 Happiness, 60% +1, 30% +0.5; no Intelligence of their own', () => {
+  it('video games: its own roll, 10% +2 Happiness, 60% +1.5, 30% +1; no Intelligence of their own', () => {
     for (const [roll, happiness] of [
-      [0, 1.5],
-      [0.099, 1.5],
-      [0.1, 1],
-      [0.699, 1],
-      [0.7, 0.5],
-      [0.999, 0.5],
+      [0, 2],
+      [0.099, 2],
+      [0.1, 1.5],
+      [0.699, 1.5],
+      [0.7, 1],
+      [0.999, 1],
     ] as const) {
       const s = pet('nerd', { happiness: 2 });
       const c = completedChanges(performWithRoll(s, at(s, 1), 'videoGames', [roll, FAIL]));
@@ -393,43 +395,58 @@ describe('6 Nerd', () => {
   });
 
   describe('walk: one roll r, three outcomes', () => {
-    // Hunger and Energy at 4: p = 40%. +0.5 below 40%, −0.5 in [40%, 70%), nothing from 70%.
+    // Hunger at 4: p = 40%. +1 below 40%, −0.5 in [40%, 70%), the failed walk's +0.5 from 70%.
     for (const [roll, change] of [
-      [0, 0.5],
-      [0.398, 0.5],
+      [0, 1],
+      [0.398, 1],
       [0.4, -0.5],
       [0.698, -0.5],
-      [0.7, 0],
-      [0.999, 0],
+      [0.7, 0.5],
+      [0.999, 0.5],
     ] as const) {
-      it(`roll ${roll}: ${change > 0 ? '+0.5' : change < 0 ? '−0.5' : 'nothing'}`, () => {
-        const s = pet('nerd', { hunger: 4, energy: 4, happiness: 3, hygiene: 2 });
-        expect(completedChanges(performWithRoll(s, at(s, 1), 'walk', [roll, FAIL])).happiness ?? 0).toBe(change);
+      it(`roll ${roll}: ${change}`, () => {
+        const s = pet('nerd', { hunger: 4, happiness: 3, hygiene: 2 });
+        expect(completedChanges(performWithRoll(s, at(s, 1), 'walk', [roll, FAIL])).happiness).toBe(change);
       });
     }
 
-    it('the bands follow p: at p = 20% the loss band is [20%, 50%)', () => {
-      const s = pet('nerd', { happiness: 3 });
-      expect(completedChanges(performWithRoll(s, at(s, 1), 'walk', [0.2, FAIL]))).toEqual({ happiness: -0.5 });
-      const t = pet('nerd', { happiness: 3 });
-      expect(completedChanges(performWithRoll(t, at(t, 1), 'walk', [0.5, FAIL]))).toEqual({});
+    it("the bad walk doesn't use up the failed walk's +0.5, and costs 0.5 whether or not it is available", () => {
+      const s = pet('nerd', { hunger: 4, happiness: 3 });
+      performWithRoll(s, at(s, 1), 'walk', [0.5, FAIL]);
+      expect(s.stats.happiness).toBe(2.5);
+      expect(s.walkConsolationAt).toBeNull();
+      const t = pet('nerd', { hunger: 4, happiness: 3 });
+      t.walkConsolationAt = at(t, 0);
+      performWithRoll(t, at(t, 1), 'walk', [0.5, FAIL]);
+      expect(t.stats.happiness).toBe(2.5);
+      // Outside the bad band, nothing within the 3 h.
+      const u = pet('nerd', { hunger: 4, happiness: 3 });
+      u.walkConsolationAt = at(u, 0);
+      expect(completedChanges(performWithRoll(u, at(u, 1), 'walk', [0.9, FAIL]))).toEqual({});
     });
 
-    it('the bands follow the low-Happiness bonus: at Happiness 1, p = 40%, the loss band is [40%, 70%)', () => {
+    it('the bands follow p: at p = 30% the loss band is [30%, 60%)', () => {
+      const s = pet('nerd', { happiness: 3 });
+      expect(completedChanges(performWithRoll(s, at(s, 1), 'walk', [0.3005, FAIL]))).toEqual({ happiness: -0.5 });
+      const t = pet('nerd', { happiness: 3 });
+      expect(completedChanges(performWithRoll(t, at(t, 1), 'walk', [0.6005, FAIL]))).toEqual({ happiness: 0.5 });
+    });
+
+    it('the bands follow the low-Happiness bonus: at Happiness 1, p = 50%, the loss band is [50%, 80%)', () => {
       for (const [roll, change] of [
-        [0.398, 0.5],
-        [0.4005, -0.5],
-        [0.7005, 0],
+        [0.498, 1],
+        [0.5005, -0.5],
+        [0.8005, 0.5],
       ] as const) {
         const s = pet('nerd', { happiness: 1 });
         expect(completedChanges(performWithRoll(s, at(s, 1), 'walk', [roll, FAIL])).happiness ?? 0).toBe(change);
       }
     });
 
-    it('at Happiness 0, p = 100%: always +0.5, never the loss', () => {
+    it('at Happiness 0, p = 100%: always +1, never the loss', () => {
       const s = pet('nerd', { happiness: 0 });
       performWithRoll(s, at(s, 0), 'walk', [0.999, FAIL]);
-      expect(s.stats.happiness).toBe(0.5);
+      expect(s.stats.happiness).toBe(1);
     });
   });
 
@@ -446,12 +463,35 @@ describe('6 Nerd', () => {
 });
 
 describe('6 Active', () => {
-  it('working out takes 3 min, costs no Energy and gives +0.5 Happiness', () => {
+  it('working out takes 3 min and gives +0.5 Happiness', () => {
     const s = pet('active', { hunger: 3, hygiene: 3 });
     const endsAt = begin(s, at(s, 1), 'workout');
     expect(endsAt - at(s, 1)).toBe(3 * MINUTE_MS);
-    expect(completedChanges(advanceTo(s, endsAt))).toEqual({ fitness: 0.5, hunger: -1, hygiene: -2, happiness: 0.5 });
+    expect(completedChanges(advanceTo(s, endsAt))).toEqual({
+      fitness: 0.5,
+      energy: -0.5,
+      hunger: -1,
+      hygiene: -2,
+      happiness: 0.5,
+    });
     expect(s.cooldownUntil.workout).toBe(endsAt + 6 * HOUR_MS);
+  });
+
+  it('its workout costs: no Energy from Fitness 1, −2.5 Hygiene from 1 to 2.5, −1.5 Hunger from 3, −0.5 at 5', () => {
+    for (const [fitness, energy, hunger, hygiene] of [
+      [0, -0.5, -1, -2],
+      [0.5, -0.5, -1, -2], // ends at Fitness 1
+      [1, 0, -1, -2.5],
+      [2.5, 0, -1, -2.5], // ends at Fitness 3
+      [3, 0, -1.5, -2],
+      [4.5, 0, -1.5, -2], // ends at Fitness 5
+      [5, 0, -0.5, -2],
+    ] as const) {
+      const s = pet('active', { fitness, hunger: 3, hygiene: 3 });
+      const c = completedChanges(perform(s, at(s, 1), 'workout'));
+      expect(c.energy ?? 0, `Fitness ${fitness}`).toBe(energy);
+      expect(c, `Fitness ${fitness}`).toMatchObject({ hunger, hygiene });
+    }
   });
 
   it.each(['reading', 'videoGames', 'arts'] as ActionId[])('%s is refused at Energy > 3 (head shake)', (id) => {
@@ -493,7 +533,7 @@ describe('6 Active', () => {
 
   it('can walk, with the base rule and no extra roll', () => {
     const s = pet('active', { energy: 5, happiness: 2 });
-    expect(completedChanges(performWithRoll(s, at(s, 1), 'walk', 0.299))).toEqual({ happiness: 0.5 });
+    expect(completedChanges(performWithRoll(s, at(s, 1), 'walk', 0.299))).toEqual({ happiness: 1 });
     expect(rollsAtCompletion(s, s.lastSeenAt, 'workout')).toBe(0);
   });
 
@@ -593,7 +633,7 @@ describe('6 Types without action changes', () => {
   it('regular and hyperphagic (below its cap): same results as the base rules', () => {
     for (const type of ['regular', 'hyperphagic'] as const) {
       const s = pet(type, { happiness: 3 });
-      expect(completedChanges(performWithRoll(s, at(s, 1), 'videoGames', 0.5))).toEqual({ happiness: 0.5 });
+      expect(completedChanges(performWithRoll(s, at(s, 1), 'videoGames', 0.5))).toEqual({ happiness: 1 });
       expect(completedChanges(performWithRoll(s, at(s, 10), 'arts', 0))).toEqual({ art: 0.5 });
     }
   });

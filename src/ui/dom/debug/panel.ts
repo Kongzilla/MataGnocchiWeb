@@ -11,6 +11,7 @@ import {
   HATCH_ANIMATION_WINDOW_MS,
   MINUTE_MS,
   PET_TYPES,
+  WALK,
   ageStepsReached,
   ageYears,
   busyInfo,
@@ -25,6 +26,7 @@ import {
   lifespanYears,
   recentCoffees,
   timerInfo,
+  walkChance,
 } from '../../../sim';
 import type { ActionId, DebugField, GameState, HairStyle, PetType, RefusalReason, SimEvent, Stats } from '../../../sim';
 import type { DebugClock } from '../../../app/clock';
@@ -72,6 +74,7 @@ const REFUSALS: Record<RefusalReason, string> = {
   'happiness-full': 'Happiness is full',
   'not-allowed-for-type': 'not allowed for this pet type',
   'too-energetic': 'active: too energetic (Energy > 3) for reading, video games and arts',
+  'too-hungry': 'Hunger below 2: too hungry to work out',
   'too-dirty': 'Hygiene 0: too dirty for activities and work',
 };
 
@@ -226,9 +229,6 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
       const done = Math.round((1 - busy.fractionRemaining) * cells);
       let extra = '';
       if (s.action.id === 'bath') extra = `   (${s.action.bathSteps} bath steps)`;
-      if (s.action.id === 'workout') {
-        extra = `   (gives Fitness: ${s.action.workoutGivesFitness ? 'yes' : 'no, Hunger < 2 at the start'})`;
-      }
       L.push(
         `  busy: ${busy.action}   [${'#'.repeat(done)}${'.'.repeat(cells - done)}]   ` +
           `${fmtMs(busy.remainingMs)} left of ${fmtMs(busy.endsAt - busy.startedAt)}${extra}`,
@@ -240,12 +240,14 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
     L.push(
       `  cooldowns: ${cooling.length ? cooling.map((id) => `${id} ${fmtMs(s.cooldownUntil[id]! - now)}`).join(', ') : 'none'}`,
     );
-    const bonus = (lastAt: number | null) =>
-      lastAt === null || now >= lastAt + FOOD_BONUS_WINDOW_MS
-        ? 'available'
-        : `in ${fmtMs(lastAt + FOOD_BONUS_WINDOW_MS - now)}`;
+    const bonus = (lastAt: number | null, windowMs: number = FOOD_BONUS_WINDOW_MS) =>
+      lastAt === null || now >= lastAt + windowMs ? 'available' : `in ${fmtMs(lastAt + windowMs - now)}`;
     L.push(
       `  cake bonus (+0.5 Happiness) ${bonus(s.cakeBonusAt)}   salad bonus (+0.5 Health) ${bonus(s.saladBonusAt)}`,
+    );
+    L.push(
+      `  walk: ${Math.round(walkChance(s.stats) * 100)}% chance of +1 Happiness   ` +
+        `failed-walk +0.5 Happiness ${bonus(s.walkConsolationAt, WALK.consolation.windowMs)}`,
     );
     const coffees = recentCoffees(s, now);
     L.push(

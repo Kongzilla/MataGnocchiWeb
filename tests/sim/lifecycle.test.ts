@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   ADULT_FROM_AGE,
   AGE_STEP_YEARS,
-  DOCTOR,
   EGG_DURATION_MS,
   HAIR_STYLES,
   MINUTE_MS,
@@ -487,10 +486,15 @@ describe('8.5 Birthdays', () => {
     expect(lookStage(s)).toBe('young');
   });
 
-  it('the doctor’s adult price follows the age, not the cake (5.7)', () => {
-    const s = aged(ADULT_FROM_AGE);
-    expect(birthdayPending(s)).toBe(true);
-    expect(actionCost(s, 'doctor')).toBe(DOCTOR.adultCost);
+  it('the doctor’s price follows the age, not the cake (5.7)', () => {
+    for (const [age, cost] of [
+      [ADULT_FROM_AGE, 7],
+      [OLD_FROM_AGE, 9],
+    ] as const) {
+      const s = aged(age);
+      expect(birthdayPending(s)).toBe(true);
+      expect(actionCost(s, 'doctor')).toBe(cost);
+    }
   });
 
   it('debug: a younger age takes back the birthdays above it; an older one leaves the new cakes waiting', () => {
@@ -638,8 +642,8 @@ describe('4.8 / 8.2 Natural death', () => {
     setStats(s, { intelligence: 5 }); // lifespan 72
     surviveTo(s, 240, { health: 5, hunger: 4, hygiene: 4, energy: 4 }); // age 61
     expect(s.naturalDeathAtMinute).toBeNull();
-    // Ketchup at Happiness 0.5 overdraws: Intelligence 4.5, lifespan 60 < age 61.
-    setStats(s, { happiness: 0.5, hunger: 0 });
+    // Ketchup at Happiness 0 overdraws: Intelligence 4.5, lifespan 60 < age 61.
+    setStats(s, { happiness: 0, hunger: 0 });
     perform(s, at(s, 240), 'ketchup');
     expect(s.stats.intelligence).toBe(4.5);
     const events = runTo(s, 241);

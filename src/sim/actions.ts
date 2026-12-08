@@ -50,7 +50,7 @@ import {
   WORKOUT_ACTIVE,
 } from './constants';
 import type { BuskingPayRow, JobId } from './constants';
-import { checkHealthDeath, isAdult, updateFitnessBonus } from './lifecycle';
+import { ageStepsReached, checkHealthDeath, updateFitnessBonus } from './lifecycle';
 import { randomFloat } from './rng';
 import { checkAwayBedtime, checkCollapse } from './sleep';
 import { changeStat, hungerMax } from './stats';
@@ -193,7 +193,7 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
  */
 export function actionCost(s: GameState, id: ActionId): number {
   if (isFood(id)) return FOOD[id].cost;
-  if (id === 'doctor') return isAdult(s) ? DOCTOR.adultCost : DOCTOR.cost;
+  if (id === 'doctor') return DOCTOR.costByAgeStep[ageStepsReached(s)]!;
   if (id === 'therapy') return THERAPY.cost;
   return 0;
 }
@@ -232,6 +232,9 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
       break;
     case 'videoGames':
       if (s.petType === 'artistic') return 'not-allowed-for-type';
+      break;
+    case 'workout':
+      if (stats.hunger < WORKOUT.minHunger) return 'too-hungry';
       break;
     case 'doctor':
       if (stats.health >= STAT_MAX) return 'health-full';
@@ -321,6 +324,20 @@ export function manualLaborCosts(fitness: number): { energy: number; hunger: num
   return { energy: costs.energy, hunger: costs.hunger };
 }
 
+/**
+ * Workout costs (4.6): the Energy, Hunger and Hygiene costs of the highest tier reached in the pet
+ * type's `costsByFitness`, in half points like the manual labor's.
+ */
+export function workoutCosts(type: PetType, fitness: number): { energy: number; hunger: number; hygiene: number } {
+  const tiers = type === 'active' ? WORKOUT_ACTIVE.costsByFitness : WORKOUT.costsByFitness;
+  const halfPoints = fitness / STAT_STEP;
+  let costs: { energy: number; hunger: number; hygiene: number } = tiers[0];
+  for (const tier of tiers) {
+    if (halfPoints >= tier.fromFitness / STAT_STEP) costs = tier;
+  }
+  return { energy: costs.energy, hunger: costs.hunger, hygiene: costs.hygiene };
+}
+
 /** Manual labor cooldown (5.8): 4 h, 15 min less per 0.5 Fitness (1 h 30 at Fitness 5). */
 export function manualLaborCooldownMs(fitness: number): number {
   return MANUAL_LABOR.cooldownMs - (fitness / STAT_STEP) * MANUAL_LABOR.cooldownPerFitnessStepMs;
@@ -333,7 +350,6 @@ export function beginAction(s: GameState, id: ActionId, at: number, events: SimE
     startedAt: at,
     endsAt: at + actionDurationMs(s, id, at),
     bathSteps: 0,
-    workoutGivesFitness: id === 'workout' && s.stats.hunger >= WORKOUT.minHungerForFitness,
     laborPayMalus: id === 'manualLabor' ? manualLaborMalus(s.stats.energy) : 0,
   };
   s.action = action;
@@ -458,12 +474,18 @@ function loseHappiness(s: GameState, amount: number, c: Completion): void {
 }
 
 /**
- * Walk (5.6): 20% + 10% for each of Hunger, Energy, Happiness and Hygiene at 4 or more, plus a
- * bonus at low Happiness (0: +80%, 0.5: +50%, 1: +20%, 1.5: +10%). Can exceed 100%.
+ * Walk (5.6): 30%, plus for each of Hunger, Energy, Hygiene and Health 5% at 3 or more, 10% at 4 or
+ * more (not both), plus a bonus at low Happiness (0: +70%, 0.5: +40%, 1: +20%, 1.5: +10%). Can
+ * exceed 100%.
  */
 export function walkChance(stats: Stats): number {
-  const count = WALK.chanceStats.filter((k) => stats[k] >= WALK.chanceStatMin).length;
-  return WALK.baseChance + WALK.chancePerStat * count + (WALK.lowHappinessBonus[stats.happiness] ?? 0);
+  let chance = WALK.baseChance + (WALK.lowHappinessBonus[stats.happiness] ?? 0);
+  for (const k of WALK.chanceStats) {
+    let bonus = 0;
+    for (const tier of WALK.chanceByStat) if (stats[k] >= tier.from) bonus = Math.max(bonus, tier.bonus);
+    chance += bonus;
+  }
+  return chance;
 }
 
 /**
@@ -555,8 +577,9 @@ function pay(s: GameState, coins: number): void {
   s.stats.money = Math.max(0, s.stats.money + coins);
 }
 
-function bonusAvailable(lastAt: number | null, at: number): boolean {
-  return lastAt === null || at >= lastAt + FOOD_BONUS_WINDOW_MS;
+/** A bonus given at most once per `windowMs`, counted from the last time it was given. */
+function bonusAvailable(lastAt: number | null, at: number, windowMs: number): boolean {
+  return lastAt === null || at >= lastAt + windowMs;
 }
 
 function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Completion): void {
@@ -586,14 +609,14 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
       drinkCoffee(s, at);
       break;
     case 'cake':
-      if (bonusAvailable(s.cakeBonusAt, at)) {
+      if (bonusAvailable(s.cakeBonusAt, at, FOOD_BONUS_WINDOW_MS)) {
         gainHappiness(s, CAKE_HAPPINESS_BONUS);
         s.cakeBonusAt = at;
       }
       eatCake(s, at);
       break;
     case 'salad':
-      if (bonusAvailable(s.saladBonusAt, at)) {
+      if (bonusAvailable(s.saladBonusAt, at, FOOD_BONUS_WINDOW_MS)) {
         changeStat(s, 'health', SALAD_HEALTH_BONUS);
         s.saladBonusAt = at;
       }
@@ -687,14 +710,17 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       // One roll, always drawn; the type caps apply (5.6, 6).
       gainHappiness(s, videoGamesHappiness(type, randomFloat(s)));
       return;
-    case 'workout':
-      if (a.workoutGivesFitness) changeStat(s, 'fitness', WORKOUT.fitness);
-      changeStat(s, 'energy', type === 'active' ? WORKOUT_ACTIVE.energy : WORKOUT.energy);
-      changeStat(s, 'hunger', WORKOUT.hunger);
-      changeStat(s, 'hygiene', WORKOUT.hygiene);
+    case 'workout': {
+      // The costs read the Fitness from before the workout's own gain (4.6).
+      const costs = workoutCosts(type, s.stats.fitness);
+      changeStat(s, 'fitness', WORKOUT.fitness);
+      if (costs.energy !== 0) changeStat(s, 'energy', costs.energy);
+      changeStat(s, 'hunger', costs.hunger);
+      changeStat(s, 'hygiene', costs.hygiene);
       if (type === 'active') gainHappiness(s, WORKOUT_ACTIVE.happiness);
       s.timers.fitnessDecay = 0; // counted from the last completed exercise (4.6)
       return;
+    }
     case 'arts': {
       // One roll, always drawn (even at Art 5), against the chance for the Art at completion. The
       // artistic type gets Happiness on the same roll. No Energy cost, for every type (5.6).
@@ -706,11 +732,15 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
     }
     case 'walk': {
       // One roll, always drawn. Chance from the stats at completion (the walk has no other effect).
-      // Nerd: the same roll gives −0.5 Happiness in [p, p + 30%).
+      // Nerd: the same roll gives −0.5 Happiness in [p, p + 30%), and leaves the consolation alone.
       const p = walkChance(s.stats);
       const roll = randomFloat(s);
       if (roll < p) gainHappiness(s, WALK.happiness, 'walk');
       else if (type === 'nerd' && roll < p + NERD_WALK_BAD.chance) loseHappiness(s, NERD_WALK_BAD.happiness, c);
+      else if (bonusAvailable(s.walkConsolationAt, at, WALK.consolation.windowMs)) {
+        gainHappiness(s, WALK.consolation.happiness, 'walk');
+        s.walkConsolationAt = at;
+      }
       return;
     }
     case 'doctor':

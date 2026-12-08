@@ -58,10 +58,10 @@ describe('5.3 Feeding: each item', () => {
     expect(actionStatus(s, s.lastSeenAt, 'water')).toEqual({ kind: 'cooldown', readyAt: s.cooldownUntil.water });
   });
 
-  it('ketchup: 5 s, free, +1 Hunger, −1 Happiness, −1 Hygiene (a meal), no cooldown', () => {
+  it('ketchup: 5 s, free, +1 Hunger, −0.5 Happiness, −1 Hygiene (a meal), no cooldown', () => {
     const s = pet('regular', { happiness: 3 });
     const events = perform(s, at(s, 1), 'ketchup');
-    expect(completedChanges(events)).toEqual({ hunger: 1, happiness: -1, hygiene: -1 });
+    expect(completedChanges(events)).toEqual({ hunger: 1, happiness: -0.5, hygiene: -1 });
     expect(events[0]).toMatchObject({ at: at(s, 1) + 5_000 });
     expect(s.cooldownUntil).toEqual({});
   });
@@ -374,10 +374,10 @@ describe('4.2 Overeating: in pairs, the second within 6 h costs 0.5 Fitness', ()
 });
 
 describe('Anorexic and ketchup', () => {
-  it('the meal uses the cap from before the ketchup, then its −1 Happiness cuts Hunger, at no Fitness', () => {
-    const s = pet('anorexic', { hunger: 2.5, happiness: 4, fitness: 2 });
-    perform(s, at(s, 1), 'ketchup'); // 3.5, under the cap of 4: no overflow
-    expect(s.stats).toMatchObject({ hunger: 3, happiness: 3, fitness: 2 }); // cut to the new cap, 3
+  it('the meal uses the cap from before the ketchup, then its −0.5 Happiness cuts Hunger, at no Fitness', () => {
+    const s = pet('anorexic', { hunger: 3, happiness: 4, fitness: 2 });
+    perform(s, at(s, 1), 'ketchup'); // exactly the cap of 4: no overflow
+    expect(s.stats).toMatchObject({ hunger: 3.5, happiness: 3.5, fitness: 2 }); // cut to the new cap, 3.5
     // Now Hunger is at its cap: food is refused.
     expect(startAction(s, s.lastSeenAt, 'ketchup')).toMatchObject({ reason: 'anorexic-hunger' });
   });
@@ -676,10 +676,10 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
   });
 });
 
-describe('5.3 Once-per-24 h bonuses', () => {
+describe('5.3 Once-per-6 h bonuses', () => {
   const refill = { health: 4, hunger: 2, hygiene: 4, energy: 4, happiness: 3, money: 50 };
 
-  it('cake: +0.5 Happiness at most once per 24 h, counted from the cake that got it', () => {
+  it('cake: +0.5 Happiness at most once per 6 h, counted from the cake that got it', () => {
     const s = pet('regular', { money: 50 });
     perform(s, at(s, 1), 'cake');
     const bonusAt = s.cakeBonusAt!;
@@ -692,28 +692,28 @@ describe('5.3 Once-per-24 h bonuses', () => {
     expect(s.cakeBonusAt).toBe(bonusAt);
     expect(actionStatus(s, s.lastSeenAt, 'cake').kind).toBe('available'); // the cake stays available
 
-    surviveTo(s, 24 * 60, refill);
-    // Completes 1 ms before the 24 h are up: no bonus.
-    perform(s, bonusAt + 24 * HOUR_MS - 10_001, 'cake');
+    surviveTo(s, 6 * 60, refill);
+    // Completes 1 ms before the 6 h are up: no bonus.
+    perform(s, bonusAt + 6 * HOUR_MS - 10_001, 'cake');
     expect(s.stats.happiness).toBe(3);
-    // Completes after the 24 h: bonus.
+    // Completes after the 6 h: bonus.
     setStats(s, { hunger: 2 });
     perform(s, s.lastSeenAt, 'cake');
     expect(s.stats.happiness).toBe(3.5);
-    expect(s.cakeBonusAt).toBe(bonusAt + 24 * HOUR_MS + 9_999);
+    expect(s.cakeBonusAt).toBe(bonusAt + 6 * HOUR_MS + 9_999);
   });
 
-  it('cake: exactly 24 h later gets the bonus again', () => {
+  it('cake: exactly 6 h later gets the bonus again', () => {
     const s = pet('regular', { money: 50 });
     perform(s, at(s, 1), 'cake');
     const bonusAt = s.cakeBonusAt!;
-    surviveTo(s, 24 * 60, refill);
-    perform(s, bonusAt + 24 * HOUR_MS - 10_000, 'cake');
+    surviveTo(s, 6 * 60, refill);
+    perform(s, bonusAt + 6 * HOUR_MS - 10_000, 'cake');
     expect(s.stats.happiness).toBe(3.5);
-    expect(s.cakeBonusAt).toBe(bonusAt + 24 * HOUR_MS);
+    expect(s.cakeBonusAt).toBe(bonusAt + 6 * HOUR_MS);
   });
 
-  it('salad: +0.5 Health at most once per 24 h', () => {
+  it('salad: +0.5 Health at most once per 6 h', () => {
     const s = pet('regular', { money: 50 });
     perform(s, at(s, 1), 'salad');
     expect(s.stats.health).toBe(2.5);
@@ -722,8 +722,8 @@ describe('5.3 Once-per-24 h bonuses', () => {
     perform(s, s.lastSeenAt, 'salad');
     expect(s.stats.health).toBe(2.5);
 
-    surviveTo(s, 24 * 60, refill);
-    perform(s, bonusAt + 24 * HOUR_MS - 20_000, 'salad');
+    surviveTo(s, 6 * 60, refill);
+    perform(s, bonusAt + 6 * HOUR_MS - 20_000, 'salad');
     expect(s.stats.health).toBe(4.5);
   });
 
