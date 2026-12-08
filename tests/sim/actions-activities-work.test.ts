@@ -293,6 +293,28 @@ describe('4.6 Workout and Fitness', () => {
     expect(s.stats.fitness).toBe(4.5);
   });
 
+  it('costs no Energy from Fitness 2, measured before its own +0.5; Hunger and Hygiene still cost', () => {
+    for (const [fitness, energy] of [
+      [0, -0.5],
+      [1.5, -0.5], // ends at Fitness 2
+      [2, undefined],
+      [4.5, undefined],
+      [5, undefined],
+    ] as const) {
+      const s = pet('regular', { fitness, hunger: 3, hygiene: 3, energy: 3 });
+      const c = completedChanges(perform(s, at(s, 1), 'workout'));
+      expect(c.energy, `Fitness ${fitness}`).toBe(energy);
+      expect(c).toMatchObject({ hunger: -1, hygiene: -2 });
+    }
+  });
+
+  it('the Fitness that decides the Energy cost is the one at completion, not at the start', () => {
+    const s = pet('regular', { fitness: 2, hunger: 3, hygiene: 3, energy: 3 });
+    const endsAt = begin(s, at(s, 1), 'workout');
+    setStats(s, { fitness: 1.5 });
+    expect(completedChanges(advanceTo(s, endsAt))).toMatchObject({ fitness: 0.5, energy: -0.5 });
+  });
+
   it('reaching Fitness 5 activates the lifespan bonus right away', () => {
     const s = pet('regular', { fitness: 4.5, hunger: 3 });
     perform(s, at(s, 1), 'workout');

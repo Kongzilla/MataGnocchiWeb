@@ -690,8 +690,11 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       gainHappiness(s, videoGamesHappiness(type, randomFloat(s)));
       return;
     case 'workout':
+      // The Energy cost reads the Fitness from before the workout's own gain (4.6).
+      if (s.stats.fitness < WORKOUT.freeEnergyFromFitness) {
+        changeStat(s, 'energy', type === 'active' ? WORKOUT_ACTIVE.energy : WORKOUT.energy);
+      }
       changeStat(s, 'fitness', WORKOUT.fitness);
-      changeStat(s, 'energy', type === 'active' ? WORKOUT_ACTIVE.energy : WORKOUT.energy);
       changeStat(s, 'hunger', WORKOUT.hunger);
       changeStat(s, 'hygiene', WORKOUT.hygiene);
       if (type === 'active') gainHappiness(s, WORKOUT_ACTIVE.happiness);

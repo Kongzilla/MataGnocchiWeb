@@ -121,6 +121,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - Exercise = a completed workout or manual labor. Manual labor gives no Fitness, but resets the decay timer. A walk is not exercise.
 - A workout is refused (head shake) at Hunger < 2, for every type (5.2, `5-actions.md`). Only the Hunger **at the start** counts: if it drops below 2 during the workout, the workout still completes and gives its Fitness.
 - A workout at Fitness 5 is allowed: it gives no Fitness, but still counts as exercise for the decay timer.
+- A workout costs no Energy from Fitness 2, measured at completion, before its own +0.5 (at Fitness 1.5 it still costs 0.5). Its Hunger and Hygiene costs don't change. The active type never pays Energy for it (6, `6-types.md`).
 - Manual labor pays more from Fitness 2.5, its Energy and Hunger costs depend on Fitness, and its cooldown gets shorter as Fitness rises (5.8, `5-actions.md`).
 - Fitness ≥ 4: the "fit" visual shows, the pet has no cane, and manual labor costs no Energy.
 - Fitness = 5: energy decays every 105 minutes instead of 90.

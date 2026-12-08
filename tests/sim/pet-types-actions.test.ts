@@ -452,6 +452,8 @@ describe('6 Active', () => {
     expect(endsAt - at(s, 1)).toBe(3 * MINUTE_MS);
     expect(completedChanges(advanceTo(s, endsAt))).toEqual({ fitness: 0.5, hunger: -1, hygiene: -2, happiness: 0.5 });
     expect(s.cooldownUntil.workout).toBe(endsAt + 6 * HOUR_MS);
+    const fit = pet('active', { fitness: 2, hunger: 3, hygiene: 3 });
+    expect(completedChanges(perform(fit, at(fit, 1), 'workout')).energy).toBeUndefined();
   });
 
   it.each(['reading', 'videoGames', 'arts'] as ActionId[])('%s is refused at Energy > 3 (head shake)', (id) => {

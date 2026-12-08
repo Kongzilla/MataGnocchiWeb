@@ -269,6 +269,8 @@ export const WORKOUT = {
   cooldownMs: 6 * HOUR_MS,
   fitness: 0.5,
   energy: -0.5,
+  /** No Energy cost from this Fitness, at completion before the workout's own gain (4.6). */
+  freeEnergyFromFitness: 2,
   hunger: -1,
   hygiene: -2,
   /** Refused below this Hunger (4.6, 5.2), every type. */
