@@ -324,6 +324,20 @@ export function manualLaborCosts(fitness: number): { energy: number; hunger: num
   return { energy: costs.energy, hunger: costs.hunger };
 }
 
+/**
+ * Workout costs (4.6): the Energy, Hunger and Hygiene costs of the highest tier reached in the pet
+ * type's `costsByFitness`, in half points like the manual labor's.
+ */
+export function workoutCosts(type: PetType, fitness: number): { energy: number; hunger: number; hygiene: number } {
+  const tiers = type === 'active' ? WORKOUT_ACTIVE.costsByFitness : WORKOUT.costsByFitness;
+  const halfPoints = fitness / STAT_STEP;
+  let costs: { energy: number; hunger: number; hygiene: number } = tiers[0];
+  for (const tier of tiers) {
+    if (halfPoints >= tier.fromFitness / STAT_STEP) costs = tier;
+  }
+  return { energy: costs.energy, hunger: costs.hunger, hygiene: costs.hygiene };
+}
+
 /** Manual labor cooldown (5.8): 4 h, 15 min less per 0.5 Fitness (1 h 30 at Fitness 5). */
 export function manualLaborCooldownMs(fitness: number): number {
   return MANUAL_LABOR.cooldownMs - (fitness / STAT_STEP) * MANUAL_LABOR.cooldownPerFitnessStepMs;
@@ -696,17 +710,17 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       // One roll, always drawn; the type caps apply (5.6, 6).
       gainHappiness(s, videoGamesHappiness(type, randomFloat(s)));
       return;
-    case 'workout':
-      // The Energy cost reads the Fitness from before the workout's own gain (4.6).
-      if (s.stats.fitness < WORKOUT.freeEnergyFromFitness) {
-        changeStat(s, 'energy', type === 'active' ? WORKOUT_ACTIVE.energy : WORKOUT.energy);
-      }
+    case 'workout': {
+      // The costs read the Fitness from before the workout's own gain (4.6).
+      const costs = workoutCosts(type, s.stats.fitness);
       changeStat(s, 'fitness', WORKOUT.fitness);
-      changeStat(s, 'hunger', WORKOUT.hunger);
-      changeStat(s, 'hygiene', WORKOUT.hygiene);
+      if (costs.energy !== 0) changeStat(s, 'energy', costs.energy);
+      changeStat(s, 'hunger', costs.hunger);
+      changeStat(s, 'hygiene', costs.hygiene);
       if (type === 'active') gainHappiness(s, WORKOUT_ACTIVE.happiness);
       s.timers.fitnessDecay = 0; // counted from the last completed exercise (4.6)
       return;
+    }
     case 'arts': {
       // One roll, always drawn (even at Art 5), against the chance for the Art at completion. The
       // artistic type gets Happiness on the same roll. No Energy cost, for every type (5.6).

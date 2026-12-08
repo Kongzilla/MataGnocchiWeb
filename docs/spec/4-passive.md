@@ -73,7 +73,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 | Decay | Always (awake and asleep) | −0.5 | 90 min |
 
 - Eating a meal costs −1 Hygiene when it completes, then −0.5 more 30 min later. Drinks (coffee, water) don't count as meals. The later loss counts as a passive loss: it is applied in the minute step whose end reaches it (3.3, `1-3-core.md`), awake or asleep, one for each meal, and a reset clears the ones still waiting (8.4, `8-lifecycle.md`).
-- Working out costs −2 Hygiene.
+- Working out costs −2 Hygiene, or −2.5 for the active type from Fitness 1 to 2.5 (4.6).
 - Work costs Hygiene, every type (5.8, `5-actions.md`): −1.5 for the desk job and busking, −2.5 for manual labor.
 - Hygiene doesn't overflow (4.0): at Hygiene 0, its decay, meal and work costs have no effect. The only Hygiene-0 damage is H4 (−0.5 Health every 6 h, awake or asleep).
 - Hygiene < 2 (1.5 and below), awake: the happiness decay is 1 h faster (6 → 5 h, 4.3).
@@ -121,7 +121,17 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - Exercise = a completed workout or manual labor. Manual labor gives no Fitness, but resets the decay timer. A walk is not exercise.
 - A workout is refused (head shake) at Hunger < 2, for every type (5.2, `5-actions.md`). Only the Hunger **at the start** counts: if it drops below 2 during the workout, the workout still completes and gives its Fitness.
 - A workout at Fitness 5 is allowed: it gives no Fitness, but still counts as exercise for the decay timer.
-- A workout costs no Energy from Fitness 2, measured at completion, before its own +0.5 (at Fitness 1.5 it still costs 0.5). Its Hunger and Hygiene costs don't change. The active type never pays Energy for it (6, `6-types.md`).
+- **Workout costs** depend on the Fitness at completion, before the workout's own +0.5 (so the workout from 2.5 to 3 still pays the lower tier), and on the type:
+
+| Pet | Fitness | Energy | Hunger | Hygiene |
+|---|---|---|---|---|
+| Every type but active | 0 to 2.5 | −0.5 | −1 | −2 |
+| Every type but active | 3 to 4.5 | 0 | −2 | −2 |
+| Every type but active | 5 | 0 | −0.5 | −2 |
+| Active | 0 and 0.5 | −0.5 | −1 | −2 |
+| Active | 1 to 2.5 | 0 | −1 | −2.5 |
+| Active | 3 to 4.5 | 0 | −1.5 | −2 |
+| Active | 5 | 0 | −0.5 | −2 |
 - Manual labor pays more from Fitness 2.5, its Energy and Hunger costs depend on Fitness, and its cooldown gets shorter as Fitness rises (5.8, `5-actions.md`).
 - Fitness ≥ 4: the "fit" visual shows, the pet has no cane, and manual labor costs no Energy.
 - Fitness = 5: energy decays every 105 minutes instead of 90.

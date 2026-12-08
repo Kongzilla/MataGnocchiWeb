@@ -34,6 +34,7 @@ import {
   manualLaborCosts,
   manualLaborMalus,
   manualLaborPay,
+  workoutCosts,
 } from '../../src/sim/actions';
 import {
   at,
@@ -300,26 +301,39 @@ describe('4.6 Workout and Fitness', () => {
     expect(s.stats.fitness).toBe(4.5);
   });
 
-  it('costs no Energy from Fitness 2, measured before its own +0.5; Hunger and Hygiene still cost', () => {
-    for (const [fitness, energy] of [
-      [0, -0.5],
-      [1.5, -0.5], // ends at Fitness 2
-      [2, undefined],
-      [4.5, undefined],
-      [5, undefined],
-    ] as const) {
-      const s = pet('regular', { fitness, hunger: 3, hygiene: 3, energy: 3 });
-      const c = completedChanges(perform(s, at(s, 1), 'workout'));
-      expect(c.energy, `Fitness ${fitness}`).toBe(energy);
-      expect(c).toMatchObject({ hunger: -1, hygiene: -2 });
-    }
+  it.each(PET_TYPES.filter((t) => t !== 'active'))(
+    '%s: −0.5 Energy and −1 Hunger below Fitness 3, no Energy and −2 Hunger from it, −0.5 Hunger at 5, always −2 Hygiene',
+    (type) => {
+      for (const [fitness, energy, hunger] of [
+        [0, -0.5, -1],
+        [2.5, -0.5, -1], // ends at Fitness 3
+        [3, 0, -2],
+        [4.5, 0, -2], // ends at Fitness 5
+        [5, 0, -0.5],
+      ] as const) {
+        expect(workoutCosts(type, fitness), `Fitness ${fitness}`).toEqual({ energy, hunger, hygiene: -2 });
+        // Happiness 3: the anorexic Hunger cap is 3.
+        const s = pet(type, { happiness: 3, fitness, hunger: 3, hygiene: 3, energy: 3 });
+        const c = completedChanges(performWithRoll(s, at(s, 1), 'workout', [0.999, 0.999]));
+        expect(c.energy ?? 0, `Fitness ${fitness}`).toBe(energy);
+        expect(c).toMatchObject({ hunger, hygiene: -2 });
+      }
+    },
+  );
+
+  it('the Fitness that decides the costs is the one at completion, not at the start', () => {
+    const s = pet('regular', { fitness: 3, hunger: 3, hygiene: 3, energy: 3 });
+    const endsAt = begin(s, at(s, 1), 'workout');
+    setStats(s, { fitness: 2.5 });
+    expect(completedChanges(advanceTo(s, endsAt))).toMatchObject({ fitness: 0.5, energy: -0.5, hunger: -1 });
   });
 
-  it('the Fitness that decides the Energy cost is the one at completion, not at the start', () => {
-    const s = pet('regular', { fitness: 2, hunger: 3, hygiene: 3, energy: 3 });
+  it('from Fitness 3 the −2 Hunger overflows into Energy if Hunger fell below 2 during the workout', () => {
+    const s = pet('regular', { fitness: 3, hunger: 2, hygiene: 3, energy: 3 });
     const endsAt = begin(s, at(s, 1), 'workout');
-    setStats(s, { fitness: 1.5 });
-    expect(completedChanges(advanceTo(s, endsAt))).toMatchObject({ fitness: 0.5, energy: -0.5 });
+    setStats(s, { hunger: 1.5 });
+    advanceTo(s, endsAt);
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 2.5 });
   });
 
   it('reaching Fitness 5 activates the lifespan bonus right away', () => {

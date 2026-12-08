@@ -268,15 +268,29 @@ export const WORKOUT = {
   durationMs: 10 * MINUTE_MS,
   cooldownMs: 6 * HOUR_MS,
   fitness: 0.5,
-  energy: -0.5,
-  /** No Energy cost from this Fitness, at completion before the workout's own gain (4.6). */
-  freeEnergyFromFitness: 2,
-  hunger: -1,
-  hygiene: -2,
+  /**
+   * Costs by the Fitness at completion, before the workout's own gain: the highest tier reached
+   * (4.6). Every type but the active one, which has its own (WORKOUT_ACTIVE).
+   */
+  costsByFitness: [
+    { fromFitness: 0, energy: -0.5, hunger: -1, hygiene: -2 },
+    { fromFitness: 3, energy: 0, hunger: -2, hygiene: -2 },
+    { fromFitness: 5, energy: 0, hunger: -0.5, hygiene: -2 },
+  ],
   /** Refused below this Hunger (4.6, 5.2), every type. */
   minHunger: 2,
 } as const;
-export const WORKOUT_ACTIVE = { durationMs: 3 * MINUTE_MS, energy: 0, happiness: 0.5 } as const;
+/** Active type (6): shorter, gives Happiness, and has its own costs by Fitness, read like WORKOUT's. */
+export const WORKOUT_ACTIVE = {
+  durationMs: 3 * MINUTE_MS,
+  happiness: 0.5,
+  costsByFitness: [
+    { fromFitness: 0, energy: -0.5, hunger: -1, hygiene: -2 },
+    { fromFitness: 1, energy: 0, hunger: -1, hygiene: -2.5 },
+    { fromFitness: 3, energy: 0, hunger: -1.5, hygiene: -2 },
+    { fromFitness: 5, energy: 0, hunger: -0.5, hygiene: -2 },
+  ],
+} as const;
 /**
  * Arts (5.6): one roll at completion against the percent chance in `chanceByArt` for the Art at
  * completion (one entry per 0.5 Art, 0 to 5). Success gives `art` (and `happiness` for the artistic

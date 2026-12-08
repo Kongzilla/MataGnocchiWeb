@@ -463,14 +463,35 @@ describe('6 Nerd', () => {
 });
 
 describe('6 Active', () => {
-  it('working out takes 3 min, costs no Energy and gives +0.5 Happiness', () => {
+  it('working out takes 3 min and gives +0.5 Happiness', () => {
     const s = pet('active', { hunger: 3, hygiene: 3 });
     const endsAt = begin(s, at(s, 1), 'workout');
     expect(endsAt - at(s, 1)).toBe(3 * MINUTE_MS);
-    expect(completedChanges(advanceTo(s, endsAt))).toEqual({ fitness: 0.5, hunger: -1, hygiene: -2, happiness: 0.5 });
+    expect(completedChanges(advanceTo(s, endsAt))).toEqual({
+      fitness: 0.5,
+      energy: -0.5,
+      hunger: -1,
+      hygiene: -2,
+      happiness: 0.5,
+    });
     expect(s.cooldownUntil.workout).toBe(endsAt + 6 * HOUR_MS);
-    const fit = pet('active', { fitness: 2, hunger: 3, hygiene: 3 });
-    expect(completedChanges(perform(fit, at(fit, 1), 'workout')).energy).toBeUndefined();
+  });
+
+  it('its workout costs: no Energy from Fitness 1, −2.5 Hygiene from 1 to 2.5, −1.5 Hunger from 3, −0.5 at 5', () => {
+    for (const [fitness, energy, hunger, hygiene] of [
+      [0, -0.5, -1, -2],
+      [0.5, -0.5, -1, -2], // ends at Fitness 1
+      [1, 0, -1, -2.5],
+      [2.5, 0, -1, -2.5], // ends at Fitness 3
+      [3, 0, -1.5, -2],
+      [4.5, 0, -1.5, -2], // ends at Fitness 5
+      [5, 0, -0.5, -2],
+    ] as const) {
+      const s = pet('active', { fitness, hunger: 3, hygiene: 3 });
+      const c = completedChanges(perform(s, at(s, 1), 'workout'));
+      expect(c.energy ?? 0, `Fitness ${fitness}`).toBe(energy);
+      expect(c, `Fitness ${fitness}`).toMatchObject({ hunger, hygiene });
+    }
   });
 
   it.each(['reading', 'videoGames', 'arts'] as ActionId[])('%s is refused at Energy > 3 (head shake)', (id) => {
