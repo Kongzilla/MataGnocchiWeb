@@ -1,5 +1,4 @@
 import {
-  ADULT_FROM_AGE,
   AGE_STEP_YEARS,
   BASE_LIFESPAN_YEARS,
   EGG_DURATION_MS,
@@ -23,11 +22,6 @@ import type { AgeStage, GameState, PetType, SimEvent, Stats } from './types';
 
 export function ageYears(s: GameState): number {
   return Math.floor(s.minutesAlive / MINUTES_PER_YEAR);
-}
-
-/** An adult from ADULT_FROM_AGE whole years, to the end of its life (7.3, the doctor's price 5.7). */
-export function isAdult(s: GameState): boolean {
-  return ageYears(s) >= ADULT_FROM_AGE;
 }
 
 // ---------- Age steps and birthdays (7.3, 8.5) ----------

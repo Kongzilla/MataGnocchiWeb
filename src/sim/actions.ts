@@ -50,7 +50,7 @@ import {
   WORKOUT_ACTIVE,
 } from './constants';
 import type { BuskingPayRow, JobId } from './constants';
-import { checkHealthDeath, isAdult, updateFitnessBonus } from './lifecycle';
+import { ageStepsReached, checkHealthDeath, updateFitnessBonus } from './lifecycle';
 import { randomFloat } from './rng';
 import { checkAwayBedtime, checkCollapse } from './sleep';
 import { changeStat, hungerMax } from './stats';
@@ -193,7 +193,7 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
  */
 export function actionCost(s: GameState, id: ActionId): number {
   if (isFood(id)) return FOOD[id].cost;
-  if (id === 'doctor') return isAdult(s) ? DOCTOR.adultCost : DOCTOR.cost;
+  if (id === 'doctor') return DOCTOR.costByAgeStep[ageStepsReached(s)]!;
   if (id === 'therapy') return THERAPY.cost;
   return 0;
 }

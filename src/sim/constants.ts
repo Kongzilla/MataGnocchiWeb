@@ -107,8 +107,8 @@ export const AWAY_BEDTIME_MAX_ENERGY = 0.5;
 
 export const MINUTES_PER_YEAR = 120; // 4.8
 /**
- * Age (whole years) from which the pet is an adult, for the rest of its life: its adult step (7.3,
- * 8.5) and the sim's adult rules (the doctor's price, 5.7).
+ * Age (whole years) of the adult step (7.3, 8.5): the haircut, once its birthday cake has played. Both
+ * steps also raise the doctor's price (5.7), by the age alone.
  */
 export const ADULT_FROM_AGE = 20;
 /** Age (whole years) of the old step (7.3, 8.5): the cane, once its birthday cake has played. */
@@ -316,14 +316,13 @@ export const WALK = {
 } as const;
 
 /**
- * Healing (5.7). Doctor is refused at Health 5, therapy at Happiness 5. The doctor costs
- * `adultCost` for an adult pet (from ADULT_FROM_AGE, to the end of its life), checked at the start
- * and charged at completion, both at the age of that moment.
+ * Healing (5.7). Doctor is refused at Health 5, therapy at Happiness 5. The doctor's price depends on
+ * the age steps reached (AGE_STEP_YEARS): `costByAgeStep` holds it for a young, an adult and an old
+ * pet. Checked at the start and charged at completion, both at the age of that moment.
  */
 export const DOCTOR = {
   durationMs: 13 * MINUTE_MS,
-  cost: 6,
-  adultCost: 7,
+  costByAgeStep: [6, 7, 9],
   cooldownMs: 4 * HOUR_MS,
   health: 2.5,
 } as const;

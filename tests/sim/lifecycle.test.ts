@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   ADULT_FROM_AGE,
   AGE_STEP_YEARS,
-  DOCTOR,
   EGG_DURATION_MS,
   HAIR_STYLES,
   MINUTE_MS,
@@ -487,10 +486,15 @@ describe('8.5 Birthdays', () => {
     expect(lookStage(s)).toBe('young');
   });
 
-  it('the doctor’s adult price follows the age, not the cake (5.7)', () => {
-    const s = aged(ADULT_FROM_AGE);
-    expect(birthdayPending(s)).toBe(true);
-    expect(actionCost(s, 'doctor')).toBe(DOCTOR.adultCost);
+  it('the doctor’s price follows the age, not the cake (5.7)', () => {
+    for (const [age, cost] of [
+      [ADULT_FROM_AGE, 7],
+      [OLD_FROM_AGE, 9],
+    ] as const) {
+      const s = aged(age);
+      expect(birthdayPending(s)).toBe(true);
+      expect(actionCost(s, 'doctor')).toBe(cost);
+    }
   });
 
   it('debug: a younger age takes back the birthdays above it; an older one leaves the new cakes waiting', () => {

@@ -17,8 +17,14 @@ import {
   walkChance,
 } from '../../src/sim';
 import type { ActionId, DebugField, GameState, PetType } from '../../src/sim';
-import { ADULT_FROM_AGE, BUSKING_PAY, MINUTES_PER_YEAR, VIDEO_GAMES, VIDEO_GAMES_NERD } from '../../src/sim/constants';
-import { isAdult } from '../../src/sim/lifecycle';
+import {
+  ADULT_FROM_AGE,
+  BUSKING_PAY,
+  MINUTES_PER_YEAR,
+  OLD_FROM_AGE,
+  VIDEO_GAMES,
+  VIDEO_GAMES_NERD,
+} from '../../src/sim/constants';
 import {
   artsChance,
   buskingPay,
@@ -482,30 +488,42 @@ describe('5.7 Healing', () => {
     check(pet('regular', { money: 6 }), 'doctor', 13, 4, { health: 2.5, money: -6 });
   });
 
-  it('doctor: 7 coins for an adult, from the adult age to old age', () => {
-    check(pet('regular', { money: 9, age: ADULT_FROM_AGE - 1 }), 'doctor', 13, 4, { health: 2.5, money: -6 });
-    for (const age of [ADULT_FROM_AGE, 50, 51, 70]) {
-      const s = pet('regular', { money: 9, age });
-      expect(actionCost(s, 'doctor'), `age ${age}`).toBe(7);
-      expect(completedChanges(perform(s, at(s, 1), 'doctor')), `age ${age}`).toEqual({ health: 2.5, money: -7 });
+  it('doctor: 6 coins, 7 from 20 years, 9 from 50 to the end of its life', () => {
+    for (const [age, cost] of [
+      [ADULT_FROM_AGE - 1, 6],
+      [ADULT_FROM_AGE, 7],
+      [OLD_FROM_AGE - 1, 7],
+      [OLD_FROM_AGE, 9],
+      [70, 9],
+    ] as const) {
+      const s = pet('regular', { money: 10, age });
+      expect(actionCost(s, 'doctor'), `age ${age}`).toBe(cost);
+      expect(completedChanges(perform(s, at(s, 1), 'doctor')), `age ${age}`).toEqual({ health: 2.5, money: -cost });
     }
   });
 
-  it('doctor: an adult with 6 coins can’t afford it (greyed out with its price)', () => {
-    const s = pet('regular', { money: 6, age: ADULT_FROM_AGE });
-    expect(actionStatus(s, s.lastSeenAt, 'doctor')).toEqual({ kind: 'unaffordable', cost: 7 });
-    expect(startAction(s, s.lastSeenAt, 'doctor')).toMatchObject({ reason: 'not-enough-money', headShake: false });
+  it('doctor: an adult with 6 coins or an old pet with 8 can’t afford it (greyed out with its price)', () => {
+    for (const [age, money, cost] of [
+      [ADULT_FROM_AGE, 6, 7],
+      [OLD_FROM_AGE, 8, 9],
+    ] as const) {
+      const s = pet('regular', { money, age });
+      expect(actionStatus(s, s.lastSeenAt, 'doctor')).toEqual({ kind: 'unaffordable', cost });
+      expect(startAction(s, s.lastSeenAt, 'doctor')).toMatchObject({ reason: 'not-enough-money', headShake: false });
+    }
   });
 
-  it('doctor: turning adult during the visit charges the adult price, never below 0 coins', () => {
-    for (const [money, after] of [
-      [9, 2],
-      [6, 0],
-    ]) {
-      const s = pet('regular', { money: money!, age: ADULT_FROM_AGE - 1 });
-      s.minutesAlive = ADULT_FROM_AGE * MINUTES_PER_YEAR - 5; // adult 5 min into the 13-min visit
+  it('doctor: turning adult or old during the visit charges the new price, never below 0 coins', () => {
+    for (const [age, money, after] of [
+      [ADULT_FROM_AGE, 9, 2],
+      [ADULT_FROM_AGE, 6, 0],
+      [OLD_FROM_AGE, 10, 1],
+      [OLD_FROM_AGE, 7, 0],
+    ] as const) {
+      const s = pet('regular', { money, age: age - 1 });
+      s.minutesAlive = age * MINUTES_PER_YEAR - 5; // the step comes 5 min into the 13-min visit
       perform(s, s.lastSeenAt, 'doctor');
-      expect(isAdult(s)).toBe(true);
+      expect(s.minutesAlive).toBeGreaterThanOrEqual(age * MINUTES_PER_YEAR);
       expect(s.stats.money).toBe(after);
       expect(s.stats.health).toBe(4.5);
     }
