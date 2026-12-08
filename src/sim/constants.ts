@@ -300,19 +300,22 @@ export const ARTS_ARTISTIC = {
 /**
  * Go for a walk (5.6): one roll at completion. Chance = baseChance + a bonus for each of `chanceStats`
  * (the highest tier of `chanceByStat` reached, the tiers don't add up), plus the low-Happiness bonus
- * for the Happiness at completion (none from 2). The chance can exceed 100%. No costs, not exercise.
+ * for the Happiness at completion (none from 2). The chance can exceed 100%. Success gives `happiness`;
+ * a failure gives `consolation.happiness`, at most once per `consolation.windowMs`, counted from the
+ * last walk that gave it. No costs, not exercise.
  */
 export const WALK = {
   durationMs: 3 * MINUTE_MS,
   cooldownMs: 1 * HOUR_MS,
   happiness: 1,
-  baseChance: 0.2,
+  consolation: { happiness: 0.5, windowMs: 3 * HOUR_MS },
+  baseChance: 0.3,
   chanceStats: ['hunger', 'energy', 'hygiene', 'health'],
   chanceByStat: [
     { from: 3, bonus: 0.05 },
     { from: 4, bonus: 0.1 },
   ],
-  lowHappinessBonus: { 0: 0.8, 0.5: 0.5, 1: 0.2, 1.5: 0.1 } as Readonly<Partial<Record<number, number>>>,
+  lowHappinessBonus: { 0: 0.7, 0.5: 0.4, 1: 0.2, 1.5: 0.1 } as Readonly<Partial<Record<number, number>>>,
 } as const;
 
 /**
@@ -436,5 +439,5 @@ export const ACTIVITY_PACE = {
 } as const;
 /** Nerd type: extra roll after every completed activity (6). */
 export const NERD_ACTIVITY_ROLL = { chance: 0.1, intelligence: 0.5 } as const;
-/** Nerd type walk: p ≤ roll < p + this gives `happiness` instead of nothing (6). */
+/** Nerd type walk: p ≤ roll < p + this gives `happiness`, never the consolation (6). */
 export const NERD_WALK_BAD = { chance: 0.3, happiness: -0.5 } as const;

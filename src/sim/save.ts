@@ -9,7 +9,7 @@ import type { GameState, PetType } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -137,6 +137,11 @@ const MIGRATIONS: Record<number, Migration> = {
   20: (state) => {
     if (isRecord(state.action)) delete state.action.workoutGivesFitness;
   },
+  // v21 → v22 (balance update 11): a failed walk gives +0.5 Happiness once per 3 h. None was given
+  // yet, so the first failed walk after the load gives it.
+  21: (state) => {
+    state.walkConsolationAt = null;
+  },
 };
 
 interface SaveFile {
@@ -221,6 +226,7 @@ function isGameState(v: unknown): v is GameState {
     Object.entries(v.cooldownUntil).every(([k, t]) => isActionId(k) && isNum(t)) &&
     isNumOrNull(v.cakeBonusAt) &&
     isNumOrNull(v.saladBonusAt) &&
+    isNumOrNull(v.walkConsolationAt) &&
     Array.isArray(v.coffeeLog) &&
     v.coffeeLog.every(isNum) &&
     Array.isArray(v.cakeLog) &&

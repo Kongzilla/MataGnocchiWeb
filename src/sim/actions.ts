@@ -460,8 +460,8 @@ function loseHappiness(s: GameState, amount: number, c: Completion): void {
 }
 
 /**
- * Walk (5.6): 20%, plus for each of Hunger, Energy, Hygiene and Health 5% at 3 or more, 10% at 4 or
- * more (not both), plus a bonus at low Happiness (0: +80%, 0.5: +50%, 1: +20%, 1.5: +10%). Can
+ * Walk (5.6): 30%, plus for each of Hunger, Energy, Hygiene and Health 5% at 3 or more, 10% at 4 or
+ * more (not both), plus a bonus at low Happiness (0: +70%, 0.5: +40%, 1: +20%, 1.5: +10%). Can
  * exceed 100%.
  */
 export function walkChance(stats: Stats): number {
@@ -563,8 +563,9 @@ function pay(s: GameState, coins: number): void {
   s.stats.money = Math.max(0, s.stats.money + coins);
 }
 
-function bonusAvailable(lastAt: number | null, at: number): boolean {
-  return lastAt === null || at >= lastAt + FOOD_BONUS_WINDOW_MS;
+/** A bonus given at most once per `windowMs`, counted from the last time it was given. */
+function bonusAvailable(lastAt: number | null, at: number, windowMs: number): boolean {
+  return lastAt === null || at >= lastAt + windowMs;
 }
 
 function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Completion): void {
@@ -594,14 +595,14 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
       drinkCoffee(s, at);
       break;
     case 'cake':
-      if (bonusAvailable(s.cakeBonusAt, at)) {
+      if (bonusAvailable(s.cakeBonusAt, at, FOOD_BONUS_WINDOW_MS)) {
         gainHappiness(s, CAKE_HAPPINESS_BONUS);
         s.cakeBonusAt = at;
       }
       eatCake(s, at);
       break;
     case 'salad':
-      if (bonusAvailable(s.saladBonusAt, at)) {
+      if (bonusAvailable(s.saladBonusAt, at, FOOD_BONUS_WINDOW_MS)) {
         changeStat(s, 'health', SALAD_HEALTH_BONUS);
         s.saladBonusAt = at;
       }
@@ -717,11 +718,15 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
     }
     case 'walk': {
       // One roll, always drawn. Chance from the stats at completion (the walk has no other effect).
-      // Nerd: the same roll gives −0.5 Happiness in [p, p + 30%).
+      // Nerd: the same roll gives −0.5 Happiness in [p, p + 30%), and leaves the consolation alone.
       const p = walkChance(s.stats);
       const roll = randomFloat(s);
       if (roll < p) gainHappiness(s, WALK.happiness, 'walk');
       else if (type === 'nerd' && roll < p + NERD_WALK_BAD.chance) loseHappiness(s, NERD_WALK_BAD.happiness, c);
+      else if (bonusAvailable(s.walkConsolationAt, at, WALK.consolation.windowMs)) {
+        gainHappiness(s, WALK.consolation.happiness, 'walk');
+        s.walkConsolationAt = at;
+      }
       return;
     }
     case 'doctor':

@@ -89,7 +89,7 @@ All-or-nothing: cancelling has no effect.
 | Video games | 6 min | 1.5 h | One roll at completion: 40% +1.5 Happiness, 60% +1 (nerd: see 6, `6-types.md`). The type caps apply | Sits in a gaming chair with a controller, in front of a slowly flashing screen |
 | Working out | 10 min | 6 h | +0.5 Fitness (see 4.6, `4-passive.md`), −0.5 Energy (none from Fitness 2), −1 Hunger, −2 Hygiene. Resets the fitness decay timer. Refused at Hunger < 2 | Loops between pull-ups, bench press and treadmill |
 | Arts | 8 min | 2 h | A chance of +0.5 Art that drops as Art rises (one roll at completion, see below). No costs (no Energy), no Happiness, no Intelligence, no coins (except the type rolls of 6, `6-types.md`) | Loops between playing the guitar and painting |
-| Go for a walk | 3 min | 1 h | A chance of +1 Happiness (one roll at completion, see below). No costs, no Fitness, not exercise (4.6, `4-passive.md`) | The gnocchi is seen from the side, walking in a park. Trees, flowers, rocks and benches scroll past in both the background and the foreground |
+| Go for a walk | 3 min | 1 h | A chance of +1 Happiness, else +0.5 at most once per 3 h (one roll at completion, see below). No costs, no Fitness, not exercise (4.6, `4-passive.md`) | The gnocchi is seen from the side, walking in a park. Trees, flowers, rocks and benches scroll past in both the background and the foreground |
 
 **Happiness changes how long an activity takes** (not work, and never the cooldowns). It is measured when the activity starts, and applied after the type durations (6, `6-types.md`: the nerd's +5 min, the active type's 3-min workout, the artistic type's 15-min arts): at Happiness ≥ 4 the duration is × 0.75, rounded down to a whole minute; at Happiness < 2 it is × 1.3, rounded up. The coffee haste (5.1) then halves the result. In minutes, without it:
 
@@ -101,7 +101,9 @@ All-or-nothing: cancelling has no effect.
 | Arts | 11 (artistic: 20) | 8 (artistic: 15) | 6 (artistic: 11) | 17 | 13 | 9 |
 | Go for a walk | 4 | 3 | 2 | 11 | 8 | 6 |
 
-**Walk chance:** 20%, plus a bonus for each of Hunger, Energy, Hygiene and Health: +5% if it is ≥ 3, +10% if it is ≥ 4 (the two don't add up, so each stat gives at most 10%), plus a bonus when Happiness is low: +80% at Happiness 0, +50% at 0.5, +20% at 1, +10% at 1.5 (none from 2). All measured at completion, before the walk's own effect. The chance can exceed 100%, and then the walk always succeeds.
+**Walk chance:** 30%, plus a bonus for each of Hunger, Energy, Hygiene and Health: +5% if it is ≥ 3, +10% if it is ≥ 4 (the two don't add up, so each stat gives at most 10%), plus a bonus when Happiness is low: +70% at Happiness 0, +40% at 0.5, +20% at 1, +10% at 1.5 (none from 2). All measured at completion, before the walk's own effect. The chance can exceed 100%, and then the walk always succeeds (always at Happiness 0).
+
+**A failed walk** still gives +0.5 Happiness, at most once per 3 h. The 3 h count starts at the failed walk that gave it (its completion), even if Happiness was already at its cap; exactly 3 h later it is given again. A successful walk doesn't use it up or restart it. The type caps treat it like any walk gain (6, `6-types.md`). The nerd's bad walk isn't softened: it costs its 0.5 and doesn't use up the +0.5 (6, `6-types.md`).
 
 **Arts chance:** one roll at completion, against the chance for the pet's Art at that moment. The artistic type adds 20 points, at most 100% (6, `6-types.md`).
 

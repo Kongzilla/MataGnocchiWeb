@@ -264,6 +264,7 @@ describe('3.1 Clock moved backward during an action', () => {
     s.unpairedBuskAt = at(s, 0);
     s.unpairedOvereatAt = at(s, 0) + 1;
     s.coffeeRushUntil = at(s, 300);
+    s.walkConsolationAt = at(s, 0) + 2;
     perform(s, at(s, 1), 'cake');
     perform(s, at(s, 1) + 20_000, 'coffee');
     perform(s, at(s, 2), 'reading');
@@ -276,6 +277,7 @@ describe('3.1 Clock moved backward during an action', () => {
     expect(s.action!.startedAt).toBe(before.action!.startedAt - HOUR_MS);
     expect(s.cooldownUntil.reading).toBe(before.cooldownUntil.reading! - HOUR_MS);
     expect(s.cakeBonusAt).toBe(before.cakeBonusAt! - HOUR_MS);
+    expect(s.walkConsolationAt).toBe(before.walkConsolationAt! - HOUR_MS);
     expect(s.coffeeLog).toEqual([at(s, 1) + 25_000]);
     expect(before.coffeeLog).toEqual([at(s, 1) + 25_000 + HOUR_MS]);
     expect(s.cakeLog).toEqual([at(s, 1) + 10_000]);

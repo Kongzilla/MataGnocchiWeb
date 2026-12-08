@@ -23,7 +23,7 @@ import { ageStepsReachedAt } from '../../src/sim/lifecycle';
 import { randomInt } from '../../src/sim/rng';
 import { DebugClock } from '../../src/app/clock';
 import { SAVE_KEY, loadGame, memoryStore, saveGame } from '../../src/app/storage';
-import { T0, at, newborn, pet, runTo, setStats } from '../helpers';
+import { T0, at, newborn, pet, rigNextRoll, runTo, setStats } from '../helpers';
 
 const H = 60 * MINUTE_MS;
 const born = T0 + 30_000;
@@ -287,7 +287,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(21);
+    expect(SAVE_VERSION).toBe(22);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -437,6 +437,7 @@ describe('Save / load', () => {
       mealHygieneDue: [],
       unpairedOvereatAt: null,
       birthdaysCelebrated: ageStepsReachedAt(old.minutesAlive),
+      walkConsolationAt: null,
     });
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
@@ -678,6 +679,24 @@ describe('Save / load', () => {
     // Nothing to change when the pet is idle.
     const idle = newborn();
     expect(deserialize(JSON.stringify({ ...JSON.parse(serialize(idle)), version: 20 }))).toEqual(idle);
+  });
+
+  it('migrates a version 21 save (before the failed-walk Happiness): the next failed walk gives it', () => {
+    const old = pet('regular', { happiness: 2 });
+    startAction(old, at(old, 1), 'walk'); // in progress: it gets the new rule when it completes
+    const file = JSON.parse(serialize(old));
+    delete file.state.walkConsolationAt;
+    expect(deserialize(JSON.stringify(file))).toBeNull(); // required in the current version
+    const s = deserialize(JSON.stringify({ ...file, version: 21 }))!;
+    expect(s.walkConsolationAt).toBeNull();
+    expect(s).toEqual(old);
+    const endsAt = s.action!.endsAt;
+    advanceTo(s, endsAt - 1);
+    rigNextRoll(s, 0.9);
+    advanceTo(s, endsAt);
+    expect(s.stats.happiness).toBe(2.5);
+    expect(s.walkConsolationAt).toBe(endsAt);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
 
   it('rejects a birthday count that is not a whole number from 0 to 2', () => {
@@ -932,6 +951,7 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
   mealHygieneDue: number[];
   unpairedOvereatAt: null;
   birthdaysCelebrated: number;
+  walkConsolationAt: null;
 } {
   return {
     ...state,
@@ -943,6 +963,7 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
     mealHygieneDue: [], // v17 → v18: no meal's delayed Hygiene loss waiting
     unpairedOvereatAt: null, // v18 → v19: no overeat waiting for its pair
     birthdaysCelebrated: ageStepsReachedAt(state.minutesAlive), // v19 → v20: the steps reached
+    walkConsolationAt: null, // v21 → v22: no failed walk has given its Happiness yet
   };
 }
 

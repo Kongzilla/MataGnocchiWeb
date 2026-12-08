@@ -125,6 +125,7 @@ function freshLife(petType: PetType, look: Look, now: number): LifeFields {
     cooldownUntil: {},
     cakeBonusAt: null,
     saladBonusAt: null,
+    walkConsolationAt: null,
     coffeeLog: [],
     cakeLog: [],
     coffeeRushUntil: null,

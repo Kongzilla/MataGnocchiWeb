@@ -175,6 +175,8 @@ export interface GameState {
   cakeBonusAt: number | null;
   /** Wall-clock ms of the last salad that got the +0.5 Health bonus (once per 6 h). */
   saladBonusAt: number | null;
+  /** Wall-clock ms of the last failed walk that gave the +0.5 Happiness consolation (once per 3 h, 5.6). */
+  walkConsolationAt: number | null;
   /** Wall-clock ms of each coffee completed in the last 24 h, oldest first (too much coffee, 5.3). */
   coffeeLog: number[];
   /** Wall-clock ms of each cake completed in the last 12 h, oldest first (cake overindulgence, 5.3). */
