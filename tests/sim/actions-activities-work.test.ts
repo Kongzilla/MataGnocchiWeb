@@ -478,16 +478,16 @@ describe('5.6 Go for a walk', () => {
 });
 
 describe('5.7 Healing', () => {
-  it('doctor: 13 min, 6 coins, 4 h cooldown, +1.5 Health', () => {
-    check(pet('regular', { money: 6 }), 'doctor', 13, 4, { health: 1.5, money: -6 });
+  it('doctor: 13 min, 6 coins, 4 h cooldown, +2.5 Health', () => {
+    check(pet('regular', { money: 6 }), 'doctor', 13, 4, { health: 2.5, money: -6 });
   });
 
   it('doctor: 7 coins for an adult, from the adult age to old age', () => {
-    check(pet('regular', { money: 9, age: ADULT_FROM_AGE - 1 }), 'doctor', 13, 4, { health: 1.5, money: -6 });
+    check(pet('regular', { money: 9, age: ADULT_FROM_AGE - 1 }), 'doctor', 13, 4, { health: 2.5, money: -6 });
     for (const age of [ADULT_FROM_AGE, 50, 51, 70]) {
       const s = pet('regular', { money: 9, age });
       expect(actionCost(s, 'doctor'), `age ${age}`).toBe(7);
-      expect(completedChanges(perform(s, at(s, 1), 'doctor')), `age ${age}`).toEqual({ health: 1.5, money: -7 });
+      expect(completedChanges(perform(s, at(s, 1), 'doctor')), `age ${age}`).toEqual({ health: 2.5, money: -7 });
     }
   });
 
@@ -507,7 +507,7 @@ describe('5.7 Healing', () => {
       perform(s, s.lastSeenAt, 'doctor');
       expect(isAdult(s)).toBe(true);
       expect(s.stats.money).toBe(after);
-      expect(s.stats.health).toBe(3.5);
+      expect(s.stats.health).toBe(4.5);
     }
   });
 

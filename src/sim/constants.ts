@@ -325,7 +325,7 @@ export const DOCTOR = {
   cost: 6,
   adultCost: 7,
   cooldownMs: 4 * HOUR_MS,
-  health: 1.5,
+  health: 2.5,
 } as const;
 export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 7, cooldownMs: 9 * HOUR_MS, happiness: 1.5 } as const;
 export const THERAPY_DEPRESSIVE_HAPPINESS = 2;
