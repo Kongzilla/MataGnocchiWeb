@@ -173,9 +173,9 @@ export interface GameState {
   action: ActiveAction | null;
   /** Wall-clock ms at which each action's cooldown ends. Missing = no cooldown. */
   cooldownUntil: Partial<Record<ActionId, number>>;
-  /** Wall-clock ms of the last cake that got the +0.5 Happiness bonus (once per 24 h). */
+  /** Wall-clock ms of the last cake that got the +0.5 Happiness bonus (once per 6 h). */
   cakeBonusAt: number | null;
-  /** Wall-clock ms of the last salad that got the +0.5 Health bonus (once per 24 h). */
+  /** Wall-clock ms of the last salad that got the +0.5 Health bonus (once per 6 h). */
   saladBonusAt: number | null;
   /** Wall-clock ms of each coffee completed in the last 24 h, oldest first (too much coffee, 5.3). */
   coffeeLog: number[];

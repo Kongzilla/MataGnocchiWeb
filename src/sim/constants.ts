@@ -209,7 +209,8 @@ export const CAKE_OVERINDULGENCE = { freeCount: 2, windowMs: 12 * HOUR_MS, fitne
 export const FOOD_REFUSAL_SAD = { maxHappiness: 1, minHunger: 1 } as const;
 export const CAKE_HAPPINESS_BONUS = 0.5;
 export const SALAD_HEALTH_BONUS = 0.5;
-export const FOOD_BONUS_WINDOW_MS = 24 * HOUR_MS;
+/** Each of the two bonuses above is given at most once in this time, counted from the last one given (5.3). */
+export const FOOD_BONUS_WINDOW_MS = 6 * HOUR_MS;
 /**
  * Overeating (4.2): a meal pushing Hunger at least `margin` above a maximum of 5. Overeats come in
  * pairs: one completed less than `pairWindowMs` after the last free one that isn't paired yet costs
