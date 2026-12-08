@@ -268,7 +268,7 @@ describe('Save / load', () => {
     const s = loaded!;
     const old = JSON.parse(V2_SAVE).state;
     expect(s.stats).toEqual({ ...old.stats, art: 0 });
-    expect(s.action).toEqual({ ...old.action, laborPayMalus: 0 });
+    expect(s.action).toEqual({ ...v20ActionToV21(old.action), laborPayMalus: 0 });
     expect(s.cooldownUntil).toEqual(old.cooldownUntil);
     expect(s.timers).toEqual(fromV6Timers(v3TimersToV4(old.timers))); // then through the v3 → v4 migration
     expect(s.coffeeLog).toEqual([]); // and v4 → v5
@@ -287,7 +287,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(20);
+    expect(SAVE_VERSION).toBe(21);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -320,7 +320,9 @@ describe('Save / load', () => {
     const s = loaded!;
     const old = JSON.parse(V4_SAVE).state;
     expect(s.coffeeLog).toEqual([]);
-    expect({ ...s, coffeeLog: null }).toEqual(fromV6({ ...old, coffeeLog: null, ...V6_LOOK }));
+    expect({ ...s, coffeeLog: null }).toEqual(
+      fromV6({ ...old, action: v20ActionToV21(old.action), coffeeLog: null, ...V6_LOOK }),
+    );
 
     // The reading started under the old rules (8 min) still ends at its stored time,
     // and the cooldown stored under the old rules is kept as is.
@@ -656,6 +658,27 @@ describe('Save / load', () => {
     expect(deserialize(JSON.stringify({ ...file, version: 19 }))!.birthdaysCelebrated).toBe(1);
   });
 
+  it('migrates a version 20 save (before the workout refusal): a running workout gives Fitness', () => {
+    for (const workoutGivesFitness of [true, false]) {
+      const old = pet('regular', { hunger: 2 });
+      startAction(old, at(old, 1), 'workout');
+      const endsAt = old.action!.endsAt;
+      setStats(old, { hunger: 1 }); // as if started hungry, which the old rule allowed
+      const file = JSON.parse(serialize(old));
+      file.state.action.workoutGivesFitness = workoutGivesFitness;
+      const s = deserialize(JSON.stringify({ ...file, version: 20 }))!;
+      expect(s.action).not.toHaveProperty('workoutGivesFitness');
+      expect(s).toEqual(old);
+      advanceTo(s, endsAt);
+      expect(s.action).toBeNull();
+      expect(s.stats.fitness).toBe(0.5);
+      expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+    }
+    // Nothing to change when the pet is idle.
+    const idle = newborn();
+    expect(deserialize(JSON.stringify({ ...JSON.parse(serialize(idle)), version: 20 }))).toEqual(idle);
+  });
+
   it('rejects a birthday count that is not a whole number from 0 to 2', () => {
     for (const bad of [-1, 3, 0.5, '1', null]) {
       const file = JSON.parse(serialize(newborn()));
@@ -920,6 +943,12 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
     unpairedOvereatAt: null, // v18 → v19: no overeat waiting for its pair
     birthdaysCelebrated: ageStepsReachedAt(state.minutesAlive), // v19 → v20: the steps reached
   };
+}
+
+/** What the v20 → v21 migration does to a running action: workoutGivesFitness is gone. */
+function v20ActionToV21(action: Record<string, unknown>): Record<string, unknown> {
+  const { workoutGivesFitness: _, ...kept } = action;
+  return kept;
 }
 
 /** What the v5 → v6 migration gives a pet from an older save. */

@@ -357,7 +357,7 @@ describe('5.1 Coffee haste: actions started within 1.5 h of a coffee take half t
     cancelAction(s, start);
     return endsAt - start;
   };
-  const READY = { health: 3, hunger: 1, happiness: 3, hygiene: 3, energy: 3, money: 100 };
+  const READY = { health: 3, hunger: 2, happiness: 3, hygiene: 3, energy: 3, money: 100 };
 
   it('from the completion of a coffee until 1 ms before 1.5 h later; exactly 1.5 h later it is over', () => {
     const s = pet('regular', READY);
@@ -395,7 +395,7 @@ describe('5.1 Coffee haste: actions started within 1.5 h of a coffee take half t
     ] as const) {
       const s = pet(type, { ...READY, energy: 2 });
       const c = drink(s, at(s, 1)); // at Happiness 3: a sad pet would refuse it
-      setStats(s, { happiness, energy: 2 });
+      setStats(s, { happiness, energy: 2, hunger: 2 }); // Hunger 2: enough to work out
       expect(lengthOf(s, c, id), `${type} ${id} at Happiness ${happiness}`).toBe(ms / 2);
     }
   });

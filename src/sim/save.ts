@@ -9,7 +9,7 @@ import type { GameState, PetType } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -132,6 +132,11 @@ const MIGRATIONS: Record<number, Migration> = {
   19: (state) => {
     state.birthdaysCelebrated = isNum(state.minutesAlive) ? ageStepsReachedAt(state.minutesAlive) : 0;
   },
+  // v20 → v21 (balance update 11): a workout below Hunger 2 is refused instead of giving no Fitness,
+  // so the running action no longer stores whether it gives any. One already running gives it.
+  20: (state) => {
+    if (isRecord(state.action)) delete state.action.workoutGivesFitness;
+  },
 };
 
 interface SaveFile {
@@ -181,7 +186,6 @@ function isActiveAction(v: unknown): boolean {
     isNum(v.startedAt) &&
     isNum(v.endsAt) &&
     isNum(v.bathSteps) &&
-    typeof v.workoutGivesFitness === 'boolean' &&
     isNum(v.laborPayMalus)
   );
 }

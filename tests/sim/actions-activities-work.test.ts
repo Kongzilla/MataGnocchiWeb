@@ -240,13 +240,35 @@ describe('5.6 Happiness changes activity durations', () => {
 });
 
 describe('4.6 Workout and Fitness', () => {
-  it('gives no Fitness if Hunger < 2 at the start, even if Hunger rises during it', () => {
-    const s = pet('regular', { hunger: 1.5 });
-    begin(s, at(s, 1), 'workout');
-    setStats(s, { hunger: 4 });
-    advanceTo(s, at(s, 11));
-    expect(s.stats.fitness).toBe(0);
-    expect(s.stats.hunger).toBe(3);
+  it.each(PET_TYPES)('%s: refused with a head shake at Hunger < 2, allowed at 2', (type) => {
+    // Happiness 2: the anorexic Hunger cap is 2.
+    const s = pet(type, { happiness: 2, hunger: 1.5 });
+    expect(actionStatus(s, at(s, 1), 'workout')).toEqual({ kind: 'refused', reason: 'too-hungry' });
+    expect(startAction(s, at(s, 1), 'workout')).toMatchObject({ ok: false, reason: 'too-hungry', headShake: true });
+    expect(s.action).toBeNull();
+    setStats(s, { hunger: 2 });
+    expect(startAction(s, at(s, 1), 'workout').ok).toBe(true);
+  });
+
+  it('only working out needs Hunger 2', () => {
+    const s = pet('regular', { hunger: 0, energy: 3 });
+    for (const id of ['reading', 'videoGames', 'arts', 'walk', 'deskJob', 'manualLabor', 'busking'] as const) {
+      expect(actionStatus(s, at(s, 0), id), id).toEqual({ kind: 'available' });
+    }
+  });
+
+  it('a cooldown shows before the hungry refusal', () => {
+    const s = pet('regular', { hunger: 2 });
+    perform(s, at(s, 1), 'workout'); // Hunger 1
+    expect(actionStatus(s, s.lastSeenAt, 'workout').kind).toBe('cooldown');
+  });
+
+  it('Hunger is checked at the start only: dropping below 2 during the workout keeps the Fitness', () => {
+    const s = pet('regular', { hunger: 2 });
+    const endsAt = begin(s, at(s, 1), 'workout');
+    setStats(s, { hunger: 1.5 });
+    advanceTo(s, endsAt);
+    expect(s.stats).toMatchObject({ fitness: 0.5, hunger: 0.5 });
   });
 
   it('Hunger 2 at the start is enough, even though the workout itself brings it to 1', () => {
@@ -256,18 +278,19 @@ describe('4.6 Workout and Fitness', () => {
     expect(s.stats.hunger).toBe(1);
   });
 
-  it('resets the fitness decay timer, even without a Fitness gain', () => {
-    const s = pet('regular', { fitness: 2 });
+  it('allowed at Fitness 5: no Fitness gain, but it resets the fitness decay timer', () => {
+    const s = pet('regular', { fitness: 5 });
     // Happiness 3: the workout keeps its 10 min (no Happiness pace).
-    surviveTo(s, 600, { health: 5, hunger: 1, hygiene: 4, energy: 4, happiness: 3 });
-    perform(s, at(s, 600), 'workout'); // ends at minute 610, no Fitness (Hunger 1)
+    surviveTo(s, 600, { health: 5, hunger: 4, hygiene: 4, energy: 4, happiness: 3 });
+    perform(s, at(s, 600), 'workout'); // ends at minute 610
+    expect(s.stats.fitness).toBe(5);
     expect(s.timers.fitnessDecay).toBe(0);
     surviveTo(s, 1440);
-    expect(s.stats.fitness).toBe(2); // the decay from birth would have fired at 1440
+    expect(s.stats.fitness).toBe(5); // the decay from birth would have fired at 1440
     surviveTo(s, 2049);
-    expect(s.stats.fitness).toBe(2);
+    expect(s.stats.fitness).toBe(5);
     surviveTo(s, 2050); // one full 24 h after the workout
-    expect(s.stats.fitness).toBe(1.5);
+    expect(s.stats.fitness).toBe(4.5);
   });
 
   it('reaching Fitness 5 activates the lifespan bonus right away', () => {

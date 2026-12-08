@@ -123,8 +123,6 @@ export interface ActiveAction {
   endsAt: number;
   /** Bath only: number of +0.5 Hygiene steps already applied. */
   bathSteps: number;
-  /** Workout only: Hunger was ≥ 2 at the start, so it gives Fitness (4.6). */
-  workoutGivesFitness: boolean;
   /** Manual labor only: coins taken off the pay, from the Energy at the start (5.8). */
   laborPayMalus: number;
 }
@@ -271,6 +269,8 @@ export type RefusalReason =
   | 'not-allowed-for-type'
   /** Active type: reading, video games and arts at Energy > 3. */
   | 'too-energetic'
+  /** Working out at Hunger < 2. */
+  | 'too-hungry'
   | 'too-dirty';
 
 export type CommandResult =

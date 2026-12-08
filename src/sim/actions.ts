@@ -233,6 +233,9 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
     case 'videoGames':
       if (s.petType === 'artistic') return 'not-allowed-for-type';
       break;
+    case 'workout':
+      if (stats.hunger < WORKOUT.minHunger) return 'too-hungry';
+      break;
     case 'doctor':
       if (stats.health >= STAT_MAX) return 'health-full';
       break;
@@ -333,7 +336,6 @@ export function beginAction(s: GameState, id: ActionId, at: number, events: SimE
     startedAt: at,
     endsAt: at + actionDurationMs(s, id, at),
     bathSteps: 0,
-    workoutGivesFitness: id === 'workout' && s.stats.hunger >= WORKOUT.minHungerForFitness,
     laborPayMalus: id === 'manualLabor' ? manualLaborMalus(s.stats.energy) : 0,
   };
   s.action = action;
@@ -688,7 +690,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       gainHappiness(s, videoGamesHappiness(type, randomFloat(s)));
       return;
     case 'workout':
-      if (a.workoutGivesFitness) changeStat(s, 'fitness', WORKOUT.fitness);
+      changeStat(s, 'fitness', WORKOUT.fitness);
       changeStat(s, 'energy', type === 'active' ? WORKOUT_ACTIVE.energy : WORKOUT.energy);
       changeStat(s, 'hunger', WORKOUT.hunger);
       changeStat(s, 'hygiene', WORKOUT.hygiene);

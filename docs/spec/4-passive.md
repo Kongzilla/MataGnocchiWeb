@@ -5,7 +5,7 @@
 ### 4.0 Overflow
 - Any decrease that would take **Hunger** below 0 sets Hunger to 0, and the remainder is subtracted from **Energy**.
 - Any decrease that would take **Energy** below 0 sets Energy to 0, and the remainder is subtracted from **Health**.
-- This applies to every decrease from an action (food, activities, work) and to the other costs that go through Hunger or Energy, **except the passive Hunger and Energy decays**, which just stop at 0: no passive rule takes Energy or Health through an empty stat. For example, a workout (−1 Hunger) at Hunger 0.5 sets Hunger to 0 and costs 0.5 more Energy.
+- This applies to every decrease from an action (food, activities, work) and to the other costs that go through Hunger or Energy, **except the passive Hunger and Energy decays**, which just stop at 0: no passive rule takes Energy or Health through an empty stat. For example, manual labor at Fitness 1 (−0.5 Energy, −0.5 Hunger) at Hunger 0 leaves Hunger at 0 and costs 0.5 more Energy.
 - Energy reaching 0 (from an action or the passive decay) still triggers the collapse (H5). Any overflow into Health is applied in addition to it.
 - Other stats just stop at 0. For example, a meal at Hygiene 0 leaves Hygiene at 0 and costs nothing else. Setting a stat with the debug tools doesn't overflow.
 
@@ -119,7 +119,8 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 
 - Fitness only increases through workouts (+0.5, at most once per 6 h by the workout cooldown).
 - Exercise = a completed workout or manual labor. Manual labor gives no Fitness, but resets the decay timer. A walk is not exercise.
-- A workout gives no Fitness if Hunger < 2 **at the start** of the workout. It still counts as exercise for the decay timer.
+- A workout is refused (head shake) at Hunger < 2, for every type (5.2, `5-actions.md`). Only the Hunger **at the start** counts: if it drops below 2 during the workout, the workout still completes and gives its Fitness.
+- A workout at Fitness 5 is allowed: it gives no Fitness, but still counts as exercise for the decay timer.
 - Manual labor pays more from Fitness 2.5, its Energy and Hunger costs depend on Fitness, and its cooldown gets shorter as Fitness rises (5.8, `5-actions.md`).
 - Fitness ≥ 4: the "fit" visual shows, the pet has no cane, and manual labor costs no Energy.
 - Fitness = 5: energy decays every 105 minutes instead of 90.

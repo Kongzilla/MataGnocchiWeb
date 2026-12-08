@@ -72,6 +72,7 @@ const REFUSALS: Record<RefusalReason, string> = {
   'happiness-full': 'Happiness is full',
   'not-allowed-for-type': 'not allowed for this pet type',
   'too-energetic': 'active: too energetic (Energy > 3) for reading, video games and arts',
+  'too-hungry': 'Hunger below 2: too hungry to work out',
   'too-dirty': 'Hygiene 0: too dirty for activities and work',
 };
 
@@ -226,9 +227,6 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
       const done = Math.round((1 - busy.fractionRemaining) * cells);
       let extra = '';
       if (s.action.id === 'bath') extra = `   (${s.action.bathSteps} bath steps)`;
-      if (s.action.id === 'workout') {
-        extra = `   (gives Fitness: ${s.action.workoutGivesFitness ? 'yes' : 'no, Hunger < 2 at the start'})`;
-      }
       L.push(
         `  busy: ${busy.action}   [${'#'.repeat(done)}${'.'.repeat(cells - done)}]   ` +
           `${fmtMs(busy.remainingMs)} left of ${fmtMs(busy.endsAt - busy.startedAt)}${extra}`,

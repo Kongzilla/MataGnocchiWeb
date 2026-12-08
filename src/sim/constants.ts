@@ -271,8 +271,8 @@ export const WORKOUT = {
   energy: -0.5,
   hunger: -1,
   hygiene: -2,
-  /** No Fitness if Hunger is below this at the start (4.6). */
-  minHungerForFitness: 2,
+  /** Refused below this Hunger (4.6, 5.2), every type. */
+  minHunger: 2,
 } as const;
 export const WORKOUT_ACTIVE = { durationMs: 3 * MINUTE_MS, energy: 0, happiness: 0.5 } as const;
 /**

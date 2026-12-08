@@ -32,11 +32,12 @@ describe('4.0 Overflow: the rule itself', () => {
 });
 
 describe('4.0 Overflow from an action', () => {
-  it('Hunger → Energy: a workout at Hunger 0.5 costs 0.5 more Energy', () => {
-    const s = pet('regular', { hunger: 0.5, energy: 3, hygiene: 3 });
-    const c = completedChanges(perform(s, at(s, 1), 'workout'));
-    // −0.5 Energy from the workout, −0.5 from the Hunger it couldn't take.
-    expect(c).toMatchObject({ hunger: -0.5, energy: -1 });
+  it('Hunger → Energy: manual labor at Fitness 1 and Hunger 0 costs 0.5 more Energy', () => {
+    const s = pet('regular', { hunger: 0, energy: 3, fitness: 1 });
+    const c = completedChanges(perform(s, at(s, 1), 'manualLabor'));
+    // −0.5 Energy from the job, −0.5 from the Hunger it couldn't take.
+    expect(c.energy).toBe(-1);
+    expect(c.hunger).toBeUndefined();
     expect(s.stats).toMatchObject({ hunger: 0, energy: 2 });
   });
 
