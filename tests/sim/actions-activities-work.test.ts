@@ -324,15 +324,15 @@ describe('4.6 Workout and Fitness', () => {
 });
 
 describe('5.6 Go for a walk', () => {
-  it('3 min, 1 h cooldown; a roll under the chance gives +0.5 Happiness, nothing else', () => {
-    check(pet(), 'walk', 3, 1, { happiness: 0.5 }, 0.199);
+  it('3 min, 1 h cooldown; a roll under the chance gives +1 Happiness, nothing else', () => {
+    check(pet(), 'walk', 3, 1, { happiness: 1 }, 0.199);
   });
 
   it('a roll at or above the chance gives nothing (no costs)', () => {
     check(pet(), 'walk', 3, 1, {}, 0.2);
   });
 
-  it('chance: 20% + 10% for each of Hunger, Energy, Happiness, Hygiene at 4 or more', () => {
+  it('chance: 20%, and for each of Hunger, Energy, Hygiene, Health +5% from 3, +10% from 4', () => {
     const base = {
       health: 2,
       hunger: 2,
@@ -345,12 +345,22 @@ describe('5.6 Go for a walk', () => {
       money: 0,
     };
     expect(walkChance(base)).toBeCloseTo(0.2);
-    expect(walkChance({ ...base, hunger: 4 })).toBeCloseTo(0.3);
-    expect(walkChance({ ...base, hunger: 4, energy: 5 })).toBeCloseTo(0.4);
-    expect(walkChance({ ...base, hunger: 4, energy: 5, happiness: 4.5 })).toBeCloseTo(0.5);
-    expect(walkChance({ ...base, hunger: 4, energy: 4, happiness: 4, hygiene: 4 })).toBeCloseTo(0.6);
-    // 3.5 doesn't count, and other stats never do.
-    expect(walkChance({ ...base, hunger: 3.5, health: 5, fitness: 5, intelligence: 5, art: 5 })).toBeCloseTo(0.2);
+    for (const stat of ['hunger', 'energy', 'hygiene', 'health'] as const) {
+      for (const [value, chance] of [
+        [2.5, 0.2],
+        [3, 0.25],
+        [3.5, 0.25],
+        [4, 0.3], // not 0.35: the tiers don't add up
+        [5, 0.3],
+      ] as const) {
+        expect(walkChance({ ...base, [stat]: value }), `${stat} ${value}`).toBeCloseTo(chance);
+      }
+    }
+    expect(walkChance({ ...base, hunger: 4, energy: 3 })).toBeCloseTo(0.35);
+    expect(walkChance({ ...base, hunger: 3, energy: 3, hygiene: 3, health: 3 })).toBeCloseTo(0.4);
+    expect(walkChance({ ...base, hunger: 4, energy: 4, hygiene: 4, health: 4 })).toBeCloseTo(0.6);
+    // Other stats never count, a high Happiness included.
+    expect(walkChance({ ...base, happiness: 5, fitness: 5, intelligence: 5, art: 5 })).toBeCloseTo(0.2);
   });
 
   it('chance: a bonus at low Happiness (0: +80%, 0.5: +50%, 1: +20%, 1.5: +10%), on top', () => {
@@ -371,14 +381,14 @@ describe('5.6 Go for a walk', () => {
     expect(walkChance({ ...base, happiness: 1.5 })).toBeCloseTo(0.3);
     expect(walkChance({ ...base, happiness: 2 })).toBeCloseTo(0.2);
     // It adds to the qualifying stats, and can go over 100%.
-    expect(walkChance({ ...base, happiness: 0, hunger: 4, energy: 4, hygiene: 4 })).toBeCloseTo(1.3);
+    expect(walkChance({ ...base, happiness: 0, hunger: 4, energy: 3, hygiene: 4, health: 4 })).toBeCloseTo(1.35);
   });
 
   it('the bonus uses the Happiness at completion; at 100% or more the walk always succeeds', () => {
     for (const [happiness, roll, gain] of [
-      [1, 0.398, 0.5],
+      [1, 0.398, 1],
       [1, 0.4005, 0],
-      [0, 0.999, 0.5],
+      [0, 0.999, 1],
     ] as const) {
       const s = pet('regular', { happiness: 3 });
       const endsAt = begin(s, at(s, 1), 'walk');
@@ -391,10 +401,14 @@ describe('5.6 Go for a walk', () => {
   });
 
   // The stats are measured at completion: set them while walking.
-  const qualifying = [{}, { hunger: 4 }, { hunger: 4, energy: 4 }, { hunger: 4, energy: 4, happiness: 4 }];
-  for (const [n, extra] of [...qualifying, { hunger: 4, energy: 4, happiness: 4, hygiene: 4 }].entries()) {
-    const p = 0.2 + 0.1 * n;
-    it(`${n} qualifying stat(s): ${Math.round(p * 100)}%, just below succeeds, at the threshold fails`, () => {
+  for (const [p, extra] of [
+    [0.2, {}],
+    [0.25, { health: 3 }],
+    [0.3, { hunger: 4 }],
+    [0.4, { hunger: 4, energy: 4 }],
+    [0.6, { hunger: 4, energy: 4, hygiene: 4, health: 4 }],
+  ] as const) {
+    it(`${JSON.stringify(extra)}: ${Math.round(p * 100)}%, just below succeeds, at the threshold fails`, () => {
       for (const [roll, gain] of [
         [p - 0.002, true],
         [p + 0.0005, false],
@@ -406,15 +420,15 @@ describe('5.6 Go for a walk', () => {
         const before = s.stats.happiness;
         rigNextRoll(s, roll);
         advanceTo(s, endsAt);
-        expect(s.stats.happiness - before, `roll ${roll}`).toBe(gain ? 0.5 : 0);
+        expect(s.stats.happiness - before, `roll ${roll}`).toBe(gain ? 1 : 0);
       }
     });
   }
 
   it('the chance uses the stats at completion, not at the start', () => {
-    const s = pet('regular', { hunger: 4, energy: 4, hygiene: 4, happiness: 4 });
+    const s = pet('regular', { hunger: 4, energy: 4, hygiene: 4, health: 4 });
     const endsAt = begin(s, at(s, 1), 'walk');
-    setStats(s, { hunger: 2, energy: 2, hygiene: 2, happiness: 2 });
+    setStats(s, { hunger: 2, energy: 2, hygiene: 2, health: 2 });
     advanceTo(s, endsAt - 1);
     rigNextRoll(s, 0.3); // would succeed at 60%, fails at 20%
     expect(completedChanges(advanceTo(s, endsAt))).toEqual({});

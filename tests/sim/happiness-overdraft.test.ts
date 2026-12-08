@@ -60,7 +60,7 @@ describe('4.3 Happiness overdraft: a Happiness cost below 0 takes 0.5 Intelligen
 
   it("the nerd's bad walk (−0.5) can't overdraw: at Happiness 0.5 it lands on 0", () => {
     // p = 20% + 50% (Happiness 0.5) = 70%; a roll of 0.8 is the bad band. The nerd roll fails.
-    const s = pet('nerd', { happiness: 0.5, intelligence: 2, hygiene: 3 });
+    const s = pet('nerd', { happiness: 0.5, intelligence: 2 });
     performWithRoll(s, at(s, 1), 'walk', [0.8, 0.5]);
     expect(s.stats).toMatchObject({ happiness: 0, intelligence: 2 });
   });

@@ -298,18 +298,20 @@ export const ARTS_ARTISTIC = {
   happiness: 0.5,
 } as const;
 /**
- * Go for a walk (5.6): one roll at completion. Chance = baseChance + chancePerStat for each of
- * `chanceStats` that is >= chanceStatMin, plus the low-Happiness bonus for the Happiness at
- * completion (none from 2). The chance can exceed 100%. No costs, not exercise.
+ * Go for a walk (5.6): one roll at completion. Chance = baseChance + a bonus for each of `chanceStats`
+ * (the highest tier of `chanceByStat` reached, the tiers don't add up), plus the low-Happiness bonus
+ * for the Happiness at completion (none from 2). The chance can exceed 100%. No costs, not exercise.
  */
 export const WALK = {
   durationMs: 3 * MINUTE_MS,
   cooldownMs: 1 * HOUR_MS,
-  happiness: 0.5,
+  happiness: 1,
   baseChance: 0.2,
-  chancePerStat: 0.1,
-  chanceStatMin: 4,
-  chanceStats: ['hunger', 'energy', 'happiness', 'hygiene'],
+  chanceStats: ['hunger', 'energy', 'hygiene', 'health'],
+  chanceByStat: [
+    { from: 3, bonus: 0.05 },
+    { from: 4, bonus: 0.1 },
+  ],
   lowHappinessBonus: { 0: 0.8, 0.5: 0.5, 1: 0.2, 1.5: 0.1 } as Readonly<Partial<Record<number, number>>>,
 } as const;
 

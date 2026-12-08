@@ -101,7 +101,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
   - It is a hard maximum, not a cost: no gain goes above it (sleep regen, the power nap, coffee), and the excess is lost.
   - When Happiness drops (for any reason), Energy above the new cap is cut down to it at that moment, and lost. Energy at or below the cap is untouched. When Happiness rises, the cap rises, but nothing comes back.
   - The cap is at least 3, so the cut never empties Energy: no collapse, no overflow. The debug tools respect it too.
-  - Every other rule sees the capped Energy. For example, at Happiness 0 (cap 3) the player can't put the pet to bed (Energy < 3), the walk's Energy ≥ 4 bonus is out of reach at Happiness 0.5 or less, and a power nap at Happiness 0.5 gains at most what the cap allows.
+  - Every other rule sees the capped Energy. For example, at Happiness 0 (cap 3) the player can't put the pet to bed (Energy < 3), the walk's higher Energy bonus (+10% at Energy ≥ 4, 5.6, `5-actions.md`) is out of reach at Happiness 0.5 or less (the +5% at Energy ≥ 3 isn't), and a power nap at Happiness 0.5 gains at most what the cap allows.
 - **Going to bed** (by the player) is only allowed when Energy < 3, or Energy < 1 during a coffee rush (the power nap too, 5.4, `5-actions.md`). Collapse and random sleep put the pet in bed at any Energy (random sleep below its cap, 4.3).
 - **Waking up** (by the player) is only allowed when Energy ≥ 0.5 (not at Energy 0).
 - **Waking a tired pet:** when the player wakes the pet from bed, or cancels a power nap, with Energy ≤ 2, it loses 0.5 Happiness. Auto-wake and a power nap that completes don't count.

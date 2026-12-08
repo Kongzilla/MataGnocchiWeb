@@ -460,12 +460,18 @@ function loseHappiness(s: GameState, amount: number, c: Completion): void {
 }
 
 /**
- * Walk (5.6): 20% + 10% for each of Hunger, Energy, Happiness and Hygiene at 4 or more, plus a
- * bonus at low Happiness (0: +80%, 0.5: +50%, 1: +20%, 1.5: +10%). Can exceed 100%.
+ * Walk (5.6): 20%, plus for each of Hunger, Energy, Hygiene and Health 5% at 3 or more, 10% at 4 or
+ * more (not both), plus a bonus at low Happiness (0: +80%, 0.5: +50%, 1: +20%, 1.5: +10%). Can
+ * exceed 100%.
  */
 export function walkChance(stats: Stats): number {
-  const count = WALK.chanceStats.filter((k) => stats[k] >= WALK.chanceStatMin).length;
-  return WALK.baseChance + WALK.chancePerStat * count + (WALK.lowHappinessBonus[stats.happiness] ?? 0);
+  let chance = WALK.baseChance + (WALK.lowHappinessBonus[stats.happiness] ?? 0);
+  for (const k of WALK.chanceStats) {
+    let bonus = 0;
+    for (const tier of WALK.chanceByStat) if (stats[k] >= tier.from) bonus = Math.max(bonus, tier.bonus);
+    chance += bonus;
+  }
+  return chance;
 }
 
 /**
