@@ -80,11 +80,11 @@ describe('5.6 Activities', () => {
     check(pet(), 'reading', 12, 4, { intelligence: 0.5, happiness: 0.5 });
   });
 
-  it('video games: 6 min, 1.5 h cooldown, one roll: 40% +1 Happiness, 60% +0.5', () => {
-    check(pet(), 'videoGames', 6, 1.5, { happiness: 1 }, 0);
-    check(pet(), 'videoGames', 6, 1.5, { happiness: 1 }, 0.399);
-    check(pet(), 'videoGames', 6, 1.5, { happiness: 0.5 }, 0.4);
-    check(pet(), 'videoGames', 6, 1.5, { happiness: 0.5 }, 0.999);
+  it('video games: 6 min, 1.5 h cooldown, one roll: 40% +1.5 Happiness, 60% +1', () => {
+    check(pet(), 'videoGames', 6, 1.5, { happiness: 1.5 }, 0);
+    check(pet(), 'videoGames', 6, 1.5, { happiness: 1.5 }, 0.399);
+    check(pet(), 'videoGames', 6, 1.5, { happiness: 1 }, 0.4);
+    check(pet(), 'videoGames', 6, 1.5, { happiness: 1 }, 0.999);
   });
 
   it('video games: the roll is always drawn, even at Happiness 5, and its bands sum to 100%', () => {
@@ -93,9 +93,9 @@ describe('5.6 Activities', () => {
     for (const bands of [VIDEO_GAMES.happiness, VIDEO_GAMES_NERD.happiness]) {
       expect(bands.reduce((sum, b) => sum + b.chance, 0)).toBeCloseTo(1, 10);
     }
-    expect(videoGamesHappiness('regular', 0.9999999)).toBe(0.5);
-    expect(videoGamesHappiness('nerd', 0.9999999)).toBe(0.5);
-    expect(videoGamesHappiness('artistic', 0.2)).toBe(1); // every other type uses the base bands
+    expect(videoGamesHappiness('regular', 0.9999999)).toBe(1);
+    expect(videoGamesHappiness('nerd', 0.9999999)).toBe(1);
+    expect(videoGamesHappiness('artistic', 0.2)).toBe(1.5); // every other type uses the base bands
   });
 
   it('working out: 10 min, 6 h cooldown, +0.5 Fitness, −0.5 Energy, −1 Hunger, −2 Hygiene', () => {

@@ -55,7 +55,7 @@ describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15%
     const s = pet('depressive', { happiness: 2.5, hunger: 4, hygiene: 4 });
     performWithRoll(s, at(s, 1), 'reading', FAIL); // +0.5 → 3
     expect(s.stats.happiness).toBe(3);
-    performWithRoll(s, at(s, 30), 'videoGames', [0.5, FAIL]); // +0.5: no effect at the cap
+    performWithRoll(s, at(s, 30), 'videoGames', [0.5, FAIL]); // +1: no effect at the cap
     expect(s.stats.happiness).toBe(3);
     runTo(s, 260);
     setStats(s, { happiness: 3.5 });
@@ -66,7 +66,7 @@ describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15%
 
   it('a larger gain is cut at 3', () => {
     const s = pet('depressive', { happiness: 2.5 });
-    performWithRoll(s, at(s, 1), 'videoGames', [0, FAIL]); // video games' +1 would give 3.5
+    performWithRoll(s, at(s, 1), 'videoGames', [0, FAIL]); // video games' +1.5 would give 4
     expect(s.stats.happiness).toBe(3);
   });
 
@@ -109,8 +109,8 @@ describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15%
 
   it("video games' own roll is drawn before the type roll", () => {
     const s = pet('depressive', { happiness: 2 });
-    // First roll 0.5: +0.5 from video games. Second roll 0.149: the 15% roll gives +0.5.
-    expect(completedChanges(performWithRoll(s, at(s, 1), 'videoGames', [0.5, 0.149]))).toEqual({ happiness: 1 });
+    // First roll 0.5: +1 from video games. Second roll 0.149: the 15% roll gives +0.5.
+    expect(completedChanges(performWithRoll(s, at(s, 1), 'videoGames', [0.5, 0.149]))).toEqual({ happiness: 1.5 });
   });
 
   it("the action's own roll is drawn before the type roll", () => {
@@ -146,7 +146,7 @@ describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15%
 describe('6 Hyperphagic: Happiness capped at 4, except therapy and the hunger overflow', () => {
   it('gains stop at 4', () => {
     const s = pet('hyperphagic', { happiness: 3.5 });
-    performWithRoll(s, at(s, 1), 'videoGames', 0); // +1 → cut at 4
+    performWithRoll(s, at(s, 1), 'videoGames', 0); // +1.5 → cut at 4
     expect(s.stats.happiness).toBe(4);
     performWithRoll(s, at(s, 10), 'walk', 0); // walks are capped for this type
     expect(s.stats.happiness).toBe(4);
@@ -341,14 +341,14 @@ describe('6 Nerd', () => {
     expect(n).toBe(begin(r, at(r, 1), id) - at(r, 1));
   });
 
-  it('video games: its own roll, 10% +1.5 Happiness, 60% +1, 30% +0.5; no Intelligence of their own', () => {
+  it('video games: its own roll, 10% +2 Happiness, 60% +1.5, 30% +1; no Intelligence of their own', () => {
     for (const [roll, happiness] of [
-      [0, 1.5],
-      [0.099, 1.5],
-      [0.1, 1],
-      [0.699, 1],
-      [0.7, 0.5],
-      [0.999, 0.5],
+      [0, 2],
+      [0.099, 2],
+      [0.1, 1.5],
+      [0.699, 1.5],
+      [0.7, 1],
+      [0.999, 1],
     ] as const) {
       const s = pet('nerd', { happiness: 2 });
       const c = completedChanges(performWithRoll(s, at(s, 1), 'videoGames', [roll, FAIL]));
@@ -593,7 +593,7 @@ describe('6 Types without action changes', () => {
   it('regular and hyperphagic (below its cap): same results as the base rules', () => {
     for (const type of ['regular', 'hyperphagic'] as const) {
       const s = pet(type, { happiness: 3 });
-      expect(completedChanges(performWithRoll(s, at(s, 1), 'videoGames', 0.5))).toEqual({ happiness: 0.5 });
+      expect(completedChanges(performWithRoll(s, at(s, 1), 'videoGames', 0.5))).toEqual({ happiness: 1 });
       expect(completedChanges(performWithRoll(s, at(s, 10), 'arts', 0))).toEqual({ art: 0.5 });
     }
   });

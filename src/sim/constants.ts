@@ -252,16 +252,16 @@ export const VIDEO_GAMES = {
   durationMs: 6 * MINUTE_MS,
   cooldownMs: 90 * MINUTE_MS,
   happiness: [
-    { chance: 0.4, happiness: 1 },
-    { chance: 0.6, happiness: 0.5 },
+    { chance: 0.4, happiness: 1.5 },
+    { chance: 0.6, happiness: 1 },
   ],
 } as const;
 /** Nerd type: its own video-game bands (6). */
 export const VIDEO_GAMES_NERD = {
   happiness: [
-    { chance: 0.1, happiness: 1.5 },
-    { chance: 0.6, happiness: 1 },
-    { chance: 0.3, happiness: 0.5 },
+    { chance: 0.1, happiness: 2 },
+    { chance: 0.6, happiness: 1.5 },
+    { chance: 0.3, happiness: 1 },
   ],
 } as const;
 export const WORKOUT = {
