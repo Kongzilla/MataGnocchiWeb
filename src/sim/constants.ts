@@ -202,7 +202,7 @@ export const COFFEE_RUSH = { fromCount: 3, durationMs: 6 * HOUR_MS, sleepBelowEn
  * cooldowns don't change.
  */
 export const COFFEE_HASTE = { windowMs: 90 * MINUTE_MS, durationFactor: 0.5 } as const;
-export const KETCHUP_HAPPINESS = -1;
+export const KETCHUP_HAPPINESS = -0.5;
 /** Cake overindulgence (5.3): a cake completed with this many already in the window costs `fitness`. */
 export const CAKE_OVERINDULGENCE = { freeCount: 2, windowMs: 12 * HOUR_MS, fitness: -0.5 } as const;
 /** Too sad to eat (4.3): food is refused at Happiness <= maxHappiness, unless Hunger is below minHunger. */

@@ -58,10 +58,10 @@ describe('5.3 Feeding: each item', () => {
     expect(actionStatus(s, s.lastSeenAt, 'water')).toEqual({ kind: 'cooldown', readyAt: s.cooldownUntil.water });
   });
 
-  it('ketchup: 5 s, free, +1 Hunger, −1 Happiness, −1 Hygiene (a meal), no cooldown', () => {
+  it('ketchup: 5 s, free, +1 Hunger, −0.5 Happiness, −1 Hygiene (a meal), no cooldown', () => {
     const s = pet('regular', { happiness: 3 });
     const events = perform(s, at(s, 1), 'ketchup');
-    expect(completedChanges(events)).toEqual({ hunger: 1, happiness: -1, hygiene: -1 });
+    expect(completedChanges(events)).toEqual({ hunger: 1, happiness: -0.5, hygiene: -1 });
     expect(events[0]).toMatchObject({ at: at(s, 1) + 5_000 });
     expect(s.cooldownUntil).toEqual({});
   });
@@ -374,10 +374,10 @@ describe('4.2 Overeating: in pairs, the second within 6 h costs 0.5 Fitness', ()
 });
 
 describe('Anorexic and ketchup', () => {
-  it('the meal uses the cap from before the ketchup, then its −1 Happiness cuts Hunger, at no Fitness', () => {
-    const s = pet('anorexic', { hunger: 2.5, happiness: 4, fitness: 2 });
-    perform(s, at(s, 1), 'ketchup'); // 3.5, under the cap of 4: no overflow
-    expect(s.stats).toMatchObject({ hunger: 3, happiness: 3, fitness: 2 }); // cut to the new cap, 3
+  it('the meal uses the cap from before the ketchup, then its −0.5 Happiness cuts Hunger, at no Fitness', () => {
+    const s = pet('anorexic', { hunger: 3, happiness: 4, fitness: 2 });
+    perform(s, at(s, 1), 'ketchup'); // exactly the cap of 4: no overflow
+    expect(s.stats).toMatchObject({ hunger: 3.5, happiness: 3.5, fitness: 2 }); // cut to the new cap, 3.5
     // Now Hunger is at its cap: food is refused.
     expect(startAction(s, s.lastSeenAt, 'ketchup')).toMatchObject({ reason: 'anorexic-hunger' });
   });

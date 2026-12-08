@@ -638,8 +638,8 @@ describe('4.8 / 8.2 Natural death', () => {
     setStats(s, { intelligence: 5 }); // lifespan 72
     surviveTo(s, 240, { health: 5, hunger: 4, hygiene: 4, energy: 4 }); // age 61
     expect(s.naturalDeathAtMinute).toBeNull();
-    // Ketchup at Happiness 0.5 overdraws: Intelligence 4.5, lifespan 60 < age 61.
-    setStats(s, { happiness: 0.5, hunger: 0 });
+    // Ketchup at Happiness 0 overdraws: Intelligence 4.5, lifespan 60 < age 61.
+    setStats(s, { happiness: 0, hunger: 0 });
     perform(s, at(s, 240), 'ketchup');
     expect(s.stats.intelligence).toBe(4.5);
     const events = runTo(s, 241);

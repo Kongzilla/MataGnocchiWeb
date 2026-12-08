@@ -37,7 +37,7 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 | Burger | Meal | 30 s | 3 | None | +3.5 Hunger |
 | Cake | Meal | 10 s | 2 | None | +1.5 Hunger. +0.5 Happiness, at most once per 24 h (the cake itself stays available). The 24 h count starts at the cake that got the bonus, even if Happiness was already at its cap. −0.5 Fitness from the 3rd cake within 12 h (see below) |
 | Salad bowl | Meal | 20 s | 1 | None | +2.5 Hunger. +0.5 Health, at most once per 24 h (the salad itself stays available). The 24 h count starts at the salad that got the bonus, even if Health was already 5 |
-| Ketchup | Meal | 5 s | Free | None | +1 Hunger, −1 Happiness (below 0, also −0.5 Intelligence, 4.3, `4-passive.md`; not for the anorexic type) |
+| Ketchup | Meal | 5 s | Free | None | +1 Hunger, −0.5 Happiness (below 0, also −0.5 Intelligence, 4.3, `4-passive.md`; not for the anorexic type) |
 | Coffee | Drink | 5 s | 5 | None | +0.5 Hunger, +1 Energy. For 1.5 h, the actions started take half the time (the coffee haste, 5.1). From the 4th coffee within 24 h, a 6 h coffee rush; from the 5th, −0.5 Health (see below) |
 | Water | Drink | 5 s | Free | 4 h | +1 Hunger |
 

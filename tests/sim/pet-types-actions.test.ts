@@ -169,8 +169,8 @@ describe('6 Hyperphagic: Happiness capped at 4, except therapy and the hunger ov
     expect(s.stats).toMatchObject({ hunger: 5, happiness: 4.5, fitness: 1.5 });
 
     const small = pet('hyperphagic', { hunger: 4.5, happiness: 4, fitness: 2, money: 20 });
-    perform(small, at(small, 1), 'ketchup'); // 5.5: overflow, not overeating; ketchup's −1 first
-    expect(small.stats).toMatchObject({ hunger: 5, happiness: 3.5, fitness: 2 });
+    perform(small, at(small, 1), 'ketchup'); // 5.5: overflow, not overeating; ketchup's −0.5 first
+    expect(small.stats).toMatchObject({ hunger: 5, happiness: 4, fitness: 2 });
   });
 
   it('exactly 5 is not an overflow', () => {
@@ -277,8 +277,8 @@ describe('6 Anorexic: Hunger cannot exceed Happiness, never capped below 2', () 
   });
 
   it('an overflow after the ketchup: both losses cut Hunger, never below 2', () => {
-    const s = pet('anorexic', { hunger: 2.5, fitness: 2 });
-    perform(s, at(s, 1), 'ketchup'); // 3.5 > 3: clamped to 3, ketchup −1, overflow −0.5
+    const s = pet('anorexic', { hunger: 2, happiness: 2.5, fitness: 2 });
+    perform(s, at(s, 1), 'ketchup'); // 3 > 2.5: clamped to 2.5, ketchup −0.5, overflow −0.5
     expect(s.stats).toMatchObject({ hunger: 2, happiness: 1.5, fitness: 2 });
   });
 
@@ -287,8 +287,8 @@ describe('6 Anorexic: Hunger cannot exceed Happiness, never capped below 2', () 
     perform(s, at(s, 1), 'cake'); // exactly 3
     expect(s.stats).toMatchObject({ hunger: 3, happiness: 3.5 });
     const k = pet('anorexic', { hunger: 2, happiness: 3 });
-    perform(k, at(k, 1), 'ketchup'); // exactly 3, then the ketchup's −1 cuts it to the cap of 2
-    expect(k.stats).toMatchObject({ hunger: 2, happiness: 2 });
+    perform(k, at(k, 1), 'ketchup'); // exactly 3, then the ketchup's −0.5 cuts it to the cap of 2.5
+    expect(k.stats).toMatchObject({ hunger: 2.5, happiness: 2.5 });
   });
 
   it("the cake's own +0.5 Happiness doesn't raise the maximum for that meal", () => {

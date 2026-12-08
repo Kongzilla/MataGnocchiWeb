@@ -7,16 +7,10 @@ import { at, completedChanges, perform, performWithRoll, pet, runTo, surviveTo }
 // anorexic type's food is exempt.
 
 describe('4.3 Happiness overdraft: a Happiness cost below 0 takes 0.5 Intelligence', () => {
-  it('ketchup (−1) at Happiness 0.5: Happiness 0 and −0.5 Intelligence, flat', () => {
+  it('ketchup (−0.5) at Happiness 0.5 lands exactly on 0, which does not count', () => {
     const s = pet('regular', { happiness: 0.5, hunger: 0, intelligence: 3 });
     const c = completedChanges(perform(s, at(s, 1), 'ketchup'));
-    expect(c).toMatchObject({ happiness: -0.5, intelligence: -0.5 });
-    expect(s.stats).toMatchObject({ happiness: 0, intelligence: 2.5 });
-  });
-
-  it('a cost that lands exactly on 0 does not count', () => {
-    const s = pet('regular', { happiness: 1, hunger: 0, intelligence: 3 });
-    perform(s, at(s, 1), 'ketchup');
+    expect(c).toEqual({ hunger: 1, happiness: -0.5, hygiene: -1 });
     expect(s.stats).toMatchObject({ happiness: 0, intelligence: 3 });
   });
 
@@ -33,8 +27,8 @@ describe('4.3 Happiness overdraft: a Happiness cost below 0 takes 0.5 Intelligen
   });
 
   it('the anorexic type is exempt for food: ketchup and its own hunger-overflow loss', () => {
-    const s = pet('anorexic', { happiness: 0.5, hunger: 0, intelligence: 3 });
-    perform(s, at(s, 1), 'ketchup'); // −1 from 0.5
+    const s = pet('anorexic', { happiness: 0, hunger: 0, intelligence: 3 });
+    perform(s, at(s, 1), 'ketchup'); // −0.5 from 0
     expect(s.stats).toMatchObject({ happiness: 0, intelligence: 3 });
     // Hunger 0.5 + 3.5 is over the cap of 2: the overflow's −0.5 from Happiness 0.
     const b = pet('anorexic', { happiness: 0, hunger: 0.5, intelligence: 3, money: 20 });
