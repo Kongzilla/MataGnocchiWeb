@@ -120,9 +120,9 @@ describe('4.0 Hygiene does not overflow', () => {
   });
 
   it('the passive hygiene decay at Hygiene 0 costs nothing either', () => {
-    // Hunger 2.5: Hunger reaches 0 at minute 225, so H3 first hits at 465.
+    // Hunger 2.5: Hunger reaches 0 at minute 225, so H3 first hits at 465. H4 first hits at 360.
     const s = pet('regular', { hygiene: 0, hunger: 2.5, health: 4, energy: 5 });
-    runTo(s, 464); // hygiene decay fired 5 times at Hygiene 0; H4 not yet
+    runTo(s, 359); // hygiene decay fired 3 times at Hygiene 0; H4 not yet
     expect(s.stats.health).toBe(4);
   });
 });

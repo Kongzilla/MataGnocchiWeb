@@ -298,8 +298,8 @@ describe('Save / load', () => {
     expect(s.timers).toEqual(fromV6Timers(v3TimersToV4(old.timers)));
     expect({ ...s, timers: null }).toEqual(fromV6({ ...old, timers: null, coffeeLog: [], ...V6_LOOK }));
 
-    // The fraction of each period is kept. H4 was half-way through 4 h; now half-way through 12 h.
-    expect(timerInfo(s, 'filthy')).toMatchObject({ periodMin: 720, fraction: 0.5, minutesUntilFire: 360 });
+    // The fraction of each period is kept. H4 was half-way through 4 h; now half-way through 6 h.
+    expect(timerInfo(s, 'filthy')).toMatchObject({ periodMin: 360, fraction: 0.5, minutesUntilFire: 180 });
     // H3 was a third of the way through 3 h; now a third of 4 h.
     expect(timerInfo(s, 'starving')).toMatchObject({ periodMin: 240, minutesUntilFire: 160 });
     const minute = (m: number) => old.lastTickAt + m * MINUTE_MS;
@@ -307,9 +307,9 @@ describe('Save / load', () => {
     expect(s.stats.health).toBe(4);
     advanceTo(s, minute(160));
     expect(s.stats.health).toBe(3.5); // H3
-    advanceTo(s, minute(359));
+    advanceTo(s, minute(179));
     expect(s.stats.health).toBe(3.5);
-    advanceTo(s, minute(360));
+    advanceTo(s, minute(180));
     expect(s.stats.health).toBe(3); // H4
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
@@ -440,10 +440,10 @@ describe('Save / load', () => {
     });
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
-    // Hygiene 0 (awake) every 3 h, H3 every 4 h, H4 every 12 h.
+    // Hygiene 0 (awake) every 3 h, H3 every 4 h, H4 every 6 h.
     expect(timerInfo(s, 'happinessDecay')).toMatchObject({ periodMin: 180, fraction: 0.5, minutesUntilFire: 90 });
     expect(timerInfo(s, 'starving')).toMatchObject({ periodMin: 240, fraction: 0.25, minutesUntilFire: 180 });
-    expect(timerInfo(s, 'filthy')).toMatchObject({ periodMin: 720, fraction: 0.5, minutesUntilFire: 360 });
+    expect(timerInfo(s, 'filthy')).toMatchObject({ periodMin: 360, fraction: 0.5, minutesUntilFire: 180 });
     expect(timerInfo(s, 'energyDecay')).toMatchObject({ periodMin: 75 });
 
     // Happiness 0: H6 starts at the first simulated minute and fires a full 9 h later. (Not played
@@ -549,8 +549,9 @@ describe('Save / load', () => {
 
     it('a save written in the old units plays on exactly like the current state', () => {
       const s = newborn({ seed: 77 });
-      setStats(s, { hunger: 0.5, hygiene: 0.5, happiness: 0.5 });
+      setStats(s, { health: 5, hunger: 0.5, hygiene: 0.5, happiness: 0.5 });
       runTo(s, 1000);
+      expect(s.phase).toBe('alive');
       const file = JSON.parse(serialize(s));
       const timers = file.state.timers as Record<string, number | null>;
       expect(Object.values(timers).some((v) => v !== null && v > 0)).toBe(true);

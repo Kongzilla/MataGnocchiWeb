@@ -36,7 +36,7 @@ export const PERIOD_MIN = {
   /** H3: Hunger = 0, awake or asleep. */
   starving: 4 * 60,
   /** H4: Hygiene = 0, awake or asleep. */
-  filthy: 12 * 60,
+  filthy: 6 * 60,
   /** H6: Happiness = 0, awake or asleep. */
   miserable: 9 * 60,
   /** Before the cuts of HAPPINESS_DECAY_CUT (4.3). */
