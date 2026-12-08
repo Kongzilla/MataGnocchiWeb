@@ -3,7 +3,7 @@
 Browser virtual pet (Tamagotchi-like). **The spec is the source of truth:** `docs/spec/`, one file per section group (`1-3-core.md`, `4-passive.md`, `5-actions.md`, `6-types.md`, `7-visuals.md`, `8-lifecycle.md`, `9-interface.md`, `10-milestones.md`), indexed in `docs/spec/README.md`. If code and spec disagree, or the spec is ambiguous, ask instead of guessing. When the user corrects a rule, update the spec, the code and the tests together.
 
 ## Status
-Milestones 1 to 5 and balance updates 1 to 10 are done (the full history is in `docs/history.md`). Next: milestone 6 (mobile and PWA). See spec section 10.
+Milestones 1 to 5 and balance updates 1 to 11 are done (the full history is in `docs/history.md`). Next: milestone 6 (mobile and PWA). See spec section 10.
 
 ## Stack
 Vite + TypeScript (strict) + Vitest + Biome (format and lint). No runtime dependencies. Plain HTML canvas (no game engine), no image files: every sprite is TypeScript data. The only images, in `public/`, are generated from it (`npm run images`).
