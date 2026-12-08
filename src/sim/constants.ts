@@ -326,8 +326,8 @@ export const DOCTOR = {
   cooldownMs: 4 * HOUR_MS,
   health: 2.5,
 } as const;
-export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 7, cooldownMs: 9 * HOUR_MS, happiness: 1.5 } as const;
-export const THERAPY_DEPRESSIVE_HAPPINESS = 2;
+export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 7, cooldownMs: 9 * HOUR_MS, happiness: 2 } as const;
+export const THERAPY_DEPRESSIVE_HAPPINESS = 2.5;
 
 /**
  * Work (5.8). Every job costs `hygiene` at completion (4.4). Pay = basePay + floor(Intelligence) for the desk job.

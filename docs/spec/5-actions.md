@@ -138,7 +138,7 @@ All-or-nothing: cancelling has no effect.
 | Action | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|
 | Doctor | 13 min | 6 (from 20 years: 7, from 50: 9) | 4 h | +2.5 Health. Refused at Health 5 |
-| Therapy | 8 min | 7 | 9 h | +1.5 Happiness (depressive: +2). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
+| Therapy | 8 min | 7 | 9 h | +2 Happiness (depressive: +2.5). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
 
 - **The doctor's price** goes up with the pet's age steps (the ages of the looks, 7.3, `7-visuals.md`): 6 coins, 7 from 20 years (adult), 9 from 50 years (old) to the end of its life. The age is the one of the moment: the money is checked at the start with the price at that age, and charged at completion with the price at that age. A pet that turns adult during the visit pays 7, one that turns old pays 9, or all its money if it has less (money never goes below 0).
 
