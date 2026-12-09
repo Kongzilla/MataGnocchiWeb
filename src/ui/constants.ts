@@ -98,6 +98,13 @@ export const AUTOSAVE_MS = 30_000;
 export const SUSPEND_GAP_MS = 5 * 60_000;
 
 /**
+ * Shown instead of the game when the save comes from a newer version (spec 3.1, 9.0): the game
+ * doesn't run, so it never writes over that save. The button reloads the page.
+ */
+export const NEWER_SAVE_NOTICE = 'This pet was saved by a newer version of MataGnocchi. Reload the page to get it.';
+export const RELOAD_LABEL = 'Reload';
+
+/**
  * The birthday bar (9.2), under the Age number, with no outlines: a 1 px line exactly as wide as the
  * stat bars (34 px), a 1 px upright tick at its right end, `height` tall, and a square dot 3×3
  * centered on the line, moving one pixel at a time from the line's first column to the tick. The

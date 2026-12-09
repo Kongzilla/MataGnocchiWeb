@@ -154,25 +154,45 @@ export function serialize(s: GameState): string {
   return JSON.stringify(file);
 }
 
-/** Parse a save. Returns null if it is unreadable, from another version, or malformed. */
-export function deserialize(text: string): GameState | null {
+/**
+ * What reading a save gives: the state, or why it can't be loaded. `newer` is a save from a later
+ * SAVE_VERSION (the game was rolled back): it must be left untouched. `unreadable` is anything else
+ * (bad JSON, a version with no migration path, a migration that throws, a malformed state).
+ */
+export type ReadSave = { ok: true; state: GameState } | { ok: false; reason: 'newer' | 'unreadable' };
+
+/** Parse a save, migrating it from an older version if needed (spec 3.1). */
+export function readSave(text: string): ReadSave {
+  const unreadable: ReadSave = { ok: false, reason: 'unreadable' };
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
-    return null;
+    return unreadable;
   }
-  if (!isRecord(parsed) || !isNum(parsed.version) || !isRecord(parsed.state)) return null;
+  if (!isRecord(parsed) || !isNum(parsed.version)) return unreadable;
+  if (parsed.version > SAVE_VERSION) return { ok: false, reason: 'newer' };
+  if (!isRecord(parsed.state)) return unreadable;
   let version = parsed.version;
   const state = parsed.state;
-  while (version < SAVE_VERSION) {
-    const migrate = MIGRATIONS[version];
-    if (!migrate) return null;
-    migrate(state);
-    version += 1;
+  try {
+    while (version < SAVE_VERSION) {
+      const migrate = MIGRATIONS[version];
+      if (!migrate) return unreadable;
+      migrate(state);
+      version += 1;
+    }
+  } catch {
+    return unreadable;
   }
-  if (version !== SAVE_VERSION) return null;
-  return isGameState(state) ? state : null;
+  if (version !== SAVE_VERSION) return unreadable;
+  return isGameState(state) ? { ok: true, state } : unreadable;
+}
+
+/** Parse a save. Returns null if it can't be loaded (readSave says why). */
+export function deserialize(text: string): GameState | null {
+  const read = readSave(text);
+  return read.ok ? read.state : null;
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {

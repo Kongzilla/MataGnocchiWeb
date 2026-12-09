@@ -3,6 +3,7 @@
 ### 9.0 Layout
 - The game screen (160×144, 7.1, `7-visuals.md`) shows the scene: the pet, the Health bar, the busy clock, the moon and the lifecycle art.
 - The buttons, the actions menu and the stats screen are drawn around the screen (below it, or beside it on a wide window), with pixel-art icons from the same palette. Names, prices, countdowns and amounts of money are plain text.
+- Instead of the game, the page can show a one-line notice: the save comes from a newer version (with a Reload button).
 
 ### 9.1 Main screen
 - The pet, with idle animations when not busy.

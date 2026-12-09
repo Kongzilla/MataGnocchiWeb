@@ -12,6 +12,7 @@ import {
   deserialize,
   finishDeparture,
   goToBed,
+  readSave,
   serialize,
   setAway,
   startAction,
@@ -22,7 +23,8 @@ import type { ActionId, GameState, PetType, SimEvent } from '../../src/sim';
 import { ageStepsReachedAt } from '../../src/sim/lifecycle';
 import { randomInt } from '../../src/sim/rng';
 import { DebugClock } from '../../src/app/clock';
-import { SAVE_KEY, loadGame, memoryStore, saveGame } from '../../src/app/storage';
+import { BACKUP_KEY, SAVE_KEY, memoryStore, openSave, saveGame } from '../../src/app/storage';
+import type { KeyValueStore } from '../../src/app/storage';
 import { T0, at, newborn, pet, rigNextRoll, runTo, setStats } from '../helpers';
 
 const H = 60 * MINUTE_MS;
@@ -770,18 +772,90 @@ describe('Save / load', () => {
   it('migrates a version 2 save through the localStorage adapter too', () => {
     const store = memoryStore();
     store.setItem(SAVE_KEY, V2_SAVE);
-    expect(loadGame(store)?.stats.art).toBe(0);
+    const opened = openSave(store);
+    expect(opened.kind === 'loaded' && opened.state.stats.art).toBe(0);
   });
 
   it('localStorage adapter saves and loads under a fixed key', () => {
     const store = memoryStore();
-    expect(loadGame(store)).toBeNull();
     const s = newborn();
     expect(saveGame(store, s)).toBe(true);
     expect(store.getItem(SAVE_KEY)).not.toBeNull();
-    expect(loadGame(store)).toEqual(s);
+    expect(openSave(store)).toEqual({ kind: 'loaded', state: s });
   });
 });
+
+describe('A save that cannot be loaded is never written over (3.1)', () => {
+  it('readSave says why a save cannot be loaded', () => {
+    const s = newborn();
+    expect(readSave(serialize(s))).toEqual({ ok: true, state: s });
+    expect(readSave(JSON.stringify({ version: SAVE_VERSION + 1, state: s }))).toEqual({ ok: false, reason: 'newer' });
+    expect(readSave('{')).toEqual({ ok: false, reason: 'unreadable' });
+    expect(readSave(JSON.stringify({ version: 1, state: s }))).toEqual({ ok: false, reason: 'unreadable' });
+  });
+
+  it('an empty store opens no save and writes nothing', () => {
+    const store = recordingStore();
+    expect(openSave(store)).toEqual({ kind: 'none' });
+    expect(store.writes).toEqual([]);
+  });
+
+  it('a save from a newer version is left byte-identical, with no backup', () => {
+    const store = memoryStore();
+    const text = JSON.stringify({ version: SAVE_VERSION + 1, state: { anything: 'new' } });
+    store.setItem(SAVE_KEY, text);
+    expect(openSave(store)).toEqual({ kind: 'newer' });
+    expect(store.getItem(SAVE_KEY)).toBe(text);
+    expect(store.getItem(BACKUP_KEY)).toBeNull();
+  });
+
+  it('an unreadable save is copied to the backup key', () => {
+    const store = memoryStore();
+    store.setItem(SAVE_KEY, 'not json');
+    store.setItem(BACKUP_KEY, 'an older backup');
+    expect(openSave(store)).toEqual({ kind: 'backedUp' });
+    expect(store.getItem(BACKUP_KEY)).toBe('not json');
+  });
+
+  it('a store that refuses writes still opens a new game over an unreadable save', () => {
+    const store: KeyValueStore = {
+      getItem: (k) => (k === SAVE_KEY ? 'not json' : null),
+      setItem: () => {
+        throw new Error('quota');
+      },
+      removeItem: () => {},
+    };
+    expect(openSave(store)).toEqual({ kind: 'backedUp' });
+  });
+
+  it('a store that refuses reads opens no save', () => {
+    const store: KeyValueStore = {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {},
+      removeItem: () => {},
+    };
+    expect(openSave(store)).toEqual({ kind: 'none' });
+  });
+});
+
+function recordingStore(): KeyValueStore & { writes: string[] } {
+  const inner = memoryStore();
+  const writes: string[] = [];
+  return {
+    writes,
+    getItem: (k) => inner.getItem(k),
+    setItem: (k, v) => {
+      writes.push(k);
+      inner.setItem(k, v);
+    },
+    removeItem: (k) => {
+      writes.push(k);
+      inner.removeItem(k);
+    },
+  };
+}
 
 describe('Debug clock', () => {
   it('applies the time multiplier and skips, and persists the offset', () => {
