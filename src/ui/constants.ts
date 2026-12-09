@@ -109,6 +109,11 @@ export const CLOSED_GAP_MS = 60_000;
  */
 export const NEWER_SAVE_NOTICE = 'This pet was saved by a newer version of MataGnocchi. Reload the page to get it.';
 export const RELOAD_LABEL = 'Reload';
+/**
+ * Shown instead of the game while another tab plays (spec 3.1, 9.0). This tab saves nothing, and
+ * starts from the save once the other tab closes.
+ */
+export const OTHER_TAB_NOTICE = 'MataGnocchi is open in another tab. Close it to play here.';
 
 /**
  * The birthday bar (9.2), under the Age number, with no outlines: a 1 px line exactly as wide as the

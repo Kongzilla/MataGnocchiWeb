@@ -21,7 +21,7 @@ One line per top-level entry; what every file holds is in `docs/layout.md`.
 - `netlify.toml`: Netlify deploy; production (`main`) is the game only, branch deploys and deploy previews add the gallery and the debug tools (`VITE_GALLERY=1`); the `debug` branch (kept equal to `main` by `.github/workflows/sync-debug.yml`, never committed to) is the permanent debug site
 - `scripts/`: `check-build.mjs` (what `dist` must and must not contain), `check-up-to-date.mjs` (branches must be rebased on `main`), `run-vitest.mjs` (starts Vitest for `npm test`), `make-images.mjs` (`npm run images`) and `claude-guard-git.mjs` (the Claude Code guard hook)
 - `vite.config.ts`, `tsconfig*.json`: build inputs, Vitest config, the type-checks with and without DOM types
-- `tests/`: Vitest, one folder per layer (`sim`, `render`, `ui`, `preview`), shared helpers in `tests/helpers.ts`
+- `tests/`: Vitest, one folder per layer (`sim`, `render`, `ui`, `app`, `preview`), shared helpers in `tests/helpers.ts`
 - `lefthook.yml`, `commitlint.config.js`: Git hooks and the commit-message rules
 - `.github/`: CI (`ci.yml`, summed up by `CI passed`), the `debug` sync, the check of open pull requests against `main` (`pr-up-to-date.yml`) and Dependabot
 - `biome.json`, `.editorconfig`, `.vscode/`, `.git-blame-ignore-revs`: formatting and lint

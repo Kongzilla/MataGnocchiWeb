@@ -50,6 +50,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 - Hiding or closing the page marks the player as away (4.5, `4-passive.md`), and the save says so. Showing the page again, or loading it in a visible tab, catches up as away, then marks the player present.
 - A save that still says the player is present was not closed cleanly (the browser crashed or was killed): the player counts as away from the last moment it holds until the page opens.
 - A computer that sleeps with the page visible often doesn't hide it first. So when more than 5 minutes of real time pass between two updates of a visible page, the player counts as away from the last update until now, and the catch-up plays that gap out as away. Only real time counts (the debug clock's speed and skips don't).
+- The game plays in one tab at a time. Another tab says the game is open elsewhere, saves nothing, and starts from the save once the first tab closes.
 
 ### 3.2 Timer rules
 - **Unconditional periodic rules** (for example hunger loss) start their timer at birth (the moment the egg hatches).
