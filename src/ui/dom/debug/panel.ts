@@ -1,17 +1,29 @@
 import {
   ACTION_IDS,
+  ACTIVE_CALM_MAX_ENERGY,
   AGE_STEP_YEARS,
   ALL_TIMERS,
   AWAY_BEDTIME_MAX_ENERGY,
   BAR_STATS,
+  BED_ENERGY_LIMIT,
+  CAKE_HAPPINESS_BONUS,
   COFFEE_OVERDOSE,
+  ENERGY_DECAY_CUT,
   FOOD_BONUS_WINDOW_MS,
+  FOOD_REFUSAL_SAD,
   H5_EXHAUSTED_LOSS,
   HAIR_STYLES,
   HATCH_ANIMATION_WINDOW_MS,
+  HOUR_MS,
   MINUTE_MS,
   PET_TYPES,
+  POWER_NAP,
+  SALAD_HEALTH_BONUS,
+  STAT_MAX,
+  STAT_STEP,
+  WAKE_MIN_ENERGY,
   WALK,
+  WORKOUT,
   ageStepsReached,
   ageYears,
   bonusReadyAt,
@@ -56,8 +68,8 @@ const REFUSALS: Record<RefusalReason, string> = {
   busy: 'the pet is busy',
   'already-in-bed': 'already in bed',
   'not-in-bed': 'not in bed',
-  'energy-too-high': 'Energy must be below 3 to go to bed',
-  'energy-too-low': 'Energy must be at least 0.5 to wake up',
+  'energy-too-high': `Energy must be below ${BED_ENERGY_LIMIT} to go to bed`,
+  'energy-too-low': `Energy must be at least ${WAKE_MIN_ENERGY} to wake up`,
   'not-dead': 'there is no ghost',
   'not-departed': 'there is no farewell in progress',
   'no-hatch-animation': 'no hatching animation pending',
@@ -67,15 +79,15 @@ const REFUSALS: Record<RefusalReason, string> = {
   cooldown: 'on cooldown',
   'not-busy': 'no action in progress',
   'hunger-full': 'Hunger is full',
-  'too-sad-to-eat': 'Happiness ≤ 1 and Hunger ≥ 1: refuses food',
+  'too-sad-to-eat': `Happiness ≤ ${FOOD_REFUSAL_SAD.maxHappiness} and Hunger ≥ ${FOOD_REFUSAL_SAD.minHunger}: refuses food`,
   'anorexic-hunger': 'anorexic: Hunger ≥ its cap',
   'not-enough-money': 'not enough money',
-  'nap-energy-too-high': 'Energy must be below 4 for a power nap',
+  'nap-energy-too-high': `Energy must be below ${POWER_NAP.maxEnergy} for a power nap`,
   'health-full': 'Health is full',
   'happiness-full': 'Happiness is full',
   'not-allowed-for-type': 'not allowed for this pet type',
-  'too-energetic': 'active: too energetic (Energy > 3) for reading, video games and arts',
-  'too-hungry': 'Hunger below 2: too hungry to work out',
+  'too-energetic': `active: too energetic (Energy > ${ACTIVE_CALM_MAX_ENERGY}) for reading, video games and arts`,
+  'too-hungry': `Hunger below ${WORKOUT.minHunger}: too hungry to work out`,
   'too-dirty': 'Hygiene 0: too dirty for activities and work',
 };
 
@@ -120,7 +132,7 @@ function fmtChanges(changes: Partial<Record<string, number>>): string {
 
 function bar(value: number): string {
   let out = '';
-  for (let i = 0; i < 5; i++) out += value >= i + 1 ? '█' : value >= i + 0.5 ? '▌' : '·';
+  for (let i = 0; i < STAT_MAX; i++) out += value >= i + 1 ? '█' : value >= i + STAT_STEP ? '▌' : '·';
   return out;
 }
 
@@ -246,19 +258,22 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
       return ready === null || now >= ready ? 'available' : `in ${fmtMs(ready - now)}`;
     };
     L.push(
-      `  cake bonus (+0.5 Happiness) ${bonus(s.cakeBonusAt)}   salad bonus (+0.5 Health) ${bonus(s.saladBonusAt)}`,
+      `  cake bonus (+${CAKE_HAPPINESS_BONUS} Happiness) ${bonus(s.cakeBonusAt)}   ` +
+        `salad bonus (+${SALAD_HEALTH_BONUS} Health) ${bonus(s.saladBonusAt)}`,
     );
     L.push(
-      `  walk: ${walkChance(s.stats)}% chance of +1 Happiness   ` +
-        `failed-walk +0.5 Happiness ${bonus(s.walkConsolationAt, WALK.consolation.windowMs)}`,
+      `  walk: ${walkChance(s.stats)}% chance of +${WALK.happiness} Happiness   ` +
+        `failed-walk +${WALK.consolation.happiness} Happiness ${bonus(s.walkConsolationAt, WALK.consolation.windowMs)}`,
     );
     const coffees = recentCoffees(s, now);
     L.push(
-      `  coffees in the last 24 h: ${coffees}` +
-        (coffees >= COFFEE_OVERDOSE.freeCount ? '   (the next one costs 0.5 Health)' : ''),
+      `  coffees in the last ${COFFEE_OVERDOSE.windowMs / HOUR_MS} h: ${coffees}` +
+        (coffees >= COFFEE_OVERDOSE.freeCount ? `   (the next one costs ${-COFFEE_OVERDOSE.health} Health)` : ''),
     );
     if (s.coffeeRushUntil !== null && now < s.coffeeRushUntil) {
-      L.push(`  coffee rush: energy decay 15 min faster for ${fmtMs(s.coffeeRushUntil - now)}`);
+      L.push(
+        `  coffee rush: energy decay ${ENERGY_DECAY_CUT.coffeeRush} min faster for ${fmtMs(s.coffeeRushUntil - now)}`,
+      );
     }
   }
 
@@ -471,7 +486,7 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     log.length = 0;
     controller.replaceState(createGame(randomSeed(), clock.now()));
     prevStats = null;
-    note(`New game: egg appeared (generation 1, type ${controller.state.petType})`);
+    note(`New game: egg appeared (generation ${controller.state.generation}, type ${controller.state.petType})`);
     logStatChanges();
     refresh();
   });
@@ -483,7 +498,7 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     row('Time', speedSelect, skipInput, skipButton),
     row('Set stat', fieldSelect, fieldInput, setFieldButton),
     row('Pet type', typeSelect, setTypeButton, newEggButton),
-    row('Look (20+)', hairSelect, el('label', {}, [mustacheInput, 'mustache']), setLookButton),
+    row(`Look (${AGE_STEP_YEARS[0]}+)`, hairSelect, el('label', {}, [mustacheInput, 'mustache']), setLookButton),
     row('Player', awayButton),
     row('Theme', themeSelect),
     row('Save', wipeButton),
