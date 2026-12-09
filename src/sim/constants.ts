@@ -203,6 +203,11 @@ export const COFFEE_RUSH = { fromCount: 3, durationMs: 6 * HOUR_MS, sleepBelowEn
  * cooldowns don't change.
  */
 export const COFFEE_HASTE = { windowMs: 90 * MINUTE_MS, durationFactor: 0.5 } as const;
+/**
+ * Adult food (5.3): offered only from the adult birthday cake (8.5). Before it, the menu leaves it
+ * out, and starting it is refused with no head shake (checked at the start only).
+ */
+export const ADULT_ONLY_ACTIONS: readonly ActionId[] = ['coffee'];
 export const KETCHUP_HAPPINESS = -0.5;
 /**
  * Burger and the workout (5.3): a burger takes this off the running workout cooldown (never ending it

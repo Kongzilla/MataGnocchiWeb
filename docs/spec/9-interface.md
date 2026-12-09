@@ -36,7 +36,7 @@ What the main screen shows in each phase:
 ### 9.3 Actions menu
 | Category | Icon | Contents |
 |---|---|---|
-| Food | Knife and fork | Burger, cake, salad bowl, ketchup, coffee, water |
+| Food | Knife and fork | Burger, cake, salad bowl, ketchup, coffee (from the adult birthday cake, 5.3, `5-actions.md`), water |
 | Sleeping | zZz | Sleep in bed / Wake up, power nap |
 | Bathing | Sponge and foamy soap | Bath, wash hands |
 | Activities | Gamepad and tennis racket with ball | Reading, video games, working out, arts, go for a walk |

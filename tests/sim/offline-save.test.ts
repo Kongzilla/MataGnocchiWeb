@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ADULT_FROM_AGE,
   MINUTE_MS,
   SAVE_VERSION,
   actionStatus,
   advanceTo,
   birthdayPending,
   cancelAction,
+  celebrateBirthday,
   createGame,
   debugSetField,
   deserialize,
@@ -64,6 +66,9 @@ const COMMANDS: Command[] = (
     [born + 13 * H + 30 * MINUTE_MS, act('ketchup')],
     [born + 14 * H + 7, act('arts')],
     [born + 15 * H + 2_345, act('walk')],
+    // Coffee is adult food (5.3): the pet turns 20 and its cake plays first.
+    [born + 16 * H, (s, now) => debugSetField(s, now, 'age', ADULT_FROM_AGE)],
+    [born + 16 * H + 5, celebrateBirthday],
     ...[0, 1, 2, 3, 4, 5].map((k): Command => [born + 16 * H + k * 7_000 + 17, act('coffee')]),
     // Happiness 0.5 at 5 min caps Energy at 3.5 (4.5): it is 2.5 at 160 min, below the bed's 3.
     [born + 160 * MINUTE_MS + 17_000, goToBed],
@@ -343,6 +348,8 @@ describe('Save / load', () => {
     // The new walk action has no cooldown, and coffees are counted from now.
     expect(startAction(s, s.lastSeenAt, 'walk').ok).toBe(true);
     advanceTo(s, s.action!.endsAt);
+    debugSetField(s, s.lastSeenAt, 'age', ADULT_FROM_AGE); // coffee is adult food (5.3)
+    expect(celebrateBirthday(s, s.lastSeenAt).ok).toBe(true);
     for (let i = 0; i < 5; i++) {
       const r = startAction(s, s.lastSeenAt, 'coffee');
       expect(r.ok).toBe(true);

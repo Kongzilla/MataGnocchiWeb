@@ -84,6 +84,7 @@ const REFUSALS: Record<RefusalReason, string> = {
   'too-sad-to-eat': `Happiness ≤ ${FOOD_REFUSAL_SAD.maxHappiness} and Hunger ≥ ${FOOD_REFUSAL_SAD.minHunger}: refuses food`,
   'anorexic-hunger': 'anorexic: Hunger ≥ its cap',
   'not-enough-money': 'not enough money',
+  'too-young': 'not before the adult birthday cake',
   'nap-energy-too-high': `Energy must be below ${POWER_NAP.maxEnergy} for a power nap`,
   'health-full': 'Health is full',
   'happiness-full': 'Happiness is full',

@@ -296,6 +296,8 @@ export type RefusalReason =
   | 'not-egg'
   | 'no-birthday'
   // Actions (section 5)
+  /** Adult food (coffee) before the adult birthday cake (5.3): not in the menu. */
+  | 'too-young'
   | 'asleep'
   | 'cooldown'
   | 'not-busy'
@@ -321,14 +323,15 @@ export type CommandResult =
 /**
  * What the actions menu shows for an action (spec 5.2):
  * - available
- * - unavailable: the menu itself is not offered (not alive, busy, asleep)
+ * - unavailable: the menu itself is not offered (not alive, busy, asleep), or this item isn't
+ *   (adult food before the adult cake: the menu leaves it out)
  * - cooldown: greyed out with a countdown to `readyAt`
  * - unaffordable: greyed out with its price, no head shake (not enough money for `cost`)
  * - refused: selectable, but selecting it plays the head shake
  */
 export type ActionStatus =
   | { kind: 'available' }
-  | { kind: 'unavailable'; reason: 'not-alive' | 'busy' | 'asleep' }
+  | { kind: 'unavailable'; reason: 'not-alive' | 'too-young' | 'busy' | 'asleep' }
   | { kind: 'cooldown'; readyAt: number }
   | { kind: 'unaffordable'; cost: number }
   | { kind: 'refused'; reason: RefusalReason };

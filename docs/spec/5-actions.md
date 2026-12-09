@@ -38,10 +38,12 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 | Cake | Meal | 10 s | 2 (from the adult cake: 3) | None | +1.5 Hunger. +0.5 Happiness, at most once per 6 h (the cake itself stays available). The 6 h count starts at the cake that got the bonus, even if Happiness was already at its cap. −0.5 Fitness from the 3rd cake within 12 h (see below) |
 | Salad bowl | Meal | 20 s | 1 (from the adult cake: 2) | None | +2.5 Hunger. +0.5 Health, at most once per 6 h (the salad itself stays available). The 6 h count starts at the salad that got the bonus, even if Health was already 5 |
 | Ketchup | Meal | 5 s | Free | None | +1 Hunger, −0.5 Happiness (below 0, also −0.5 Intelligence, 4.3, `4-passive.md`; not for the anorexic type) |
-| Coffee | Drink | 5 s | 5 | None | +0.5 Hunger, +1 Energy. For 1.5 h, the actions started take half the time (the coffee haste, 5.1). From the 4th coffee within 24 h, a 6 h coffee rush; from the 5th, −0.5 Health (see below) |
+| Coffee | Drink | 5 s | 5 | None | Only from the adult birthday cake (see below). +0.5 Hunger, +1 Energy. For 1.5 h, the actions started take half the time (the coffee haste, 5.1). From the 4th coffee within 24 h, a 6 h coffee rush; from the 5th, −0.5 Health (see below) |
 | Water | Drink | 5 s | Free | 4 h | +1 Hunger |
 
 **Food prices** go up with the adult birthday cake (8.5, `8-lifecycle.md`): burger, cake and salad cost 1 coin more from it to the end of the pet's life. A pet that is 20 but whose cake is still waiting pays the young prices. Coffee, water and ketchup keep their price. The price is checked at the start and charged at completion; a cake only plays when the pet is free, so both are the same.
+
+**Adult food:** coffee is offered only from the adult birthday cake (8.5, `8-lifecycle.md`): before it, it is not in the menu at all, not even greyed out. A pet that is 20 but whose cake is still waiting doesn't have it yet. It is checked at the start only: a coffee already running still completes.
 
 **Burger and the workout:** a burger takes 2 h off a workout cooldown, at most once per cooldown. Every type alike.
 - When a burger completes while the workout cooldown is running and that cooldown hasn't had a cut, the cooldown ends 2 h earlier, but never before the burger's completion: the rest of the 2 h is lost.

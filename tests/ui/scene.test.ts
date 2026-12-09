@@ -23,7 +23,7 @@ import { noEffects } from '../../src/ui/effects';
 import type { Effects } from '../../src/ui/effects';
 import { hitEgg, hitGhost, isNight, sceneCommands, sceneLayers, textCommands } from '../../src/ui/scene';
 import type { ScreenCommand } from '../../src/ui/scene';
-import { T0, begin, pet } from '../helpers';
+import { T0, begin, pet, adult } from '../helpers';
 import { deadPet, departedPet } from './helpers';
 
 function scene(s: GameState, effects: Partial<Effects> = {}, realNow = 0): ScreenCommand[] {
@@ -118,7 +118,7 @@ describe('main screen (9.1)', () => {
 
   it('busy: the pie clock, for every timed action, power nap and bath included (9.4)', () => {
     for (const id of ['powerNap', 'bath', 'coffee', 'reading'] as const) {
-      const s = pet('regular', { energy: 2, money: 10 });
+      const s = adult('regular', { energy: 2, money: 10 });
       const end = begin(s, s.lastSeenAt, id);
       const start = s.lastSeenAt;
       const pie = (now: number) =>

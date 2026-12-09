@@ -9,6 +9,7 @@ import {
   startAction,
 } from '../src/sim';
 import type { ActionId, DebugField, GameState, PetType, SimEvent } from '../src/sim';
+import { ADULT_FROM_AGE } from '../src/sim/constants';
 import { randomFloat } from '../src/sim/rng';
 
 export const T0 = Date.UTC(2026, 0, 1, 12, 0, 0);
@@ -97,6 +98,11 @@ export function petWithCakes(
     if (!r.ok) throw new Error(`cake ${i + 1} refused: ${r.reason}`);
   }
   return s;
+}
+
+/** `pet` at 20 years, its adult birthday cake played (8.5): adult food (5.3) is offered. */
+export function adult(type: PetType = 'regular', values: Partial<Record<DebugField, number>> = {}): GameState {
+  return petWithCakes(type, 1, { age: ADULT_FROM_AGE, ...values });
 }
 
 /** Start an action at `now` (must be accepted). Returns the time it ends. */

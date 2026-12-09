@@ -2,6 +2,7 @@ import { isAsleep, isBusy, napEnergyLimit } from './conditions';
 import {
   ACTIVE_CALM_MAX_ENERGY,
   ACTIVITY_PACE,
+  ADULT_ONLY_ACTIONS,
   ARTS,
   ARTS_ARTISTIC,
   BATH,
@@ -257,12 +258,18 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
   return null;
 }
 
+/** The action exists for this pet (5.3): adult food only from the adult birthday cake (8.5). */
+export function actionOffered(s: GameState, id: ActionId): boolean {
+  return !ADULT_ONLY_ACTIONS.includes(id) || s.birthdaysCelebrated >= 1;
+}
+
 /**
  * What the actions menu shows for `id` at `now`. Read-only: call it on a state that has
  * already been advanced to `now` (any command or `advanceTo` does that).
  */
 export function actionStatus(s: GameState, now: number, id: ActionId): ActionStatus {
   if (s.phase !== 'alive') return { kind: 'unavailable', reason: 'not-alive' };
+  if (!actionOffered(s, id)) return { kind: 'unavailable', reason: 'too-young' };
   if (isBusy(s)) return { kind: 'unavailable', reason: 'busy' };
   if (isAsleep(s)) return { kind: 'unavailable', reason: 'asleep' };
   const readyAt = s.cooldownUntil[id];
