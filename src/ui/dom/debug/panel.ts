@@ -14,6 +14,7 @@ import {
   WALK,
   ageStepsReached,
   ageYears,
+  bonusReadyAt,
   busyInfo,
   lookStage,
   createGame,
@@ -240,8 +241,10 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
     L.push(
       `  cooldowns: ${cooling.length ? cooling.map((id) => `${id} ${fmtMs(s.cooldownUntil[id]! - now)}`).join(', ') : 'none'}`,
     );
-    const bonus = (lastAt: number | null, windowMs: number = FOOD_BONUS_WINDOW_MS) =>
-      lastAt === null || now >= lastAt + windowMs ? 'available' : `in ${fmtMs(lastAt + windowMs - now)}`;
+    const bonus = (lastAt: number | null, windowMs: number = FOOD_BONUS_WINDOW_MS) => {
+      const ready = bonusReadyAt(lastAt, windowMs);
+      return ready === null || now >= ready ? 'available' : `in ${fmtMs(ready - now)}`;
+    };
     L.push(
       `  cake bonus (+0.5 Happiness) ${bonus(s.cakeBonusAt)}   salad bonus (+0.5 Health) ${bonus(s.saladBonusAt)}`,
     );

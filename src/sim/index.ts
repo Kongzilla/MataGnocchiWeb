@@ -23,6 +23,7 @@ export {
   inCoffeeHaste,
   actionCooldownMs,
   actionCost,
+  bonusReadyAt,
   busyInfo,
   happinessCap,
   isActivity,

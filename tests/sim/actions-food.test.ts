@@ -4,6 +4,7 @@ import {
   HOUR_MS,
   actionStatus,
   advanceTo,
+  bonusReadyAt,
   cancelAction,
   debugNewEgg,
   goToBed,
@@ -678,6 +679,11 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
 
 describe('5.3 Once-per-6 h bonuses', () => {
   const refill = { health: 4, hunger: 2, hygiene: 4, energy: 4, happiness: 3, money: 50 };
+
+  it('bonusReadyAt: null (ready now) when never given, otherwise the last time plus the window', () => {
+    expect(bonusReadyAt(null, HOUR_MS)).toBeNull();
+    expect(bonusReadyAt(1000, HOUR_MS)).toBe(1000 + HOUR_MS);
+  });
 
   it('cake: +0.5 Happiness at most once per 6 h, counted from the cake that got it', () => {
     const s = pet('regular', { money: 50 });

@@ -581,9 +581,17 @@ function pay(s: GameState, coins: number): void {
   s.stats.money = Math.max(0, s.stats.money + coins);
 }
 
-/** A bonus given at most once per `windowMs`, counted from the last time it was given. */
+/**
+ * A bonus given at most once per `windowMs`, counted from the last time it was given (`lastAt`):
+ * the time it can be given again, or null when it never was (ready now).
+ */
+export function bonusReadyAt(lastAt: number | null, windowMs: number): number | null {
+  return lastAt === null ? null : lastAt + windowMs;
+}
+
 function bonusAvailable(lastAt: number | null, at: number, windowMs: number): boolean {
-  return lastAt === null || at >= lastAt + windowMs;
+  const ready = bonusReadyAt(lastAt, windowMs);
+  return ready === null || at >= ready;
 }
 
 function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Completion): void {
