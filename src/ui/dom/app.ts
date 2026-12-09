@@ -230,9 +230,10 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     renderControls();
   }
 
+  // The next frame is asked for first, so an error in one frame doesn't stop the loop.
   function frame(): void {
-    refresh();
     requestAnimationFrame(frame);
+    refresh();
   }
 
   return {
