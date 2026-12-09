@@ -17,7 +17,12 @@ export interface Category {
 }
 
 export const CATEGORIES: readonly Category[] = [
-  { id: 'food', label: 'Food', icon: 'icon.food', items: ['burger', 'cake', 'salad', 'ketchup', 'coffee', 'water'] },
+  {
+    id: 'food',
+    label: 'Food',
+    icon: 'icon.food',
+    items: ['burger', 'cake', 'salad', 'potato', 'ketchup', 'coffee', 'water'],
+  },
   { id: 'sleeping', label: 'Sleeping', icon: 'icon.sleeping', items: ['bed', 'powerNap'] },
   { id: 'bathing', label: 'Bathing', icon: 'icon.bathing', items: ['bath', 'washHands'] },
   {
@@ -38,6 +43,7 @@ export const ACTION_LABELS: Readonly<Record<ActionId, string>> = {
   burger: 'Burger',
   cake: 'Cake',
   salad: 'Salad bowl',
+  potato: 'Potato',
   ketchup: 'Ketchup',
   coffee: 'Coffee',
   water: 'Water',
@@ -61,6 +67,7 @@ export const ACTION_ICONS: Readonly<Record<ActionId, string>> = {
   burger: 'icon.hunger',
   cake: 'icon.item.cake',
   salad: 'icon.item.salad',
+  potato: 'icon.item.potato',
   ketchup: 'icon.item.ketchup',
   coffee: 'icon.item.coffee',
   water: 'icon.item.water',

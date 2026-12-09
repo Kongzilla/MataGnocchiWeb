@@ -995,3 +995,48 @@ describe('5.3 Adult food', () => {
     for (const id of FOODS.filter((f) => f !== 'coffee')) expect(actionOffered(s, id), id).toBe(true);
   });
 });
+
+describe('5.3 Potato', () => {
+  it('potato: 8 s, 1 coin, +1.5 Hunger, −1 Hygiene then −0.5 more 30 min later (a meal)', () => {
+    const s = adult('regular', { hunger: 1, hygiene: 4 });
+    const start = s.lastSeenAt;
+    const events = perform(s, start, 'potato');
+    expect(completedChanges(events)).toEqual({ hunger: 1.5, hygiene: -1, money: -1 });
+    expect(events[0]).toMatchObject({ at: start + 8_000 });
+    expect(s.cooldownUntil).toEqual({});
+    expect(s.mealHygieneDue).toEqual([start + 8_000 + 30 * MINUTE_MS]);
+  });
+
+  it('potato: refused at Hunger 5 (head shake), and an overeat from Hunger 4.5', () => {
+    const full = adult('regular', { hunger: 5 });
+    expect(startAction(full, full.lastSeenAt, 'potato')).toMatchObject({ reason: 'hunger-full', headShake: true });
+    const under = adult('regular', { hunger: 4 });
+    expect(perform(under, under.lastSeenAt, 'potato').some((e) => e.type === 'overate')).toBe(false);
+    const over = adult('regular', { hunger: 4.5 });
+    expect(perform(over, over.lastSeenAt, 'potato').some((e) => e.type === 'overate')).toBe(true);
+  });
+
+  it('potato: not offered before the adult cake', () => {
+    for (const s of [
+      petWithCakes('regular', 0, { age: ADULT_FROM_AGE - 1, money: 10 }),
+      petWithCakes('regular', 0, { age: 25, money: 10 }),
+    ]) {
+      expect(actionOffered(s, 'potato')).toBe(false);
+      expect(actionStatus(s, s.lastSeenAt, 'potato')).toEqual({ kind: 'unavailable', reason: 'too-young' });
+      expect(startAction(s, s.lastSeenAt, 'potato')).toMatchObject({
+        ok: false,
+        reason: 'too-young',
+        headShake: false,
+      });
+    }
+    expect(actionOffered(adult(), 'potato')).toBe(true);
+  });
+
+  it('potato: 1 coin after the old cake too', () => {
+    for (const cakes of [1, 2]) {
+      const s = petWithCakes('regular', cakes, { age: OLD_FROM_AGE, money: 10, hunger: 1 });
+      expect(actionCost(s, 'potato'), `${cakes} cakes`).toBe(1);
+      expect(completedChanges(perform(s, s.lastSeenAt, 'potato')).money, `${cakes} cakes`).toBe(-1);
+    }
+  });
+});

@@ -97,6 +97,7 @@ export const ACTION_IDS = [
   'burger',
   'cake',
   'salad',
+  'potato',
   'coffee',
   'water',
   'ketchup',

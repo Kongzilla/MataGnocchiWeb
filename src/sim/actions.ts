@@ -655,6 +655,7 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
     case 'burger':
       cutWorkoutCooldown(s, at);
       break;
+    case 'potato':
     case 'water':
       break;
   }

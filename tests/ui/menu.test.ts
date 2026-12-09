@@ -43,9 +43,16 @@ describe('adult food in the menu (5.3, 9.3)', () => {
       'water',
     ]);
     const adult = petWithCakes('regular', 1, { age: 25 });
-    expect(itemViews(adult, adult.lastSeenAt, 'food').map((i) => i.id)).toEqual(
-      CATEGORIES.find((c) => c.id === 'food')!.items,
-    );
+    expect(itemViews(adult, adult.lastSeenAt, 'food').map((i) => i.id)).toEqual([
+      'burger',
+      'cake',
+      'salad',
+      'potato',
+      'ketchup',
+      'coffee',
+      'water',
+    ]);
+    expect(itemView(adult, adult.lastSeenAt, 'potato')).toMatchObject({ label: 'Potato', price: 1 });
   });
 });
 

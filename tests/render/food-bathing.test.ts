@@ -49,8 +49,8 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
 }
 
 const pose = (action: ActionId): Animation => ANIMATIONS.get(`pose.${action}`)!;
-const MEALS = ['burger', 'cake', 'salad'] as const;
-const FOOD_POSES = ['burger', 'cake', 'salad', 'coffee', 'water', 'ketchup'] as const;
+const MEALS = ['burger', 'cake', 'salad', 'potato'] as const;
+const FOOD_POSES = ['burger', 'cake', 'salad', 'potato', 'coffee', 'water', 'ketchup'] as const;
 const POSES_5D = [...FOOD_POSES, 'bath', 'washHands'] as const;
 const armsOf = (f: PoseFrame) => f.body.find((b) => b.id.startsWith('gnocchi.arms'))!.id;
 /** The screen pixels a command paints, as "x,y". */
@@ -114,6 +114,15 @@ describe('food and bathing poses (5.3, 5.5)', () => {
         meal,
       ).toEqual([[`prop.${meal}.crumbs.1`], [`prop.${meal}.crumbs.2`], [], []]);
     }
+  });
+
+  it('potato: 3 bites in 8 s, each one taking a stage (whole, eaten.1, eaten.2, gone), held in both hands', () => {
+    const frames = pose('potato').frames;
+    const foodOf = (f: PoseFrame) => f.props?.find((p) => p.anchor === 'handL')?.id ?? null;
+    const raised = frames.filter((f) => f.mouth === 'open');
+    expect(raised.map(foodOf)).toEqual(['prop.potato.full', 'prop.potato.eaten.1', 'prop.potato.eaten.2']);
+    for (const f of raised) expect(armsOf(f)).toBe('gnocchi.arms.raise');
+    expect(foodOf(frames.at(-5)!)).toBeNull();
   });
 
   it('the cane is put aside whenever the right hand is busy, and in the bath and at the sink; the coffee keeps it', () => {

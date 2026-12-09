@@ -178,6 +178,7 @@ export const FOOD = {
   burger: { durationMs: 30 * SECOND_MS, costByAgeStep: [3, 4, 4], hunger: 3.5, cooldownMs: 0, drink: false },
   cake: { durationMs: 10 * SECOND_MS, costByAgeStep: [2, 3, 3], hunger: 1.5, cooldownMs: 0, drink: false },
   salad: { durationMs: 20 * SECOND_MS, costByAgeStep: [1, 2, 2], hunger: 2.5, cooldownMs: 0, drink: false },
+  potato: { durationMs: 8 * SECOND_MS, costByAgeStep: [1, 1, 1], hunger: 1.5, cooldownMs: 0, drink: false },
   coffee: { durationMs: 5 * SECOND_MS, costByAgeStep: [5, 5, 5], hunger: 0.5, cooldownMs: 0, drink: true },
   water: { durationMs: 5 * SECOND_MS, costByAgeStep: [0, 0, 0], hunger: 1, cooldownMs: 4 * HOUR_MS, drink: true },
   ketchup: { durationMs: 5 * SECOND_MS, costByAgeStep: [0, 0, 0], hunger: 1, cooldownMs: 0, drink: false },
@@ -204,10 +205,10 @@ export const COFFEE_RUSH = { fromCount: 3, durationMs: 6 * HOUR_MS, sleepBelowEn
  */
 export const COFFEE_HASTE = { windowMs: 90 * MINUTE_MS, durationFactor: 0.5 } as const;
 /**
- * Adult food (5.3): offered only from the adult birthday cake (8.5). Before it, the menu leaves it
+ * Adult food (5.3): coffee and the potato, offered only from the adult birthday cake (8.5). Before it, the menu leaves it
  * out, and starting it is refused with no head shake (checked at the start only).
  */
-export const ADULT_ONLY_ACTIONS: readonly ActionId[] = ['coffee'];
+export const ADULT_ONLY_ACTIONS: readonly ActionId[] = ['coffee', 'potato'];
 export const KETCHUP_HAPPINESS = -0.5;
 /**
  * Burger and the workout (5.3): a burger takes this off the running workout cooldown (never ending it
