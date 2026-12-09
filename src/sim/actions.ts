@@ -303,38 +303,44 @@ export function manualLaborMalus(energy: number): number {
  * reached) − the malus, never below 0. Counted in half points: Fitness is a multiple of STAT_STEP.
  */
 export function manualLaborPay(fitness: number, malus: number): number {
-  const halfPoints = fitness / STAT_STEP;
-  let bonus = 0;
-  for (const tier of MANUAL_LABOR.fitnessPayBonus) {
-    if (halfPoints >= tier.fromFitness / STAT_STEP) bonus = Math.max(bonus, tier.bonus);
-  }
+  const bonus = highestTier(MANUAL_LABOR.fitnessPayBonus, fitness, 'fromFitness')?.bonus ?? 0;
   return Math.max(0, MANUAL_LABOR.basePay + bonus - malus);
 }
 
 /**
+ * The highest tier reached: the tier with the largest `tier[key]` at or below `value`, whatever the
+ * table's order, or undefined when the value is below every tier. Stats sit on the 0.5 grid, so
+ * comparing them directly is exact.
+ */
+export function highestTier<K extends string, T extends Readonly<Record<K, number>>>(
+  tiers: readonly T[],
+  value: number,
+  key: K,
+): T | undefined {
+  let best: T | undefined;
+  for (const tier of tiers) {
+    if (value >= tier[key] && (best === undefined || tier[key] > best[key])) best = tier;
+  }
+  return best;
+}
+
+/**
  * Manual labor costs (5.8): the Energy and Hunger costs of the highest `MANUAL_LABOR.costsByFitness`
- * tier reached, in half points like the pay.
+ * tier reached (the table starts at Fitness 0).
  */
 export function manualLaborCosts(fitness: number): { energy: number; hunger: number } {
-  const halfPoints = fitness / STAT_STEP;
-  let costs: { energy: number; hunger: number } = MANUAL_LABOR.costsByFitness[0];
-  for (const tier of MANUAL_LABOR.costsByFitness) {
-    if (halfPoints >= tier.fromFitness / STAT_STEP) costs = tier;
-  }
+  const tiers = MANUAL_LABOR.costsByFitness;
+  const costs = highestTier(tiers, fitness, 'fromFitness') ?? tiers[0];
   return { energy: costs.energy, hunger: costs.hunger };
 }
 
 /**
  * Workout costs (4.6): the Energy, Hunger and Hygiene costs of the highest tier reached in the pet
- * type's `costsByFitness`, in half points like the manual labor's.
+ * type's `costsByFitness` (both tables start at Fitness 0).
  */
 export function workoutCosts(type: PetType, fitness: number): { energy: number; hunger: number; hygiene: number } {
   const tiers = type === 'active' ? WORKOUT_ACTIVE.costsByFitness : WORKOUT.costsByFitness;
-  const halfPoints = fitness / STAT_STEP;
-  let costs: { energy: number; hunger: number; hygiene: number } = tiers[0];
-  for (const tier of tiers) {
-    if (halfPoints >= tier.fromFitness / STAT_STEP) costs = tier;
-  }
+  const costs = highestTier<'fromFitness', (typeof tiers)[number]>(tiers, fitness, 'fromFitness') ?? tiers[0];
   return { energy: costs.energy, hunger: costs.hunger, hygiene: costs.hygiene };
 }
 
@@ -480,11 +486,7 @@ function loseHappiness(s: GameState, amount: number, c: Completion): void {
  */
 export function walkChance(stats: Stats): number {
   let chance = WALK.baseChance + (WALK.lowHappinessBonus[stats.happiness] ?? 0);
-  for (const k of WALK.chanceStats) {
-    let bonus = 0;
-    for (const tier of WALK.chanceByStat) if (stats[k] >= tier.from) bonus = Math.max(bonus, tier.bonus);
-    chance += bonus;
-  }
+  for (const k of WALK.chanceStats) chance += highestTier(WALK.chanceByStat, stats[k], 'from')?.bonus ?? 0;
   return chance;
 }
 

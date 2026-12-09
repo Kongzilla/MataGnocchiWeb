@@ -30,6 +30,7 @@ import {
   artsChance,
   buskingPay,
   buskingPayChances,
+  highestTier,
   manualLaborCooldownMs,
   manualLaborCosts,
   manualLaborMalus,
@@ -82,6 +83,25 @@ function payFor(id: ActionId, values: Partial<Record<DebugField, number>>): numb
   const s = pet('regular', { energy: 3, ...values });
   return completedChanges(perform(s, at(s, 0), id)).money ?? 0;
 }
+
+describe('the highest tier reached (4.6, 5.6, 5.8)', () => {
+  // Written out of order on purpose: the lookup must not depend on the table's order.
+  const tiers = [
+    { from: 4, bonus: 10 },
+    { from: 0, bonus: 1 },
+    { from: 3, bonus: 5 },
+  ];
+
+  it('takes the tier with the largest threshold at or below the value', () => {
+    expect(highestTier(tiers, 3.5, 'from')).toEqual({ from: 3, bonus: 5 });
+    expect(highestTier(tiers, 5, 'from')).toEqual({ from: 4, bonus: 10 });
+    expect(highestTier(tiers, -1, 'from')).toBeUndefined();
+  });
+
+  it('a value exactly on a threshold reaches that tier', () => {
+    expect(highestTier(tiers, 3, 'from')).toEqual({ from: 3, bonus: 5 });
+  });
+});
 
 describe('5.6 Activities', () => {
   it('reading: 12 min, 4 h cooldown, +0.5 Intelligence, +0.5 Happiness', () => {
