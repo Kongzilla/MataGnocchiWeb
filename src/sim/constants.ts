@@ -171,15 +171,16 @@ export const HOUR_MS = 60 * MINUTE_MS;
 
 /**
  * Food (5.3). `hunger` is the Hunger gain. Drinks (coffee, water) are not meals: no Hygiene cost,
- * and they are allowed at full Hunger.
+ * and they are allowed at full Hunger. Like the doctor's, the price follows the birthday cakes that
+ * have played (8.5): `costByAgeStep` holds it before the adult cake, from it, and from the old one.
  */
 export const FOOD = {
-  burger: { durationMs: 30 * SECOND_MS, cost: 3, hunger: 3.5, cooldownMs: 0, drink: false },
-  cake: { durationMs: 10 * SECOND_MS, cost: 2, hunger: 1.5, cooldownMs: 0, drink: false },
-  salad: { durationMs: 20 * SECOND_MS, cost: 1, hunger: 2.5, cooldownMs: 0, drink: false },
-  coffee: { durationMs: 5 * SECOND_MS, cost: 5, hunger: 0.5, cooldownMs: 0, drink: true },
-  water: { durationMs: 5 * SECOND_MS, cost: 0, hunger: 1, cooldownMs: 4 * HOUR_MS, drink: true },
-  ketchup: { durationMs: 5 * SECOND_MS, cost: 0, hunger: 1, cooldownMs: 0, drink: false },
+  burger: { durationMs: 30 * SECOND_MS, costByAgeStep: [3, 4, 4], hunger: 3.5, cooldownMs: 0, drink: false },
+  cake: { durationMs: 10 * SECOND_MS, costByAgeStep: [2, 3, 3], hunger: 1.5, cooldownMs: 0, drink: false },
+  salad: { durationMs: 20 * SECOND_MS, costByAgeStep: [1, 2, 2], hunger: 2.5, cooldownMs: 0, drink: false },
+  coffee: { durationMs: 5 * SECOND_MS, costByAgeStep: [5, 5, 5], hunger: 0.5, cooldownMs: 0, drink: true },
+  water: { durationMs: 5 * SECOND_MS, costByAgeStep: [0, 0, 0], hunger: 1, cooldownMs: 4 * HOUR_MS, drink: true },
+  ketchup: { durationMs: 5 * SECOND_MS, costByAgeStep: [0, 0, 0], hunger: 1, cooldownMs: 0, drink: false },
 } as const;
 /**
  * Meals' Hygiene (4.4, 5.3): `cost` at completion, then `delayedCost` more `delayMs` later, applied in

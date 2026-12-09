@@ -188,14 +188,15 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
 }
 
 /**
- * Money charged when the action completes (checked at the start, 5.1). The doctor's price follows
- * the birthday cakes that have played (5.7, 8.5). A cake only plays when the pet is free, so the
- * price read at the start for the check is the one charged at completion.
+ * Money charged when the action completes (checked at the start, 5.1). The food's and the doctor's
+ * prices follow the birthday cakes that have played (5.3, 5.7, 8.5). A cake only plays when the pet
+ * is free, so the price read at the start for the check is the one charged at completion.
  */
 export function actionCost(s: GameState, id: ActionId): number {
-  if (isFood(id)) return FOOD[id].cost;
-  // One price per count of cakes played (0 to AGE_STEP_YEARS.length): checked by the test
-  // 'doctor: one price per age step reached' in actions-activities-work.test.ts.
+  // One price per count of cakes played (0 to AGE_STEP_YEARS.length): checked by the tests
+  // 'food: one price per age step' in actions-food.test.ts and 'doctor: one price per age step
+  // reached' in actions-activities-work.test.ts.
+  if (isFood(id)) return FOOD[id].costByAgeStep[s.birthdaysCelebrated]!;
   if (id === 'doctor') return DOCTOR.costByAgeStep[s.birthdaysCelebrated]!;
   if (id === 'therapy') return THERAPY.cost;
   return 0;
@@ -600,7 +601,7 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
   // The anorexic maximum is its cap before the meal's own effects. The hard cap still applies
   // afterwards: a Happiness loss below (ketchup, the overflow) cuts Hunger to the new cap.
   const max = hungerMax(s);
-  pay(s, -food.cost);
+  pay(s, -actionCost(s, id));
   if (!food.drink) {
     // −1 now, −0.5 more 30 min later (applied by the minute step, 4.4).
     changeStat(s, 'hygiene', -MEAL_HYGIENE.cost);

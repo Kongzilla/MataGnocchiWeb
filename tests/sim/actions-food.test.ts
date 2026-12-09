@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   FOOD,
   HOUR_MS,
+  actionCost,
   actionStatus,
   advanceTo,
   bonusReadyAt,
@@ -14,7 +15,19 @@ import {
   timerInfo,
 } from '../../src/sim';
 import type { ActionId, GameState } from '../../src/sim';
-import { at, begin, completedChanges, perform, pet, runTo, setStats, statAt, surviveTo } from '../helpers';
+import { ADULT_FROM_AGE, AGE_STEP_YEARS, OLD_FROM_AGE } from '../../src/sim/constants';
+import {
+  at,
+  begin,
+  completedChanges,
+  perform,
+  pet,
+  petWithCakes,
+  runTo,
+  setStats,
+  statAt,
+  surviveTo,
+} from '../helpers';
 
 const FOODS = ['burger', 'cake', 'salad', 'coffee', 'water', 'ketchup'] as const;
 const MEALS = ['burger', 'cake', 'salad', 'ketchup'] as const;
@@ -259,16 +272,22 @@ describe('5.2 Food refusals (head shake)', () => {
 
   it('not enough money: greyed out with no head shake', () => {
     for (const id of ['burger', 'cake', 'salad', 'coffee'] as const) {
-      const cost = FOOD[id].cost;
+      const cost = actionCost(pet(), id);
       const poor = pet('regular', { money: cost - 1 });
       expect(actionStatus(poor, poor.lastSeenAt, id)).toEqual({ kind: 'unaffordable', cost });
       expect(refusal(poor, id)).toMatchObject({ reason: 'not-enough-money', headShake: false });
       expect(refusal(pet('regular', { money: cost }), id).ok).toBe(true);
     }
     for (const id of ['water', 'ketchup'] as const) {
-      expect(FOOD[id].cost).toBe(0);
+      expect(actionCost(pet(), id)).toBe(0);
       expect(refusal(pet('regular', { money: 0 }), id).ok).toBe(true);
     }
+  });
+
+  it('an adult with 3 coins can’t afford a burger (greyed out, no head shake)', () => {
+    const s = petWithCakes('regular', 1, { age: ADULT_FROM_AGE, money: 3 });
+    expect(actionStatus(s, s.lastSeenAt, 'burger')).toEqual({ kind: 'unaffordable', cost: 4 });
+    expect(refusal(s, 'burger')).toMatchObject({ reason: 'not-enough-money', headShake: false });
   });
 
   it('not enough money wins over the refusals: greyed out, not a head shake', () => {
@@ -745,5 +764,52 @@ describe('5.3 Once-per-6 h bonuses', () => {
     perform(d, at(d, 1), 'cake');
     expect(d.stats.happiness).toBe(3.5);
     expect(d.cakeBonusAt).toBe(at(d, 1) + 10_000);
+  });
+});
+
+describe('5.3 Food prices follow the birthday cakes', () => {
+  /** What `perform` takes for `id` (money 10, Hunger low so every meal is accepted). */
+  function paid(s: GameState, id: ActionId): number {
+    const before = s.stats.money;
+    perform(s, s.lastSeenAt, id);
+    return before - s.stats.money;
+  }
+
+  it('burger, cake and salad: 1 coin more from the adult cake, also after the old one', () => {
+    for (const [cakes, burger, cake, salad] of [
+      [0, 3, 2, 1],
+      [1, 4, 3, 2],
+      [2, 4, 3, 2],
+    ] as const) {
+      for (const [id, cost] of [
+        ['burger', burger],
+        ['cake', cake],
+        ['salad', salad],
+      ] as const) {
+        const s = petWithCakes('regular', cakes, { age: OLD_FROM_AGE, money: 10, hunger: 0 });
+        expect(actionCost(s, id), `${id}, ${cakes} cakes`).toBe(cost);
+        expect(paid(s, id), `${id}, ${cakes} cakes`).toBe(cost);
+      }
+    }
+  });
+
+  it('a pet past 20 whose cake is waiting pays the young prices', () => {
+    const s = petWithCakes('regular', 0, { age: 25 });
+    expect(['burger', 'cake', 'salad'].map((id) => actionCost(s, id as ActionId))).toEqual([3, 2, 1]);
+  });
+
+  it('coffee, water and ketchup: the same price after every cake', () => {
+    for (const cakes of [0, 1, 2]) {
+      const s = petWithCakes('regular', cakes, { age: OLD_FROM_AGE });
+      expect(
+        ['coffee', 'water', 'ketchup'].map((id) => actionCost(s, id as ActionId)),
+        `${cakes} cakes`,
+      ).toEqual([5, 0, 0]);
+    }
+  });
+
+  it('food: one price per age step', () => {
+    // actionCost's `!` on FOOD[id].costByAgeStep[s.birthdaysCelebrated] relies on this length.
+    for (const food of Object.values(FOOD)) expect(food.costByAgeStep).toHaveLength(AGE_STEP_YEARS.length + 1);
   });
 });
