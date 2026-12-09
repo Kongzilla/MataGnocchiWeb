@@ -445,23 +445,23 @@ describe('5.6 Go for a walk', () => {
       art: 0,
       money: 0,
     };
-    expect(walkChance(base)).toBeCloseTo(0.3);
+    expect(walkChance(base)).toBe(30);
     for (const stat of ['hunger', 'energy', 'hygiene', 'health'] as const) {
       for (const [value, chance] of [
-        [2.5, 0.3],
-        [3, 0.35],
-        [3.5, 0.35],
-        [4, 0.4], // not 0.45: the tiers don't add up
-        [5, 0.4],
+        [2.5, 30],
+        [3, 35],
+        [3.5, 35],
+        [4, 40], // not 45: the tiers don't add up
+        [5, 40],
       ] as const) {
-        expect(walkChance({ ...base, [stat]: value }), `${stat} ${value}`).toBeCloseTo(chance);
+        expect(walkChance({ ...base, [stat]: value }), `${stat} ${value}`).toBe(chance);
       }
     }
-    expect(walkChance({ ...base, hunger: 4, energy: 3 })).toBeCloseTo(0.45);
-    expect(walkChance({ ...base, hunger: 3, energy: 3, hygiene: 3, health: 3 })).toBeCloseTo(0.5);
-    expect(walkChance({ ...base, hunger: 4, energy: 4, hygiene: 4, health: 4 })).toBeCloseTo(0.7);
+    expect(walkChance({ ...base, hunger: 4, energy: 3 })).toBe(45);
+    expect(walkChance({ ...base, hunger: 3, energy: 3, hygiene: 3, health: 3 })).toBe(50);
+    expect(walkChance({ ...base, hunger: 4, energy: 4, hygiene: 4, health: 4 })).toBe(70);
     // Other stats never count, a high Happiness included.
-    expect(walkChance({ ...base, happiness: 5, fitness: 5, intelligence: 5, art: 5 })).toBeCloseTo(0.3);
+    expect(walkChance({ ...base, happiness: 5, fitness: 5, intelligence: 5, art: 5 })).toBe(30);
   });
 
   it('chance: a bonus at low Happiness (0: +70%, 0.5: +40%, 1: +20%, 1.5: +10%), on top', () => {
@@ -476,14 +476,25 @@ describe('5.6 Go for a walk', () => {
       art: 0,
       money: 0,
     };
-    expect(walkChance({ ...base, happiness: 0 })).toBeGreaterThanOrEqual(1); // always succeeds
-    expect(walkChance({ ...base, happiness: 0 })).toBeCloseTo(1);
-    expect(walkChance({ ...base, happiness: 0.5 })).toBeCloseTo(0.7);
-    expect(walkChance({ ...base, happiness: 1 })).toBeCloseTo(0.5);
-    expect(walkChance({ ...base, happiness: 1.5 })).toBeCloseTo(0.4);
-    expect(walkChance({ ...base, happiness: 2 })).toBeCloseTo(0.3);
+    expect(walkChance({ ...base, happiness: 0 })).toBe(100); // always succeeds
+    expect(walkChance({ ...base, happiness: 0.5 })).toBe(70);
+    expect(walkChance({ ...base, happiness: 1 })).toBe(50);
+    expect(walkChance({ ...base, happiness: 1.5 })).toBe(40);
+    expect(walkChance({ ...base, happiness: 2 })).toBe(30);
     // It adds to the qualifying stats, and can go over 100%.
-    expect(walkChance({ ...base, happiness: 0, hunger: 4, energy: 3, hygiene: 4, health: 4 })).toBeCloseTo(1.35);
+    expect(walkChance({ ...base, happiness: 0, hunger: 4, energy: 3, hygiene: 4, health: 4 })).toBe(135);
+  });
+
+  it('compares the roll in whole percents: at a 50% chance, 0.499 succeeds and 0.5 does not', () => {
+    for (const [roll, gain] of [
+      [0.499, 1],
+      [0.5, 0.5], // a failure: the consolation
+    ] as const) {
+      const s = pet('regular', { hunger: 3, energy: 3, hygiene: 3, health: 3, happiness: 3 });
+      expect(walkChance(s.stats)).toBe(50);
+      performWithRoll(s, at(s, 1), 'walk', roll);
+      expect(s.stats.happiness, `roll ${roll}`).toBe(3 + gain);
+    }
   });
 
   it('the bonus uses the Happiness at completion; at 100% or more the walk always succeeds', () => {

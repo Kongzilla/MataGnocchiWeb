@@ -480,9 +480,9 @@ function loseHappiness(s: GameState, amount: number, c: Completion): void {
 }
 
 /**
- * Walk (5.6): 30%, plus for each of Hunger, Energy, Hygiene and Health 5% at 3 or more, 10% at 4 or
- * more (not both), plus a bonus at low Happiness (0: +70%, 0.5: +40%, 1: +20%, 1.5: +10%). Can
- * exceed 100%.
+ * Walk (5.6), in whole percents like ARTS: 30, plus for each of Hunger, Energy, Hygiene and Health
+ * 5 at 3 or more, 10 at 4 or more (not both), plus a bonus at low Happiness (0: +70, 0.5: +40, 1: +20,
+ * 1.5: +10). Can exceed 100.
  */
 export function walkChance(stats: Stats): number {
   let chance = WALK.baseChance + (WALK.lowHappinessBonus[stats.happiness] ?? 0);
@@ -733,10 +733,11 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       return;
     }
     case 'walk': {
-      // One roll, always drawn. Chance from the stats at completion (the walk has no other effect).
-      // Nerd: the same roll gives −0.5 Happiness in [p, p + 30%), and leaves the consolation alone.
+      // One roll, always drawn. Chance from the stats at completion (the walk has no other effect),
+      // in whole percents, compared like the arts. Nerd: the same roll gives −0.5 Happiness in
+      // [p, p + 30), and leaves the consolation alone.
       const p = walkChance(s.stats);
-      const roll = randomFloat(s);
+      const roll = randomFloat(s) * 100;
       if (roll < p) gainHappiness(s, WALK.happiness, 'walk');
       else if (type === 'nerd' && roll < p + NERD_WALK_BAD.chance) loseHappiness(s, NERD_WALK_BAD.happiness, c);
       else if (bonusAvailable(s.walkConsolationAt, at, WALK.consolation.windowMs)) {

@@ -246,7 +246,7 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
       `  cake bonus (+0.5 Happiness) ${bonus(s.cakeBonusAt)}   salad bonus (+0.5 Health) ${bonus(s.saladBonusAt)}`,
     );
     L.push(
-      `  walk: ${Math.round(walkChance(s.stats) * 100)}% chance of +1 Happiness   ` +
+      `  walk: ${walkChance(s.stats)}% chance of +1 Happiness   ` +
         `failed-walk +0.5 Happiness ${bonus(s.walkConsolationAt, WALK.consolation.windowMs)}`,
     );
     const coffees = recentCoffees(s, now);
