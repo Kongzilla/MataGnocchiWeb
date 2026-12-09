@@ -7,7 +7,7 @@
 // - skipping hooks: commit/push --no-verify, commit -n, LEFTHOOK=0, LEFTHOOK_EXCLUDE,
 //   core.hooksPath overrides
 // - force push (--force, -f, +refspec, --mirror) and push --all. --force-with-lease is allowed.
-// - pushing to main (explicit refspec, or a bare push while on main)
+// - pushing to main (explicit refspec, HEAD or @ while on main, or a bare push while on main)
 // - committing while on main
 // - git reset --hard, git clean -f
 // - in this project only: npm ci and deleting node_modules. Both empty node_modules first, and
@@ -194,6 +194,9 @@ function checkPush(args, dir) {
     if (r.startsWith('+')) block('force push (+refspec). Ask the user first.');
     const dest = r.slice(r.lastIndexOf(':') + 1).replace(/^refs\/heads\//, '');
     if (dest === 'main') block('main is production (Netlify). Push a branch and open a PR.');
+    if ((dest === 'HEAD' || dest === '@') && currentBranch(dir) === 'main') {
+      block(`${r} is main here, which is production (Netlify). Push a branch and open a PR.`);
+    }
   }
   if (refspecs.length === 0 && currentBranch(dir) === 'main') {
     block('you are on main, which is production (Netlify). Push a branch and open a PR.');
