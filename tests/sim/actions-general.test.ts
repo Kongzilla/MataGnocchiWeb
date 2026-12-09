@@ -17,10 +17,11 @@ import {
   isAsleep,
   isBusy,
   serialize,
+  WALL_CLOCK_FIELDS,
   startAction,
   wakeUp,
 } from '../../src/sim';
-import type { ActionId, GameState } from '../../src/sim';
+import type { ActionId, GameState, WallClockField } from '../../src/sim';
 import { T0, at, begin, perform, pet, runTo, setStats } from '../helpers';
 
 describe('5.1 One action at a time, busy state', () => {
@@ -289,6 +290,47 @@ describe('3.1 Clock moved backward during an action', () => {
     expect(s.coffeeRushUntil).toBe(before.coffeeRushUntil! - HOUR_MS);
     // The remaining time is unchanged.
     expect(busyInfo(s, rewoundNow)!.remainingMs).toBe(10 * MINUTE_MS);
+  });
+
+  it('classifies every field of the state: a new one fails here until it says whether it holds a time', () => {
+    const special = ['action', 'cooldownUntil', 'lastSeenAt'];
+    const notTimes = [
+      'rng',
+      'generation',
+      'petType',
+      'hair',
+      'mustache',
+      'phase',
+      'minutesAlive',
+      'stats',
+      'inBed',
+      'timers',
+      'pendingCollapse',
+      'autoWakeAtMinute',
+      'fitnessBonusActive',
+      'naturalDeathAtMinute',
+      'hatchAnimationPending',
+      'birthdaysCelebrated',
+      'away',
+    ];
+    const classified = [...WALL_CLOCK_FIELDS, ...special, ...notTimes].sort();
+    expect(new Set(classified).size).toBe(classified.length);
+    expect(Object.keys(createGame(1, T0)).sort()).toEqual(classified);
+  });
+
+  it('moves every wall-clock field back by the rewind', () => {
+    const s = pet();
+    const t = at(s, 10);
+    const times: Record<WallClockField, number | null | number[]> = s;
+    for (const field of WALL_CLOCK_FIELDS) times[field] = Array.isArray(times[field]) ? [t] : t;
+    advanceTo(s, t);
+    const before = structuredClone(s);
+    advanceTo(s, t - HOUR_MS);
+    for (const field of WALL_CLOCK_FIELDS) {
+      const was = (before as Record<WallClockField, number | null | number[]>)[field];
+      const expected = Array.isArray(was) ? was.map((v) => v - HOUR_MS) : was! - HOUR_MS;
+      expect(times[field], field).toEqual(expected);
+    }
   });
 });
 

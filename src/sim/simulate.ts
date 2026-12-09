@@ -2,7 +2,7 @@ import { nextActionEventAt, processActionEvent } from './actions';
 import { HATCH_ANIMATION_WINDOW_MS, MINUTE_MS } from './constants';
 import { hatch, hatchAt } from './lifecycle';
 import { tick } from './tick';
-import type { GameState, SimEvent } from './types';
+import { type GameState, type SimEvent, WALL_CLOCK_FIELDS, type WallClockField } from './types';
 
 /**
  * Advance the simulation to wall-clock time `now` (ms). This is the only way time moves forward:
@@ -15,27 +15,7 @@ export function advanceTo(s: GameState, now: number): SimEvent[] {
   // Device clock moved backward: simulate nothing, move the saved time to now.
   if (now < s.lastSeenAt) {
     const byMs = s.lastSeenAt - now;
-    s.eggStartedAt -= byMs;
-    s.lastTickAt -= byMs;
-    if (s.bornAt !== null) s.bornAt -= byMs;
-    if (s.endedAt !== null) s.endedAt -= byMs;
-    if (s.action) {
-      s.action.startedAt -= byMs;
-      s.action.endsAt -= byMs;
-    }
-    for (const id of Object.keys(s.cooldownUntil) as (keyof typeof s.cooldownUntil)[]) {
-      s.cooldownUntil[id]! -= byMs;
-    }
-    if (s.cakeBonusAt !== null) s.cakeBonusAt -= byMs;
-    if (s.saladBonusAt !== null) s.saladBonusAt -= byMs;
-    if (s.walkConsolationAt !== null) s.walkConsolationAt -= byMs;
-    s.coffeeLog = s.coffeeLog.map((t) => t - byMs);
-    s.cakeLog = s.cakeLog.map((t) => t - byMs);
-    if (s.coffeeRushUntil !== null) s.coffeeRushUntil -= byMs;
-    if (s.unpairedBuskAt !== null) s.unpairedBuskAt -= byMs;
-    if (s.unpairedOvereatAt !== null) s.unpairedOvereatAt -= byMs;
-    s.mealHygieneDue = s.mealHygieneDue.map((t) => t - byMs);
-    s.lastSeenAt = now;
+    shiftWallClock(s, byMs);
     events.push({ type: 'clockMovedBack', at: now, byMs });
     return events;
   }
@@ -61,4 +41,25 @@ export function advanceTo(s: GameState, now: number): SimEvent[] {
 
   s.lastSeenAt = now;
   return events;
+}
+
+/**
+ * Move every stored wall-clock time back by `byMs` (3.1): the fields of `WALL_CLOCK_FIELDS`, the
+ * running action and the cooldowns. `lastSeenAt` becomes the new, earlier time.
+ */
+function shiftWallClock(s: GameState, byMs: number): void {
+  const times: Record<WallClockField, number | null | number[]> = s;
+  for (const field of WALL_CLOCK_FIELDS) {
+    const value = times[field];
+    if (Array.isArray(value)) times[field] = value.map((t) => t - byMs);
+    else if (value !== null) times[field] = value - byMs;
+  }
+  if (s.action) {
+    s.action.startedAt -= byMs;
+    s.action.endsAt -= byMs;
+  }
+  for (const id of Object.keys(s.cooldownUntil) as (keyof typeof s.cooldownUntil)[]) {
+    s.cooldownUntil[id]! -= byMs;
+  }
+  s.lastSeenAt -= byMs;
 }
