@@ -716,7 +716,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       // The costs read the Fitness from before the workout's own gain (4.6).
       const costs = workoutCosts(type, s.stats.fitness);
       changeStat(s, 'fitness', WORKOUT.fitness);
-      if (costs.energy !== 0) changeStat(s, 'energy', costs.energy);
+      changeStat(s, 'energy', costs.energy);
       changeStat(s, 'hunger', costs.hunger);
       changeStat(s, 'hygiene', costs.hygiene);
       if (type === 'active') gainHappiness(s, WORKOUT_ACTIVE.happiness);
@@ -763,8 +763,8 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
     case 'manualLabor': {
       pay(s, manualLaborPay(s.stats.fitness, a.laborPayMalus));
       const costs = manualLaborCosts(s.stats.fitness);
-      if (costs.energy !== 0) changeStat(s, 'energy', costs.energy);
-      if (costs.hunger !== 0) changeStat(s, 'hunger', costs.hunger);
+      changeStat(s, 'energy', costs.energy);
+      changeStat(s, 'hunger', costs.hunger);
       changeStat(s, 'hygiene', MANUAL_LABOR.hygiene);
       if (type === 'nerd') loseHappiness(s, MANUAL_LABOR_NERD_HAPPINESS, c);
       if (type === 'artistic') loseHappiness(s, WORK_ARTISTIC_HAPPINESS, c);
