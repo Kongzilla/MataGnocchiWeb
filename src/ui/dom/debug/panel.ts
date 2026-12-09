@@ -6,6 +6,7 @@ import {
   AWAY_BEDTIME_MAX_ENERGY,
   BAR_STATS,
   BED_ENERGY_LIMIT,
+  BURGER_WORKOUT_CUT_MS,
   CAKE_HAPPINESS_BONUS,
   COFFEE_OVERDOSE,
   ENERGY_DECAY_CUT,
@@ -40,6 +41,7 @@ import {
   recentCoffees,
   timerInfo,
   walkChance,
+  workoutCutState,
 } from '../../../sim';
 import type { ActionId, DebugField, GameState, HairStyle, PetType, RefusalReason, SimEvent, Stats } from '../../../sim';
 import type { DebugClock } from '../../../app/clock';
@@ -82,6 +84,7 @@ const REFUSALS: Record<RefusalReason, string> = {
   'too-sad-to-eat': `Happiness ≤ ${FOOD_REFUSAL_SAD.maxHappiness} and Hunger ≥ ${FOOD_REFUSAL_SAD.minHunger}: refuses food`,
   'anorexic-hunger': 'anorexic: Hunger ≥ its cap',
   'not-enough-money': 'not enough money',
+  'too-young': 'not before the adult birthday cake',
   'nap-energy-too-high': `Energy must be below ${POWER_NAP.maxEnergy} for a power nap`,
   'health-full': 'Health is full',
   'happiness-full': 'Happiness is full',
@@ -261,6 +264,8 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
       `  cake bonus (+${CAKE_HAPPINESS_BONUS} Happiness) ${bonus(s.cakeBonusAt)}   ` +
         `salad bonus (+${SALAD_HEALTH_BONUS} Health) ${bonus(s.saladBonusAt)}`,
     );
+    const cut = { stored: 'waiting for the next workout', used: 'used on the running cooldown', none: 'none' };
+    L.push(`  burger cut (−${BURGER_WORKOUT_CUT_MS / HOUR_MS} h workout cooldown): ${cut[workoutCutState(s, now)]}`);
     L.push(
       `  walk: ${walkChance(s.stats)}% chance of +${WALK.happiness} Happiness   ` +
         `failed-walk +${WALK.consolation.happiness} Happiness ${bonus(s.walkConsolationAt, WALK.consolation.windowMs)}`,

@@ -123,6 +123,21 @@ export const ITEM_SALAD = icon('icon.item.salad', [
   '............',
 ]);
 
+export const ITEM_POTATO = icon('icon.item.potato', [
+  '............',
+  '............',
+  '...kkkkkk...',
+  '..knnnnNnk..',
+  '.knNnnnnnnk.',
+  '.knnnnnNnnk.',
+  '.knnNnnnnnk.',
+  '.knnnnnnNnk.',
+  '..knnnnnnk..',
+  '...kkkkkk...',
+  '............',
+  '............',
+]);
+
 export const ITEM_KETCHUP = icon('icon.item.ketchup', [
   '....kkkk....',
   '....kwwk....',
@@ -409,6 +424,7 @@ export const MENU_ICON_SPRITES: readonly Sprite[] = [
   CATEGORY_ACTIVITIES,
   CATEGORY_HEALING,
   ITEM_CAKE,
+  ITEM_POTATO,
   ITEM_SALAD,
   ITEM_KETCHUP,
   ITEM_COFFEE,

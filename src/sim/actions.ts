@@ -2,11 +2,13 @@ import { isAsleep, isBusy, napEnergyLimit } from './conditions';
 import {
   ACTIVE_CALM_MAX_ENERGY,
   ACTIVITY_PACE,
+  ADULT_ONLY_ACTIONS,
   ARTS,
   ARTS_ARTISTIC,
   BATH,
   BUSKING,
   BUSKING_PAY,
+  BURGER_WORKOUT_CUT_MS,
   CAKE_HAPPINESS_BONUS,
   CAKE_OVERINDULGENCE,
   COFFEE_ENERGY,
@@ -50,7 +52,7 @@ import {
   WORKOUT_ACTIVE,
 } from './constants';
 import type { BuskingPayRow, JobId } from './constants';
-import { ageStepsReached, checkHealthDeath, updateFitnessBonus } from './lifecycle';
+import { checkHealthDeath, updateFitnessBonus } from './lifecycle';
 import { randomFloat } from './rng';
 import { checkAwayBedtime, checkCollapse } from './sleep';
 import { changeStat, hungerMax } from './stats';
@@ -169,7 +171,8 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
     case 'videoGames':
       return VIDEO_GAMES.cooldownMs;
     case 'workout':
-      return WORKOUT.cooldownMs;
+      // A burger's stored cut shortens it (5.3), for every type.
+      return WORKOUT.cooldownMs - (s.workoutCutStored ? BURGER_WORKOUT_CUT_MS : 0);
     case 'arts':
       return s.petType === 'artistic' ? ARTS_ARTISTIC.cooldownMs : ARTS.cooldownMs;
     case 'walk':
@@ -188,14 +191,16 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
 }
 
 /**
- * Money charged when the action completes (checked at the start, 5.1). The doctor's price depends
- * on the age (5.7): read at the start for the check and at completion for the charge.
+ * Money charged when the action completes (checked at the start, 5.1). The food's and the doctor's
+ * prices follow the birthday cakes that have played (5.3, 5.7, 8.5). A cake only plays when the pet
+ * is free, so the price read at the start for the check is the one charged at completion.
  */
 export function actionCost(s: GameState, id: ActionId): number {
-  if (isFood(id)) return FOOD[id].cost;
-  // One price per count of age steps reached (0 to AGE_STEP_YEARS.length): checked by the test
-  // 'doctor: one price per age step reached' in actions-activities-work.test.ts.
-  if (id === 'doctor') return DOCTOR.costByAgeStep[ageStepsReached(s)]!;
+  // One price per count of cakes played (0 to AGE_STEP_YEARS.length): checked by the tests
+  // 'food: one price per age step' in actions-food.test.ts and 'doctor: one price per age step
+  // reached' in actions-activities-work.test.ts.
+  if (isFood(id)) return FOOD[id].costByAgeStep[s.birthdaysCelebrated]!;
+  if (id === 'doctor') return DOCTOR.costByAgeStep[s.birthdaysCelebrated]!;
   if (id === 'therapy') return THERAPY.cost;
   return 0;
 }
@@ -253,12 +258,18 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
   return null;
 }
 
+/** The action exists for this pet (5.3): adult food only from the adult birthday cake (8.5). */
+export function actionOffered(s: GameState, id: ActionId): boolean {
+  return !ADULT_ONLY_ACTIONS.includes(id) || s.birthdaysCelebrated >= 1;
+}
+
 /**
  * What the actions menu shows for `id` at `now`. Read-only: call it on a state that has
  * already been advanced to `now` (any command or `advanceTo` does that).
  */
 export function actionStatus(s: GameState, now: number, id: ActionId): ActionStatus {
   if (s.phase !== 'alive') return { kind: 'unavailable', reason: 'not-alive' };
+  if (!actionOffered(s, id)) return { kind: 'unavailable', reason: 'too-young' };
   if (isBusy(s)) return { kind: 'unavailable', reason: 'busy' };
   if (isAsleep(s)) return { kind: 'unavailable', reason: 'asleep' };
   const readyAt = s.cooldownUntil[id];
@@ -401,6 +412,11 @@ function completeAction(s: GameState, at: number, events: SimEvent[]): void {
   applyEffects(s, a, at, events);
   const cooldown = actionCooldownMs(s, a.id);
   if (cooldown > 0) s.cooldownUntil[a.id] = at + cooldown;
+  if (a.id === 'workout' && s.workoutCutStored) {
+    // The stored cut is used: this cooldown counts as cut (5.3).
+    s.workoutCutStored = false;
+    s.workoutCutCooldownEnd = s.cooldownUntil.workout ?? null;
+  }
   events.push({ type: 'actionCompleted', at, action: a.id, changes: statChanges(before, s.stats) });
   afterActionEnds(s, at, events);
 }
@@ -599,7 +615,7 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
   // The anorexic maximum is its cap before the meal's own effects. The hard cap still applies
   // afterwards: a Happiness loss below (ketchup, the overflow) cuts Hunger to the new cap.
   const max = hungerMax(s);
-  pay(s, -food.cost);
+  pay(s, -actionCost(s, id));
   if (!food.drink) {
     // −1 now, −0.5 more 30 min later (applied by the minute step, 4.4).
     changeStat(s, 'hygiene', -MEAL_HYGIENE.cost);
@@ -637,6 +653,9 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
       loseHappiness(s, KETCHUP_HAPPINESS, c);
       break;
     case 'burger':
+      cutWorkoutCooldown(s, at);
+      break;
+    case 'potato':
     case 'water':
       break;
   }
@@ -646,6 +665,27 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
     if (s.petType === 'hyperphagic') gainHappiness(s, HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC, 'hungerOverflow');
     if (s.petType === 'anorexic') loseHappiness(s, HUNGER_OVERFLOW_HAPPINESS_ANOREXIC, c);
   }
+}
+
+/**
+ * Burger and the workout (5.3): a running workout cooldown that hasn't had a cut ends
+ * BURGER_WORKOUT_CUT_MS earlier, never before `at` (the rest is lost). With none running, the cut is
+ * stored for the next workout. Nothing while a cut is stored or once the running cooldown is cut.
+ */
+function cutWorkoutCooldown(s: GameState, at: number): void {
+  const end = s.cooldownUntil.workout;
+  if (end !== undefined && end > at) {
+    if (end === s.workoutCutCooldownEnd) return;
+    s.cooldownUntil.workout = Math.max(at, end - BURGER_WORKOUT_CUT_MS);
+    s.workoutCutCooldownEnd = s.cooldownUntil.workout;
+  } else s.workoutCutStored = true;
+}
+
+/** What a burger's cut is doing at `now` (5.3): stored for the next workout, used on the running cooldown, or neither. */
+export function workoutCutState(s: GameState, now: number): 'stored' | 'used' | 'none' {
+  if (s.workoutCutStored) return 'stored';
+  const end = s.cooldownUntil.workout;
+  return end !== undefined && now < end && end === s.workoutCutCooldownEnd ? 'used' : 'none';
 }
 
 /**
@@ -757,7 +797,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       return;
     }
     case 'doctor':
-      pay(s, -actionCost(s, 'doctor')); // the age at completion (5.7)
+      pay(s, -actionCost(s, 'doctor')); // the cakes played (5.7), the same as at the start
       changeStat(s, 'health', DOCTOR.health);
       return;
     case 'therapy':

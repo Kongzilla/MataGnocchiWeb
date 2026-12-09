@@ -2,19 +2,39 @@ import { describe, expect, it } from 'vitest';
 import {
   FOOD,
   HOUR_MS,
+  MINUTE_MS,
+  PET_TYPES,
+  actionCost,
+  actionOffered,
   actionStatus,
   advanceTo,
   bonusReadyAt,
   cancelAction,
+  celebrateBirthday,
   debugNewEgg,
+  debugSetField,
   goToBed,
   recentCoffees,
   sendGhostToHeaven,
   startAction,
   timerInfo,
+  workoutCutState,
 } from '../../src/sim';
-import type { ActionId, GameState } from '../../src/sim';
-import { at, begin, completedChanges, perform, pet, runTo, setStats, statAt, surviveTo } from '../helpers';
+import type { ActionId, GameState, PetType } from '../../src/sim';
+import { ADULT_FROM_AGE, AGE_STEP_YEARS, OLD_FROM_AGE } from '../../src/sim/constants';
+import {
+  at,
+  begin,
+  completedChanges,
+  perform,
+  pet,
+  petWithCakes,
+  runTo,
+  setStats,
+  statAt,
+  surviveTo,
+  adult,
+} from '../helpers';
 
 const FOODS = ['burger', 'cake', 'salad', 'coffee', 'water', 'ketchup'] as const;
 const MEALS = ['burger', 'cake', 'salad', 'ketchup'] as const;
@@ -44,7 +64,7 @@ describe('5.3 Feeding: each item', () => {
   });
 
   it('coffee: 5 s, 5 coins, +0.5 Hunger, +1 Energy, no Hygiene cost', () => {
-    const s = pet();
+    const s = adult();
     const events = perform(s, at(s, 1), 'coffee');
     expect(completedChanges(events)).toEqual({ hunger: 0.5, energy: 1, money: -5 });
     expect(events[0]).toMatchObject({ at: at(s, 1) + 5_000 });
@@ -69,7 +89,7 @@ describe('5.3 Feeding: each item', () => {
 
   it('meals and coffee have no cooldown', () => {
     for (const id of ['burger', 'cake', 'salad', 'coffee', 'ketchup'] as const) {
-      const s = pet('regular', { money: 20, hunger: 0, happiness: 4 });
+      const s = adult('regular', { money: 20, hunger: 0, happiness: 4 });
       perform(s, at(s, 1), id);
       expect(s.cooldownUntil).toEqual({});
       expect(actionStatus(s, s.lastSeenAt, id).kind).toBe('available');
@@ -129,7 +149,7 @@ describe('4.4 Meals: −1 Hygiene, then −0.5 more 30 min later', () => {
   });
 
   it('drinks have none, and a cancelled meal schedules nothing', () => {
-    const s = pet('regular', { money: 20 });
+    const s = adult('regular', { money: 20 });
     perform(s, at(s, 1), 'coffee');
     perform(s, at(s, 2), 'water');
     begin(s, at(s, 3), 'burger');
@@ -197,27 +217,27 @@ describe('5.2 Food refusals (head shake)', () => {
 
   it('Hunger 5: drinks (coffee, water) are allowed, and Hunger stays at 5', () => {
     for (const id of DRINKS) {
-      const s = pet('regular', { hunger: 5, money: 99, fitness: 2 });
+      const s = adult('regular', { hunger: 5, money: 99, fitness: 2 });
       const events = perform(s, at(s, 1), id);
       expect(s.stats.hunger).toBe(5);
       expect(s.stats.fitness).toBe(2); // drinks are never overeating
       expect(events.some((e) => e.type === 'overate')).toBe(false);
     }
-    const c = pet('regular', { hunger: 5, energy: 2 });
+    const c = adult('regular', { hunger: 5, energy: 2 });
     perform(c, at(c, 1), 'coffee');
     expect(c.stats.energy).toBe(3);
   });
 
   it('drinks are still refused for the other food reasons', () => {
     for (const id of DRINKS) {
-      expect(refusal(pet('regular', { hunger: 5, happiness: 1, money: 99 }), id)).toMatchObject({
+      expect(refusal(adult('regular', { hunger: 5, happiness: 1, money: 99 }), id)).toMatchObject({
         reason: 'too-sad-to-eat',
       });
-      expect(refusal(pet('anorexic', { hunger: 3, happiness: 3, money: 99 }), id)).toMatchObject({
+      expect(refusal(adult('anorexic', { hunger: 3, happiness: 3, money: 99 }), id)).toMatchObject({
         reason: 'anorexic-hunger',
       });
     }
-    expect(refusal(pet('regular', { hunger: 5, money: 4 }), 'coffee')).toMatchObject({
+    expect(refusal(adult('regular', { hunger: 5, money: 4 }), 'coffee')).toMatchObject({
       reason: 'not-enough-money',
       headShake: false,
     });
@@ -229,29 +249,29 @@ describe('5.2 Food refusals (head shake)', () => {
         [1, 1],
         [0, 4.5],
       ]) {
-        expect(refusal(pet('regular', { happiness, hunger, money: 99 }), id)).toMatchObject({
+        expect(refusal(adult('regular', { happiness, hunger, money: 99 }), id)).toMatchObject({
           reason: 'too-sad-to-eat',
           headShake: true,
         });
       }
-      expect(refusal(pet('regular', { happiness: 1.5, hunger: 1, money: 99 }), id).ok).toBe(true);
+      expect(refusal(adult('regular', { happiness: 1.5, hunger: 1, money: 99 }), id).ok).toBe(true);
     }
   });
 
   it('Hunger < 1: the pet eats whatever its Happiness', () => {
     for (const id of FOODS) {
       for (const happiness of [0, 0.5, 1]) {
-        expect(refusal(pet('regular', { happiness, hunger: 0.5, money: 99 }), id).ok).toBe(true);
+        expect(refusal(adult('regular', { happiness, hunger: 0.5, money: 99 }), id).ok).toBe(true);
       }
     }
   });
 
   it('anorexic: its cap is never below 2, so at Hunger < 1 it eats even at Happiness 0', () => {
     for (const id of FOODS) {
-      expect(refusal(pet('anorexic', { happiness: 0, hunger: 0, money: 99 }), id).ok).toBe(true);
-      expect(refusal(pet('anorexic', { happiness: 1, hunger: 0.5, money: 99 }), id).ok).toBe(true);
+      expect(refusal(adult('anorexic', { happiness: 0, hunger: 0, money: 99 }), id).ok).toBe(true);
+      expect(refusal(adult('anorexic', { happiness: 1, hunger: 0.5, money: 99 }), id).ok).toBe(true);
       // Hunger 2 at Happiness 1.5: at the cap (2), refused.
-      expect(refusal(pet('anorexic', { happiness: 1.5, hunger: 2, money: 99 }), id)).toMatchObject({
+      expect(refusal(adult('anorexic', { happiness: 1.5, hunger: 2, money: 99 }), id)).toMatchObject({
         reason: 'anorexic-hunger',
       });
     }
@@ -259,22 +279,28 @@ describe('5.2 Food refusals (head shake)', () => {
 
   it('not enough money: greyed out with no head shake', () => {
     for (const id of ['burger', 'cake', 'salad', 'coffee'] as const) {
-      const cost = FOOD[id].cost;
-      const poor = pet('regular', { money: cost - 1 });
+      const cost = actionCost(adult(), id);
+      const poor = adult('regular', { money: cost - 1 });
       expect(actionStatus(poor, poor.lastSeenAt, id)).toEqual({ kind: 'unaffordable', cost });
       expect(refusal(poor, id)).toMatchObject({ reason: 'not-enough-money', headShake: false });
-      expect(refusal(pet('regular', { money: cost }), id).ok).toBe(true);
+      expect(refusal(adult('regular', { money: cost }), id).ok).toBe(true);
     }
     for (const id of ['water', 'ketchup'] as const) {
-      expect(FOOD[id].cost).toBe(0);
-      expect(refusal(pet('regular', { money: 0 }), id).ok).toBe(true);
+      expect(actionCost(adult(), id)).toBe(0);
+      expect(refusal(adult('regular', { money: 0 }), id).ok).toBe(true);
     }
+  });
+
+  it('an adult with 3 coins can’t afford a burger (greyed out, no head shake)', () => {
+    const s = petWithCakes('regular', 1, { age: ADULT_FROM_AGE, money: 3 });
+    expect(actionStatus(s, s.lastSeenAt, 'burger')).toEqual({ kind: 'unaffordable', cost: 4 });
+    expect(refusal(s, 'burger')).toMatchObject({ reason: 'not-enough-money', headShake: false });
   });
 
   it('not enough money wins over the refusals: greyed out, not a head shake', () => {
     const full = pet('regular', { hunger: 5, money: 0 });
     expect(actionStatus(full, full.lastSeenAt, 'burger')).toEqual({ kind: 'unaffordable', cost: 3 });
-    const sad = pet('regular', { happiness: 0, hunger: 2, money: 0 });
+    const sad = adult('regular', { happiness: 0, hunger: 2, money: 0 });
     expect(actionStatus(sad, sad.lastSeenAt, 'coffee')).toEqual({ kind: 'unaffordable', cost: 5 });
     const anorexic = pet('anorexic', { happiness: 2, hunger: 3, money: 1 });
     expect(refusal(anorexic, 'cake')).toMatchObject({ reason: 'not-enough-money', headShake: false });
@@ -480,7 +506,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
   }
 
   it('the first 4 are free, the 5th and later cost 0.5 Health each', () => {
-    const s = pet('regular', { health: 4, money: 100 });
+    const s = adult('regular', { health: 4, money: 100 });
     const done = coffees(s, at(s, 1), 4);
     expect(s.stats.health).toBe(4);
     expect(s.coffeeLog).toEqual(done);
@@ -492,20 +518,20 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
   });
 
   it('coffee is never refused for it', () => {
-    const s = pet('regular', { money: 100 });
+    const s = adult('regular', { money: 100 });
     coffees(s, at(s, 1), 6);
     expect(actionStatus(s, s.lastSeenAt, 'coffee')).toEqual({ kind: 'available' });
   });
 
   it('a coffee leaves the window exactly 24 h after it completed', () => {
-    const s = pet('regular', { health: 4, money: 100 });
+    const s = adult('regular', { health: 4, money: 100 });
     const [first] = coffees(s, at(s, 1), 4);
     surviveTo(s, 1440, refill);
     // Completes 1 ms before the first coffee is 24 h old: it still counts.
     perform(s, first! + 24 * HOUR_MS - 5_001, 'coffee');
     expect(s.stats.health).toBe(3.5);
 
-    const t = pet('regular', { health: 4, money: 100 });
+    const t = adult('regular', { health: 4, money: 100 });
     const [first2] = coffees(t, at(t, 1), 4, 60_000);
     surviveTo(t, 1440, refill);
     // Completes exactly 24 h after the first: only 3 left in the window, free.
@@ -518,7 +544,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
   });
 
   it('coffees that cost Health count in the window too', () => {
-    const s = pet('regular', { health: 5, money: 100 });
+    const s = adult('regular', { health: 5, money: 100 });
     const done = coffees(s, at(s, 1), 6); // the 5th and 6th cost
     expect(s.stats.health).toBe(4);
     surviveTo(s, 1441, { ...refill, health: 5 });
@@ -528,7 +554,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
   });
 
   it('a cancelled coffee does not count', () => {
-    const s = pet('regular', { health: 4, money: 100 });
+    const s = adult('regular', { health: 4, money: 100 });
     coffees(s, at(s, 1), 4);
     begin(s, s.lastSeenAt, 'coffee');
     cancelAction(s, s.lastSeenAt + 1_000);
@@ -537,7 +563,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
   });
 
   it('the Health loss can kill the pet', () => {
-    const s = pet('regular', { health: 0.5, money: 100 });
+    const s = adult('regular', { health: 0.5, money: 100 });
     coffees(s, at(s, 0), 4);
     expect(s.phase).toBe('alive');
     const events = perform(s, s.lastSeenAt, 'coffee');
@@ -547,7 +573,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
   });
 
   it('a new pet starts with an empty log and no coffee rush', () => {
-    const s = pet('regular', { health: 0.5, money: 100 });
+    const s = adult('regular', { health: 0.5, money: 100 });
     coffees(s, at(s, 0), 5);
     expect(s.phase).toBe('dead');
     expect(s.coffeeRushUntil).not.toBeNull();
@@ -558,7 +584,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
 
   describe('the coffee rush: from the 4th coffee within 24 h, the energy decay is 15 min faster for 6 h', () => {
     it('the 4th coffee starts it, 6 h from its completion; the first 3 do not', () => {
-      const s = pet('regular', { money: 100 });
+      const s = adult('regular', { money: 100 });
       const done = coffees(s, at(s, 1), 3);
       expect(s.coffeeRushUntil).toBeNull();
       const [fourth] = coffees(s, done[2]!, 1);
@@ -569,7 +595,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
 
     it('takes the awake decay from every 90 min to every 75, and back after 6 h', () => {
       // Hunger 4 + 2 from the coffees: 5, so Hunger only reaches 0 at minute 450.
-      const s = pet('regular', { energy: 5, hunger: 4, money: 100 });
+      const s = adult('regular', { energy: 5, hunger: 4, money: 100 });
       coffees(s, at(s, 0), 4); // done 20 s after minute 0: the rush covers the minutes up to 360
       expect(statAt(s, 74, 'energy')).toBe(5);
       expect(statAt(s, 75, 'energy')).toBe(4.5);
@@ -581,7 +607,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
     });
 
     it('a minute ending exactly 6 h after the coffee is no longer faster', () => {
-      const s = pet('regular', { energy: 5, hunger: 4, money: 100 });
+      const s = adult('regular', { energy: 5, hunger: 4, money: 100 });
       coffees(s, at(s, 1) - 12_500, 4); // 5 s, then 3 hasted coffees of 2.5 s: the 4th completes exactly at minute 1
       expect(s.coffeeRushUntil).toBe(at(s, 361));
       runTo(s, 360);
@@ -591,7 +617,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
     });
 
     it('each further coffee in the window restarts the full 6 h from its own completion', () => {
-      const s = pet('regular', { health: 4, money: 100 });
+      const s = adult('regular', { health: 4, money: 100 });
       coffees(s, at(s, 1), 4);
       surviveTo(s, 120, refill);
       const [fifth] = coffees(s, at(s, 120), 1);
@@ -599,7 +625,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
     });
 
     it('the window is the same as for the Health cost: a coffee exactly 24 h old no longer counts', () => {
-      const s = pet('regular', { money: 100 });
+      const s = adult('regular', { money: 100 });
       const done = coffees(s, at(s, 1), 4, 60_000);
       const rush = s.coffeeRushUntil;
       surviveTo(s, 1441, refill);
@@ -614,7 +640,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
     });
 
     it('stacks with Hunger 0: 90 → 75 → 60 min, or 105 → 90 → 75 at Fitness 5', () => {
-      const s = pet('regular', { money: 100 });
+      const s = adult('regular', { money: 100 });
       coffees(s, at(s, 1), 4);
       setStats(s, { hunger: 0 });
       expect(timerInfo(s, 'energyDecay').periodMin).toBe(60);
@@ -625,7 +651,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
     });
 
     it('the player can put the pet to bed or start a power nap only below Energy 1 (head shake)', () => {
-      const s = pet('regular', { money: 100 });
+      const s = adult('regular', { money: 100 });
       coffees(s, at(s, 1), 4);
       for (const energy of [2.5, 1]) {
         setStats(s, { energy });
@@ -639,7 +665,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
     });
 
     it('once the rush is over, the usual limits are back (bed < 3, nap < 4)', () => {
-      const s = pet('regular', { money: 100 });
+      const s = adult('regular', { money: 100 });
       coffees(s, at(s, 1), 4);
       surviveTo(s, 362, refill); // the 4th coffee completed 20 s after minute 1: the rush ends in minute 362
       expect(s.coffeeRushUntil).toBeLessThanOrEqual(s.lastTickAt);
@@ -650,7 +676,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
     });
 
     it('a collapse still puts the pet in bed during the rush', () => {
-      const s = pet('regular', { money: 100 });
+      const s = adult('regular', { money: 100 });
       const [, , , fourth] = coffees(s, at(s, 1), 4);
       setStats(s, { energy: 0.5 });
       const minute = Math.ceil((fourth! - s.bornAt!) / 60_000) + 75; // the decay, every 75 min
@@ -660,7 +686,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
     });
 
     it('a cancelled coffee does not start it', () => {
-      const s = pet('regular', { money: 100 });
+      const s = adult('regular', { money: 100 });
       coffees(s, at(s, 1), 3);
       begin(s, s.lastSeenAt, 'coffee');
       cancelAction(s, s.lastSeenAt + 1_000);
@@ -669,7 +695,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
   });
 
   it('recentCoffees counts what the next coffee depends on', () => {
-    const s = pet('regular', { money: 100 });
+    const s = adult('regular', { money: 100 });
     const [first] = coffees(s, at(s, 1), 3);
     expect(recentCoffees(s, s.lastSeenAt)).toBe(3);
     expect(recentCoffees(s, first! + 24 * HOUR_MS - 1)).toBe(3);
@@ -745,5 +771,272 @@ describe('5.3 Once-per-6 h bonuses', () => {
     perform(d, at(d, 1), 'cake');
     expect(d.stats.happiness).toBe(3.5);
     expect(d.cakeBonusAt).toBe(at(d, 1) + 10_000);
+  });
+});
+
+describe('5.3 Food prices follow the birthday cakes', () => {
+  /** What `perform` takes for `id` (money 10, Hunger low so every meal is accepted). */
+  function paid(s: GameState, id: ActionId): number {
+    const before = s.stats.money;
+    perform(s, s.lastSeenAt, id);
+    return before - s.stats.money;
+  }
+
+  it('burger, cake and salad: 1 coin more from the adult cake, also after the old one', () => {
+    for (const [cakes, burger, cake, salad] of [
+      [0, 3, 2, 1],
+      [1, 4, 3, 2],
+      [2, 4, 3, 2],
+    ] as const) {
+      for (const [id, cost] of [
+        ['burger', burger],
+        ['cake', cake],
+        ['salad', salad],
+      ] as const) {
+        const s = petWithCakes('regular', cakes, { age: OLD_FROM_AGE, money: 10, hunger: 0 });
+        expect(actionCost(s, id), `${id}, ${cakes} cakes`).toBe(cost);
+        expect(paid(s, id), `${id}, ${cakes} cakes`).toBe(cost);
+      }
+    }
+  });
+
+  it('a pet past 20 whose cake is waiting pays the young prices', () => {
+    const s = petWithCakes('regular', 0, { age: 25 });
+    expect(['burger', 'cake', 'salad'].map((id) => actionCost(s, id as ActionId))).toEqual([3, 2, 1]);
+  });
+
+  it('coffee, water and ketchup: the same price after every cake', () => {
+    for (const cakes of [0, 1, 2]) {
+      const s = petWithCakes('regular', cakes, { age: OLD_FROM_AGE });
+      expect(
+        ['coffee', 'water', 'ketchup'].map((id) => actionCost(s, id as ActionId)),
+        `${cakes} cakes`,
+      ).toEqual([5, 0, 0]);
+    }
+  });
+
+  it('food: one price per age step', () => {
+    // actionCost's `!` on FOOD[id].costByAgeStep[s.birthdaysCelebrated] relies on this length.
+    for (const food of Object.values(FOOD)) expect(food.costByAgeStep).toHaveLength(AGE_STEP_YEARS.length + 1);
+  });
+});
+
+describe('5.3 burger and the workout cooldown', () => {
+  const CUT_COOLDOWN = 4 * HOUR_MS;
+  const FULL_COOLDOWN = 6 * HOUR_MS;
+
+  /** Run to `minute` (stats kept up), then eat a burger. Returns its completion. */
+  function burger(s: GameState, minute: number): number {
+    surviveTo(s, minute);
+    setStats(s, { hunger: 1, happiness: 4, money: 20 });
+    const end = begin(s, s.lastSeenAt, 'burger');
+    advanceTo(s, end);
+    return end;
+  }
+
+  /** Run to `minute` (stats kept up), then work out. Returns its completion. */
+  function workout(s: GameState, minute: number): number {
+    surviveTo(s, minute);
+    setStats(s, { hunger: 3, energy: 4, hygiene: 4, happiness: 4 });
+    const end = begin(s, s.lastSeenAt, 'workout');
+    advanceTo(s, end);
+    return end;
+  }
+
+  it('no workout cooldown: a burger makes the next workout’s cooldown 4 h', () => {
+    const s = pet();
+    burger(s, 1);
+    expect(s.workoutCutStored).toBe(true);
+    expect(workoutCutState(s, s.lastSeenAt)).toBe('stored');
+    const end = workout(s, 2);
+    expect(s.cooldownUntil.workout).toBe(end + CUT_COOLDOWN);
+    expect(s.workoutCutStored).toBe(false);
+    expect(workoutCutState(s, end)).toBe('used');
+    expect(workoutCutState(s, end + CUT_COOLDOWN)).toBe('none');
+  });
+
+  it('a second burger before the workout stores nothing more', () => {
+    const s = pet();
+    burger(s, 1);
+    burger(s, 2);
+    const end = workout(s, 3);
+    expect(s.cooldownUntil.workout).toBe(end + CUT_COOLDOWN);
+  });
+
+  it('the stored cut is used once', () => {
+    const s = pet();
+    burger(s, 1);
+    workout(s, 2);
+    const end = workout(s, 2 + 5 * 60);
+    expect(s.cooldownUntil.workout).toBe(end + FULL_COOLDOWN);
+    expect(workoutCutState(s, end)).toBe('none');
+  });
+
+  it('a burger during a running 6 h cooldown ends it 2 h earlier, a second one does nothing', () => {
+    const s = pet();
+    const end = workout(s, 1);
+    burger(s, 60);
+    expect(s.cooldownUntil.workout).toBe(end + CUT_COOLDOWN);
+    expect(workoutCutState(s, s.lastSeenAt)).toBe('used');
+    burger(s, 120);
+    expect(s.cooldownUntil.workout).toBe(end + CUT_COOLDOWN);
+    expect(s.workoutCutStored).toBe(false);
+  });
+
+  it('a burger during the 4 h cooldown from a stored cut does nothing', () => {
+    const s = pet();
+    burger(s, 1);
+    const end = workout(s, 2);
+    burger(s, 60);
+    expect(s.cooldownUntil.workout).toBe(end + CUT_COOLDOWN);
+    expect(s.workoutCutStored).toBe(false);
+  });
+
+  it('a burger with less than 2 h left makes the workout available at its completion, and stores nothing', () => {
+    const s = pet();
+    workout(s, 1); // its cooldown ends near minute 371
+    const burgerEnd = burger(s, 300);
+    expect(s.cooldownUntil.workout).toBe(burgerEnd);
+    expect(actionStatus(s, burgerEnd, 'workout').kind).toBe('available');
+    expect(s.workoutCutStored).toBe(false);
+    const end = workout(s, 301);
+    expect(s.cooldownUntil.workout).toBe(end + FULL_COOLDOWN);
+  });
+
+  it('a burger after the cooldown has run out stores a cut', () => {
+    const s = pet();
+    workout(s, 1);
+    burger(s, 400);
+    expect(s.workoutCutStored).toBe(true);
+    const end = workout(s, 401);
+    expect(s.cooldownUntil.workout).toBe(end + CUT_COOLDOWN);
+  });
+
+  it('a cancelled burger does nothing; a cancelled workout keeps the stored cut', () => {
+    const idle = pet();
+    setStats(idle, { hunger: 1, money: 20 });
+    begin(idle, at(idle, 1), 'burger');
+    cancelAction(idle, at(idle, 1) + 10_000);
+    expect(idle.workoutCutStored).toBe(false);
+
+    const cooling = pet();
+    const end = workout(cooling, 1);
+    surviveTo(cooling, 60);
+    setStats(cooling, { hunger: 1, money: 20 });
+    begin(cooling, cooling.lastSeenAt, 'burger');
+    cancelAction(cooling, cooling.lastSeenAt + 10_000);
+    expect(cooling.cooldownUntil.workout).toBe(end + FULL_COOLDOWN);
+
+    const stored = pet();
+    burger(stored, 1);
+    surviveTo(stored, 2);
+    setStats(stored, { hunger: 3, energy: 4, hygiene: 4 });
+    begin(stored, stored.lastSeenAt, 'workout');
+    cancelAction(stored, stored.lastSeenAt + MINUTE_MS);
+    expect(stored.workoutCutStored).toBe(true);
+    const workoutEnd = workout(stored, 3);
+    expect(stored.cooldownUntil.workout).toBe(workoutEnd + CUT_COOLDOWN);
+  });
+
+  it('every type: the workout gets 4 h after a burger, the active type’s too', () => {
+    for (const type of PET_TYPES) {
+      const s = pet(type as PetType);
+      burger(s, 1);
+      const end = workout(s, 2);
+      expect(s.cooldownUntil.workout, type).toBe(end + CUT_COOLDOWN);
+    }
+  });
+
+  it('a new life clears the cut', () => {
+    const stored = pet();
+    burger(stored, 1);
+    debugNewEgg(stored, at(stored, 2));
+    expect(stored.workoutCutStored).toBe(false);
+
+    const used = pet();
+    workout(used, 1);
+    burger(used, 60);
+    debugNewEgg(used, at(used, 61));
+    expect(used.workoutCutCooldownEnd).toBeNull();
+  });
+});
+
+describe('5.3 Adult food', () => {
+  it('coffee: not offered before the adult cake', () => {
+    for (const s of [
+      petWithCakes('regular', 0, { age: ADULT_FROM_AGE - 1, money: 10 }),
+      petWithCakes('regular', 0, { age: 25, money: 10 }), // its cake is still waiting
+    ]) {
+      expect(actionOffered(s, 'coffee')).toBe(false);
+      expect(actionStatus(s, s.lastSeenAt, 'coffee')).toEqual({ kind: 'unavailable', reason: 'too-young' });
+      expect(startAction(s, s.lastSeenAt, 'coffee')).toMatchObject({
+        ok: false,
+        reason: 'too-young',
+        headShake: false,
+      });
+      expect(s.action).toBeNull();
+    }
+    const adult = petWithCakes('regular', 0, { age: 25, money: 10 });
+    celebrateBirthday(adult, adult.lastSeenAt);
+    expect(actionOffered(adult, 'coffee')).toBe(true);
+    expect(completedChanges(perform(adult, adult.lastSeenAt, 'coffee'))).toMatchObject({ energy: 1 });
+  });
+
+  it('debug setAge back under 20 takes the coffee away again', () => {
+    const s = petWithCakes('regular', 1, { age: 25, money: 10 });
+    expect(actionOffered(s, 'coffee')).toBe(true);
+    debugSetField(s, s.lastSeenAt, 'age', ADULT_FROM_AGE - 1);
+    expect(actionOffered(s, 'coffee')).toBe(false);
+    expect(actionStatus(s, s.lastSeenAt, 'coffee')).toEqual({ kind: 'unavailable', reason: 'too-young' });
+  });
+
+  it('other food is offered at any age', () => {
+    const s = pet();
+    for (const id of FOODS.filter((f) => f !== 'coffee')) expect(actionOffered(s, id), id).toBe(true);
+  });
+});
+
+describe('5.3 Potato', () => {
+  it('potato: 8 s, 1 coin, +1.5 Hunger, −1 Hygiene then −0.5 more 30 min later (a meal)', () => {
+    const s = adult('regular', { hunger: 1, hygiene: 4 });
+    const start = s.lastSeenAt;
+    const events = perform(s, start, 'potato');
+    expect(completedChanges(events)).toEqual({ hunger: 1.5, hygiene: -1, money: -1 });
+    expect(events[0]).toMatchObject({ at: start + 8_000 });
+    expect(s.cooldownUntil).toEqual({});
+    expect(s.mealHygieneDue).toEqual([start + 8_000 + 30 * MINUTE_MS]);
+  });
+
+  it('potato: refused at Hunger 5 (head shake), and an overeat from Hunger 4.5', () => {
+    const full = adult('regular', { hunger: 5 });
+    expect(startAction(full, full.lastSeenAt, 'potato')).toMatchObject({ reason: 'hunger-full', headShake: true });
+    const under = adult('regular', { hunger: 4 });
+    expect(perform(under, under.lastSeenAt, 'potato').some((e) => e.type === 'overate')).toBe(false);
+    const over = adult('regular', { hunger: 4.5 });
+    expect(perform(over, over.lastSeenAt, 'potato').some((e) => e.type === 'overate')).toBe(true);
+  });
+
+  it('potato: not offered before the adult cake', () => {
+    for (const s of [
+      petWithCakes('regular', 0, { age: ADULT_FROM_AGE - 1, money: 10 }),
+      petWithCakes('regular', 0, { age: 25, money: 10 }),
+    ]) {
+      expect(actionOffered(s, 'potato')).toBe(false);
+      expect(actionStatus(s, s.lastSeenAt, 'potato')).toEqual({ kind: 'unavailable', reason: 'too-young' });
+      expect(startAction(s, s.lastSeenAt, 'potato')).toMatchObject({
+        ok: false,
+        reason: 'too-young',
+        headShake: false,
+      });
+    }
+    expect(actionOffered(adult(), 'potato')).toBe(true);
+  });
+
+  it('potato: 1 coin after the old cake too', () => {
+    for (const cakes of [1, 2]) {
+      const s = petWithCakes('regular', cakes, { age: OLD_FROM_AGE, money: 10, hunger: 1 });
+      expect(actionCost(s, 'potato'), `${cakes} cakes`).toBe(1);
+      expect(completedChanges(perform(s, s.lastSeenAt, 'potato')).money, `${cakes} cakes`).toBe(-1);
+    }
   });
 });

@@ -1,4 +1,4 @@
-import { actionCost, actionStatus, isBusy, jobLevel } from '../sim';
+import { actionCost, actionOffered, actionStatus, isBusy, jobLevel } from '../sim';
 import type { ActionId, GameState } from '../sim';
 import { formatCountdown } from './format';
 import type { CategoryId } from './nav';
@@ -17,7 +17,12 @@ export interface Category {
 }
 
 export const CATEGORIES: readonly Category[] = [
-  { id: 'food', label: 'Food', icon: 'icon.food', items: ['burger', 'cake', 'salad', 'ketchup', 'coffee', 'water'] },
+  {
+    id: 'food',
+    label: 'Food',
+    icon: 'icon.food',
+    items: ['burger', 'cake', 'salad', 'potato', 'ketchup', 'coffee', 'water'],
+  },
   { id: 'sleeping', label: 'Sleeping', icon: 'icon.sleeping', items: ['bed', 'powerNap'] },
   { id: 'bathing', label: 'Bathing', icon: 'icon.bathing', items: ['bath', 'washHands'] },
   {
@@ -38,6 +43,7 @@ export const ACTION_LABELS: Readonly<Record<ActionId, string>> = {
   burger: 'Burger',
   cake: 'Cake',
   salad: 'Salad bowl',
+  potato: 'Potato',
   ketchup: 'Ketchup',
   coffee: 'Coffee',
   water: 'Water',
@@ -61,6 +67,7 @@ export const ACTION_ICONS: Readonly<Record<ActionId, string>> = {
   burger: 'icon.hunger',
   cake: 'icon.item.cake',
   salad: 'icon.item.salad',
+  potato: 'icon.item.potato',
   ketchup: 'icon.item.ketchup',
   coffee: 'icon.item.coffee',
   water: 'icon.item.water',
@@ -148,15 +155,21 @@ export interface CategoryView {
   enabled: boolean;
 }
 
+/** The items of a category that exist for this pet: adult food only from the adult cake (5.3). */
+function offeredItems(s: GameState, c: Category): MenuItemId[] {
+  return c.items.filter((id) => id === 'bed' || actionOffered(s, id));
+}
+
 export function categoryViews(s: GameState, now: number): CategoryView[] {
   return CATEGORIES.map((c) => ({
     id: c.id,
     label: c.label,
     icon: c.icon,
-    enabled: c.items.some((id) => itemView(s, now, id).state.kind !== 'disabled'),
+    enabled: offeredItems(s, c).some((id) => itemView(s, now, id).state.kind !== 'disabled'),
   }));
 }
 
+/** A category's items, without the ones that don't exist for this pet yet (5.3). */
 export function itemViews(s: GameState, now: number, id: CategoryId): MenuItemView[] {
-  return category(id).items.map((item) => itemView(s, now, item));
+  return offeredItems(s, category(id)).map((item) => itemView(s, now, item));
 }

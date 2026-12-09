@@ -3,7 +3,7 @@ import { LIBRARY } from '../../src/render/sprites';
 import { ACTION_IDS, HOUR_MS, actionCost, advanceTo, debugSetField } from '../../src/sim';
 import { STAT_ROWS } from '../../src/ui/bars';
 import { ACTION_ICONS, BED_ICONS, CATEGORIES, categoryViews, itemView, itemViews } from '../../src/ui/menu';
-import { begin, pet } from '../helpers';
+import { begin, pet, petWithCakes } from '../helpers';
 import { deadPet } from './helpers';
 
 describe('actions menu contents (9.3)', () => {
@@ -29,6 +29,30 @@ describe('actions menu contents (9.3)', () => {
       'icon.chart',
     ];
     for (const id of ids) expect(LIBRARY.has(id), id).toBe(true);
+  });
+});
+
+describe('adult food in the menu (5.3, 9.3)', () => {
+  it('the food menu has no coffee before the adult cake', () => {
+    const young = petWithCakes('regular', 0, { age: 25 });
+    expect(itemViews(young, young.lastSeenAt, 'food').map((i) => i.id)).toEqual([
+      'burger',
+      'cake',
+      'salad',
+      'ketchup',
+      'water',
+    ]);
+    const adult = petWithCakes('regular', 1, { age: 25 });
+    expect(itemViews(adult, adult.lastSeenAt, 'food').map((i) => i.id)).toEqual([
+      'burger',
+      'cake',
+      'salad',
+      'potato',
+      'ketchup',
+      'coffee',
+      'water',
+    ]);
+    expect(itemView(adult, adult.lastSeenAt, 'potato')).toMatchObject({ label: 'Potato', price: 1 });
   });
 });
 

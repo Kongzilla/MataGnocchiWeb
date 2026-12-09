@@ -486,14 +486,16 @@ describe('8.5 Birthdays', () => {
     expect(lookStage(s)).toBe('young');
   });
 
-  it('the doctor’s price follows the age, not the cake (5.7)', () => {
-    for (const [age, cost] of [
-      [ADULT_FROM_AGE, 7],
-      [OLD_FROM_AGE, 9],
+  it('the doctor’s price follows the cakes, not the age (5.7)', () => {
+    for (const [age, young, adult] of [
+      [ADULT_FROM_AGE, 6, 7],
+      [OLD_FROM_AGE, 6, 7],
     ] as const) {
       const s = aged(age);
       expect(birthdayPending(s)).toBe(true);
-      expect(actionCost(s, 'doctor')).toBe(cost);
+      expect(actionCost(s, 'doctor'), `age ${age}, no cake`).toBe(young);
+      celebrateBirthday(s, at(s, 1));
+      expect(actionCost(s, 'doctor'), `age ${age}, the adult cake`).toBe(adult);
     }
   });
 

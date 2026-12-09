@@ -10,7 +10,7 @@ import {
   wakeUp,
 } from '../../src/sim';
 import type { SimEvent } from '../../src/sim';
-import { T0, at, begin, newborn, perform, pet, runTo, setStats, statAt, surviveTo } from '../helpers';
+import { T0, at, begin, newborn, perform, pet, runTo, setStats, statAt, surviveTo, adult } from '../helpers';
 
 describe('4.5 Energy', () => {
   describe('decay', () => {
@@ -146,11 +146,11 @@ describe('4.5 Energy cap', () => {
   });
 
   it('no gain goes above it: the excess is lost', () => {
-    const coffee = pet('regular', { happiness: 1.5, energy: 4 });
+    const coffee = adult('regular', { happiness: 1.5, energy: 4 });
     perform(coffee, at(coffee, 0), 'coffee'); // +1
     expect(coffee.stats.energy).toBe(4.5);
 
-    const nap = pet('regular', { happiness: 0.5, energy: 3 });
+    const nap = adult('regular', { happiness: 0.5, energy: 3 });
     perform(nap, at(nap, 0), 'powerNap'); // +1.5
     expect(nap.stats.energy).toBe(3.5);
   });

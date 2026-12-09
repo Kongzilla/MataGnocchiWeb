@@ -23,6 +23,7 @@ import {
   runTo,
   setStats,
   surviveTo,
+  adult,
 } from '../helpers';
 
 // Section 6: the type rules that change actions. Overeating for the hyperphagic type is in actions-food.
@@ -192,7 +193,7 @@ describe('6 Hyperphagic: Happiness capped at 4, except therapy and the hunger ov
 
   it('drinks never trigger it', () => {
     for (const id of ['coffee', 'water'] as const) {
-      const s = pet('hyperphagic', { hunger: 5, happiness: 3, money: 20 });
+      const s = adult('hyperphagic', { hunger: 5, happiness: 3, money: 20 });
       perform(s, at(s, 1), id); // 5.5
       expect(s.stats.happiness).toBe(3);
     }
@@ -261,14 +262,14 @@ describe('6 Anorexic: Hunger cannot exceed Happiness, never capped below 2', () 
   });
 
   it('food is refused when Hunger ≥ Happiness (head shake)', () => {
-    const s = pet('anorexic', { hunger: 3 }); // Happiness starts at 3
+    const s = adult('anorexic', { hunger: 3 }); // Happiness starts at 3
     expect(s.stats.happiness).toBe(3);
     expect(startAction(s, s.lastSeenAt, 'coffee')).toMatchObject({
       ok: false,
       reason: 'anorexic-hunger',
       headShake: true,
     });
-    const t = pet('anorexic', { hunger: 2.5 });
+    const t = adult('anorexic', { hunger: 2.5 });
     expect(startAction(t, t.lastSeenAt, 'coffee').ok).toBe(true);
   });
 
@@ -308,7 +309,7 @@ describe('6 Anorexic: Hunger cannot exceed Happiness, never capped below 2', () 
   });
 
   it('drinks never trigger it (they can only reach the maximum)', () => {
-    const s = pet('anorexic', { hunger: 2.5, happiness: 3, money: 20 });
+    const s = adult('anorexic', { hunger: 2.5, happiness: 3, money: 20 });
     perform(s, at(s, 1), 'coffee'); // exactly 3
     expect(s.stats).toMatchObject({ hunger: 3, happiness: 3 });
   });

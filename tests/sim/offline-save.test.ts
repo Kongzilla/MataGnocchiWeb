@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ADULT_FROM_AGE,
   MINUTE_MS,
   SAVE_VERSION,
   actionStatus,
   advanceTo,
   birthdayPending,
   cancelAction,
+  celebrateBirthday,
   createGame,
   debugSetField,
   deserialize,
@@ -64,6 +66,9 @@ const COMMANDS: Command[] = (
     [born + 13 * H + 30 * MINUTE_MS, act('ketchup')],
     [born + 14 * H + 7, act('arts')],
     [born + 15 * H + 2_345, act('walk')],
+    // Coffee is adult food (5.3): the pet turns 20 and its cake plays first.
+    [born + 16 * H, (s, now) => debugSetField(s, now, 'age', ADULT_FROM_AGE)],
+    [born + 16 * H + 5, celebrateBirthday],
     ...[0, 1, 2, 3, 4, 5].map((k): Command => [born + 16 * H + k * 7_000 + 17, act('coffee')]),
     // Happiness 0.5 at 5 min caps Energy at 3.5 (4.5): it is 2.5 at 160 min, below the bed's 3.
     [born + 160 * MINUTE_MS + 17_000, goToBed],
@@ -293,7 +298,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(22);
+    expect(SAVE_VERSION).toBe(23);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -343,6 +348,8 @@ describe('Save / load', () => {
     // The new walk action has no cooldown, and coffees are counted from now.
     expect(startAction(s, s.lastSeenAt, 'walk').ok).toBe(true);
     advanceTo(s, s.action!.endsAt);
+    debugSetField(s, s.lastSeenAt, 'age', ADULT_FROM_AGE); // coffee is adult food (5.3)
+    expect(celebrateBirthday(s, s.lastSeenAt).ok).toBe(true);
     for (let i = 0; i < 5; i++) {
       const r = startAction(s, s.lastSeenAt, 'coffee');
       expect(r.ok).toBe(true);
@@ -444,6 +451,8 @@ describe('Save / load', () => {
       unpairedOvereatAt: null,
       birthdaysCelebrated: v19StepsAt(old.minutesAlive),
       walkConsolationAt: null,
+      workoutCutStored: false,
+      workoutCutCooldownEnd: null,
     });
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
@@ -720,6 +729,28 @@ describe('Save / load', () => {
     advanceTo(s, endsAt);
     expect(s.stats.happiness).toBe(2.5);
     expect(s.walkConsolationAt).toBe(endsAt);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('migrates a version 22 save (before the burger’s cut): a running workout cooldown can still be cut', () => {
+    const old = pet('regular', { money: 20 });
+    setStats(old, { hunger: 3, energy: 4, hygiene: 4 });
+    startAction(old, at(old, 1), 'workout');
+    const workoutEnd = old.action!.endsAt;
+    advanceTo(old, workoutEnd);
+    advanceTo(old, at(old, 60));
+    const file = JSON.parse(serialize(old));
+    delete file.state.workoutCutStored;
+    delete file.state.workoutCutCooldownEnd;
+    expect(deserialize(JSON.stringify(file))).toBeNull(); // required in the current version
+    const s = deserialize(JSON.stringify({ ...file, version: 22 }))!;
+    expect(s.workoutCutStored).toBe(false);
+    expect(s.workoutCutCooldownEnd).toBeNull();
+    expect(s).toEqual(old);
+    setStats(s, { hunger: 1 });
+    startAction(s, s.lastSeenAt, 'burger');
+    advanceTo(s, s.action!.endsAt);
+    expect(s.cooldownUntil.workout).toBe(workoutEnd + 4 * H);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
 
@@ -1061,6 +1092,8 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
   unpairedOvereatAt: null;
   birthdaysCelebrated: number;
   walkConsolationAt: null;
+  workoutCutStored: false;
+  workoutCutCooldownEnd: null;
 } {
   return {
     ...state,
@@ -1073,6 +1106,8 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
     unpairedOvereatAt: null, // v18 → v19: no overeat waiting for its pair
     birthdaysCelebrated: v19StepsAt(state.minutesAlive), // v19 → v20: the steps reached
     walkConsolationAt: null, // v21 → v22: no failed walk has given its Happiness yet
+    workoutCutStored: false, // v22 → v23: no burger's cut waiting
+    workoutCutCooldownEnd: null, // v22 → v23: no workout cooldown cut yet
   };
 }
 

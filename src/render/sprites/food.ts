@@ -17,8 +17,8 @@ import { ARMS, LEGS, TRUNK } from './gnocchi';
 // Nothing covers the eyes or the mouth: the food stops just below the open mouth. The cane is put
 // aside while the right hand is busy. Props are never palette-swapped and never use the body keys.
 //
-// Keys: k outline, w white, o bun, l/L lettuce, n patty, r/R red (cherry, ketchup), p pink,
-// e sponge, c light blue (water, bowl), G grey (fork), g steam.
+// Keys: k outline, w white, o bun, l/L lettuce, n patty and potato skin, N potato spots, r/R red (cherry, ketchup), p pink,
+// e sponge, y potato inside, c light blue (water, bowl), G grey (fork), g steam.
 
 /** Both hands in front, low: holding food or a glass between bites. */
 export const ARMS_HOLD = defineSprite({
@@ -596,6 +596,69 @@ export const CAKE_CRUMBS_2 = defineSprite({
   ],
 });
 
+/** The boiled potato, whole: small and round, light brown with a few darker spots. */
+export const POTATO = defineSprite({
+  name: 'prop.potato.full',
+  origin: [0, 0],
+  rows: [
+    '..kkkk..',
+    '.knnNnk.',
+    'knNnnnnk',
+    'knnnnNnk',
+    '.knnnnk.',
+    '..kkkk..',
+  ],
+});
+
+/** The potato after a first bite, its pale yellow inside showing. */
+export const POTATO_EATEN_1 = defineSprite({
+  name: 'prop.potato.eaten.1',
+  origin: [0, 0],
+  rows: [
+    '..kkk...',
+    '.knyk...',
+    'knNyyk..',
+    'knnnyykk',
+    '.knnnnk.',
+    '..kkkk..',
+  ],
+});
+
+/** The potato after a second bite: the last piece. */
+export const POTATO_EATEN_2 = defineSprite({
+  name: 'prop.potato.eaten.2',
+  origin: [0, 0],
+  rows: [
+    '........',
+    '........',
+    'kkkk....',
+    'kyyykkkk',
+    '.knyyyk.',
+    '..kkkk..',
+  ],
+});
+
+export const POTATO_CRUMBS_1 = defineSprite({
+  name: 'prop.potato.crumbs.1',
+  origin: [1, 0],
+  rows: [
+    'y..',
+    '...',
+    '..y',
+  ],
+});
+
+export const POTATO_CRUMBS_2 = defineSprite({
+  name: 'prop.potato.crumbs.2',
+  origin: [1, 0],
+  rows: [
+    '....',
+    '.y..',
+    '....',
+    'y..y',
+  ],
+});
+
 /** The salad bowl, whole. */
 export const SALAD = defineSprite({
   name: 'prop.salad.full',
@@ -879,6 +942,11 @@ export const FOOD_SPRITES = [
   CAKE_EATEN_3,
   CAKE_CRUMBS_1,
   CAKE_CRUMBS_2,
+  POTATO,
+  POTATO_EATEN_1,
+  POTATO_EATEN_2,
+  POTATO_CRUMBS_1,
+  POTATO_CRUMBS_2,
   SALAD,
   SALAD_EATEN_1,
   SALAD_EATEN_2,
@@ -981,6 +1049,19 @@ export const CAKE_POSE: Animation = {
     food: [CAKE, CAKE_EATEN_1, CAKE_EATEN_2, CAKE_EATEN_3],
     durationMs: FOOD.cake.durationMs,
     crumbs: [CAKE_CRUMBS_1, CAKE_CRUMBS_2],
+    props: held,
+    arms: twoHands,
+  }),
+};
+
+/** The potato: 8 s, so 3 bites, each taking a stage (whole, two eaten stages, then gone). */
+export const POTATO_POSE: Animation = {
+  name: 'pose.potato',
+  timedToAction: true,
+  frames: meal({
+    food: [POTATO, POTATO_EATEN_1, POTATO_EATEN_2],
+    durationMs: FOOD.potato.durationMs,
+    crumbs: [POTATO_CRUMBS_1, POTATO_CRUMBS_2],
     props: held,
     arms: twoHands,
   }),
@@ -1116,4 +1197,12 @@ export const KETCHUP_POSE: Animation = {
   ],
 };
 
-export const FOOD_ANIMATIONS: Animation[] = [BURGER_POSE, CAKE_POSE, SALAD_POSE, COFFEE_POSE, WATER_POSE, KETCHUP_POSE];
+export const FOOD_ANIMATIONS: Animation[] = [
+  BURGER_POSE,
+  CAKE_POSE,
+  SALAD_POSE,
+  POTATO_POSE,
+  COFFEE_POSE,
+  WATER_POSE,
+  KETCHUP_POSE,
+];

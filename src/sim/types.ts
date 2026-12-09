@@ -97,6 +97,7 @@ export const ACTION_IDS = [
   'burger',
   'cake',
   'salad',
+  'potato',
   'coffee',
   'water',
   'ketchup',
@@ -164,7 +165,7 @@ export interface GameState {
   hatchAnimationPending: boolean;
   /**
    * How many age steps (`AGE_STEP_YEARS`) have had their birthday cake (8.5): 0 to 2. The look
-   * (7.3) follows it, not the age. Raised by `celebrateBirthday`, one step at a time.
+   * (7.3) and the prices (5.3, 5.7) follow it, not the age. Raised by `celebrateBirthday`, one step at a time.
    */
   birthdaysCelebrated: number;
   /** The action in progress (the pet is busy), or null. */
@@ -196,6 +197,16 @@ export interface GameState {
    * Fitness comes in pairs, 4.2).
    */
   unpairedOvereatAt: number | null;
+  /**
+   * A burger completed with no workout cooldown running has stored its cut (5.3): the next completed
+   * workout gets a cooldown shorter by BURGER_WORKOUT_CUT_MS, and the cut is used.
+   */
+  workoutCutStored: boolean;
+  /**
+   * Wall-clock ms at which the workout cooldown that has had a burger's cut ends, or null (5.3). That
+   * cooldown counts as cut while `cooldownUntil.workout` equals it, so a burger can't cut it again.
+   */
+  workoutCutCooldownEnd: number | null;
   /**
    * Wall-clock ms at which each completed meal's delayed Hygiene loss is due, one entry per meal,
    * oldest first (4.4, 5.3). Each is applied, then removed, in the minute step whose end reaches it.
@@ -233,6 +244,7 @@ export const WALL_CLOCK_FIELDS = [
   'unpairedBuskAt',
   'unpairedOvereatAt',
   'mealHygieneDue',
+  'workoutCutCooldownEnd',
 ] as const satisfies readonly NumericField[];
 export type WallClockField = (typeof WALL_CLOCK_FIELDS)[number];
 
@@ -285,6 +297,8 @@ export type RefusalReason =
   | 'not-egg'
   | 'no-birthday'
   // Actions (section 5)
+  /** Adult food (coffee) before the adult birthday cake (5.3): not in the menu. */
+  | 'too-young'
   | 'asleep'
   | 'cooldown'
   | 'not-busy'
@@ -310,14 +324,15 @@ export type CommandResult =
 /**
  * What the actions menu shows for an action (spec 5.2):
  * - available
- * - unavailable: the menu itself is not offered (not alive, busy, asleep)
+ * - unavailable: the menu itself is not offered (not alive, busy, asleep), or this item isn't
+ *   (adult food before the adult cake: the menu leaves it out)
  * - cooldown: greyed out with a countdown to `readyAt`
  * - unaffordable: greyed out with its price, no head shake (not enough money for `cost`)
  * - refused: selectable, but selecting it plays the head shake
  */
 export type ActionStatus =
   | { kind: 'available' }
-  | { kind: 'unavailable'; reason: 'not-alive' | 'busy' | 'asleep' }
+  | { kind: 'unavailable'; reason: 'not-alive' | 'too-young' | 'busy' | 'asleep' }
   | { kind: 'cooldown'; readyAt: number }
   | { kind: 'unaffordable'; cost: number }
   | { kind: 'refused'; reason: RefusalReason };

@@ -46,6 +46,7 @@ import {
   perform,
   performWithRoll,
   pet,
+  petWithCakes,
   rigNextRoll,
   rollsAtCompletion,
   runTo,
@@ -597,50 +598,46 @@ describe('5.7 Healing', () => {
     check(pet('regular', { money: 6 }), 'doctor', 13, 4, { health: 2.5, money: -6 });
   });
 
-  it('doctor: 6 coins, 7 from 20 years, 9 from 50 to the end of its life', () => {
-    for (const [age, cost] of [
-      [ADULT_FROM_AGE - 1, 6],
-      [ADULT_FROM_AGE, 7],
-      [OLD_FROM_AGE - 1, 7],
-      [OLD_FROM_AGE, 9],
-      [70, 9],
+  it('doctor: 6 coins, 7 from the adult birthday cake, 9 from the old one', () => {
+    for (const [age, cakes, cost] of [
+      [ADULT_FROM_AGE - 1, 0, 6],
+      [ADULT_FROM_AGE, 0, 6], // its cake is still waiting
+      [ADULT_FROM_AGE, 1, 7],
+      [OLD_FROM_AGE, 1, 7], // the old cake is still waiting
+      [OLD_FROM_AGE, 2, 9],
+      [70, 2, 9],
     ] as const) {
-      const s = pet('regular', { money: 10, age });
-      expect(actionCost(s, 'doctor'), `age ${age}`).toBe(cost);
-      expect(completedChanges(perform(s, at(s, 1), 'doctor')), `age ${age}`).toEqual({ health: 2.5, money: -cost });
+      const s = petWithCakes('regular', cakes, { money: 10, age });
+      expect(actionCost(s, 'doctor'), `age ${age}, ${cakes} cakes`).toBe(cost);
+      expect(completedChanges(perform(s, at(s, 1), 'doctor')), `age ${age}, ${cakes} cakes`).toEqual({
+        health: 2.5,
+        money: -cost,
+      });
     }
   });
 
   it('doctor: one price per age step reached, from none to all of them', () => {
-    // actionCost's `!` on DOCTOR.costByAgeStep[ageStepsReached(s)] relies on this length.
+    // actionCost's `!` on DOCTOR.costByAgeStep[s.birthdaysCelebrated] relies on this length.
     expect(DOCTOR.costByAgeStep).toHaveLength(AGE_STEP_YEARS.length + 1);
   });
 
-  it('doctor: an adult with 6 coins or an old pet with 8 can’t afford it (greyed out with its price)', () => {
-    for (const [age, money, cost] of [
-      [ADULT_FROM_AGE, 6, 7],
-      [OLD_FROM_AGE, 8, 9],
+  it('doctor: an adult (cake played) with 6 coins or an old pet with 8 can’t afford it (greyed out with its price)', () => {
+    for (const [age, cakes, money, cost] of [
+      [ADULT_FROM_AGE, 1, 6, 7],
+      [OLD_FROM_AGE, 2, 8, 9],
     ] as const) {
-      const s = pet('regular', { money, age });
+      const s = petWithCakes('regular', cakes, { money, age });
       expect(actionStatus(s, s.lastSeenAt, 'doctor')).toEqual({ kind: 'unaffordable', cost });
       expect(startAction(s, s.lastSeenAt, 'doctor')).toMatchObject({ reason: 'not-enough-money', headShake: false });
     }
   });
 
-  it('doctor: turning adult or old during the visit charges the new price, never below 0 coins', () => {
-    for (const [age, money, after] of [
-      [ADULT_FROM_AGE, 9, 2],
-      [ADULT_FROM_AGE, 6, 0],
-      [OLD_FROM_AGE, 10, 1],
-      [OLD_FROM_AGE, 7, 0],
-    ] as const) {
-      const s = pet('regular', { money, age: age - 1 });
-      s.minutesAlive = age * MINUTES_PER_YEAR - 5; // the step comes 5 min into the 13-min visit
-      perform(s, s.lastSeenAt, 'doctor');
-      expect(s.minutesAlive).toBeGreaterThanOrEqual(age * MINUTES_PER_YEAR);
-      expect(s.stats.money).toBe(after);
-      expect(s.stats.health).toBe(4.5);
-    }
+  it('doctor: the price at completion is the price at the start, even when the pet turns 20 during the visit', () => {
+    const s = pet('regular', { money: 10, age: ADULT_FROM_AGE - 1 });
+    s.minutesAlive = ADULT_FROM_AGE * MINUTES_PER_YEAR - 5; // 20 years 5 min into the 13-min visit
+    perform(s, s.lastSeenAt, 'doctor');
+    expect(s.minutesAlive).toBeGreaterThanOrEqual(ADULT_FROM_AGE * MINUTES_PER_YEAR);
+    expect(s.stats.money).toBe(4);
   });
 
   it('therapy: 8 min, 7 coins, 9 h cooldown, +2 Happiness', () => {

@@ -21,6 +21,7 @@ const NO_HEAD_SHAKE: ReadonlySet<RefusalReason> = new Set<RefusalReason>([
   'asleep',
   'cooldown',
   'not-enough-money',
+  'too-young',
   'not-busy',
   'already-in-bed',
   'not-in-bed',

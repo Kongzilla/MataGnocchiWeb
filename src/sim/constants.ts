@@ -171,15 +171,17 @@ export const HOUR_MS = 60 * MINUTE_MS;
 
 /**
  * Food (5.3). `hunger` is the Hunger gain. Drinks (coffee, water) are not meals: no Hygiene cost,
- * and they are allowed at full Hunger.
+ * and they are allowed at full Hunger. Like the doctor's, the price follows the birthday cakes that
+ * have played (8.5): `costByAgeStep` holds it before the adult cake, from it, and from the old one.
  */
 export const FOOD = {
-  burger: { durationMs: 30 * SECOND_MS, cost: 3, hunger: 3.5, cooldownMs: 0, drink: false },
-  cake: { durationMs: 10 * SECOND_MS, cost: 2, hunger: 1.5, cooldownMs: 0, drink: false },
-  salad: { durationMs: 20 * SECOND_MS, cost: 1, hunger: 2.5, cooldownMs: 0, drink: false },
-  coffee: { durationMs: 5 * SECOND_MS, cost: 5, hunger: 0.5, cooldownMs: 0, drink: true },
-  water: { durationMs: 5 * SECOND_MS, cost: 0, hunger: 1, cooldownMs: 4 * HOUR_MS, drink: true },
-  ketchup: { durationMs: 5 * SECOND_MS, cost: 0, hunger: 1, cooldownMs: 0, drink: false },
+  burger: { durationMs: 30 * SECOND_MS, costByAgeStep: [3, 4, 4], hunger: 3.5, cooldownMs: 0, drink: false },
+  cake: { durationMs: 10 * SECOND_MS, costByAgeStep: [2, 3, 3], hunger: 1.5, cooldownMs: 0, drink: false },
+  salad: { durationMs: 20 * SECOND_MS, costByAgeStep: [1, 2, 2], hunger: 2.5, cooldownMs: 0, drink: false },
+  potato: { durationMs: 8 * SECOND_MS, costByAgeStep: [1, 1, 1], hunger: 1.5, cooldownMs: 0, drink: false },
+  coffee: { durationMs: 5 * SECOND_MS, costByAgeStep: [5, 5, 5], hunger: 0.5, cooldownMs: 0, drink: true },
+  water: { durationMs: 5 * SECOND_MS, costByAgeStep: [0, 0, 0], hunger: 1, cooldownMs: 4 * HOUR_MS, drink: true },
+  ketchup: { durationMs: 5 * SECOND_MS, costByAgeStep: [0, 0, 0], hunger: 1, cooldownMs: 0, drink: false },
 } as const;
 /**
  * Meals' Hygiene (4.4, 5.3): `cost` at completion, then `delayedCost` more `delayMs` later, applied in
@@ -202,7 +204,18 @@ export const COFFEE_RUSH = { fromCount: 3, durationMs: 6 * HOUR_MS, sleepBelowEn
  * cooldowns don't change.
  */
 export const COFFEE_HASTE = { windowMs: 90 * MINUTE_MS, durationFactor: 0.5 } as const;
+/**
+ * Adult food (5.3): coffee and the potato, offered only from the adult birthday cake (8.5). Before it, the menu leaves it
+ * out, and starting it is refused with no head shake (checked at the start only).
+ */
+export const ADULT_ONLY_ACTIONS: readonly ActionId[] = ['coffee', 'potato'];
 export const KETCHUP_HAPPINESS = -0.5;
+/**
+ * Burger and the workout (5.3): a burger takes this off the running workout cooldown (never ending it
+ * before the burger's completion), or, with none running, off the next workout's cooldown. At most
+ * once per cooldown.
+ */
+export const BURGER_WORKOUT_CUT_MS = 2 * HOUR_MS;
 /** Cake overindulgence (5.3): a cake completed with this many already in the window costs `fitness`. */
 export const CAKE_OVERINDULGENCE = { freeCount: 2, windowMs: 12 * HOUR_MS, fitness: -0.5 } as const;
 /** Too sad to eat (4.3): food is refused at Happiness <= maxHappiness, unless Hunger is below minHunger. */
@@ -334,9 +347,9 @@ export const WALK = {
 } as const;
 
 /**
- * Healing (5.7). Doctor is refused at Health 5, therapy at Happiness 5. The doctor's price depends on
- * the age steps reached (AGE_STEP_YEARS): `costByAgeStep` holds it for a young, an adult and an old
- * pet. Checked at the start and charged at completion, both at the age of that moment.
+ * Healing (5.7). Doctor is refused at Health 5, therapy at Happiness 5. The doctor's price follows
+ * the birthday cakes that have played (8.5), not the age in years: `costByAgeStep` holds it before
+ * the adult cake, from it, and from the old one. Checked at the start and charged at completion.
  */
 export const DOCTOR = {
   durationMs: 13 * MINUTE_MS,

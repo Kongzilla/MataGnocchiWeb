@@ -34,12 +34,23 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 
 | Item | Kind | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|---|
-| Burger | Meal | 30 s | 3 | None | +3.5 Hunger |
-| Cake | Meal | 10 s | 2 | None | +1.5 Hunger. +0.5 Happiness, at most once per 6 h (the cake itself stays available). The 6 h count starts at the cake that got the bonus, even if Happiness was already at its cap. −0.5 Fitness from the 3rd cake within 12 h (see below) |
-| Salad bowl | Meal | 20 s | 1 | None | +2.5 Hunger. +0.5 Health, at most once per 6 h (the salad itself stays available). The 6 h count starts at the salad that got the bonus, even if Health was already 5 |
+| Burger | Meal | 30 s | 3 (from the adult cake: 4) | None | +3.5 Hunger. Takes 2 h off the workout cooldown (see below) |
+| Cake | Meal | 10 s | 2 (from the adult cake: 3) | None | +1.5 Hunger. +0.5 Happiness, at most once per 6 h (the cake itself stays available). The 6 h count starts at the cake that got the bonus, even if Happiness was already at its cap. −0.5 Fitness from the 3rd cake within 12 h (see below) |
+| Salad bowl | Meal | 20 s | 1 (from the adult cake: 2) | None | +2.5 Hunger. +0.5 Health, at most once per 6 h (the salad itself stays available). The 6 h count starts at the salad that got the bonus, even if Health was already 5 |
+| Potato | Meal | 8 s | 1 | None | +1.5 Hunger. Only from the adult birthday cake (see below) |
 | Ketchup | Meal | 5 s | Free | None | +1 Hunger, −0.5 Happiness (below 0, also −0.5 Intelligence, 4.3, `4-passive.md`; not for the anorexic type) |
-| Coffee | Drink | 5 s | 5 | None | +0.5 Hunger, +1 Energy. For 1.5 h, the actions started take half the time (the coffee haste, 5.1). From the 4th coffee within 24 h, a 6 h coffee rush; from the 5th, −0.5 Health (see below) |
+| Coffee | Drink | 5 s | 5 | None | Only from the adult birthday cake (see below). +0.5 Hunger, +1 Energy. For 1.5 h, the actions started take half the time (the coffee haste, 5.1). From the 4th coffee within 24 h, a 6 h coffee rush; from the 5th, −0.5 Health (see below) |
 | Water | Drink | 5 s | Free | 4 h | +1 Hunger |
+
+**Food prices** go up with the adult birthday cake (8.5, `8-lifecycle.md`): burger, cake and salad cost 1 coin more from it to the end of the pet's life. A pet that is 20 but whose cake is still waiting pays the young prices. Coffee, water and ketchup keep their price, and the potato always costs 1. The price is checked at the start and charged at completion; a cake only plays when the pet is free, so both are the same.
+
+**Adult food:** coffee and the potato are offered only from the adult birthday cake (8.5, `8-lifecycle.md`): before it, they are not in the menu at all, not even greyed out. A pet that is 20 but whose cake is still waiting doesn't have them yet. It is checked at the start only: one already running still completes.
+
+**Burger and the workout:** a burger takes 2 h off a workout cooldown, at most once per cooldown. Every type alike.
+- When a burger completes while the workout cooldown is running and that cooldown hasn't had a cut, the cooldown ends 2 h earlier, but never before the burger's completion: the rest of the 2 h is lost.
+- When a burger completes with no workout cooldown running, it stores the cut. The next completed workout then gets a 4 h cooldown instead of 6 h, and that cooldown counts as already cut.
+- A burger does nothing to the workout while a cut is stored, or once the running cooldown has had its cut.
+- A cancelled burger does nothing. A cancelled workout keeps the stored cut.
 
 **Too much coffee:** the coffees completed in the previous 24 h are counted when a coffee completes (the window is rolling: a coffee exactly 24 h old no longer counts, and every completed coffee counts in it, the costly ones too; a cancelled coffee doesn't).
 - With 3 or more (this coffee is at least the 4th), it starts a **coffee rush**: for 6 h from this completion, the awake energy decay is 15 min faster (4.5, `4-passive.md`), and the player can put the pet to bed or start a power nap only at Energy < 1 (5.4), and its open eyes are 1 px taller (7.2, `7-visuals.md`). A later coffee in the rush restarts the 6 h.
@@ -49,7 +60,7 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 **Cake overindulgence:** a cake completed when 2 or more cakes were already completed in the previous 12 h also costs 0.5 Fitness. The window is rolling (a cake exactly 12 h old no longer counts), and the cakes that cost Fitness count in it too. A cancelled cake doesn't count. It stacks with the overeating penalty (4.2, `4-passive.md`: the second overeat of a pair), and cake is never refused for it.
 
 **What they look like** (front view, no table; the food never covers the eyes or the mouth):
-- **Meals** (burger, cake, salad): the food is held in both hands. Every 2 s the pet raises it to just under its mouth and takes a bite with its mouth wide open (a chomp, flat on top), then lowers it and chews (its body bobs once). The food shrinks at a few bites (whole, then three eaten stages), and the last bite finishes it. For the last 2 s the hands are free and a few crumbs fall. The salad is a bowl in the left hand and a fork in the right, which brings a leaf up to the mouth. The cane is put aside while the hands are busy.
+- **Meals** (burger, cake, salad, potato): the food is held in both hands. Every 2 s the pet raises it to just under its mouth and takes a bite with its mouth wide open (a chomp, flat on top), then lowers it and chews (its body bobs once). The food shrinks at a few bites (whole, then three eaten stages), and the last bite finishes it. For the last 2 s the hands are free and a few crumbs fall. The salad is a bowl in the left hand and a fork in the right, which brings a leaf up to the mouth. The potato is a plain boiled potato, small and round, brown with a few darker spots, nothing else; its bites show its yellow inside, and its 8 s make three bites, so it has two eaten stages. The cane is put aside while the hands are busy.
 - **Coffee:** a white mug held by its handle in the left hand, at the side, steam rising from it. The pet raises it under its mouth for two sips. The right hand keeps the cane.
 - **Water:** a glass held in both hands, raised for two sips, the water level dropping at each one.
 - **Ketchup:** the pet holds the red bottle upside down over its head with both hands, its arms in front of the haircut and every accessory, and squeezes it twice into its open mouth with its eyes screwed shut ("> <"), then shivers.
@@ -87,7 +98,7 @@ All-or-nothing: cancelling has no effect.
 |---|---|---|---|---|
 | Reading | 12 min | 4 h | +0.5 Intelligence, +0.5 Happiness | Reads in the armchair, turning a page every 2 s, a thought bubble showing what the book is about |
 | Video games | 6 min | 1.5 h | One roll at completion: 40% +1.5 Happiness, 60% +1 (nerd: see 6, `6-types.md`). The type caps apply | Sits in a gaming chair with a controller, in front of a slowly flashing screen |
-| Working out | 10 min | 6 h | +0.5 Fitness (see 4.6, `4-passive.md`), Energy, Hunger and Hygiene costs by Fitness and type (4.6, `4-passive.md`). Resets the fitness decay timer. Refused at Hunger < 2 | Loops between pull-ups, bench press and treadmill |
+| Working out | 10 min | 6 h (4 h after a burger, 5.3) | +0.5 Fitness (see 4.6, `4-passive.md`), Energy, Hunger and Hygiene costs by Fitness and type (4.6, `4-passive.md`). Resets the fitness decay timer. Refused at Hunger < 2 | Loops between pull-ups, bench press and treadmill |
 | Arts | 8 min | 2 h | A chance of +0.5 Art that drops as Art rises (one roll at completion, see below). No costs (no Energy), no Happiness, no Intelligence, no coins (except the type rolls of 6, `6-types.md`) | Loops between playing the guitar and painting |
 | Go for a walk | 3 min | 1 h | A chance of +1 Happiness, else +0.5 at most once per 3 h (one roll at completion, see below). No costs, no Fitness, not exercise (4.6, `4-passive.md`) | The gnocchi is seen from the side, walking in a park. Trees, flowers, rocks and benches scroll past in both the background and the foreground |
 
@@ -139,10 +150,10 @@ All-or-nothing: cancelling has no effect.
 
 | Action | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|
-| Doctor | 13 min | 6 (from 20 years: 7, from 50: 9) | 4 h | +2.5 Health. Refused at Health 5 |
+| Doctor | 13 min | 6 (from the adult birthday cake: 7, from the old one: 9) | 4 h | +2.5 Health. Refused at Health 5 |
 | Therapy | 8 min | 7 | 9 h | +2 Happiness (depressive: +2.5). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
 
-- **The doctor's price** goes up with the pet's age steps (the ages of the looks, 7.3, `7-visuals.md`): 6 coins, 7 from 20 years (adult), 9 from 50 years (old) to the end of its life. The age is the one of the moment: the money is checked at the start with the price at that age, and charged at completion with the price at that age. A pet that turns adult during the visit pays 7, one that turns old pays 9, or all its money if it has less (money never goes below 0).
+- **The doctor's price** goes up with the birthday cakes (8.5, `8-lifecycle.md`), not the age in years: 6 coins, 7 from the adult cake (20 years), 9 from the old one (50 years) to the end of its life. A pet that is 20 but whose cake is still waiting pays 6. A cake only plays when the pet is free, so the price checked at the start is the price charged at completion, even if the pet turns 20 or 50 during the visit.
 
 **What they look like** (nothing covers the eyes or the mouth; the furniture and the other characters stay still in the head shake; the cane is put aside):
 - **Doctor** (8 s loop): the pet sits on the edge of a blue exam table with a paper sheet, its feet dangling in front of the pad, its hands resting on the table. An eye chart hangs on the wall. The doctor is a ravioli (a square of pasta with a crimped edge) with a head mirror on a grey band, a white coat with lapels and a pen in its pocket, and light-blue gloves, standing on a wooden step stool just in front of the table's right end. It is another character, never a gnocchi, so it can't give a pet's tint away.

@@ -7,7 +7,7 @@ import type { GameState } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 23;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -170,6 +170,12 @@ const MIGRATIONS: Record<number, Migration> = {
   21: (state) => {
     state.walkConsolationAt = null;
   },
+  // v22 → v23 (balance update 12): a burger takes 2 h off the workout cooldown. No cut is stored
+  // and no running cooldown has had one, so a burger can cut one already running.
+  22: (state) => {
+    state.workoutCutStored = false;
+    state.workoutCutCooldownEnd = null;
+  },
 };
 
 interface SaveFile {
@@ -286,6 +292,8 @@ function isGameState(v: unknown): v is GameState {
     isNumOrNull(v.unpairedOvereatAt) &&
     Array.isArray(v.mealHygieneDue) &&
     v.mealHygieneDue.every(isNum) &&
+    typeof v.workoutCutStored === 'boolean' &&
+    isNumOrNull(v.workoutCutCooldownEnd) &&
     typeof v.away === 'boolean' &&
     BAR_STATS.every((k) => isStat(stats[k])) &&
     isNum(stats.money) &&
