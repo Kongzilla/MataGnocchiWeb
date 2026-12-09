@@ -17,7 +17,7 @@ import { pickAnimation } from '../render/compose';
 import { ANIMATIONS } from '../render/sprites';
 import { idleTripInMiddle } from '../render/sprites/idleTrip';
 import type { CommandResult, GameState, SimEvent } from '../sim';
-import { BIRTHDAY_MS, DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS, SUSPEND_GAP_MS } from './constants';
+import { BIRTHDAY_MS, CLOSED_GAP_MS, DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS, SUSPEND_GAP_MS } from './constants';
 import { actionClock, idleClock, noEffects, tapEgg } from './effects';
 import type { Effects } from './effects';
 import { ACTION_LABELS, BED_LABELS } from './menu';
@@ -243,6 +243,20 @@ export class GameController {
   setAway(away: boolean): void {
     if (this.state.away === away) return;
     this.command(away ? 'Player left' : 'Player returned', (s, now) => setAway(s, now, away));
+  }
+
+  /**
+   * The page opens, visible or not (3.1, 4.5). A save that still says present but is at least
+   * CLOSED_GAP_MS old was not closed cleanly (the browser crashed or was killed, so no pagehide
+   * marked it away): the player left at the last moment it holds. Measured on the game clock: there
+   * is no earlier wall reading at load, and a DebugClock restarts its real-time reference when made,
+   * so the time the page was closed counts at ×1. A device clock behind the save gives no gap.
+   */
+  open(visible: boolean): void {
+    if (!this.state.away && this.now() - this.state.lastSeenAt >= CLOSED_GAP_MS) {
+      this.command('Player left (page closed)', (s) => setAway(s, s.lastSeenAt, true));
+    }
+    this.setAway(!visible);
   }
 
   /** A debug-only change (set a stat, new egg...): apply it now, then save. */

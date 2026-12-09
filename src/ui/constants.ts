@@ -96,6 +96,12 @@ export const AUTOSAVE_MS = 30_000;
  * autosave keeps updating even a background tab.
  */
 export const SUSPEND_GAP_MS = 5 * 60_000;
+/**
+ * A save still marked present but at least this old when the page opens was not closed cleanly
+ * (spec 3.1): the player counts as away from its last moment (4.5). One simulated step: a reload
+ * right after a save is not a crash.
+ */
+export const CLOSED_GAP_MS = 60_000;
 
 /**
  * Shown instead of the game when the save comes from a newer version (spec 3.1, 9.0): the game

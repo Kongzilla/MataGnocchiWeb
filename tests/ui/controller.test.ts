@@ -288,6 +288,61 @@ describe('game loop: update and saving (3.1)', () => {
       expect(h.controller.state).toMatchObject({ away: false, inBed: true, stats: { health: 3 } });
       expect(notices.at(-1)!.command!.label).toBe('Player returned');
     });
+
+    /** A pet at Energy 1 whose save still says present (the browser crashed), opened 10 h later. */
+    function crashedSave(away = false) {
+      const s = pet('regular', { health: 3, energy: 1 });
+      s.away = away;
+      const h = harness(s);
+      const notices: ControllerNotice[] = [];
+      h.controller.subscribe((n) => notices.push(n));
+      h.advance(10 * HOUR_MS);
+      const labels = () => notices.flatMap((n) => (n.command ? [n.command.label] : []));
+      return { h, notices, labels, bornAt: s.bornAt! };
+    }
+
+    it('a save left present counts as away from its last moment (3.1)', () => {
+      const { h, notices, labels, bornAt } = crashedSave();
+      h.controller.open(true);
+      const events = notices.flatMap((n) => n.events);
+      // Away from the start: in bed on its own at minute 90 instead of collapsing at 180.
+      expect(events).toContainEqual({ type: 'fellAsleep', at: bornAt + 90 * MINUTE_MS, cause: 'away' });
+      expect(events.some((e) => e.type === 'collapsed')).toBe(false);
+      expect(labels()).toEqual(['Player left (page closed)', 'Player returned']);
+      // The same as a save that said away: 10 h of decay cost 0.5 Health, a collapse would cost more.
+      const away = crashedSave(true);
+      away.h.controller.open(true);
+      expect(h.controller.state).toEqual(away.h.controller.state);
+      expect(h.controller.state).toMatchObject({ away: false, stats: { health: 2.5 } });
+    });
+
+    it('a save left present, opened in a background tab, stays away', () => {
+      const { h, labels } = crashedSave();
+      h.controller.open(false);
+      expect(labels()).toEqual(['Player left (page closed)']);
+      expect(h.controller.state.away).toBe(true);
+    });
+
+    it('a save already away only returns', () => {
+      const { h, labels } = crashedSave(true);
+      h.controller.open(true);
+      expect(labels()).toEqual(['Player returned']);
+    });
+
+    it('a fresh game opens with no command', () => {
+      const h = harness(createGame(1, T0));
+      const notices: ControllerNotice[] = [];
+      h.controller.subscribe((n) => notices.push(n));
+      h.controller.open(true);
+      expect(notices.some((n) => n.command)).toBe(false);
+    });
+
+    it('a device clock behind the save sends no "left"', () => {
+      const { h, labels } = crashedSave();
+      h.clock.t = h.controller.state.lastSeenAt - HOUR_MS;
+      h.controller.open(true);
+      expect(labels()).not.toContain('Player left (page closed)');
+    });
   });
 
   describe('the computer sleeping with the page visible (3.1)', () => {
