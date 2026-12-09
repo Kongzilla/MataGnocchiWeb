@@ -20,7 +20,9 @@ import {
 import type { ActionId, DebugField, GameState, PetType } from '../../src/sim';
 import {
   ADULT_FROM_AGE,
+  AGE_STEP_YEARS,
   BUSKING_PAY,
+  DOCTOR,
   MINUTES_PER_YEAR,
   OLD_FROM_AGE,
   VIDEO_GAMES,
@@ -30,6 +32,7 @@ import {
   artsChance,
   buskingPay,
   buskingPayChances,
+  highestTier,
   manualLaborCooldownMs,
   manualLaborCosts,
   manualLaborMalus,
@@ -82,6 +85,25 @@ function payFor(id: ActionId, values: Partial<Record<DebugField, number>>): numb
   const s = pet('regular', { energy: 3, ...values });
   return completedChanges(perform(s, at(s, 0), id)).money ?? 0;
 }
+
+describe('the highest tier reached (4.6, 5.6, 5.8)', () => {
+  // Written out of order on purpose: the lookup must not depend on the table's order.
+  const tiers = [
+    { from: 4, bonus: 10 },
+    { from: 0, bonus: 1 },
+    { from: 3, bonus: 5 },
+  ];
+
+  it('takes the tier with the largest threshold at or below the value', () => {
+    expect(highestTier(tiers, 3.5, 'from')).toEqual({ from: 3, bonus: 5 });
+    expect(highestTier(tiers, 5, 'from')).toEqual({ from: 4, bonus: 10 });
+    expect(highestTier(tiers, -1, 'from')).toBeUndefined();
+  });
+
+  it('a value exactly on a threshold reaches that tier', () => {
+    expect(highestTier(tiers, 3, 'from')).toEqual({ from: 3, bonus: 5 });
+  });
+});
 
 describe('5.6 Activities', () => {
   it('reading: 12 min, 4 h cooldown, +0.5 Intelligence, +0.5 Happiness', () => {
@@ -425,23 +447,23 @@ describe('5.6 Go for a walk', () => {
       art: 0,
       money: 0,
     };
-    expect(walkChance(base)).toBeCloseTo(0.3);
+    expect(walkChance(base)).toBe(30);
     for (const stat of ['hunger', 'energy', 'hygiene', 'health'] as const) {
       for (const [value, chance] of [
-        [2.5, 0.3],
-        [3, 0.35],
-        [3.5, 0.35],
-        [4, 0.4], // not 0.45: the tiers don't add up
-        [5, 0.4],
+        [2.5, 30],
+        [3, 35],
+        [3.5, 35],
+        [4, 40], // not 45: the tiers don't add up
+        [5, 40],
       ] as const) {
-        expect(walkChance({ ...base, [stat]: value }), `${stat} ${value}`).toBeCloseTo(chance);
+        expect(walkChance({ ...base, [stat]: value }), `${stat} ${value}`).toBe(chance);
       }
     }
-    expect(walkChance({ ...base, hunger: 4, energy: 3 })).toBeCloseTo(0.45);
-    expect(walkChance({ ...base, hunger: 3, energy: 3, hygiene: 3, health: 3 })).toBeCloseTo(0.5);
-    expect(walkChance({ ...base, hunger: 4, energy: 4, hygiene: 4, health: 4 })).toBeCloseTo(0.7);
+    expect(walkChance({ ...base, hunger: 4, energy: 3 })).toBe(45);
+    expect(walkChance({ ...base, hunger: 3, energy: 3, hygiene: 3, health: 3 })).toBe(50);
+    expect(walkChance({ ...base, hunger: 4, energy: 4, hygiene: 4, health: 4 })).toBe(70);
     // Other stats never count, a high Happiness included.
-    expect(walkChance({ ...base, happiness: 5, fitness: 5, intelligence: 5, art: 5 })).toBeCloseTo(0.3);
+    expect(walkChance({ ...base, happiness: 5, fitness: 5, intelligence: 5, art: 5 })).toBe(30);
   });
 
   it('chance: a bonus at low Happiness (0: +70%, 0.5: +40%, 1: +20%, 1.5: +10%), on top', () => {
@@ -456,14 +478,25 @@ describe('5.6 Go for a walk', () => {
       art: 0,
       money: 0,
     };
-    expect(walkChance({ ...base, happiness: 0 })).toBeGreaterThanOrEqual(1); // always succeeds
-    expect(walkChance({ ...base, happiness: 0 })).toBeCloseTo(1);
-    expect(walkChance({ ...base, happiness: 0.5 })).toBeCloseTo(0.7);
-    expect(walkChance({ ...base, happiness: 1 })).toBeCloseTo(0.5);
-    expect(walkChance({ ...base, happiness: 1.5 })).toBeCloseTo(0.4);
-    expect(walkChance({ ...base, happiness: 2 })).toBeCloseTo(0.3);
+    expect(walkChance({ ...base, happiness: 0 })).toBe(100); // always succeeds
+    expect(walkChance({ ...base, happiness: 0.5 })).toBe(70);
+    expect(walkChance({ ...base, happiness: 1 })).toBe(50);
+    expect(walkChance({ ...base, happiness: 1.5 })).toBe(40);
+    expect(walkChance({ ...base, happiness: 2 })).toBe(30);
     // It adds to the qualifying stats, and can go over 100%.
-    expect(walkChance({ ...base, happiness: 0, hunger: 4, energy: 3, hygiene: 4, health: 4 })).toBeCloseTo(1.35);
+    expect(walkChance({ ...base, happiness: 0, hunger: 4, energy: 3, hygiene: 4, health: 4 })).toBe(135);
+  });
+
+  it('compares the roll in whole percents: at a 50% chance, 0.499 succeeds and 0.5 does not', () => {
+    for (const [roll, gain] of [
+      [0.499, 1],
+      [0.5, 0.5], // a failure: the consolation
+    ] as const) {
+      const s = pet('regular', { hunger: 3, energy: 3, hygiene: 3, health: 3, happiness: 3 });
+      expect(walkChance(s.stats)).toBe(50);
+      performWithRoll(s, at(s, 1), 'walk', roll);
+      expect(s.stats.happiness, `roll ${roll}`).toBe(3 + gain);
+    }
   });
 
   it('the bonus uses the Happiness at completion; at 100% or more the walk always succeeds', () => {
@@ -576,6 +609,11 @@ describe('5.7 Healing', () => {
       expect(actionCost(s, 'doctor'), `age ${age}`).toBe(cost);
       expect(completedChanges(perform(s, at(s, 1), 'doctor')), `age ${age}`).toEqual({ health: 2.5, money: -cost });
     }
+  });
+
+  it('doctor: one price per age step reached, from none to all of them', () => {
+    // actionCost's `!` on DOCTOR.costByAgeStep[ageStepsReached(s)] relies on this length.
+    expect(DOCTOR.costByAgeStep).toHaveLength(AGE_STEP_YEARS.length + 1);
   });
 
   it('doctor: an adult with 6 coins or an old pet with 8 can’t afford it (greyed out with its price)', () => {

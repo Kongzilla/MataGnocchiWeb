@@ -1,4 +1,4 @@
-import { deserialize, serialize } from '../sim';
+import { readSave, serialize } from '../sim';
 import type { GameState } from '../sim';
 
 export const SAVE_KEY = 'matagnocchi.save';
@@ -31,13 +31,37 @@ export function browserStore(): KeyValueStore {
   }
 }
 
-export function loadGame(store: KeyValueStore): GameState | null {
+/** Where an unreadable save is copied before a new egg starts (spec 3.1). */
+export const BACKUP_KEY = 'matagnocchi.save.backup';
+
+/**
+ * What opening the save found. `newer`: a save from a later version of the game, left untouched
+ * (the page must not run the game). `backedUp`: an unreadable save, copied to BACKUP_KEY (or the
+ * copy failed: storage is blocked); a new egg starts over it.
+ */
+export type OpenedSave =
+  | { kind: 'none' }
+  | { kind: 'loaded'; state: GameState }
+  | { kind: 'newer' }
+  | { kind: 'backedUp' };
+
+export function openSave(store: KeyValueStore): OpenedSave {
+  let text: string | null;
   try {
-    const text = store.getItem(SAVE_KEY);
-    return text === null ? null : deserialize(text);
+    text = store.getItem(SAVE_KEY);
   } catch {
-    return null;
+    return { kind: 'none' };
   }
+  if (text === null) return { kind: 'none' };
+  const read = readSave(text);
+  if (read.ok) return { kind: 'loaded', state: read.state };
+  if (read.reason === 'newer') return { kind: 'newer' };
+  try {
+    store.setItem(BACKUP_KEY, text);
+  } catch {
+    // ignore: the new egg starts anyway
+  }
+  return { kind: 'backedUp' };
 }
 
 export function saveGame(store: KeyValueStore, s: GameState): boolean {

@@ -23,6 +23,7 @@ export {
   inCoffeeHaste,
   actionCooldownMs,
   actionCost,
+  bonusReadyAt,
   busyInfo,
   happinessCap,
   isActivity,
@@ -58,5 +59,5 @@ export {
 } from './conditions';
 export { energyCap, energyCapAt, hungerMax, hungerMaxAt } from './stats';
 export { timerInfo, ALL_TIMERS, type TimerInfo } from './timers';
-export { serialize, deserialize, SAVE_VERSION } from './save';
+export { serialize, deserialize, readSave, SAVE_VERSION, type ReadSave } from './save';
 export { debugSetField, debugSetPetType, debugSetLook, debugNewEgg, type DebugField } from './debug';

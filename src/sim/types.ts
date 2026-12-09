@@ -209,6 +209,33 @@ export interface GameState {
   away: boolean;
 }
 
+/** The top-level `GameState` fields whose value is a number, a nullable number or a list of numbers. */
+type NumericField = {
+  [K in keyof GameState]: GameState[K] extends number | null | number[] ? K : never;
+}[keyof GameState];
+
+/**
+ * The top-level `GameState` fields that hold wall-clock ms (a time, a time or null, or a list of
+ * times), all moved back when the clock moves back (3.1). `action`, `cooldownUntil` and `lastSeenAt`
+ * are handled on their own. A test checks every field of the state is classified.
+ */
+export const WALL_CLOCK_FIELDS = [
+  'eggStartedAt',
+  'bornAt',
+  'endedAt',
+  'lastTickAt',
+  'cakeBonusAt',
+  'saladBonusAt',
+  'walkConsolationAt',
+  'coffeeLog',
+  'cakeLog',
+  'coffeeRushUntil',
+  'unpairedBuskAt',
+  'unpairedOvereatAt',
+  'mealHygieneDue',
+] as const satisfies readonly NumericField[];
+export type WallClockField = (typeof WALL_CLOCK_FIELDS)[number];
+
 export type StatKey = keyof Stats;
 
 /** `away`: an awake pet at Energy ≤ 0.5 while the player is away (4.5). */

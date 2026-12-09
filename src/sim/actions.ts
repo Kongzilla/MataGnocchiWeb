@@ -193,6 +193,8 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
  */
 export function actionCost(s: GameState, id: ActionId): number {
   if (isFood(id)) return FOOD[id].cost;
+  // One price per count of age steps reached (0 to AGE_STEP_YEARS.length): checked by the test
+  // 'doctor: one price per age step reached' in actions-activities-work.test.ts.
   if (id === 'doctor') return DOCTOR.costByAgeStep[ageStepsReached(s)]!;
   if (id === 'therapy') return THERAPY.cost;
   return 0;
@@ -303,38 +305,44 @@ export function manualLaborMalus(energy: number): number {
  * reached) − the malus, never below 0. Counted in half points: Fitness is a multiple of STAT_STEP.
  */
 export function manualLaborPay(fitness: number, malus: number): number {
-  const halfPoints = fitness / STAT_STEP;
-  let bonus = 0;
-  for (const tier of MANUAL_LABOR.fitnessPayBonus) {
-    if (halfPoints >= tier.fromFitness / STAT_STEP) bonus = Math.max(bonus, tier.bonus);
-  }
+  const bonus = highestTier(MANUAL_LABOR.fitnessPayBonus, fitness, 'fromFitness')?.bonus ?? 0;
   return Math.max(0, MANUAL_LABOR.basePay + bonus - malus);
 }
 
 /**
+ * The highest tier reached: the tier with the largest `tier[key]` at or below `value`, whatever the
+ * table's order, or undefined when the value is below every tier. Stats sit on the 0.5 grid, so
+ * comparing them directly is exact.
+ */
+export function highestTier<K extends string, T extends Readonly<Record<K, number>>>(
+  tiers: readonly T[],
+  value: number,
+  key: K,
+): T | undefined {
+  let best: T | undefined;
+  for (const tier of tiers) {
+    if (value >= tier[key] && (best === undefined || tier[key] > best[key])) best = tier;
+  }
+  return best;
+}
+
+/**
  * Manual labor costs (5.8): the Energy and Hunger costs of the highest `MANUAL_LABOR.costsByFitness`
- * tier reached, in half points like the pay.
+ * tier reached (the table starts at Fitness 0).
  */
 export function manualLaborCosts(fitness: number): { energy: number; hunger: number } {
-  const halfPoints = fitness / STAT_STEP;
-  let costs: { energy: number; hunger: number } = MANUAL_LABOR.costsByFitness[0];
-  for (const tier of MANUAL_LABOR.costsByFitness) {
-    if (halfPoints >= tier.fromFitness / STAT_STEP) costs = tier;
-  }
+  const tiers = MANUAL_LABOR.costsByFitness;
+  const costs = highestTier(tiers, fitness, 'fromFitness') ?? tiers[0];
   return { energy: costs.energy, hunger: costs.hunger };
 }
 
 /**
  * Workout costs (4.6): the Energy, Hunger and Hygiene costs of the highest tier reached in the pet
- * type's `costsByFitness`, in half points like the manual labor's.
+ * type's `costsByFitness` (both tables start at Fitness 0).
  */
 export function workoutCosts(type: PetType, fitness: number): { energy: number; hunger: number; hygiene: number } {
   const tiers = type === 'active' ? WORKOUT_ACTIVE.costsByFitness : WORKOUT.costsByFitness;
-  const halfPoints = fitness / STAT_STEP;
-  let costs: { energy: number; hunger: number; hygiene: number } = tiers[0];
-  for (const tier of tiers) {
-    if (halfPoints >= tier.fromFitness / STAT_STEP) costs = tier;
-  }
+  const costs = highestTier<'fromFitness', (typeof tiers)[number]>(tiers, fitness, 'fromFitness') ?? tiers[0];
   return { energy: costs.energy, hunger: costs.hunger, hygiene: costs.hygiene };
 }
 
@@ -474,17 +482,13 @@ function loseHappiness(s: GameState, amount: number, c: Completion): void {
 }
 
 /**
- * Walk (5.6): 30%, plus for each of Hunger, Energy, Hygiene and Health 5% at 3 or more, 10% at 4 or
- * more (not both), plus a bonus at low Happiness (0: +70%, 0.5: +40%, 1: +20%, 1.5: +10%). Can
- * exceed 100%.
+ * Walk (5.6), in whole percents like ARTS: 30, plus for each of Hunger, Energy, Hygiene and Health
+ * 5 at 3 or more, 10 at 4 or more (not both), plus a bonus at low Happiness (0: +70, 0.5: +40, 1: +20,
+ * 1.5: +10). Can exceed 100.
  */
 export function walkChance(stats: Stats): number {
   let chance = WALK.baseChance + (WALK.lowHappinessBonus[stats.happiness] ?? 0);
-  for (const k of WALK.chanceStats) {
-    let bonus = 0;
-    for (const tier of WALK.chanceByStat) if (stats[k] >= tier.from) bonus = Math.max(bonus, tier.bonus);
-    chance += bonus;
-  }
+  for (const k of WALK.chanceStats) chance += highestTier(WALK.chanceByStat, stats[k], 'from')?.bonus ?? 0;
   return chance;
 }
 
@@ -577,9 +581,17 @@ function pay(s: GameState, coins: number): void {
   s.stats.money = Math.max(0, s.stats.money + coins);
 }
 
-/** A bonus given at most once per `windowMs`, counted from the last time it was given. */
+/**
+ * A bonus given at most once per `windowMs`, counted from the last time it was given (`lastAt`):
+ * the time it can be given again, or null when it never was (ready now).
+ */
+export function bonusReadyAt(lastAt: number | null, windowMs: number): number | null {
+  return lastAt === null ? null : lastAt + windowMs;
+}
+
 function bonusAvailable(lastAt: number | null, at: number, windowMs: number): boolean {
-  return lastAt === null || at >= lastAt + windowMs;
+  const ready = bonusReadyAt(lastAt, windowMs);
+  return ready === null || at >= ready;
 }
 
 function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Completion): void {
@@ -714,7 +726,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       // The costs read the Fitness from before the workout's own gain (4.6).
       const costs = workoutCosts(type, s.stats.fitness);
       changeStat(s, 'fitness', WORKOUT.fitness);
-      if (costs.energy !== 0) changeStat(s, 'energy', costs.energy);
+      changeStat(s, 'energy', costs.energy);
       changeStat(s, 'hunger', costs.hunger);
       changeStat(s, 'hygiene', costs.hygiene);
       if (type === 'active') gainHappiness(s, WORKOUT_ACTIVE.happiness);
@@ -731,10 +743,11 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       return;
     }
     case 'walk': {
-      // One roll, always drawn. Chance from the stats at completion (the walk has no other effect).
-      // Nerd: the same roll gives −0.5 Happiness in [p, p + 30%), and leaves the consolation alone.
+      // One roll, always drawn. Chance from the stats at completion (the walk has no other effect),
+      // in whole percents, compared like the arts. Nerd: the same roll gives −0.5 Happiness in
+      // [p, p + 30), and leaves the consolation alone.
       const p = walkChance(s.stats);
-      const roll = randomFloat(s);
+      const roll = randomFloat(s) * 100;
       if (roll < p) gainHappiness(s, WALK.happiness, 'walk');
       else if (type === 'nerd' && roll < p + NERD_WALK_BAD.chance) loseHappiness(s, NERD_WALK_BAD.happiness, c);
       else if (bonusAvailable(s.walkConsolationAt, at, WALK.consolation.windowMs)) {
@@ -761,8 +774,8 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
     case 'manualLabor': {
       pay(s, manualLaborPay(s.stats.fitness, a.laborPayMalus));
       const costs = manualLaborCosts(s.stats.fitness);
-      if (costs.energy !== 0) changeStat(s, 'energy', costs.energy);
-      if (costs.hunger !== 0) changeStat(s, 'hunger', costs.hunger);
+      changeStat(s, 'energy', costs.energy);
+      changeStat(s, 'hunger', costs.hunger);
       changeStat(s, 'hygiene', MANUAL_LABOR.hygiene);
       if (type === 'nerd') loseHappiness(s, MANUAL_LABOR_NERD_HAPPINESS, c);
       if (type === 'artistic') loseHappiness(s, WORK_ARTISTIC_HAPPINESS, c);
