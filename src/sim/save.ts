@@ -1,9 +1,7 @@
-import { AGE_STEP_YEARS, COFFEE_OVERDOSE, COFFEE_RUSH, STAT_MAX, STAT_STEP } from './constants';
-import { ageStepsReachedAt } from './lifecycle';
-import { energyCapAt, hungerMaxAt } from './stats';
+import { AGE_STEP_YEARS, STAT_MAX, STAT_STEP } from './constants';
 import { ALL_TIMERS, UNCONDITIONAL_TIMERS } from './timers';
 import { ACTION_IDS, BAR_STATS, HAIR_STYLES, PET_TYPES } from './types';
-import type { GameState, PetType } from './types';
+import type { GameState } from './types';
 
 /**
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
@@ -12,6 +10,35 @@ import type { GameState, PetType } from './types';
 export const SAVE_VERSION = 22;
 
 type Migration = (state: Record<string, unknown>) => void;
+
+// ---------- Values frozen for the migrations ----------
+// A migration turns a save into the next version under the rules of that time, so it must not
+// follow later balance changes. Each value below is a copy of what its migration used, taken from
+// the commit that added it (the constants and functions of src/sim at that commit). The old-save
+// tests pin every migration's output with literal numbers.
+
+/** v11 → v12 (71f1d31): COFFEE_OVERDOSE.windowMs, and COFFEE_RUSH.fromCount and durationMs. */
+const V11_COFFEE_WINDOW_MS = 24 * 60 * 60_000;
+const V11_COFFEE_RUSH = { fromCount: 3, durationMs: 6 * 60 * 60_000 } as const;
+
+/** v12 → v13 (861d7f3): energyCapAt, the Energy cap by Happiness (ENERGY_CAP): 5 from Happiness 2. */
+const V12_ENERGY_CAP_BY_HAPPINESS: Readonly<Partial<Record<number, number>>> = { 0: 3, 0.5: 3.5, 1: 4, 1.5: 4.5 };
+function v12EnergyCapAt(happiness: number): number {
+  return happiness >= 2 ? 5 : (V12_ENERGY_CAP_BY_HAPPINESS[happiness] ?? 5);
+}
+
+/** v13 → v14 (027d8d3): hungerMaxAt, the anorexic Hunger cap: its Happiness, never below 2; 5 for other types. */
+function v13HungerMaxAt(petType: unknown, happiness: number): number {
+  return petType === 'anorexic' ? Math.max(happiness, 2) : 5;
+}
+
+/** v19 → v20 (f6e983e): ageStepsReachedAt, with MINUTES_PER_YEAR and AGE_STEP_YEARS. */
+const V19_MINUTES_PER_YEAR = 120;
+const V19_AGE_STEP_YEARS = [20, 50] as const;
+function v19AgeStepsReachedAt(minutesAlive: number): number {
+  const years = Math.floor(minutesAlive / V19_MINUTES_PER_YEAR);
+  return V19_AGE_STEP_YEARS.filter((step) => years >= step).length;
+}
 
 /** MIGRATIONS[v] turns a version-v state into a version-(v + 1) state, in place. */
 const MIGRATIONS: Record<number, Migration> = {
@@ -80,15 +107,16 @@ const MIGRATIONS: Record<number, Migration> = {
   11: (state) => {
     const log = Array.isArray(state.coffeeLog) ? state.coffeeLog.filter(isNum) : [];
     const last = log.length > 0 ? Math.max(...log) : null;
-    const before = last === null ? 0 : log.filter((t) => t < last && t > last - COFFEE_OVERDOSE.windowMs).length;
-    state.coffeeRushUntil = last !== null && before >= COFFEE_RUSH.fromCount ? last + COFFEE_RUSH.durationMs : null;
+    const before = last === null ? 0 : log.filter((t) => t < last && t > last - V11_COFFEE_WINDOW_MS).length;
+    state.coffeeRushUntil =
+      last !== null && before >= V11_COFFEE_RUSH.fromCount ? last + V11_COFFEE_RUSH.durationMs : null;
   },
   // v12 → v13 (balance update 5): the Energy cap by Happiness (4.5). Energy above the cap is cut down
   // to it, as a Happiness drop would; a pet in bed then counts as at its cap for the auto-wake.
   12: (state) => {
     const stats = state.stats;
     if (isRecord(stats) && isNum(stats.energy) && isNum(stats.happiness)) {
-      stats.energy = Math.min(stats.energy, energyCapAt(stats.happiness));
+      stats.energy = Math.min(stats.energy, v12EnergyCapAt(stats.happiness));
     }
   },
   // v13 → v14 (balance update 5): the anorexic Hunger cap is a hard cap, never below 2 (4.2, 6).
@@ -98,7 +126,7 @@ const MIGRATIONS: Record<number, Migration> = {
     const stats = state.stats;
     if (!isRecord(stats) || !isNum(stats.hunger) || !isNum(stats.happiness)) return;
     if (!(PET_TYPES as readonly unknown[]).includes(state.petType)) return;
-    stats.hunger = Math.min(stats.hunger, hungerMaxAt(state.petType as PetType, stats.happiness));
+    stats.hunger = Math.min(stats.hunger, v13HungerMaxAt(state.petType, stats.happiness));
   },
   // v14 → v15 (balance update 8): TIMER_UNITS 21600 → 151200 (progress × 7, the fraction of each
   // period is kept), so periods of 105 min divide it.
@@ -130,7 +158,7 @@ const MIGRATIONS: Record<number, Migration> = {
   // v19 → v20 (the birthday): the look waits for each age step's cake. A pet from before the update
   // already shows the look of its age, so every step it has reached counts as celebrated.
   19: (state) => {
-    state.birthdaysCelebrated = isNum(state.minutesAlive) ? ageStepsReachedAt(state.minutesAlive) : 0;
+    state.birthdaysCelebrated = isNum(state.minutesAlive) ? v19AgeStepsReachedAt(state.minutesAlive) : 0;
   },
   // v20 → v21 (balance update 11): a workout below Hunger 2 is refused instead of giving no Fitness,
   // so the running action no longer stores whether it gives any. One already running gives it.

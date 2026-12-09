@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MINUTES_PER_YEAR,
   MINUTE_MS,
   SAVE_VERSION,
   actionStatus,
@@ -20,7 +19,6 @@ import {
   wakeUp,
 } from '../../src/sim';
 import type { ActionId, GameState, PetType, SimEvent } from '../../src/sim';
-import { ageStepsReachedAt } from '../../src/sim/lifecycle';
 import { randomInt } from '../../src/sim/rng';
 import { DebugClock } from '../../src/app/clock';
 import { BACKUP_KEY, SAVE_KEY, memoryStore, openSave, saveGame } from '../../src/app/storage';
@@ -29,6 +27,12 @@ import { T0, at, newborn, pet, rigNextRoll, runTo, setStats } from '../helpers';
 
 const H = 60 * MINUTE_MS;
 const born = T0 + 30_000;
+
+/**
+ * The v19 → v20 migration's age steps, in literal minutes (pinned: 120 minutes a year, steps at
+ * 20 and 50 years), so the old-save tests don't follow a later change of the live constants.
+ */
+const v19StepsAt = (minutesAlive: number) => (minutesAlive >= 6000 ? 2 : minutesAlive >= 2400 ? 1 : 0);
 
 /**
  * A 72-hour scenario with commands at odd, sub-minute times. It covers random sleep,
@@ -438,7 +442,7 @@ describe('Save / load', () => {
       away: false,
       mealHygieneDue: [],
       unpairedOvereatAt: null,
-      birthdaysCelebrated: ageStepsReachedAt(old.minutesAlive),
+      birthdaysCelebrated: v19StepsAt(old.minutesAlive),
       walkConsolationAt: null,
     });
 
@@ -465,18 +469,24 @@ describe('Save / load', () => {
       file.state.coffeeLog = coffeeLog;
       return JSON.stringify({ ...file, version: 11 });
     }
-    const t = T0 + 50 * H;
+    // Pinned with literal ms (the frozen V11 values): a 24 h window is 86 400 000 ms, an hour
+    // 3 600 000 ms, the 6 h rush 21 600 000 ms.
+    const t = T0 + 180_000_000;
 
     it('no rush with fewer than 4 coffees in the 24 h up to the last one', () => {
       expect(deserialize(v11([]))!.coffeeRushUntil).toBeNull();
-      expect(deserialize(v11([t - 3 * H, t - 2 * H, t]))!.coffeeRushUntil).toBeNull();
+      expect(deserialize(v11([t - 10_800_000, t - 7_200_000, t]))!.coffeeRushUntil).toBeNull();
       // The first one is exactly 24 h older than the last: out of its window.
-      expect(deserialize(v11([t - 24 * H, t - 3 * H, t - 2 * H, t]))!.coffeeRushUntil).toBeNull();
+      expect(deserialize(v11([t - 86_400_000, t - 10_800_000, t - 7_200_000, t]))!.coffeeRushUntil).toBeNull();
     });
 
     it('a rush of 6 h from the last coffee when it was the 4th or later', () => {
-      expect(deserialize(v11([t - 24 * H + 1, t - 3 * H, t - 2 * H, t]))!.coffeeRushUntil).toBe(t + 6 * H);
-      expect(deserialize(v11([t - 5 * H, t - 4 * H, t - 3 * H, t - 2 * H, t]))!.coffeeRushUntil).toBe(t + 6 * H);
+      expect(deserialize(v11([t - 86_399_999, t - 10_800_000, t - 7_200_000, t]))!.coffeeRushUntil).toBe(
+        t + 21_600_000,
+      );
+      expect(
+        deserialize(v11([t - 18_000_000, t - 14_400_000, t - 10_800_000, t - 7_200_000, t]))!.coffeeRushUntil,
+      ).toBe(t + 21_600_000);
     });
   });
 
@@ -489,6 +499,7 @@ describe('Save / load', () => {
       return JSON.stringify({ ...file, version: 12 });
     }
 
+    // Pinned with literal numbers (the frozen V12 caps: 3, 3.5, 4, 4.5, then 5 from Happiness 2).
     it('cuts Energy above the cap of its Happiness, and keeps Energy at or below it', () => {
       for (const [happiness, energy, after] of [
         [0, 5, 3],
@@ -523,6 +534,7 @@ describe('Save / load', () => {
       Object.assign(file.state.stats, stats);
       return deserialize(JSON.stringify({ ...file, version: 13 }))!;
     }
+    // Pinned with literal numbers (the frozen V13 cap: the Happiness, never below 2; 5 for other types).
     for (const [happiness, hunger, after] of [
       [3, 4, 3],
       [1, 3, 2], // never below 2
@@ -654,12 +666,22 @@ describe('Save / load', () => {
       expect(birthdayPending(s)).toBe(false);
       expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
     }
-    // Whole years: one minute short of 50 is still one step.
-    const old = pet('regular', { age: 49 });
-    old.minutesAlive += MINUTES_PER_YEAR - 1;
-    const file = JSON.parse(serialize(old));
-    delete file.state.birthdaysCelebrated;
-    expect(deserialize(JSON.stringify({ ...file, version: 19 }))!.birthdaysCelebrated).toBe(1);
+    // Pinned with literal minutes (the frozen V19 values: 120 minutes a year, steps at 20 and 50
+    // years). Whole years: one minute short of 50 years is still one step.
+    for (const [minutesAlive, celebrated] of [
+      [0, 0],
+      [2399, 0],
+      [2400, 1],
+      [5999, 1],
+      [6000, 2],
+      [9600, 2],
+    ] as const) {
+      const file = JSON.parse(serialize(pet('regular', { age: 80 })));
+      file.state.minutesAlive = minutesAlive;
+      delete file.state.birthdaysCelebrated;
+      const s = deserialize(JSON.stringify({ ...file, version: 19 }))!;
+      expect(s.birthdaysCelebrated, `${minutesAlive} minutes`).toBe(celebrated);
+    }
   });
 
   it('migrates a version 20 save (before the workout refusal): a running workout gives Fitness', () => {
@@ -1049,7 +1071,7 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
     away: false, // v16 → v17: the player is present
     mealHygieneDue: [], // v17 → v18: no meal's delayed Hygiene loss waiting
     unpairedOvereatAt: null, // v18 → v19: no overeat waiting for its pair
-    birthdaysCelebrated: ageStepsReachedAt(state.minutesAlive), // v19 → v20: the steps reached
+    birthdaysCelebrated: v19StepsAt(state.minutesAlive), // v19 → v20: the steps reached
     walkConsolationAt: null, // v21 → v22: no failed walk has given its Happiness yet
   };
 }
