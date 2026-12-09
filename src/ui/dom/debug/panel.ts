@@ -6,6 +6,7 @@ import {
   AWAY_BEDTIME_MAX_ENERGY,
   BAR_STATS,
   BED_ENERGY_LIMIT,
+  BURGER_WORKOUT_CUT_MS,
   CAKE_HAPPINESS_BONUS,
   COFFEE_OVERDOSE,
   ENERGY_DECAY_CUT,
@@ -40,6 +41,7 @@ import {
   recentCoffees,
   timerInfo,
   walkChance,
+  workoutCutState,
 } from '../../../sim';
 import type { ActionId, DebugField, GameState, HairStyle, PetType, RefusalReason, SimEvent, Stats } from '../../../sim';
 import type { DebugClock } from '../../../app/clock';
@@ -261,6 +263,8 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
       `  cake bonus (+${CAKE_HAPPINESS_BONUS} Happiness) ${bonus(s.cakeBonusAt)}   ` +
         `salad bonus (+${SALAD_HEALTH_BONUS} Health) ${bonus(s.saladBonusAt)}`,
     );
+    const cut = { stored: 'waiting for the next workout', used: 'used on the running cooldown', none: 'none' };
+    L.push(`  burger cut (−${BURGER_WORKOUT_CUT_MS / HOUR_MS} h workout cooldown): ${cut[workoutCutState(s, now)]}`);
     L.push(
       `  walk: ${walkChance(s.stats)}% chance of +${WALK.happiness} Happiness   ` +
         `failed-walk +${WALK.consolation.happiness} Happiness ${bonus(s.walkConsolationAt, WALK.consolation.windowMs)}`,
