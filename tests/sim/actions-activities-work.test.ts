@@ -20,7 +20,9 @@ import {
 import type { ActionId, DebugField, GameState, PetType } from '../../src/sim';
 import {
   ADULT_FROM_AGE,
+  AGE_STEP_YEARS,
   BUSKING_PAY,
+  DOCTOR,
   MINUTES_PER_YEAR,
   OLD_FROM_AGE,
   VIDEO_GAMES,
@@ -607,6 +609,11 @@ describe('5.7 Healing', () => {
       expect(actionCost(s, 'doctor'), `age ${age}`).toBe(cost);
       expect(completedChanges(perform(s, at(s, 1), 'doctor')), `age ${age}`).toEqual({ health: 2.5, money: -cost });
     }
+  });
+
+  it('doctor: one price per age step reached, from none to all of them', () => {
+    // actionCost's `!` on DOCTOR.costByAgeStep[ageStepsReached(s)] relies on this length.
+    expect(DOCTOR.costByAgeStep).toHaveLength(AGE_STEP_YEARS.length + 1);
   });
 
   it('doctor: an adult with 6 coins or an old pet with 8 can’t afford it (greyed out with its price)', () => {

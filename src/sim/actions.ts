@@ -193,6 +193,8 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
  */
 export function actionCost(s: GameState, id: ActionId): number {
   if (isFood(id)) return FOOD[id].cost;
+  // One price per count of age steps reached (0 to AGE_STEP_YEARS.length): checked by the test
+  // 'doctor: one price per age step reached' in actions-activities-work.test.ts.
   if (id === 'doctor') return DOCTOR.costByAgeStep[ageStepsReached(s)]!;
   if (id === 'therapy') return THERAPY.cost;
   return 0;
