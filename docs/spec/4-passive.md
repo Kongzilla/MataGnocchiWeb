@@ -117,7 +117,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 |---|---|---|---|
 | Decay | No exercise completed in the period | −0.5 | 24 h, counted from the last completed exercise (or from birth) |
 
-- Fitness only increases through workouts (+0.5, at most once per 6 h by the workout cooldown).
+- Fitness only increases through workouts (+0.5, at most once per 6 h by the workout cooldown, 4 h after a burger, 5.3, `5-actions.md`).
 - Exercise = a completed workout or manual labor. Manual labor gives no Fitness, but resets the decay timer. A walk is not exercise.
 - A workout is refused (head shake) at Hunger < 2, for every type (5.2, `5-actions.md`). Only the Hunger **at the start** counts: if it drops below 2 during the workout, the workout still completes and gives its Fitness.
 - A workout at Fitness 5 is allowed: it gives no Fitness, but still counts as exercise for the decay timer.

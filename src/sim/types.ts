@@ -197,6 +197,16 @@ export interface GameState {
    */
   unpairedOvereatAt: number | null;
   /**
+   * A burger completed with no workout cooldown running has stored its cut (5.3): the next completed
+   * workout gets a cooldown shorter by BURGER_WORKOUT_CUT_MS, and the cut is used.
+   */
+  workoutCutStored: boolean;
+  /**
+   * Wall-clock ms at which the workout cooldown that has had a burger's cut ends, or null (5.3). That
+   * cooldown counts as cut while `cooldownUntil.workout` equals it, so a burger can't cut it again.
+   */
+  workoutCutCooldownEnd: number | null;
+  /**
    * Wall-clock ms at which each completed meal's delayed Hygiene loss is due, one entry per meal,
    * oldest first (4.4, 5.3). Each is applied, then removed, in the minute step whose end reaches it.
    */
@@ -233,6 +243,7 @@ export const WALL_CLOCK_FIELDS = [
   'unpairedBuskAt',
   'unpairedOvereatAt',
   'mealHygieneDue',
+  'workoutCutCooldownEnd',
 ] as const satisfies readonly NumericField[];
 export type WallClockField = (typeof WALL_CLOCK_FIELDS)[number];
 

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   FOOD,
   HOUR_MS,
+  MINUTE_MS,
+  PET_TYPES,
   actionCost,
   actionStatus,
   advanceTo,
@@ -13,8 +15,9 @@ import {
   sendGhostToHeaven,
   startAction,
   timerInfo,
+  workoutCutState,
 } from '../../src/sim';
-import type { ActionId, GameState } from '../../src/sim';
+import type { ActionId, GameState, PetType } from '../../src/sim';
 import { ADULT_FROM_AGE, AGE_STEP_YEARS, OLD_FROM_AGE } from '../../src/sim/constants';
 import {
   at,
@@ -811,5 +814,145 @@ describe('5.3 Food prices follow the birthday cakes', () => {
   it('food: one price per age step', () => {
     // actionCost's `!` on FOOD[id].costByAgeStep[s.birthdaysCelebrated] relies on this length.
     for (const food of Object.values(FOOD)) expect(food.costByAgeStep).toHaveLength(AGE_STEP_YEARS.length + 1);
+  });
+});
+
+describe('5.3 burger and the workout cooldown', () => {
+  const CUT_COOLDOWN = 4 * HOUR_MS;
+  const FULL_COOLDOWN = 6 * HOUR_MS;
+
+  /** Run to `minute` (stats kept up), then eat a burger. Returns its completion. */
+  function burger(s: GameState, minute: number): number {
+    surviveTo(s, minute);
+    setStats(s, { hunger: 1, happiness: 4, money: 20 });
+    const end = begin(s, s.lastSeenAt, 'burger');
+    advanceTo(s, end);
+    return end;
+  }
+
+  /** Run to `minute` (stats kept up), then work out. Returns its completion. */
+  function workout(s: GameState, minute: number): number {
+    surviveTo(s, minute);
+    setStats(s, { hunger: 3, energy: 4, hygiene: 4, happiness: 4 });
+    const end = begin(s, s.lastSeenAt, 'workout');
+    advanceTo(s, end);
+    return end;
+  }
+
+  it('no workout cooldown: a burger makes the next workout’s cooldown 4 h', () => {
+    const s = pet();
+    burger(s, 1);
+    expect(s.workoutCutStored).toBe(true);
+    expect(workoutCutState(s, s.lastSeenAt)).toBe('stored');
+    const end = workout(s, 2);
+    expect(s.cooldownUntil.workout).toBe(end + CUT_COOLDOWN);
+    expect(s.workoutCutStored).toBe(false);
+    expect(workoutCutState(s, end)).toBe('used');
+    expect(workoutCutState(s, end + CUT_COOLDOWN)).toBe('none');
+  });
+
+  it('a second burger before the workout stores nothing more', () => {
+    const s = pet();
+    burger(s, 1);
+    burger(s, 2);
+    const end = workout(s, 3);
+    expect(s.cooldownUntil.workout).toBe(end + CUT_COOLDOWN);
+  });
+
+  it('the stored cut is used once', () => {
+    const s = pet();
+    burger(s, 1);
+    workout(s, 2);
+    const end = workout(s, 2 + 5 * 60);
+    expect(s.cooldownUntil.workout).toBe(end + FULL_COOLDOWN);
+    expect(workoutCutState(s, end)).toBe('none');
+  });
+
+  it('a burger during a running 6 h cooldown ends it 2 h earlier, a second one does nothing', () => {
+    const s = pet();
+    const end = workout(s, 1);
+    burger(s, 60);
+    expect(s.cooldownUntil.workout).toBe(end + CUT_COOLDOWN);
+    expect(workoutCutState(s, s.lastSeenAt)).toBe('used');
+    burger(s, 120);
+    expect(s.cooldownUntil.workout).toBe(end + CUT_COOLDOWN);
+    expect(s.workoutCutStored).toBe(false);
+  });
+
+  it('a burger during the 4 h cooldown from a stored cut does nothing', () => {
+    const s = pet();
+    burger(s, 1);
+    const end = workout(s, 2);
+    burger(s, 60);
+    expect(s.cooldownUntil.workout).toBe(end + CUT_COOLDOWN);
+    expect(s.workoutCutStored).toBe(false);
+  });
+
+  it('a burger with less than 2 h left makes the workout available at its completion, and stores nothing', () => {
+    const s = pet();
+    workout(s, 1); // its cooldown ends near minute 371
+    const burgerEnd = burger(s, 300);
+    expect(s.cooldownUntil.workout).toBe(burgerEnd);
+    expect(actionStatus(s, burgerEnd, 'workout').kind).toBe('available');
+    expect(s.workoutCutStored).toBe(false);
+    const end = workout(s, 301);
+    expect(s.cooldownUntil.workout).toBe(end + FULL_COOLDOWN);
+  });
+
+  it('a burger after the cooldown has run out stores a cut', () => {
+    const s = pet();
+    workout(s, 1);
+    burger(s, 400);
+    expect(s.workoutCutStored).toBe(true);
+    const end = workout(s, 401);
+    expect(s.cooldownUntil.workout).toBe(end + CUT_COOLDOWN);
+  });
+
+  it('a cancelled burger does nothing; a cancelled workout keeps the stored cut', () => {
+    const idle = pet();
+    setStats(idle, { hunger: 1, money: 20 });
+    begin(idle, at(idle, 1), 'burger');
+    cancelAction(idle, at(idle, 1) + 10_000);
+    expect(idle.workoutCutStored).toBe(false);
+
+    const cooling = pet();
+    const end = workout(cooling, 1);
+    surviveTo(cooling, 60);
+    setStats(cooling, { hunger: 1, money: 20 });
+    begin(cooling, cooling.lastSeenAt, 'burger');
+    cancelAction(cooling, cooling.lastSeenAt + 10_000);
+    expect(cooling.cooldownUntil.workout).toBe(end + FULL_COOLDOWN);
+
+    const stored = pet();
+    burger(stored, 1);
+    surviveTo(stored, 2);
+    setStats(stored, { hunger: 3, energy: 4, hygiene: 4 });
+    begin(stored, stored.lastSeenAt, 'workout');
+    cancelAction(stored, stored.lastSeenAt + MINUTE_MS);
+    expect(stored.workoutCutStored).toBe(true);
+    const workoutEnd = workout(stored, 3);
+    expect(stored.cooldownUntil.workout).toBe(workoutEnd + CUT_COOLDOWN);
+  });
+
+  it('every type: the workout gets 4 h after a burger, the active type’s too', () => {
+    for (const type of PET_TYPES) {
+      const s = pet(type as PetType);
+      burger(s, 1);
+      const end = workout(s, 2);
+      expect(s.cooldownUntil.workout, type).toBe(end + CUT_COOLDOWN);
+    }
+  });
+
+  it('a new life clears the cut', () => {
+    const stored = pet();
+    burger(stored, 1);
+    debugNewEgg(stored, at(stored, 2));
+    expect(stored.workoutCutStored).toBe(false);
+
+    const used = pet();
+    workout(used, 1);
+    burger(used, 60);
+    debugNewEgg(used, at(used, 61));
+    expect(used.workoutCutCooldownEnd).toBeNull();
   });
 });

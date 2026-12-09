@@ -293,7 +293,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(22);
+    expect(SAVE_VERSION).toBe(23);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -444,6 +444,8 @@ describe('Save / load', () => {
       unpairedOvereatAt: null,
       birthdaysCelebrated: v19StepsAt(old.minutesAlive),
       walkConsolationAt: null,
+      workoutCutStored: false,
+      workoutCutCooldownEnd: null,
     });
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
@@ -720,6 +722,28 @@ describe('Save / load', () => {
     advanceTo(s, endsAt);
     expect(s.stats.happiness).toBe(2.5);
     expect(s.walkConsolationAt).toBe(endsAt);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('migrates a version 22 save (before the burger’s cut): a running workout cooldown can still be cut', () => {
+    const old = pet('regular', { money: 20 });
+    setStats(old, { hunger: 3, energy: 4, hygiene: 4 });
+    startAction(old, at(old, 1), 'workout');
+    const workoutEnd = old.action!.endsAt;
+    advanceTo(old, workoutEnd);
+    advanceTo(old, at(old, 60));
+    const file = JSON.parse(serialize(old));
+    delete file.state.workoutCutStored;
+    delete file.state.workoutCutCooldownEnd;
+    expect(deserialize(JSON.stringify(file))).toBeNull(); // required in the current version
+    const s = deserialize(JSON.stringify({ ...file, version: 22 }))!;
+    expect(s.workoutCutStored).toBe(false);
+    expect(s.workoutCutCooldownEnd).toBeNull();
+    expect(s).toEqual(old);
+    setStats(s, { hunger: 1 });
+    startAction(s, s.lastSeenAt, 'burger');
+    advanceTo(s, s.action!.endsAt);
+    expect(s.cooldownUntil.workout).toBe(workoutEnd + 4 * H);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
 
@@ -1061,6 +1085,8 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
   unpairedOvereatAt: null;
   birthdaysCelebrated: number;
   walkConsolationAt: null;
+  workoutCutStored: false;
+  workoutCutCooldownEnd: null;
 } {
   return {
     ...state,
@@ -1073,6 +1099,8 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
     unpairedOvereatAt: null, // v18 → v19: no overeat waiting for its pair
     birthdaysCelebrated: v19StepsAt(state.minutesAlive), // v19 → v20: the steps reached
     walkConsolationAt: null, // v21 → v22: no failed walk has given its Happiness yet
+    workoutCutStored: false, // v22 → v23: no burger's cut waiting
+    workoutCutCooldownEnd: null, // v22 → v23: no workout cooldown cut yet
   };
 }
 

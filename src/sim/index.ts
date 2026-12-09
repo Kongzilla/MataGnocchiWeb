@@ -32,6 +32,7 @@ export {
   recentCoffees,
   videoGamesHappiness,
   walkChance,
+  workoutCutState,
   type BusyInfo,
 } from './actions';
 export {

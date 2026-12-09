@@ -204,6 +204,12 @@ export const COFFEE_RUSH = { fromCount: 3, durationMs: 6 * HOUR_MS, sleepBelowEn
  */
 export const COFFEE_HASTE = { windowMs: 90 * MINUTE_MS, durationFactor: 0.5 } as const;
 export const KETCHUP_HAPPINESS = -0.5;
+/**
+ * Burger and the workout (5.3): a burger takes this off the running workout cooldown (never ending it
+ * before the burger's completion), or, with none running, off the next workout's cooldown. At most
+ * once per cooldown.
+ */
+export const BURGER_WORKOUT_CUT_MS = 2 * HOUR_MS;
 /** Cake overindulgence (5.3): a cake completed with this many already in the window costs `fitness`. */
 export const CAKE_OVERINDULGENCE = { freeCount: 2, windowMs: 12 * HOUR_MS, fitness: -0.5 } as const;
 /** Too sad to eat (4.3): food is refused at Happiness <= maxHappiness, unless Hunger is below minHunger. */

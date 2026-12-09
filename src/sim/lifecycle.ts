@@ -132,6 +132,8 @@ function freshLife(petType: PetType, look: Look, now: number): LifeFields {
     unpairedBuskAt: null,
     unpairedOvereatAt: null,
     mealHygieneDue: [],
+    workoutCutStored: false,
+    workoutCutCooldownEnd: null,
   };
 }
 

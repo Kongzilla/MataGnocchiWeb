@@ -34,7 +34,7 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 
 | Item | Kind | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|---|
-| Burger | Meal | 30 s | 3 (from the adult cake: 4) | None | +3.5 Hunger |
+| Burger | Meal | 30 s | 3 (from the adult cake: 4) | None | +3.5 Hunger. Takes 2 h off the workout cooldown (see below) |
 | Cake | Meal | 10 s | 2 (from the adult cake: 3) | None | +1.5 Hunger. +0.5 Happiness, at most once per 6 h (the cake itself stays available). The 6 h count starts at the cake that got the bonus, even if Happiness was already at its cap. −0.5 Fitness from the 3rd cake within 12 h (see below) |
 | Salad bowl | Meal | 20 s | 1 (from the adult cake: 2) | None | +2.5 Hunger. +0.5 Health, at most once per 6 h (the salad itself stays available). The 6 h count starts at the salad that got the bonus, even if Health was already 5 |
 | Ketchup | Meal | 5 s | Free | None | +1 Hunger, −0.5 Happiness (below 0, also −0.5 Intelligence, 4.3, `4-passive.md`; not for the anorexic type) |
@@ -42,6 +42,12 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 | Water | Drink | 5 s | Free | 4 h | +1 Hunger |
 
 **Food prices** go up with the adult birthday cake (8.5, `8-lifecycle.md`): burger, cake and salad cost 1 coin more from it to the end of the pet's life. A pet that is 20 but whose cake is still waiting pays the young prices. Coffee, water and ketchup keep their price. The price is checked at the start and charged at completion; a cake only plays when the pet is free, so both are the same.
+
+**Burger and the workout:** a burger takes 2 h off a workout cooldown, at most once per cooldown. Every type alike.
+- When a burger completes while the workout cooldown is running and that cooldown hasn't had a cut, the cooldown ends 2 h earlier, but never before the burger's completion: the rest of the 2 h is lost.
+- When a burger completes with no workout cooldown running, it stores the cut. The next completed workout then gets a 4 h cooldown instead of 6 h, and that cooldown counts as already cut.
+- A burger does nothing to the workout while a cut is stored, or once the running cooldown has had its cut.
+- A cancelled burger does nothing. A cancelled workout keeps the stored cut.
 
 **Too much coffee:** the coffees completed in the previous 24 h are counted when a coffee completes (the window is rolling: a coffee exactly 24 h old no longer counts, and every completed coffee counts in it, the costly ones too; a cancelled coffee doesn't).
 - With 3 or more (this coffee is at least the 4th), it starts a **coffee rush**: for 6 h from this completion, the awake energy decay is 15 min faster (4.5, `4-passive.md`), and the player can put the pet to bed or start a power nap only at Energy < 1 (5.4), and its open eyes are 1 px taller (7.2, `7-visuals.md`). A later coffee in the rush restarts the 6 h.
@@ -89,7 +95,7 @@ All-or-nothing: cancelling has no effect.
 |---|---|---|---|---|
 | Reading | 12 min | 4 h | +0.5 Intelligence, +0.5 Happiness | Reads in the armchair, turning a page every 2 s, a thought bubble showing what the book is about |
 | Video games | 6 min | 1.5 h | One roll at completion: 40% +1.5 Happiness, 60% +1 (nerd: see 6, `6-types.md`). The type caps apply | Sits in a gaming chair with a controller, in front of a slowly flashing screen |
-| Working out | 10 min | 6 h | +0.5 Fitness (see 4.6, `4-passive.md`), Energy, Hunger and Hygiene costs by Fitness and type (4.6, `4-passive.md`). Resets the fitness decay timer. Refused at Hunger < 2 | Loops between pull-ups, bench press and treadmill |
+| Working out | 10 min | 6 h (4 h after a burger, 5.3) | +0.5 Fitness (see 4.6, `4-passive.md`), Energy, Hunger and Hygiene costs by Fitness and type (4.6, `4-passive.md`). Resets the fitness decay timer. Refused at Hunger < 2 | Loops between pull-ups, bench press and treadmill |
 | Arts | 8 min | 2 h | A chance of +0.5 Art that drops as Art rises (one roll at completion, see below). No costs (no Energy), no Happiness, no Intelligence, no coins (except the type rolls of 6, `6-types.md`) | Loops between playing the guitar and painting |
 | Go for a walk | 3 min | 1 h | A chance of +1 Happiness, else +0.5 at most once per 3 h (one roll at completion, see below). No costs, no Fitness, not exercise (4.6, `4-passive.md`) | The gnocchi is seen from the side, walking in a park. Trees, flowers, rocks and benches scroll past in both the background and the foreground |
 

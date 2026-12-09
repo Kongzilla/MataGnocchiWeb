@@ -292,6 +292,24 @@ describe('3.1 Clock moved backward during an action', () => {
     expect(busyInfo(s, rewoundNow)!.remainingMs).toBe(10 * MINUTE_MS);
   });
 
+  it('moves the burger’s cut with the workout cooldown, so the cut cooldown still can’t be cut again', () => {
+    const s = pet('regular', { money: 20 });
+    setStats(s, { hunger: 3, energy: 4, hygiene: 4 });
+    advanceTo(s, begin(s, at(s, 1), 'workout'));
+    advanceTo(s, at(s, 60));
+    setStats(s, { hunger: 1 });
+    advanceTo(s, begin(s, s.lastSeenAt, 'burger'));
+    const before = structuredClone(s);
+    const rewoundNow = s.lastSeenAt - HOUR_MS;
+    advanceTo(s, rewoundNow);
+    expect(s.cooldownUntil.workout).toBe(before.cooldownUntil.workout! - HOUR_MS);
+    expect(s.workoutCutCooldownEnd).toBe(before.workoutCutCooldownEnd! - HOUR_MS);
+    setStats(s, { hunger: 1 });
+    advanceTo(s, begin(s, rewoundNow, 'burger'));
+    expect(s.cooldownUntil.workout).toBe(before.cooldownUntil.workout! - HOUR_MS);
+    expect(s.workoutCutStored).toBe(false);
+  });
+
   it('classifies every field of the state: a new one fails here until it says whether it holds a time', () => {
     const special = ['action', 'cooldownUntil', 'lastSeenAt'];
     const notTimes = [
@@ -311,6 +329,7 @@ describe('3.1 Clock moved backward during an action', () => {
       'naturalDeathAtMinute',
       'hatchAnimationPending',
       'birthdaysCelebrated',
+      'workoutCutStored',
       'away',
     ];
     const classified = [...WALL_CLOCK_FIELDS, ...special, ...notTimes].sort();

@@ -7,6 +7,7 @@ import {
   BATH,
   BUSKING,
   BUSKING_PAY,
+  BURGER_WORKOUT_CUT_MS,
   CAKE_HAPPINESS_BONUS,
   CAKE_OVERINDULGENCE,
   COFFEE_ENERGY,
@@ -169,7 +170,8 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
     case 'videoGames':
       return VIDEO_GAMES.cooldownMs;
     case 'workout':
-      return WORKOUT.cooldownMs;
+      // A burger's stored cut shortens it (5.3), for every type.
+      return WORKOUT.cooldownMs - (s.workoutCutStored ? BURGER_WORKOUT_CUT_MS : 0);
     case 'arts':
       return s.petType === 'artistic' ? ARTS_ARTISTIC.cooldownMs : ARTS.cooldownMs;
     case 'walk':
@@ -403,6 +405,11 @@ function completeAction(s: GameState, at: number, events: SimEvent[]): void {
   applyEffects(s, a, at, events);
   const cooldown = actionCooldownMs(s, a.id);
   if (cooldown > 0) s.cooldownUntil[a.id] = at + cooldown;
+  if (a.id === 'workout' && s.workoutCutStored) {
+    // The stored cut is used: this cooldown counts as cut (5.3).
+    s.workoutCutStored = false;
+    s.workoutCutCooldownEnd = s.cooldownUntil.workout ?? null;
+  }
   events.push({ type: 'actionCompleted', at, action: a.id, changes: statChanges(before, s.stats) });
   afterActionEnds(s, at, events);
 }
@@ -639,6 +646,8 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
       loseHappiness(s, KETCHUP_HAPPINESS, c);
       break;
     case 'burger':
+      cutWorkoutCooldown(s, at);
+      break;
     case 'water':
       break;
   }
@@ -648,6 +657,27 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
     if (s.petType === 'hyperphagic') gainHappiness(s, HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC, 'hungerOverflow');
     if (s.petType === 'anorexic') loseHappiness(s, HUNGER_OVERFLOW_HAPPINESS_ANOREXIC, c);
   }
+}
+
+/**
+ * Burger and the workout (5.3): a running workout cooldown that hasn't had a cut ends
+ * BURGER_WORKOUT_CUT_MS earlier, never before `at` (the rest is lost). With none running, the cut is
+ * stored for the next workout. Nothing while a cut is stored or once the running cooldown is cut.
+ */
+function cutWorkoutCooldown(s: GameState, at: number): void {
+  const end = s.cooldownUntil.workout;
+  if (end !== undefined && end > at) {
+    if (end === s.workoutCutCooldownEnd) return;
+    s.cooldownUntil.workout = Math.max(at, end - BURGER_WORKOUT_CUT_MS);
+    s.workoutCutCooldownEnd = s.cooldownUntil.workout;
+  } else s.workoutCutStored = true;
+}
+
+/** What a burger's cut is doing at `now` (5.3): stored for the next workout, used on the running cooldown, or neither. */
+export function workoutCutState(s: GameState, now: number): 'stored' | 'used' | 'none' {
+  if (s.workoutCutStored) return 'stored';
+  const end = s.cooldownUntil.workout;
+  return end !== undefined && now < end && end === s.workoutCutCooldownEnd ? 'used' : 'none';
 }
 
 /**
