@@ -760,6 +760,19 @@ describe('Save / load', () => {
     expect(deserialize(JSON.stringify(bad))).toBeNull();
   });
 
+  it('rejects stats outside 0–5 or off the 0.5 grid', () => {
+    const withArt = (art: number) => {
+      const save = JSON.parse(serialize(newborn()));
+      save.state.stats.art = art;
+      return JSON.stringify(save);
+    };
+    for (const art of [2.3, 5.5, -0.5]) expect(deserialize(withArt(art)), `art ${art}`).toBeNull();
+    for (const art of [4.5, 0]) expect(deserialize(withArt(art))?.stats.art, `art ${art}`).toBe(art);
+    const store = memoryStore();
+    store.setItem(SAVE_KEY, withArt(2.3));
+    expect(openSave(store)).toEqual({ kind: 'backedUp' });
+  });
+
   it('rejects a coffee log that is not a list of numbers', () => {
     const s = newborn();
     const bad = JSON.parse(serialize(s));

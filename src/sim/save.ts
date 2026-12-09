@@ -1,4 +1,4 @@
-import { AGE_STEP_YEARS, COFFEE_OVERDOSE, COFFEE_RUSH } from './constants';
+import { AGE_STEP_YEARS, COFFEE_OVERDOSE, COFFEE_RUSH, STAT_MAX, STAT_STEP } from './constants';
 import { ageStepsReachedAt } from './lifecycle';
 import { energyCapAt, hungerMaxAt } from './stats';
 import { ALL_TIMERS, UNCONDITIONAL_TIMERS } from './timers';
@@ -201,6 +201,8 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isNumOrNull = (v: unknown): boolean => v === null || isNum(v);
+/** A 0–5 stat: within its range and on the 0.5 grid (spec 2). */
+const isStat = (v: unknown): boolean => isNum(v) && v >= 0 && v <= STAT_MAX && Number.isInteger(v / STAT_STEP);
 
 const isActionId = (v: unknown): boolean => (ACTION_IDS as readonly unknown[]).includes(v);
 
@@ -257,7 +259,7 @@ function isGameState(v: unknown): v is GameState {
     Array.isArray(v.mealHygieneDue) &&
     v.mealHygieneDue.every(isNum) &&
     typeof v.away === 'boolean' &&
-    BAR_STATS.every((k) => isNum(stats[k])) &&
+    BAR_STATS.every((k) => isStat(stats[k])) &&
     isNum(stats.money) &&
     ALL_TIMERS.every((k) =>
       (UNCONDITIONAL_TIMERS as readonly string[]).includes(k) ? isNum(timers[k]) : isNumOrNull(timers[k]),
