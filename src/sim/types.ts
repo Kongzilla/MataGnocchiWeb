@@ -164,7 +164,7 @@ export interface GameState {
   hatchAnimationPending: boolean;
   /**
    * How many age steps (`AGE_STEP_YEARS`) have had their birthday cake (8.5): 0 to 2. The look
-   * (7.3) follows it, not the age. Raised by `celebrateBirthday`, one step at a time.
+   * (7.3) and the doctor's price (5.7) follow it, not the age. Raised by `celebrateBirthday`, one step at a time.
    */
   birthdaysCelebrated: number;
   /** The action in progress (the pet is busy), or null. */

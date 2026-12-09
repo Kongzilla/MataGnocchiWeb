@@ -3,6 +3,7 @@ import {
   MINUTE_MS,
   advanceTo,
   ageStepsReached,
+  celebrateBirthday,
   createGame,
   debugSetField,
   startAction,
@@ -77,6 +78,24 @@ export function pet(type: PetType = 'regular', values: Partial<Record<DebugField
   const s = newborn({ type });
   setStats(s, { energy: 2, ...values });
   if (values.age !== undefined) s.birthdaysCelebrated = ageStepsReached(s);
+  return s;
+}
+
+/**
+ * `pet` with only the first `cakes` birthday cakes played (8.5): the cakes of the steps it reached
+ * beyond them are still waiting. Each cake plays through `celebrateBirthday`, at the current time.
+ */
+export function petWithCakes(
+  type: PetType,
+  cakes: number,
+  values: Partial<Record<DebugField, number>> & { age: number },
+): GameState {
+  const s = pet(type, values);
+  s.birthdaysCelebrated = 0;
+  for (let i = 0; i < cakes; i++) {
+    const r = celebrateBirthday(s, s.lastSeenAt);
+    if (!r.ok) throw new Error(`cake ${i + 1} refused: ${r.reason}`);
+  }
   return s;
 }
 

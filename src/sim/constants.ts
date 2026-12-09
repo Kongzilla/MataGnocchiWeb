@@ -334,9 +334,9 @@ export const WALK = {
 } as const;
 
 /**
- * Healing (5.7). Doctor is refused at Health 5, therapy at Happiness 5. The doctor's price depends on
- * the age steps reached (AGE_STEP_YEARS): `costByAgeStep` holds it for a young, an adult and an old
- * pet. Checked at the start and charged at completion, both at the age of that moment.
+ * Healing (5.7). Doctor is refused at Health 5, therapy at Happiness 5. The doctor's price follows
+ * the birthday cakes that have played (8.5), not the age in years: `costByAgeStep` holds it before
+ * the adult cake, from it, and from the old one. Checked at the start and charged at completion.
  */
 export const DOCTOR = {
   durationMs: 13 * MINUTE_MS,

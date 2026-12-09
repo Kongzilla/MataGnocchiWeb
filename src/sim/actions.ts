@@ -50,7 +50,7 @@ import {
   WORKOUT_ACTIVE,
 } from './constants';
 import type { BuskingPayRow, JobId } from './constants';
-import { ageStepsReached, checkHealthDeath, updateFitnessBonus } from './lifecycle';
+import { checkHealthDeath, updateFitnessBonus } from './lifecycle';
 import { randomFloat } from './rng';
 import { checkAwayBedtime, checkCollapse } from './sleep';
 import { changeStat, hungerMax } from './stats';
@@ -188,14 +188,15 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
 }
 
 /**
- * Money charged when the action completes (checked at the start, 5.1). The doctor's price depends
- * on the age (5.7): read at the start for the check and at completion for the charge.
+ * Money charged when the action completes (checked at the start, 5.1). The doctor's price follows
+ * the birthday cakes that have played (5.7, 8.5). A cake only plays when the pet is free, so the
+ * price read at the start for the check is the one charged at completion.
  */
 export function actionCost(s: GameState, id: ActionId): number {
   if (isFood(id)) return FOOD[id].cost;
-  // One price per count of age steps reached (0 to AGE_STEP_YEARS.length): checked by the test
+  // One price per count of cakes played (0 to AGE_STEP_YEARS.length): checked by the test
   // 'doctor: one price per age step reached' in actions-activities-work.test.ts.
-  if (id === 'doctor') return DOCTOR.costByAgeStep[ageStepsReached(s)]!;
+  if (id === 'doctor') return DOCTOR.costByAgeStep[s.birthdaysCelebrated]!;
   if (id === 'therapy') return THERAPY.cost;
   return 0;
 }
@@ -757,7 +758,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       return;
     }
     case 'doctor':
-      pay(s, -actionCost(s, 'doctor')); // the age at completion (5.7)
+      pay(s, -actionCost(s, 'doctor')); // the cakes played (5.7), the same as at the start
       changeStat(s, 'health', DOCTOR.health);
       return;
     case 'therapy':
