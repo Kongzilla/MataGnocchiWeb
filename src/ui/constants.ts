@@ -132,8 +132,12 @@ export const BIRTHDAY_BAR = {
 export const HTML_ICON_SCALE = 3;
 /** The stats screen's icons and bars when its rows don't fit at the normal size (9.2). */
 export const HTML_ICON_SCALE_SMALL = 2;
-/** The icons in a menu title (9.3): the category's, and the coin of the money beside it. */
+/** The icons in a menu's title row (9.3): Back, the category's, the coin of the money, Close. */
 export const MENU_TITLE_ICON_SCALE = 2;
+/** The coin of a price, on a tile's information line (9.3). */
+export const TILE_COIN_SCALE = 1;
+/** The title of the six categories (9.3). */
+export const MENU_TITLE = 'Actions';
 
 /** The controls are beside the screen from this window width on, even in a window taller than wide (9.0). */
 export const WIDE_LAYOUT_MIN_WIDTH = 760;
@@ -148,7 +152,7 @@ export const PAGE_GAP = 10;
 export const SCREEN_BORDER = 4;
 /** A row of buttons: 48 px and its 3 px shadow. */
 export const BUTTON_ROW = 51;
-/** The panel's border (3 px) and padding (8 px), top and bottom. */
+/** The panel's border (3 px) and padding (8 px, the buttons' shadows included), top and bottom. */
 export const PANEL_CHROME = 22;
 /** Between the menu's title row and its tiles. */
 export const PANEL_GAP = 8;

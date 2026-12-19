@@ -1,11 +1,22 @@
 import { PixelScreen } from '../../render/canvas';
+import type { Recolor } from '../../render/palette';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../../render/constants';
-import { AUTOSAVE_MS, HTML_ICON_SCALE, HTML_ICON_SCALE_SMALL, MENU_TITLE_ICON_SCALE, PAGE_PADDING } from '../constants';
+import {
+  AUTOSAVE_MS,
+  HTML_ICON_SCALE,
+  HTML_ICON_SCALE_SMALL,
+  MENU_TITLE,
+  MENU_TITLE_ICON_SCALE,
+  PAGE_PADDING,
+  TILE_COIN_SCALE,
+} from '../constants';
 import type { GameController, Press } from '../controller';
 import { barRecolor } from '../bars';
-import { formatJobLevel, formatMoney } from '../format';
+import { formatMoney } from '../format';
 import { pageLayout } from '../layout';
-import type { CategoriesView, ControlsView, ItemsView, StatsView } from '../view';
+import { infoParts } from '../menu';
+import type { MenuItemView } from '../menu';
+import type { CategoriesView, ControlsView, ItemsView, PanelView, StatsView } from '../view';
 import { barCanvas, birthdayBarCanvas, iconCanvas } from './icons';
 import { currentTheme } from './theme';
 import type { Theme } from './theme';
@@ -14,6 +25,9 @@ import type { Theme } from './theme';
 // triggers. Everything it shows is decided by the controller and the pure modules of src/ui.
 
 type Child = Node | string;
+
+/** Back and Close are black, hard to see on the dark page's buttons: there they are white. */
+const DARK_PAGE_ICON: Recolor = { k: 'w' };
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -142,38 +156,51 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     return el('div', { className: 'scroll' }, [content]);
   }
 
-  function closeButton(): Node {
-    return button(['Close'], press({ kind: 'close' }));
+  /** A pixel-art button of the title row (9.3): Back or Close. */
+  function titleButton(icon: string, label: string, p: Press, theme: Theme): Node {
+    const recolor = theme === 'dark' ? DARK_PAGE_ICON : null;
+    const b = button([iconCanvas(icon, MENU_TITLE_ICON_SCALE, recolor)], press(p));
+    b.setAttribute('aria-label', label);
+    return b;
   }
 
-  function renderCategories(view: CategoriesView): Node[] {
-    const grid = view.categories.map((c) =>
-      button([iconCanvas(c.icon), c.label], press({ kind: 'category', id: c.id }), { disabled: !c.enabled }),
-    );
-    return [scroll(el('div', { className: 'grid' }, grid)), el('div', { className: 'nav' }, [closeButton()])];
-  }
-
-  function renderItems(view: ItemsView): Node[] {
-    const items = view.items.map((item) => {
-      const parts: Child[] = [iconCanvas(item.icon), el('span', { className: 'name', textContent: item.label })];
-      // A job's level (5.8, 9.3), display only, after the name.
-      if (item.level !== null) parts.push(el('span', { className: 'level', textContent: formatJobLevel(item.level) }));
-      if (item.state.kind === 'cooldown') {
-        // Greyed out with a countdown (5.2). Updated in place every second, see renderControls.
-        parts.push(el('span', { className: 'countdown', textContent: `⏳ ${item.state.countdown}` }));
-        countdowns.set(item.id, parts.at(-1) as HTMLElement);
-      }
-      if (item.price !== null)
-        parts.push(el('span', { className: 'price' }, [String(item.price), iconCanvas('icon.coin', 2)]));
-      return button(parts, press({ kind: 'item', id: item.id }), { disabled: item.state.kind !== 'enabled' });
+  function renderCategories(view: CategoriesView, theme: Theme): Node[] {
+    const tiles = view.categories.map((c) => {
+      const name = el('span', { className: 'name', textContent: c.label });
+      return button([iconCanvas(c.icon), name], press({ kind: 'category', id: c.id }), { disabled: !c.enabled });
     });
-    const title: Child[] = [
-      iconCanvas(view.category.icon, MENU_TITLE_ICON_SCALE),
-      el('span', { className: 'title', textContent: view.category.label }),
+    return [
+      el('div', { className: 'title-row' }, [
+        el('div', { className: 'title' }, [el('h2', { textContent: MENU_TITLE })]),
+        titleButton('icon.close', 'Close', { kind: 'close' }, theme),
+      ]),
+      scroll(el('div', { className: 'tiles' }, tiles)),
     ];
+  }
+
+  /** The information line of a tile (9.3): level, price, countdown. Empty, it keeps its height. */
+  function infoLine(item: MenuItemView): Node {
+    const parts = infoParts(item).map((part) => {
+      const span = el('span', { className: part.kind, textContent: part.text });
+      if (part.kind === 'price') span.append(iconCanvas('icon.coin', TILE_COIN_SCALE));
+      // Updated in place every second, see renderControls.
+      if (part.kind === 'countdown') countdowns.set(item.id, span);
+      return span;
+    });
+    return el('span', { className: 'info' }, parts);
+  }
+
+  function renderItems(view: ItemsView, theme: Theme): Node[] {
+    const tiles = view.items.map((item) => {
+      const name = el('span', { className: 'name', textContent: item.label });
+      return button([iconCanvas(item.icon), name, infoLine(item)], press({ kind: 'item', id: item.id }), {
+        disabled: item.state.kind !== 'enabled',
+      });
+    });
+    const title: Node[] = [el('h2', {}, [iconCanvas(view.category.icon, MENU_TITLE_ICON_SCALE), view.category.label])];
     if (view.balance !== null) {
-      // The money at the right of the title (9.3), amount then coin like the prices below. It wraps
-      // under the title when there is no room.
+      // The money before Close (9.3), amount then coin like the prices below. It wraps under the
+      // title when there is no room.
       const money = formatMoney(view.balance);
       title.push(
         el('span', { className: 'balance', title: `${money} coins` }, [
@@ -183,10 +210,18 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
       );
     }
     return [
-      el('h2', {}, title),
-      scroll(el('div', { className: 'items' }, items)),
-      el('div', { className: 'nav' }, [button(['Back'], press({ kind: 'back' })), closeButton()]),
+      el('div', { className: 'title-row' }, [
+        titleButton('icon.back', 'Back', { kind: 'back' }, theme),
+        el('div', { className: 'title' }, title),
+        titleButton('icon.close', 'Close', { kind: 'close' }, theme),
+      ]),
+      scroll(el('div', { className: 'tiles' }, tiles)),
     ];
+  }
+
+  /** Which panel is open: the same one after a rebuild keeps its scroll position. */
+  function panelId(p: PanelView): string {
+    return p === null ? '' : p.kind === 'items' ? `items ${p.category.label}` : p.kind;
   }
 
   function renderPanel(view: ControlsView, theme: Theme): Node[] {
@@ -196,9 +231,9 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
       case 'stats':
         return renderStats(p, theme);
       case 'categories':
-        return renderCategories(p);
+        return renderCategories(p, theme);
       case 'items':
-        return renderItems(p);
+        return renderItems(p, theme);
     }
   }
 
@@ -207,25 +242,32 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
   // they are left out of the comparison and updated in place. The theme and the stats screen's
   // size are part of it: what is drawn follows them.
   let lastKey = '';
+  let lastPanel = '';
   const countdowns = new Map<string, HTMLElement>();
   function renderControls(): void {
     const view = controller.view();
     const theme = currentTheme();
-    const key =
-      `${theme} ${compactStats} ` + JSON.stringify(view, (k, v: unknown) => (k === 'countdown' ? undefined : v));
+    const structure = JSON.stringify(view, (k, v: unknown) => (k === 'countdown' ? undefined : v));
+    const key = `${theme} ${compactStats} ${structure}`;
     if (key === lastKey) {
       if (view.panel?.kind === 'items') {
         for (const item of view.panel.items) {
           const span = countdowns.get(item.id);
-          if (span && item.state.kind === 'cooldown') span.textContent = `⏳ ${item.state.countdown}`;
+          if (span && item.state.kind === 'cooldown') span.textContent = item.state.countdown;
         }
       }
       return;
     }
     lastKey = key;
     countdowns.clear();
+    // Rebuilt with the same panel open (a cooldown ended, the money changed): the list keeps its place.
+    const shown = panelId(view.panel);
+    const scrollTop = shown === lastPanel ? (panel.querySelector('.scroll')?.scrollTop ?? 0) : 0;
+    lastPanel = shown;
     buttons.replaceChildren(...renderButtons(view));
     panel.replaceChildren(...renderPanel(view, theme));
+    const list = panel.querySelector('.scroll');
+    if (list) list.scrollTop = scrollTop;
   }
 
   // ----- game screen -----

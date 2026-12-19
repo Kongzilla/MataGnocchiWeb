@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LIBRARY } from '../../src/render/sprites';
 import { ACTION_IDS, HOUR_MS, actionCost, advanceTo, debugSetField } from '../../src/sim';
 import { STAT_ROWS } from '../../src/ui/bars';
-import { ACTION_ICONS, BED_ICONS, CATEGORIES, categoryViews, itemView, itemViews } from '../../src/ui/menu';
+import { ACTION_ICONS, BED_ICONS, CATEGORIES, categoryViews, infoParts, itemView, itemViews } from '../../src/ui/menu';
 import { begin, pet, petWithCakes } from '../helpers';
 import { deadPet } from './helpers';
 
@@ -27,6 +27,8 @@ describe('actions menu contents (9.3)', () => {
       'icon.age',
       'icon.coin',
       'icon.chart',
+      'icon.back',
+      'icon.close',
     ];
     for (const id of ids) expect(LIBRARY.has(id), id).toBe(true);
   });
@@ -53,6 +55,22 @@ describe('adult food in the menu (5.3, 9.3)', () => {
       'water',
     ]);
     expect(itemView(adult, adult.lastSeenAt, 'potato')).toMatchObject({ label: 'Potato', price: 1 });
+  });
+});
+
+describe('information line of a tile (9.3)', () => {
+  it('level, price, countdown, in that order, only those that apply', () => {
+    const base = { id: 'manualLabor', label: '', icon: '', state: { kind: 'enabled' } } as const;
+    const cooling = { kind: 'cooldown', readyAt: 0, countdown: '2h 05m' } as const;
+    expect(infoParts({ ...base, level: null, price: null })).toEqual([]);
+    expect(infoParts({ ...base, level: 2, price: null, state: cooling })).toEqual([
+      { kind: 'level', text: 'Lv 2' },
+      { kind: 'countdown', text: '2h 05m' },
+    ]);
+    expect(infoParts({ ...base, level: null, price: 3, state: cooling })).toEqual([
+      { kind: 'price', text: '3' },
+      { kind: 'countdown', text: '2h 05m' },
+    ]);
   });
 });
 
