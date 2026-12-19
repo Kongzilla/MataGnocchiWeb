@@ -5,4 +5,4 @@
 3. **Sprite system:** pixel-grid format, layered rendering, the base gnocchi, and the sprite gallery page.
 4. **Main UI:** main screen, stats screen, actions menu, cooldown and head-shake behavior, busy clock.
 5. **Art and animations:** action animations, visual statuses, age and type traits, egg, deaths.
-6. **Mobile and PWA:** touch-friendly layout, scaling, installable app.
+6. **Mobile and PWA:** touch-friendly layout (upright and sideways, tiles in the menu), scaling, installable app, offline play, silent updates (9.0, 9.3, 9.6, 9.7).

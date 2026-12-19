@@ -1,26 +1,36 @@
 import { PixelScreen } from '../../render/canvas';
+import type { Recolor } from '../../render/palette';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../../render/constants';
-import { fitScale } from '../../render/layout';
 import {
   AUTOSAVE_MS,
-  CONTROLS_WIDTH_PX,
+  HTML_ICON_SCALE,
+  HTML_ICON_SCALE_SMALL,
+  INSTALL_ICON_SCALE,
+  MENU_TITLE,
   MENU_TITLE_ICON_SCALE,
-  NARROW_SCREEN_HEIGHT_SHARE,
-  SCREEN_CHROME_PX,
-  WIDE_LAYOUT_MIN_WIDTH,
+  PAGE_PADDING,
+  TILE_COIN_SCALE,
 } from '../constants';
 import type { GameController, Press } from '../controller';
 import { barRecolor } from '../bars';
-import { formatJobLevel, formatMoney } from '../format';
-import type { CategoriesView, ControlsView, ItemsView, StatsView } from '../view';
+import { formatMoney } from '../format';
+import { INSTALL_ADD, INSTALL_SHARE, INSTALL_TITLE, INSTALL_WARNING } from '../installCard';
+import { pageLayout } from '../layout';
+import { infoParts } from '../menu';
+import type { MenuItemView } from '../menu';
+import type { CategoriesView, ControlsView, ItemsView, PanelView, StatsView } from '../view';
 import { barCanvas, birthdayBarCanvas, iconCanvas } from './icons';
 import { currentTheme } from './theme';
 import type { Theme } from './theme';
 
-// DOM glue of the main UI: the game screen canvas, the HTML controls, the loop and the save
-// triggers. Everything it shows is decided by the controller and the pure modules of src/ui.
+// DOM glue of the main UI: the game screen canvas, the HTML controls and the loop. Everything it
+// shows is decided by the controller and the pure modules of src/ui. main.ts tells it when the page
+// is hidden, shown or closed.
 
 type Child = Node | string;
+
+/** Back and Close are black, hard to see on the dark page's buttons: there they are white. */
+const DARK_PAGE_ICON: Recolor = { k: 'w' };
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -35,6 +45,12 @@ function el<K extends keyof HTMLElementTagNameMap>(
 export interface AppHandle {
   /** Start the loop (catch-up first). */
   start(): void;
+  /** The page is hidden or closed: mark the player away, save, stop the loop. */
+  suspend(): void;
+  /** The page is shown again: mark the player present (catch-up first), start the loop. */
+  resume(): void;
+  /** Stop the loop, without saving. */
+  stop(): void;
   /** Run one update and redraw everything now. */
   refresh(): void;
 }
@@ -44,20 +60,47 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
   const screen = new PixelScreen(canvas, SCREEN_WIDTH, SCREEN_HEIGHT);
   const buttons = el('div', { className: 'buttons' });
   const panel = el('div', { className: 'panel' });
-  root.append(
-    el('main', { className: 'game' }, [
-      el('div', { className: 'screen-box' }, [canvas]),
-      el('div', { className: 'controls' }, [buttons, panel]),
-    ]),
-  );
+  const card = el('div', { className: 'card-place' });
+  const game = el('main', { className: 'game' }, [
+    el('div', { className: 'screen-box' }, [canvas]),
+    el('div', { className: 'controls' }, [buttons, panel, card]),
+  ]);
+  root.append(game);
 
-  // ----- layout: the largest integer scale that fits (7.1) -----
+  // ----- layout: the largest scale that leaves room for the controls (7.1, 9.0) -----
+  let compactStats = false;
   function layout(): void {
-    const wide = window.innerWidth >= WIDE_LAYOUT_MIN_WIDTH;
-    const availW = window.innerWidth - SCREEN_CHROME_PX - (wide ? CONTROLS_WIDTH_PX : 0);
-    const availH = wide ? window.innerHeight - SCREEN_CHROME_PX : window.innerHeight * NARROW_SCREEN_HEIGHT_SHARE;
-    screen.setScale(fitScale(availW, availH, SCREEN_WIDTH, SCREEN_HEIGHT));
-    root.classList.toggle('wide', wide);
+    // The page's own size, not the window's: `innerWidth` changes with a two-finger zoom on iPhone.
+    // The padding holds the safe areas (notch, home bar), on top of the page's own padding.
+    const style = getComputedStyle(game);
+    const px = (value: string) => parseFloat(value) || 0;
+    const sidePadding = root.classList.contains('beside') ? 2 * PAGE_PADDING : 0;
+    const safeX = px(style.paddingLeft) + px(style.paddingRight) - sidePadding;
+    const safeY = px(style.paddingTop) + px(style.paddingBottom) - 2 * PAGE_PADDING;
+    const ratio = window.devicePixelRatio;
+    const page = pageLayout(px(style.width) - safeX, px(style.height) - safeY, ratio);
+    root.classList.toggle('beside', page.beside);
+    canvas.classList.toggle('no-side-borders', !page.sideBorders);
+    screen.setScale(page.scale, ratio);
+    compactStats = page.compactStats;
+    game.style.setProperty('--tile-height', `${page.tileHeight}px`);
+  }
+
+  /** Resizing the canvas clears it, so everything is redrawn at once. */
+  function relayout(): void {
+    layout();
+    draw();
+    renderControls();
+  }
+
+  /** The display's pixel ratio changed (another monitor, the browser's zoom): not always a resize. */
+  function watchPixelRatio(): void {
+    const same = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    const changed = () => {
+      relayout();
+      watchPixelRatio();
+    };
+    same.addEventListener('change', changed, { once: true });
   }
 
   // ----- controls -----
@@ -100,51 +143,85 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
   }
 
   function renderStats(stats: StatsView, theme: Theme): Node[] {
+    const scale = compactStats ? HTML_ICON_SCALE_SMALL : HTML_ICON_SCALE;
     const cells: Node[] = [];
     for (const r of stats.rows) {
-      cells.push(iconCanvas(r.icon), el('span', { textContent: r.label }), barCanvas(r.segments, barRecolor(r.stat)));
+      const bar = barCanvas(r.segments, barRecolor(r.stat), scale);
+      cells.push(iconCanvas(r.icon, scale), el('span', { textContent: r.label }), bar);
     }
     for (const r of stats.counts) {
       const value: Node[] = [el('span', { textContent: r.value })];
       // The birthday bar under the Age number (9.2).
-      if (r.birthday !== null) value.push(birthdayBarCanvas(r.birthday, theme));
-      cells.push(iconCanvas(r.icon), el('span', { textContent: r.label }), el('div', { className: 'value' }, value));
+      if (r.birthday !== null) value.push(birthdayBarCanvas(r.birthday, theme, scale));
+      cells.push(
+        iconCanvas(r.icon, scale),
+        el('span', { textContent: r.label }),
+        el('div', { className: 'value' }, value),
+      );
     }
-    return [el('div', { className: 'stats-grid' }, cells)];
+    return [scroll(el('div', { className: 'stats-grid' }, cells))];
   }
 
-  function closeButton(): Node {
-    return button(['Close'], press({ kind: 'close' }));
+  /** How to install the game, under the waiting egg on an iPhone or iPad (9.7). */
+  function renderInstallCard(): Node {
+    return el('div', { className: 'install-card' }, [
+      el('h2', { textContent: INSTALL_TITLE }),
+      el('p', {}, [INSTALL_SHARE[0], iconCanvas('icon.share', INSTALL_ICON_SCALE), INSTALL_SHARE[1]]),
+      el('p', { textContent: INSTALL_ADD }),
+      el('p', { className: 'why', textContent: INSTALL_WARNING }),
+    ]);
   }
 
-  function renderCategories(view: CategoriesView): Node[] {
-    const grid = view.categories.map((c) =>
-      button([iconCanvas(c.icon), c.label], press({ kind: 'category', id: c.id }), { disabled: !c.enabled }),
-    );
-    return [el('div', { className: 'grid' }, grid), el('div', { className: 'nav' }, [closeButton()])];
+  /** The part of the panel that scrolls when it doesn't fit (9.0). */
+  function scroll(content: Node): Node {
+    return el('div', { className: 'scroll' }, [content]);
   }
 
-  function renderItems(view: ItemsView): Node[] {
-    const items = view.items.map((item) => {
-      const parts: Child[] = [iconCanvas(item.icon), el('span', { className: 'name', textContent: item.label })];
-      // A job's level (5.8, 9.3), display only, after the name.
-      if (item.level !== null) parts.push(el('span', { className: 'level', textContent: formatJobLevel(item.level) }));
-      if (item.state.kind === 'cooldown') {
-        // Greyed out with a countdown (5.2). Updated in place every second, see renderControls.
-        parts.push(el('span', { className: 'countdown', textContent: `⏳ ${item.state.countdown}` }));
-        countdowns.set(item.id, parts.at(-1) as HTMLElement);
-      }
-      if (item.price !== null)
-        parts.push(el('span', { className: 'price' }, [String(item.price), iconCanvas('icon.coin', 2)]));
-      return button(parts, press({ kind: 'item', id: item.id }), { disabled: item.state.kind !== 'enabled' });
+  /** A pixel-art button of the title row (9.3): Back or Close. */
+  function titleButton(icon: string, label: string, p: Press, theme: Theme): Node {
+    const recolor = theme === 'dark' ? DARK_PAGE_ICON : null;
+    const b = button([iconCanvas(icon, MENU_TITLE_ICON_SCALE, recolor)], press(p));
+    b.setAttribute('aria-label', label);
+    return b;
+  }
+
+  function renderCategories(view: CategoriesView, theme: Theme): Node[] {
+    const tiles = view.categories.map((c) => {
+      const name = el('span', { className: 'name', textContent: c.label });
+      return button([iconCanvas(c.icon), name], press({ kind: 'category', id: c.id }), { disabled: !c.enabled });
     });
-    const title: Child[] = [
-      iconCanvas(view.category.icon, MENU_TITLE_ICON_SCALE),
-      el('span', { className: 'title', textContent: view.category.label }),
+    return [
+      el('div', { className: 'title-row' }, [
+        el('div', { className: 'title' }, [el('h2', { textContent: MENU_TITLE })]),
+        titleButton('icon.close', 'Close', { kind: 'close' }, theme),
+      ]),
+      scroll(el('div', { className: 'tiles categories' }, tiles)),
     ];
+  }
+
+  /** The information line of a tile (9.3): level, price, countdown. Empty, it keeps its height. */
+  function infoLine(item: MenuItemView): Node {
+    const parts = infoParts(item).map((part) => {
+      const span = el('span', { className: part.kind, textContent: part.text });
+      if (part.kind === 'price') span.append(iconCanvas('icon.coin', TILE_COIN_SCALE));
+      // Updated in place every second, see renderControls.
+      if (part.kind === 'countdown') countdowns.set(item.id, span);
+      return span;
+    });
+    return el('span', { className: 'info' }, parts);
+  }
+
+  function renderItems(view: ItemsView, theme: Theme): Node[] {
+    const tiles = view.items.map((item) => {
+      const name = el('span', { className: 'name', textContent: item.label });
+      return button([iconCanvas(item.icon), name, infoLine(item)], press({ kind: 'item', id: item.id }), {
+        disabled: item.state.kind !== 'enabled',
+      });
+    });
+    const title: Node[] = [el('h2', {}, [iconCanvas(view.category.icon, MENU_TITLE_ICON_SCALE), view.category.label])];
     if (view.balance !== null) {
-      // The money at the right of the title (9.3), amount then coin like the prices below. It wraps
-      // under the title when there is no room.
+      // The money before Close (9.3), amount then coin like the prices below. It wraps under the
+      // title when there is no room.
       const money = formatMoney(view.balance);
       title.push(
         el('span', { className: 'balance', title: `${money} coins` }, [
@@ -154,10 +231,18 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
       );
     }
     return [
-      el('h2', {}, title),
-      el('div', { className: 'items' }, items),
-      el('div', { className: 'nav' }, [button(['Back'], press({ kind: 'back' })), closeButton()]),
+      el('div', { className: 'title-row' }, [
+        titleButton('icon.back', 'Back', { kind: 'back' }, theme),
+        el('div', { className: 'title' }, title),
+        titleButton('icon.close', 'Close', { kind: 'close' }, theme),
+      ]),
+      scroll(el('div', { className: 'tiles' }, tiles)),
     ];
+  }
+
+  /** Which panel is open: the same one after a rebuild keeps its scroll position. */
+  function panelId(p: PanelView): string {
+    return p === null ? '' : p.kind === 'items' ? `items ${p.category.label}` : p.kind;
   }
 
   function renderPanel(view: ControlsView, theme: Theme): Node[] {
@@ -167,35 +252,44 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
       case 'stats':
         return renderStats(p, theme);
       case 'categories':
-        return renderCategories(p);
+        return renderCategories(p, theme);
       case 'items':
-        return renderItems(p);
+        return renderItems(p, theme);
     }
   }
 
   // The controls are rebuilt only when their structure changes, so a click never lands on a
   // button that was replaced between mouse down and mouse up. Countdowns change every second:
-  // they are left out of the comparison and updated in place. The theme is part of it: the
-  // birthday bar's colors follow it.
+  // they are left out of the comparison and updated in place. The theme and the stats screen's
+  // size are part of it: what is drawn follows them.
   let lastKey = '';
+  let lastPanel = '';
   const countdowns = new Map<string, HTMLElement>();
   function renderControls(): void {
     const view = controller.view();
     const theme = currentTheme();
-    const key = theme + JSON.stringify(view, (k, v: unknown) => (k === 'countdown' ? undefined : v));
+    const structure = JSON.stringify(view, (k, v: unknown) => (k === 'countdown' ? undefined : v));
+    const key = `${theme} ${compactStats} ${structure}`;
     if (key === lastKey) {
       if (view.panel?.kind === 'items') {
         for (const item of view.panel.items) {
           const span = countdowns.get(item.id);
-          if (span && item.state.kind === 'cooldown') span.textContent = `⏳ ${item.state.countdown}`;
+          if (span && item.state.kind === 'cooldown') span.textContent = item.state.countdown;
         }
       }
       return;
     }
     lastKey = key;
     countdowns.clear();
+    // Rebuilt with the same panel open (a cooldown ended, the money changed): the list keeps its place.
+    const shown = panelId(view.panel);
+    const scrollTop = shown === lastPanel ? (panel.querySelector('.scroll')?.scrollTop ?? 0) : 0;
+    lastPanel = shown;
     buttons.replaceChildren(...renderButtons(view));
     panel.replaceChildren(...renderPanel(view, theme));
+    card.replaceChildren(...(view.installCard ? [renderInstallCard()] : []));
+    const list = panel.querySelector('.scroll');
+    if (list) list.scrollTop = scrollTop;
   }
 
   // ----- game screen -----
@@ -231,47 +325,51 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
   }
 
   // The next frame is asked for first, so an error in one frame doesn't stop the loop.
+  let nextFrame = 0;
   function frame(): void {
-    requestAnimationFrame(frame);
+    nextFrame = requestAnimationFrame(frame);
     refresh();
+  }
+
+  // Saves (spec 3.1): after every state change (controller), and every 30 s.
+  let autosave: ReturnType<typeof setInterval> | undefined;
+  function run(): void {
+    game.inert = false;
+    autosave = setInterval(() => {
+      controller.update();
+      controller.save();
+    }, AUTOSAVE_MS);
+    frame();
+  }
+
+  function stop(): void {
+    cancelAnimationFrame(nextFrame);
+    clearInterval(autosave);
+    // Nothing may change the state until it runs again, not even a button.
+    game.inert = true;
   }
 
   return {
     refresh,
+    stop,
     start(): void {
       layout();
-      window.addEventListener('resize', layout);
+      window.addEventListener('resize', relayout);
+      watchPixelRatio();
       // Away (4.5): the player is away while the page is hidden or closed. A save from a closed page
       // says away (or is old enough that it should have: the browser crashed), so loading catches up
-      // as away, then marks the player present (unless the page opened in a background tab).
+      // as away, then marks the player present (unless the page was hidden while starting).
       controller.open(document.visibilityState === 'visible');
-      // Saves (spec 3.1): after every state change (controller), every 30 s, when hidden or left.
-      // The interval also keeps the simulation going in a background tab, where frames stop.
-      setInterval(() => {
-        controller.update();
-        controller.save();
-      }, AUTOSAVE_MS);
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') {
-          controller.setAway(true);
-          controller.save();
-        } else {
-          controller.setAway(false); // catches up as away first
-          refresh();
-        }
-      });
-      window.addEventListener('pagehide', () => {
-        controller.setAway(true);
-        controller.save();
-      });
-      // Back from the back-forward cache: the page was left, not closed.
-      window.addEventListener('pageshow', (e) => {
-        if (e.persisted && document.visibilityState === 'visible') {
-          controller.setAway(false);
-          refresh();
-        }
-      });
-      frame();
+      run();
+    },
+    suspend(): void {
+      stop();
+      controller.setAway(true);
+      controller.save();
+    },
+    resume(): void {
+      controller.setAway(false); // catches up as away first
+      run();
     },
   };
 }

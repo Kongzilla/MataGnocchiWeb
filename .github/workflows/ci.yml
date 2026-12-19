@@ -82,11 +82,18 @@ jobs:
           # Production (main): the game only.
           - name: production
             gallery: ''
+            sw_off: ''
           # Netlify branch deploys and deploy previews: plus the gallery and the debug tools.
           - name: gallery and debug
             gallery: '1'
+            sw_off: ''
+          # The off switch of the offline copy (docs/mobile-app.md): rarely published, so checked here.
+          - name: off switch
+            gallery: ''
+            sw_off: '1'
     env:
       VITE_GALLERY: ${{ matrix.gallery }}
+      SW_OFF: ${{ matrix.sw_off }}
     steps:
       - uses: actions/checkout@v7
       # Build with the same Node as Netlify, read from netlify.toml so the two can't drift apart.
@@ -102,8 +109,8 @@ jobs:
           node-version: ${{ steps.netlify.outputs.node }}
           cache: npm
       - run: npm ci
-      # typecheck + vite build + scripts/check-build.mjs (the gallery and debug tools are in dist
-      # if and only if VITE_GALLERY=1).
+      # typecheck + vite build + scripts/make-sw.mjs + scripts/check-build.mjs (the gallery and debug
+      # tools are in dist if and only if VITE_GALLERY=1; the service worker keeps every file it needs).
       - run: npm run build
       # Nothing tracked may change during install or build (and nothing new may appear outside
       # .gitignore, such as a generated file that should have been committed or ignored).

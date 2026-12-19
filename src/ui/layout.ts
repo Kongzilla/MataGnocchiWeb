@@ -1,0 +1,77 @@
+import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../render/constants';
+import {
+  BUTTON_ROW,
+  COLUMN_MIN,
+  MAIN_BUTTONS,
+  PAGE_GAP,
+  PAGE_PADDING,
+  PANEL_CHROME,
+  PANEL_GAP,
+  SCREEN_BORDER,
+  SMALL_SCREEN_SCALE,
+  STATS_HEIGHT,
+  TILE_GAP,
+  TILE_HEIGHT,
+  TILE_HEIGHT_MAX,
+  WIDE_LAYOUT_MIN_WIDTH,
+} from './constants';
+
+export interface PageLayout {
+  /** The controls are beside the screen, not below it. */
+  beside: boolean;
+  /** CSS pixels per logical pixel: a whole number of the display's own pixels. */
+  scale: number;
+  /** The screen's left and right borders fit in the window. */
+  sideBorders: boolean;
+  /** The stats screen is drawn one size smaller (9.2). */
+  compactStats: boolean;
+  /** The menu's tiles, in CSS pixels: as tall as the room left allows, from TILE_HEIGHT to TILE_HEIGHT_MAX. */
+  tileHeight: number;
+}
+
+/** Absorbs rounding errors where a size is exactly a whole number of display pixels. */
+const EPSILON = 1e-9;
+
+/** The room around the screen when the controls are below it, with this many rows of tiles. */
+function roomBelow(rows: number): number {
+  const menu = PANEL_CHROME + BUTTON_ROW + PANEL_GAP + rows * TILE_HEIGHT + (rows - 1) * TILE_GAP;
+  return 2 * PAGE_PADDING + 2 * SCREEN_BORDER + PAGE_GAP + MAIN_BUTTONS + PAGE_GAP + menu;
+}
+
+/**
+ * Where the controls go and how big the screen is (spec 7.1, 9.0), from the window without its safe
+ * areas, in CSS pixels, and the display's pixel ratio.
+ */
+export function pageLayout(width: number, height: number, dpr: number): PageLayout {
+  /** The largest scale up to this one that is a whole number of display pixels. */
+  const step = (scale: number) => Math.floor(scale * dpr + EPSILON) / dpr;
+  /** The smallest one from this scale up. */
+  const stepUp = (scale: number) => Math.ceil(scale * dpr - EPSILON) / dpr;
+
+  const beside = width > height || width >= WIDE_LAYOUT_MIN_WIDTH;
+  let scale: number;
+  if (beside) {
+    const availableWidth = width - 2 * PAGE_PADDING - PAGE_GAP - COLUMN_MIN - 2 * SCREEN_BORDER;
+    const availableHeight = height - 2 * PAGE_PADDING - 2 * SCREEN_BORDER;
+    scale = step(Math.min(availableWidth / SCREEN_WIDTH, availableHeight / SCREEN_HEIGHT));
+  } else {
+    // The whole width counts: without its side borders, the screen may reach the next size.
+    const byWidth = step(width / SCREEN_WIDTH);
+    const byHeight = (rows: number) => step((height - roomBelow(rows)) / SCREEN_HEIGHT);
+    scale = Math.min(byWidth, byHeight(2));
+    const least = stepUp(SMALL_SCREEN_SCALE);
+    if (scale < least) scale = Math.max(scale, Math.min(least, byWidth, byHeight(1)));
+  }
+  scale = Math.max(scale, stepUp(1));
+
+  const screenHeight = SCREEN_HEIGHT * scale + 2 * SCREEN_BORDER;
+  const panelHeight = height - 2 * PAGE_PADDING - MAIN_BUTTONS - PAGE_GAP - (beside ? 0 : screenHeight + PAGE_GAP);
+  const twoRows = panelHeight - PANEL_CHROME - BUTTON_ROW - PANEL_GAP - TILE_GAP;
+  return {
+    beside,
+    scale,
+    sideBorders: SCREEN_WIDTH * scale + 2 * SCREEN_BORDER <= width,
+    compactStats: panelHeight < STATS_HEIGHT,
+    tileHeight: Math.max(TILE_HEIGHT, Math.min(TILE_HEIGHT_MAX, Math.floor(twoRows / 2))),
+  };
+}

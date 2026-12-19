@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateSync, deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
@@ -8,9 +8,8 @@ import { resolveColor } from '../../src/render/palette';
 import { defineSprite } from '../../src/render/sprite';
 import { crc32, encodePng, encodeSvg } from '../../src/preview/encode';
 import {
-  ICONS,
   MIDDLE_PET,
-  appleTouchRaster,
+  appIconRaster,
   iconRaster,
   PREVIEW,
   SCREENS,
@@ -41,6 +40,13 @@ function chunks(png: Uint8Array): { type: string; body: Uint8Array }[] {
   }
   return out;
 }
+
+/** The pixels of an encoded PNG (its rows, each with its filter byte), whatever the compression. */
+function pixels(png: Uint8Array): Uint8Array {
+  return new Uint8Array(inflateSync(chunks(png).find((c) => c.type === 'IDAT')!.body));
+}
+
+const publicFile = (name: string) => join(__dirname, '../../public', name);
 
 describe('raster', () => {
   it('draws sprites with the palette, transparent pixels left alone', () => {
@@ -182,7 +188,6 @@ describe('the link preview image', () => {
     const ihdr = chunks(png)[0]!;
     const view = new DataView(ihdr.body.buffer, ihdr.body.byteOffset);
     expect([view.getUint32(0), view.getUint32(4)]).toEqual([1200, 630]);
-    expect(Object.keys(previewFiles(deflate))).toEqual(['og-image.png', 'favicon.svg', 'apple-touch-icon.png']);
   });
 });
 
@@ -211,21 +216,88 @@ describe('the icons', () => {
     expect([box.width, box.height]).toEqual([pet.width, pet.height]);
   });
 
-  it('the Apple touch icon: 180×180, the pet at a whole scale on the page background', () => {
-    const r = appleTouchRaster();
-    expect([r.width, r.height]).toEqual([ICONS.appleTouchSize, ICONS.appleTouchSize]);
-    expect(r.pixel(0, 0)).toEqual([0xf4, 0xef, 0xe1, 255]);
+  it.each([
+    [180, 0.46],
+    [192, 0.46],
+    [512, 0.46],
+    [512, 0.4],
+  ])('the app icon %i, within %f: the whole pet on tomato red, as big as the round crop allows', (size, safeRadius) => {
+    const r = appIconRaster(size, safeRadius);
+    expect([r.width, r.height]).toEqual([size, size]);
+    const red = [200, 66, 58, 255];
+    expect(r.pixel(0, 0)).toEqual(red);
+
+    /** How far a pixel's farthest corner is from the center (cx, cy). */
+    const reach = (x: number, y: number, cx: number, cy: number) =>
+      Math.hypot(Math.max(cx - x, x + 1 - cx), Math.max(cy - y, y + 1 - cy));
+    let farthest = 0;
+    let minX = size;
+    let maxX = 0;
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        if (r.pixel(x, y).every((v, i) => v === red[i])) continue;
+        farthest = Math.max(farthest, reach(x, y, size / 2, size / 2));
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+      }
+    expect(farthest).toBeGreaterThan(0);
+    expect(farthest).toBeLessThanOrEqual(safeRadius * size);
+
+    // One scale more would reach out of the circle.
     const pet = petRaster(MIDDLE_PET);
-    const scale = Math.floor((ICONS.appleTouchSize - 2 * ICONS.appleTouchPadding) / Math.max(pet.width, pet.height));
-    expect(scale).toBeGreaterThanOrEqual(4);
+    const scale = (maxX - minX + 1) / pet.width;
+    expect(Number.isInteger(scale)).toBe(true);
+    let petReach = 0;
+    for (let y = 0; y < pet.height; y++)
+      for (let x = 0; x < pet.width; x++)
+        if (pet.pixel(x, y)[3] > 0) petReach = Math.max(petReach, reach(x, y, pet.width / 2, pet.height / 2));
+    expect(petReach * (scale + 1)).toBeGreaterThan(safeRadius * size);
   });
 
-  it('the committed public/favicon.svg and public/apple-touch-icon.png are what `npm run images` writes', () => {
+  it('the committed files of public/ are what `npm run images` writes', () => {
     const files = previewFiles(deflate);
-    expect(readFileSync(join(__dirname, '../../public/favicon.svg'), 'utf8')).toBe(files['favicon.svg']);
-    const png = new Uint8Array(readFileSync(join(__dirname, '../../public/apple-touch-icon.png')));
-    const view = new DataView(chunks(png)[0]!.body.buffer, chunks(png)[0]!.body.byteOffset);
-    expect([view.getUint32(0), view.getUint32(4)]).toEqual([180, 180]);
+    expect(Object.keys(files)).toEqual([
+      'og-image.png',
+      'favicon.svg',
+      'apple-touch-icon.png',
+      'icon-192.png',
+      'icon-512.png',
+      'icon-maskable-512.png',
+    ]);
+    for (const [name, content] of Object.entries(files)) {
+      if (typeof content === 'string') expect(readFileSync(publicFile(name), 'utf8'), name).toBe(content);
+      else {
+        const committed = new Uint8Array(readFileSync(publicFile(name)));
+        expect(chunks(committed)[0], name).toEqual(chunks(content)[0]);
+        expect(Buffer.compare(pixels(committed), pixels(content)), name).toBe(0);
+      }
+    }
+  });
+});
+
+describe('the web app manifest (9.7)', () => {
+  it('names the app, opens it without the browser, any way up, with its icons', () => {
+    const manifest = JSON.parse(readFileSync(publicFile('manifest.webmanifest'), 'utf8'));
+    expect(manifest).toMatchObject({
+      name: 'MataGnocchi',
+      short_name: 'MataGnocchi',
+      id: '/',
+      start_url: '/',
+      scope: '/',
+      display: 'standalone',
+      background_color: PREVIEW.background,
+    });
+    // Android paints the bars of the installed app with it even in dark mode, and a manifest can't give
+    // a dark one. Without it, they follow the page's own theme-color tags and the phone's theme.
+    expect(manifest).not.toHaveProperty('theme_color');
+    expect(manifest).not.toHaveProperty('orientation');
+    const icons = manifest.icons as { src: string; sizes: string; type: string; purpose: string }[];
+    expect(icons.map((i) => [i.src, i.sizes, i.type, i.purpose])).toEqual([
+      ['/icon-192.png', '192x192', 'image/png', 'any'],
+      ['/icon-512.png', '512x512', 'image/png', 'any'],
+      ['/icon-maskable-512.png', '512x512', 'image/png', 'maskable'],
+    ]);
+    for (const icon of icons) expect(existsSync(publicFile(icon.src)), icon.src).toBe(true);
   });
 });
 

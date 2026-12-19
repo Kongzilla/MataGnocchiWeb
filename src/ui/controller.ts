@@ -46,6 +46,8 @@ export interface ControllerDeps {
    * stop while the computer sleeps.
    */
   wallNow: () => number;
+  /** This browser needs the install card under the egg (9.7, `needsInstallCard`). Default: no. */
+  installCard?: boolean;
 }
 
 /** What the controller just did, for the debug panel's log. */
@@ -128,8 +130,12 @@ export class GameController {
     const leftAt = this.state.lastSeenAt;
     this.command('Player left (long pause)', (s) => setAway(s, leftAt, true));
     this.command('Player returned', (s, now) => setAway(s, now, false));
-    // The player saw nothing during the pause: the hatching, the farewell and the birthday cake
-    // start over (8.1, 8.2, 8.5).
+    // The player saw nothing during the pause.
+    this.restartLifecycleAnimations();
+  }
+
+  /** The hatching, the farewell and the birthday cake start over once the player is back (8.1, 8.2, 8.5). */
+  private restartLifecycleAnimations(): void {
     this.effects.popStartedAt = null;
     this.effects.departureStartedAt = null;
     this.effects.birthdayStartedAt = null;
@@ -143,19 +149,16 @@ export class GameController {
   /**
    * Hatching (8.1), natural death (8.2), the ghost's rise (8.3) and the birthdays (8.5): play the
    * animation on real time, then tell the sim. The hatching, the farewell and the birthday cake only
-   * play while the player is there: while away (the page hidden, where the autosave interval still
-   * runs updates), they wait, and one cut short by leaving starts over on return.
+   * play while the player is there: while away (the page hidden, or the debug panel's Player row), they
+   * wait, and one cut short by leaving starts over on return.
    */
   private runLifecycleEffects(): void {
     const s = this.state;
     const real = this.deps.realNow();
     const fx = this.effects;
 
-    if (s.away) {
-      fx.popStartedAt = null;
-      fx.departureStartedAt = null;
-      fx.birthdayStartedAt = null;
-    } else {
+    if (s.away) this.restartLifecycleAnimations();
+    else {
       this.runHatchAndFarewell(real);
       this.runBirthday(real);
     }
@@ -242,6 +245,8 @@ export class GameController {
    */
   setAway(away: boolean): void {
     if (this.state.away === away) return;
+    // Here too, not only in update(): a hidden page doesn't update at all.
+    this.restartLifecycleAnimations();
     this.command(away ? 'Player left' : 'Player returned', (s, now) => setAway(s, now, away));
   }
 
@@ -310,7 +315,8 @@ export class GameController {
 
   /** What the HTML controls show right now. */
   view(): ControlsView {
-    return controlsView(this.state, this.nav, this.now(), this.birthdayPlaying());
+    const { installCard } = this.deps;
+    return controlsView(this.state, this.nav, this.now(), { birthday: this.birthdayPlaying(), installCard });
   }
 
   /**

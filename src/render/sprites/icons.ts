@@ -211,6 +211,54 @@ export const ICON_CHART = icon('icon.chart', [
   '............',
 ]);
 
+/** The menu's title row (9.3): Back, a U-turn arrow. One color, so the dark page can recolor it. */
+export const ICON_BACK = icon('icon.back', [
+  '....k.......',
+  '...kk.......',
+  '..kkkkkkk...',
+  '.kkkkkkkkk..',
+  '..kkkkkkkkk.',
+  '...kk...kkk.',
+  '....k....kk.',
+  '.........kk.',
+  '........kkk.',
+  '...kkkkkkk..',
+  '...kkkkkk...',
+  '............',
+]);
+
+/** The menu's title row (9.3): Close, a cross. */
+export const ICON_CLOSE = icon('icon.close', [
+  '............',
+  '.kk......kk.',
+  '.kkk....kkk.',
+  '..kkk..kkk..',
+  '...kkkkkk...',
+  '....kkkk....',
+  '....kkkk....',
+  '...kkkkkk...',
+  '..kkk..kkk..',
+  '.kkk....kkk.',
+  '.kk......kk.',
+  '............',
+]);
+
+/** The install card (9.7): the iPhone's Share symbol, a box with an arrow going up. */
+export const ICON_SHARE = icon('icon.share', [
+  '.....uu.....',
+  '....uuuu....',
+  '...u.uu.u...',
+  '.....uu.....',
+  '..uu.uu.uu..',
+  '..u..uu..u..',
+  '..u..uu..u..',
+  '..u......u..',
+  '..u......u..',
+  '..u......u..',
+  '..uuuuuuuu..',
+  '............',
+]);
+
 // ---------- game screen ----------
 
 /** Sleeping in bed (5.4): a small moon in the top corner of the screen. */
@@ -249,4 +297,7 @@ export const ICON_SPRITES: readonly Sprite[] = [
   ICON_AGE,
   ICON_COIN,
   ICON_CHART,
+  ICON_BACK,
+  ICON_CLOSE,
+  ICON_SHARE,
 ];

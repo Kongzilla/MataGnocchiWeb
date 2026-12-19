@@ -1,6 +1,6 @@
 import { actionCost, actionOffered, actionStatus, isBusy, jobLevel } from '../sim';
 import type { ActionId, GameState } from '../sim';
-import { formatCountdown } from './format';
+import { formatCountdown, formatJobLevel } from './format';
 import type { CategoryId } from './nav';
 
 // The actions menu (9.3): categories, their items, and what each button shows. Every state
@@ -145,6 +145,21 @@ export function itemView(s: GameState, now: number, id: MenuItemId): MenuItemVie
     level: jobLevel(s, id),
     state,
   };
+}
+
+/** One piece of a tile's information line (9.3). */
+export interface InfoPart {
+  kind: 'level' | 'price' | 'countdown';
+  text: string;
+}
+
+/** The information line under an item's name (9.3): level, price, countdown, those that apply. */
+export function infoParts(item: MenuItemView): InfoPart[] {
+  const parts: InfoPart[] = [];
+  if (item.level !== null) parts.push({ kind: 'level', text: formatJobLevel(item.level) });
+  if (item.price !== null) parts.push({ kind: 'price', text: String(item.price) });
+  if (item.state.kind === 'cooldown') parts.push({ kind: 'countdown', text: item.state.countdown });
+  return parts;
 }
 
 export interface CategoryView {

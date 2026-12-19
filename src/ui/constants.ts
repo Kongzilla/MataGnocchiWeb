@@ -92,8 +92,8 @@ export const EGG_TAPS = { count: 3, windowMs: 1500, squashMs: FRAME_MS, hitMargi
 export const AUTOSAVE_MS = 30_000;
 /**
  * A gap this long in real time between two updates of a visible page means the computer slept
- * (spec 3.1): the player counts as away for it (4.5). Frames come many times a second, and the
- * autosave keeps updating even a background tab.
+ * (spec 3.1): the player counts as away for it (4.5). Frames come many times a second, and a hidden
+ * page is marked away.
  */
 export const SUSPEND_GAP_MS = 5 * 60_000;
 /**
@@ -109,11 +109,13 @@ export const CLOSED_GAP_MS = 60_000;
  */
 export const NEWER_SAVE_NOTICE = 'This pet was saved by a newer version of MataGnocchi. Reload the page to get it.';
 export const RELOAD_LABEL = 'Reload';
+/** The Reload button once clicked, while the new version is fetched (spec 9.7). */
+export const LOADING_LABEL = 'Loading…';
 /**
- * Shown instead of the game while another tab plays (spec 3.1, 9.0). This tab saves nothing, and
- * starts from the save once the other tab closes.
+ * Shown instead of the game while another visible copy plays (spec 3.1, 9.0). This copy saves nothing,
+ * and starts from the save once the other is hidden or closed.
  */
-export const OTHER_TAB_NOTICE = 'MataGnocchi is open in another tab. Close it to play here.';
+export const OTHER_TAB_NOTICE = 'MataGnocchi is open in another tab or window. Close or hide it to play here.';
 
 /**
  * The birthday bar (9.2), under the Age number, with no outlines: a 1 px line exactly as wide as the
@@ -130,13 +132,45 @@ export const BIRTHDAY_BAR = {
 
 /** HTML icons (buttons, menu, stats screen) are drawn at this integer scale. */
 export const HTML_ICON_SCALE = 3;
-/** The icons in a menu title (9.3): the category's, and the coin of the money beside it. */
+/** The stats screen's icons and bars when its rows don't fit at the normal size (9.2). */
+export const HTML_ICON_SCALE_SMALL = 2;
+/** The icons in a menu's title row (9.3): Back, the category's, the coin of the money, Close. */
 export const MENU_TITLE_ICON_SCALE = 2;
+/** The coin of a price, on a tile's information line (9.3). */
+export const TILE_COIN_SCALE = 1;
+/** The Share symbol in the install card's text (9.7). */
+export const INSTALL_ICON_SCALE = 2;
+/** The title of the six categories (9.3). */
+export const MENU_TITLE = 'Actions';
 
-/** Page layout: the controls column next to the screen when the window is at least this wide. */
+/** The controls are beside the screen from this window width on, even in a window taller than wide (9.0). */
 export const WIDE_LAYOUT_MIN_WIDTH = 760;
-export const CONTROLS_WIDTH_PX = 340;
-/** Room around the screen (page padding, border, gaps), in CSS pixels. */
-export const SCREEN_CHROME_PX = 56;
-/** Narrow layout: the screen takes at most this share of the window height. */
-export const NARROW_SCREEN_HEIGHT_SHARE = 0.55;
+
+/**
+ * The sizes of the page (9.0), in CSS pixels. The room kept for the controls is computed from them,
+ * not measured, so the screen keeps its size whatever is open. The page's CSS uses the same sizes.
+ */
+export const PAGE_PADDING = 8;
+/** Between the screen, the main buttons and the panel. */
+export const PAGE_GAP = 10;
+export const SCREEN_BORDER = 4;
+/** The main buttons: a 36 px icon, its padding and border. Their shadow is in the gap below. */
+export const MAIN_BUTTONS = 54;
+/** The menu's title row: 48 px and the buttons' 3 px shadow. */
+export const BUTTON_ROW = 51;
+/** The panel's border (3 px) and padding (8 px, the buttons' shadows included), top and bottom. */
+export const PANEL_CHROME = 22;
+/** Between the menu's title row and its tiles. */
+export const PANEL_GAP = 8;
+/** The smallest tiles: the room kept for the menu counts these. */
+export const TILE_HEIGHT = 76;
+/** The tiles grow up to this where two rows of them fit, the screen's size being settled first. */
+export const TILE_HEIGHT_MAX = 88;
+export const TILE_GAP = 6;
+/** The controls column beside the screen. */
+export const COLUMN_MIN = 288;
+export const COLUMN_MAX = 360;
+/** Below this scale, one row of tiles is enough room under the screen. */
+export const SMALL_SCREEN_SCALE = 1.5;
+/** The stats screen at its normal icon size: with less room, it is drawn one size smaller (9.2). */
+export const STATS_HEIGHT = 440;

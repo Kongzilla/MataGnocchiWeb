@@ -23,11 +23,11 @@ You raise one pet at a time. It hatches from a bag of gnocchi pasta, and time ke
 - **Watch it grow up.** It celebrates birthdays and changes its look with age.
 - **Raise the next one.** When a pet's life ends, a new egg appears. Later generations can be of different types, each with its own trait and rules.
 
-The game is currently built for desktop browsers. Your progress is saved in your browser's `localStorage`.
+It plays on phones and on desktop, and you can install it from your browser's menu ("Install app" on Android, "Add to Home Screen" on iPhone). After the first visit it also works without internet. Your progress is saved in your browser's `localStorage`. On iPhone and iPad the installed app keeps its own pet, so install it before your egg hatches.
 
 ## What's next
 
-The next milestone is mobile support and installation as an app. I'm also still extending the game: new actions, jobs and foods, maybe new stats, more sprites and graphics, and perhaps some sound and music.
+I'm still extending the game: new actions, jobs and foods, maybe new stats, more sprites and graphics, and perhaps some sound and music.
 
 ## Running it locally
 
@@ -65,7 +65,8 @@ TypeScript, Vite, Vitest and Biome, with no runtime dependencies. The game is dr
 | `src/sim/` | The simulation: state, rules, actions, lifecycle and saves |
 | `src/render/` | Sprites and drawing |
 | `src/ui/` | Buttons, menus, stats screen and game loop |
-| `src/app/` | Browser glue, such as storage |
+| `src/app/` | Browser glue, such as storage and updates |
+| `src/sw/` | The service worker that keeps the game playable offline |
 | `tests/` | Tests for each layer |
 | `docs/` | The game specification and implementation notes |
 

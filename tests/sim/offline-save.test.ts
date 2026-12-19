@@ -845,9 +845,10 @@ describe('Save / load', () => {
   it('localStorage adapter saves and loads under a fixed key', () => {
     const store = memoryStore();
     const s = newborn();
-    expect(saveGame(store, s)).toBe(true);
-    expect(store.getItem(SAVE_KEY)).not.toBeNull();
-    expect(openSave(store)).toEqual({ kind: 'loaded', state: s });
+    const text = saveGame(store, s);
+    expect(text).not.toBeNull();
+    expect(store.getItem(SAVE_KEY)).toBe(text);
+    expect(openSave(store)).toEqual({ kind: 'loaded', state: s, text });
   });
 });
 
