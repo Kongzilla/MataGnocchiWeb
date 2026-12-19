@@ -15,6 +15,7 @@ import { HOSPITAL_POSE, HOSPITAL_SPRITES } from './hospital';
 import { ICON_SPRITES } from './icons';
 import { IDLE_TRIP_ANIMATIONS } from './idleTrip';
 import { LIFECYCLE_ANIMATIONS, LIFECYCLE_SPRITES } from './lifecycle';
+import { MEDITATION_POSE, MEDITATION_SPRITES } from './meditation';
 import { MENU_ICON_SPRITES } from './menuIcons';
 import { SIDE_SPRITES } from './side';
 import { SLEEP_ANIMATIONS, SLEEP_SPRITES } from './sleep';
@@ -43,6 +44,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...VITAMINS_SPRITES,
   ...HOSPITAL_SPRITES,
   ...GARDENING_SPRITES,
+  ...MEDITATION_SPRITES,
   ...WORK_SPRITES,
   ...FAREWELL_SPRITES,
   ...BIRTHDAY_SPRITES,
@@ -61,6 +63,7 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   VITAMINS_POSE,
   HOSPITAL_POSE,
   GARDENING_POSE,
+  MEDITATION_POSE,
   ...WORK_ANIMATIONS,
   ...LIFECYCLE_ANIMATIONS,
   ...FAREWELL_ANIMATIONS,

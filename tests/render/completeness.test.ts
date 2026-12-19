@@ -27,6 +27,8 @@ const FALLBACKS: Record<string, string> = {
   'gnocchi.legs.fit': 'fit changes the arms only',
   // The doctor's reflex kick (5.7) is a pair of legs too.
   'gnocchi.legs.kick.fit': 'fit changes the arms only',
+  // Meditation's crossed legs (5.6).
+  'gnocchi.legs.crossed.fit': 'fit changes the arms only',
   // The same in side view.
   'gnocchi.side.trunk.fit': 'fit changes the arms only',
   'gnocchi.side.legs.fit': 'fit changes the arms only',
@@ -42,9 +44,7 @@ const FALLBACKS: Record<string, string> = {
  * Empty since 5f: every pose is drawn. Since 5g, the egg, the hatching, the grave, the ghost and
  * the farewell too: no placeholder is left.
  */
-const NOT_DRAWN_YET: Record<string, string> = {
-  'pose.meditation': 'milestone 9',
-};
+const NOT_DRAWN_YET: Record<string, string> = {};
 
 const NO_STATUS: VisualStatuses = {
   depressed: false,

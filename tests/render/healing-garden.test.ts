@@ -8,10 +8,11 @@ import { FRAME_MS, PET_SCREEN_ORIGIN } from '../../src/render/constants';
 import { ANIMATIONS, LIBRARY, SCENERIES } from '../../src/render/sprites';
 import { GARDEN, GARDENING_POSE } from '../../src/render/sprites/gardening';
 import { HOSPITAL_POSE } from '../../src/render/sprites/hospital';
+import { MEDITATION_POSE } from '../../src/render/sprites/meditation';
 import { VITAMINS_POSE } from '../../src/render/sprites/vitamins';
 import { VITAMINS } from '../../src/sim/constants';
 
-// Milestone 9, part 1: vitamins and the hospital (5.7), gardening (5.6). The eye,
+// Milestone 9, part 1: vitamins and the hospital (5.7), gardening and meditation (5.6). The eye,
 // mouth and sulk rules over every type, look and status are checked with the other poses in
 // compose.test.ts, the size and the colors of the props in sprites.test.ts.
 
@@ -200,6 +201,82 @@ describe('gardening (5.6)', () => {
           c.sprite.name,
         ).toEqual([]);
     }
+    expectOnlyThePetShakes(frames);
+  });
+});
+
+describe('meditation (5.6)', () => {
+  const { frames } = MEDITATION_POSE;
+  const SEATED = -4;
+  const lift = (f: PoseFrame) => SEATED - f.offset![1];
+
+  it('is a 16 s loop, eyes closed, seated for 12 s and floating a few pixels for 4 s', () => {
+    expect(ANIMATIONS.get('pose.meditation')).toBe(MEDITATION_POSE);
+    expect(frames.length * FRAME_MS).toBe(16_000);
+    expect(frames.every((f) => f.eyes === 'closed')).toBe(true);
+    expect(frames.filter((f) => lift(f) === 0)).toHaveLength(24);
+    expect(Math.max(...frames.map(lift))).toBe(3);
+  });
+
+  it('seated, the pet is perfectly still: nothing of it moves until it floats', () => {
+    const pet = (f: PoseFrame) =>
+      draw(f)
+        .filter((c) => !c.sprite.name.startsWith('prop.'))
+        .map((c) => [c.sprite.name, c.x, c.y]);
+    const seated = frames.filter((f) => lift(f) === 0);
+    for (const f of seated) expect(pet(f)).toEqual(pet(seated[0]!));
+  });
+
+  it('floats just high enough to see its crossed legs above the cushion, still attached', () => {
+    for (const f of frames) {
+      const cmds = draw(f);
+      const body = bottom(named(cmds, 'gnocchi.trunk'));
+      const cushion = top(named(cmds, 'prop.meditation.cushion'));
+      if (lift(f) === 0) expect(body).toBe(cushion); // no gap: it sits on it
+      if (lift(f) === 3) expect(cushion - body).toBe(3);
+      expect(top(named(cmds, 'gnocchi.legs.crossed'))).toBeLessThanOrEqual(body + 1);
+    }
+  });
+
+  it('the halo is at most five dots, and only shows while it floats', () => {
+    for (const f of frames) {
+      const halo = draw(f).find((c) => c.sprite.name.startsWith('prop.meditation.halo'));
+      expect(halo !== undefined).toBe(lift(f) > 0);
+      if (halo) expect(pixels(halo)).toHaveLength(lift(f) === 3 ? 5 : 3);
+    }
+  });
+
+  it('a small bonsai and a pile of books stand behind the pet: well under its height, never touching it', () => {
+    for (const f of frames) {
+      const cmds = draw(f);
+      const trunk = named(cmds, 'gnocchi.trunk');
+      const books = named(cmds, 'prop.meditation.books');
+      const incense = named(cmds, 'prop.meditation.incense');
+      const bonsai = named(cmds, 'prop.meditation.bonsai');
+      // The books lie between the incense and the pet, the bonsai on the other side.
+      expect(books.x).toBeGreaterThan(incense.x + incense.sprite.width);
+      expect(books.x + books.sprite.width).toBeLessThan(trunk.x);
+      expect(bonsai.x).toBeGreaterThan(trunk.x);
+      const pet = new Set(cmds.filter((c) => !c.sprite.name.startsWith('prop.')).flatMap(pixels));
+      for (const c of [books, bonsai]) {
+        expect(c.sprite.height).toBeLessThanOrEqual(16);
+        expect(cmds.indexOf(c)).toBeLessThan(cmds.indexOf(named(cmds, 'prop.meditation.cushion')));
+        expect(pixels(c).filter((p) => pet.has(p))).toEqual([]);
+      }
+    }
+  });
+
+  it('the books are small old leather ones, piled untidily: no bright cover, the middle one sticks out', () => {
+    const { rows, width, height } = named(draw(frames[0]!), 'prop.meditation.books').sprite;
+    expect(width).toBeLessThanOrEqual(14);
+    expect(height).toBeLessThanOrEqual(8);
+    expect([...new Set(rows.join(''))].filter((c) => !'.kRnNyeg'.includes(c))).toEqual([]);
+    const right = (row: string) => row.trimEnd().replace(/\.+$/, '').length;
+    expect(right(rows.at(-4)!)).toBeGreaterThan(right(rows.at(-1)!) + 2);
+  });
+
+  it('puts the cane aside, and the cushion, the mat, the incense and the candle stay still in the head shake', () => {
+    for (const f of frames) expect(has(draw(f), 'trait.cane')).toBe(false);
     expectOnlyThePetShakes(frames);
   });
 });
