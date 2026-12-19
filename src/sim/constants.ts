@@ -228,6 +228,7 @@ export const OFFERED_FROM_STEP: Readonly<Partial<Record<ActionId, 1 | 2>>> = {
   coffee: 1,
   potato: 1,
   vitamins: 1,
+  hospital: 1,
 };
 export const KETCHUP_HAPPINESS = -0.5;
 /**
@@ -367,7 +368,7 @@ export const WALK = {
 } as const;
 
 /**
- * Healing (5.7). Doctor is refused at Health 5, therapy at Happiness 5. The doctor's price follows
+ * Healing (5.7). Doctor and hospital are refused at Health 5, therapy at Happiness 5. The doctor's price follows
  * the birthday cakes that have played (8.5), not the age in years: `costByAgeStep` holds it before
  * the adult cake, from it, and from the old one. Checked at the start and charged at completion.
  */
@@ -393,6 +394,8 @@ export const VITAMINS = {
   health: 1,
   protectionMs: 6 * HOUR_MS,
 } as const;
+/** Hospital (5.7): the free way to heal, slow. */
+export const HOSPITAL = { durationMs: 40 * MINUTE_MS, cooldownMs: 9 * HOUR_MS, health: 1 } as const;
 
 /**
  * Work (5.8). Every job costs `hygiene` at completion (4.4). Pay = basePay + floor(Intelligence) for the desk job.

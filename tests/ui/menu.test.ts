@@ -60,12 +60,18 @@ describe('adult food in the menu (5.3, 9.3)', () => {
 });
 
 describe('healing in the menu (5.7, 9.3)', () => {
-  it('vitamins come last, from the adult cake, with their price', () => {
+  it('vitamins and the hospital come last, from the adult cake, with their price', () => {
     const young = petWithCakes('regular', 0, { age: 25 });
     expect(itemViews(young, young.lastSeenAt, 'healing').map((i) => i.id)).toEqual(['doctor', 'therapy']);
     const adult = petWithCakes('regular', 1, { age: 25 });
-    expect(itemViews(adult, adult.lastSeenAt, 'healing').map((i) => i.id)).toEqual(['doctor', 'therapy', 'vitamins']);
+    expect(itemViews(adult, adult.lastSeenAt, 'healing').map((i) => i.id)).toEqual([
+      'doctor',
+      'therapy',
+      'vitamins',
+      'hospital',
+    ]);
     expect(itemView(adult, adult.lastSeenAt, 'vitamins')).toMatchObject({ label: 'Vitamins', price: 6 });
+    expect(itemView(adult, adult.lastSeenAt, 'hospital')).toMatchObject({ label: 'Hospital', price: null });
   });
 });
 

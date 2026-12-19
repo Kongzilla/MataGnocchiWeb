@@ -43,7 +43,7 @@
 
 **Food is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ its cap (its Happiness, never below 2, 4.2, `4-passive.md`).
 
-**Other refusals (head shake):** power nap at Energy ≥ 4 (≥ 1 during a coffee rush, 4.5, `4-passive.md`), doctor at Health 5, therapy at Happiness 5, video games for the artistic type, working out at Hunger < 2 (every type, 4.6, `4-passive.md`), reading, video games and arts for the active type at Energy > 3 ("too energetic"), activities and work at Hygiene 0 (artistic: except arts and busking, see 4.4, `4-passive.md`), going to bed at Energy ≥ 3 (≥ 1 during a coffee rush), waking up (or cancelling a power nap) at Energy 0.
+**Other refusals (head shake):** power nap at Energy ≥ 4 (≥ 1 during a coffee rush, 4.5, `4-passive.md`), doctor and hospital at Health 5, therapy at Happiness 5, video games for the artistic type, working out at Hunger < 2 (every type, 4.6, `4-passive.md`), reading, video games and arts for the active type at Energy > 3 ("too energetic"), activities and work at Hygiene 0 (artistic: except arts and busking, see 4.4, `4-passive.md`), going to bed at Energy ≥ 3 (≥ 1 during a coffee rush), waking up (or cancelling a power nap) at Energy 0.
 
 A cooldown is checked first, then the money, then these refusals: a button on cooldown is greyed out even if the action would also be refused, and so is a button the pet can't afford (a burger at Hunger 5 with no money is greyed out, not a head shake). Type refusals are checked before the Hygiene-0 refusal.
 
@@ -171,6 +171,7 @@ All-or-nothing: cancelling has no effect.
 | Doctor | 13 min | 6 (from the adult birthday cake: 7, from the old one: 9) | 4 h | +2.5 Health. Refused at Health 5 |
 | Therapy | 8 min | 7 | 4 h | +2 Happiness (depressive: +2.5). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
 | Vitamins | 5 s | 6 | 6 h | Only from the adult birthday cake (8.5, `8-lifecycle.md`): before it, the menu doesn't show them. +1 Health, then 6 h of protection (4.1, `4-passive.md`). Never refused, at Health 5 too |
+| Hospital | 40 min | None | 9 h | Only from the adult birthday cake, like the vitamins. +1 Health. Refused at Health 5 |
 
 - **The doctor's price** goes up with the birthday cakes (8.5, `8-lifecycle.md`), not the age in years: 6 coins, 7 from the adult cake (20 years), 9 from the old one (50 years) to the end of its life. A pet that is 20 but whose cake is still waiting pays 6. A cake only plays when the pet is free, so the price checked at the start is the price charged at completion, even if the pet turns 20 or 50 during the visit.
 - **Vitamins' protection:** for 6 h from their completion, the passive Health losses are paused (4.1, `4-passive.md`). It lasts as long as the cooldown, so a player who takes them on time, for 24 coins a day, keeps the pet protected.

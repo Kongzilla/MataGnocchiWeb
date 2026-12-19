@@ -91,6 +91,58 @@ describe('5.7 Vitamins', () => {
   });
 });
 
+describe('5.7 Hospital', () => {
+  it('40 min, free, +1 Health, 9 h of cooldown from the completion', () => {
+    const s = patient({ money: 0 });
+    const start = s.lastSeenAt;
+    const events = perform(s, start, 'hospital');
+    expect(completedChanges(events)).toEqual({ health: 1 });
+    expect(events.find((e) => e.type === 'actionCompleted')).toMatchObject({ at: start + 40 * MINUTE_MS });
+    expect(s.cooldownUntil).toEqual({ hospital: start + 40 * MINUTE_MS + 9 * HOUR_MS });
+  });
+
+  it('is refused at Health 5 with a head shake, allowed at 4.5', () => {
+    const full = patient({ health: 5 });
+    expect(startAction(full, full.lastSeenAt, 'hospital')).toMatchObject({ reason: 'health-full', headShake: true });
+    const hurt = patient({ health: 4.5 });
+    expect(completedChanges(perform(hurt, hurt.lastSeenAt, 'hospital'))).toEqual({ health: 0.5 });
+  });
+
+  it('is never refused for being dirty, sad or tired', () => {
+    for (const values of [{ happiness: 0 }, { hygiene: 0 }, { hunger: 0 }, { energy: 0.5 }]) {
+      const s = patient(values);
+      expect(actionStatus(s, s.lastSeenAt, 'hospital'), JSON.stringify(values)).toEqual({ kind: 'available' });
+    }
+  });
+
+  it('is not offered before the adult cake', () => {
+    const s = petWithCakes('regular', 0, { age: ADULT_FROM_AGE, health: 3 });
+    expect(actionOffered(s, 'hospital')).toBe(false);
+    expect(startAction(s, s.lastSeenAt, 'hospital')).toMatchObject({ reason: 'too-young', headShake: false });
+    expect(actionOffered(adult(), 'hospital')).toBe(true);
+  });
+
+  it('cancelled: no Health, no cooldown', () => {
+    const s = patient();
+    const start = s.lastSeenAt;
+    begin(s, start, 'hospital');
+    cancelAction(s, start + 39 * MINUTE_MS);
+    expect(s.stats.health).toBe(3);
+    expect(s.cooldownUntil).toEqual({});
+  });
+
+  it('takes the same time at every Happiness, and half under the coffee haste', () => {
+    for (const happiness of [1, 3, 5]) {
+      const s = patient({ happiness });
+      expect(begin(s, s.lastSeenAt, 'hospital') - s.lastSeenAt, `Happiness ${happiness}`).toBe(40 * MINUTE_MS);
+    }
+    const s = patient();
+    perform(s, s.lastSeenAt, 'coffee');
+    const start = s.lastSeenAt;
+    expect(begin(s, start, 'hospital') - start).toBe(20 * MINUTE_MS);
+  });
+});
+
 describe('4.1 The vitamins’ protection', () => {
   it('lasts as long as a minute ends before its end', () => {
     const s = patient();

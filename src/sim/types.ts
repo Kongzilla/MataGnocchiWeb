@@ -116,6 +116,7 @@ export const ACTION_IDS = [
   'doctor',
   'therapy',
   'vitamins',
+  'hospital',
   'deskJob',
   'manualLabor',
   'busking',

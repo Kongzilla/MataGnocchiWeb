@@ -22,6 +22,7 @@ import {
   FOOD_BONUS_WINDOW_MS,
   FOOD_REFUSAL_SAD,
   HAPPINESS_OVERDRAFT_INTELLIGENCE,
+  HOSPITAL,
   HUNGER_OVERFLOW_HAPPINESS_ANOREXIC,
   HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC,
   HYPERPHAGIC_HAPPINESS_CAP,
@@ -148,6 +149,8 @@ function baseDurationMs(s: GameState, id: ActionId): number {
       return THERAPY.durationMs;
     case 'vitamins':
       return VITAMINS.durationMs;
+    case 'hospital':
+      return HOSPITAL.durationMs;
     case 'deskJob':
       return DESK_JOB.durationMs;
     case 'manualLabor':
@@ -187,6 +190,8 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
       return THERAPY.cooldownMs;
     case 'vitamins':
       return VITAMINS.cooldownMs;
+    case 'hospital':
+      return HOSPITAL.cooldownMs;
     case 'deskJob':
       return DESK_JOB.cooldownMs;
     case 'manualLabor':
@@ -251,6 +256,7 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
       if (stats.hunger < WORKOUT.minHunger) return 'too-hungry';
       break;
     case 'doctor':
+    case 'hospital':
       if (stats.health >= STAT_MAX) return 'health-full';
       break;
     case 'therapy':
@@ -954,6 +960,9 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       pay(s, -actionCost(s, 'vitamins'));
       changeStat(s, 'health', VITAMINS.health);
       s.protectedUntil = at + VITAMINS.protectionMs;
+      return;
+    case 'hospital':
+      changeStat(s, 'health', HOSPITAL.health);
       return;
     case 'deskJob':
       // The pay comes first: it uses the Intelligence from before any overdraft.

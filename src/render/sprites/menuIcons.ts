@@ -383,6 +383,22 @@ export const ITEM_VITAMINS = icon('icon.item.vitamins', [
   '............',
 ]);
 
+/** Hospital: the building, a red cross on its top floor. */
+export const ITEM_HOSPITAL = icon('icon.item.hospital', [
+  '...kkkkkk...',
+  '...kwrrwk...',
+  '...krrrrk...',
+  '...kwrrwk...',
+  'kkkkwwwwkkkk',
+  'kwwwwwwwwwgk',
+  'kwuwwwwwwugk',
+  'kwwwwwwwwwgk',
+  'kwuwkkkkwugk',
+  'kwwwkcckwwgk',
+  'kwwwkcckwwgk',
+  'kkkkkkkkkkkk',
+]);
+
 // ---------- work (5.8) ----------
 
 /** Desk job: a laptop. */
@@ -457,6 +473,7 @@ export const MENU_ICON_SPRITES: readonly Sprite[] = [
   ITEM_DOCTOR,
   ITEM_THERAPY,
   ITEM_VITAMINS,
+  ITEM_HOSPITAL,
   ITEM_DESK_JOB,
   ITEM_MANUAL_LABOR,
   ITEM_BUSKING,
