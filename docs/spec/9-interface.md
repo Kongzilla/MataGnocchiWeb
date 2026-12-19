@@ -74,7 +74,7 @@ What the main screen shows in each phase:
 - **App icon** (home screen, 9.7): the same whole pet, centered on a plain tomato red (`#c8423a`), with enough margin that nothing is cut when a phone crops it round. The same picture on iPhone (180×180) and Android (192×192 and 512×512). Also drawn from the sprites by `npm run images`.
 
 ### 9.7 Installed app, offline and updates
-- **Installing:** the page can be installed from the browser's own menu ("Add to Home Screen" on iPhone, "Install app" on Android). The app is called **MataGnocchi**, opens without the browser's bars, upright or sideways, on the cream background. The game has no install button.
+- **Installing:** the page can be installed from the browser's own menu ("Add to Home Screen" on iPhone, "Install app" on Android). The app is called **MataGnocchi**, opens without the browser's bars, upright or sideways, on the cream background. The phone's own bars, above and below the game, follow its light or dark theme. The game has no install button.
 - **The pet belongs to where it was raised.** On Android the app and the browser share it. On iPhone and iPad the installed app has its own storage: it starts a new egg, and a pet raised in the browser stays there. There is no way to move a pet. Safari may also erase a pet kept in the browser after 7 days of use without opening the game; the installed app is not concerned. This is accepted: a pet left alone that long rarely survives.
 - **Install card:** so, in an iPhone or iPad browser (never in the installed app, never elsewhere), a small card shows under the waiting egg, for every egg, and goes away when it hatches. It is left out in the browsers built into other apps (Instagram, Facebook...), which can't install anything:
   > **Want it as an app?**

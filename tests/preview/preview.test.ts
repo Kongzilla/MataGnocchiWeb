@@ -286,8 +286,10 @@ describe('the web app manifest (9.7)', () => {
       scope: '/',
       display: 'standalone',
       background_color: PREVIEW.background,
-      theme_color: PREVIEW.background,
     });
+    // Android paints the bars of the installed app with it even in dark mode, and a manifest can't give
+    // a dark one. Without it, they follow the page's own theme-color tags and the phone's theme.
+    expect(manifest).not.toHaveProperty('theme_color');
     expect(manifest).not.toHaveProperty('orientation');
     const icons = manifest.icons as { src: string; sizes: string; type: string; purpose: string }[];
     expect(icons.map((i) => [i.src, i.sizes, i.type, i.purpose])).toEqual([

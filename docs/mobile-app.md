@@ -47,6 +47,9 @@ Picked by the user, with what was left aside:
 - The iPhone card is HTML in the controls' place. Detection lives in `dom/`; the pure view gets a flag. Safari's default layout since iOS 26 puts Share behind "⋯", hence the card's wording.
 - The longest information line ("Lv 2  2h 05m") needs about 71 px at 11 px; a tile in the narrowest column (288 px) has about 78.
 
+## The installed app's bars
+The manifest has no `theme_color`, on purpose. Chrome on Android paints the phone's bars (status bar, navigation bar) of an installed app with it even in dark mode, and a manifest can't give a second color for dark: the app had cream bars around a dark page. Without it, the bar above follows the page's two `theme-color` tags (light and dark), and the one below the phone's theme. The manifest is read when the app is installed: after a change there, installing again shows it at once, otherwise Chrome may take days. `background_color` stays cream: it is only the splash while the app opens.
+
 ## One copy plays
 Today the first tab keeps the play lock until it closes, even hidden. On Android, someone who installs from Chrome then opens the app would find it blocked by the forgotten Chrome tab.
 
