@@ -1,3 +1,4 @@
+import { startNextQueued } from './actions';
 import { healthRegenAmount } from './conditions';
 import { DECAY_STEP, MEAL_HYGIENE, MINUTE_MS } from './constants';
 import { checkHealthDeath, checkNaturalDeath } from './lifecycle';
@@ -49,6 +50,7 @@ export function tick(s: GameState, events: SimEvent[]): void {
 
   trimQueue(s, at, events);
   syncConditionalTimers(s);
+  startNextQueued(s, at, events); // after an auto-wake (5.1)
 }
 
 /**

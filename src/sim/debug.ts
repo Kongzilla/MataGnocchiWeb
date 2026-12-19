@@ -1,3 +1,4 @@
+import { startNextQueued } from './actions';
 import { MINUTES_PER_YEAR } from './constants';
 import { ageStepsReached, startNextGeneration, updateFitnessBonus } from './lifecycle';
 import { trimQueue } from './queue';
@@ -25,6 +26,7 @@ export function debugSetField(s: GameState, now: number, field: DebugField, valu
   updateFitnessBonus(s);
   trimQueue(s, now, events);
   if (s.phase === 'alive') syncConditionalTimers(s);
+  startNextQueued(s, now, events); // a younger age can take back the cake that held it (8.5)
   return events;
 }
 

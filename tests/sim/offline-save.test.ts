@@ -159,6 +159,68 @@ const CAKE_COMMANDS: Command[] = (
 ).sort((a, b) => a[0] - b[0]);
 const CAKE_END = born + 60 * H;
 
+/**
+ * A 30-hour scenario with actions waiting (5.1): a refusal, a cancel, a cake between two actions, the
+ * player leaving and returning, and a collapse that clears the queue.
+ */
+const QUEUE_COMMANDS: Command[] = (
+  [
+    [born + 1_000, (s, now) => debugSetField(s, now, 'age', 20)],
+    [born + 2_000, celebrateBirthday],
+    [born + 2_001, (s, now) => debugSetField(s, now, 'intelligence', 5)],
+    [born + 2_002, (s, now) => debugSetField(s, now, 'money', 50)],
+    [born + 2_003, (s, now) => debugSetField(s, now, 'hunger', 4)],
+    // The salad fills the pet up, the second one is refused, then the walk starts.
+    [born + 3_000, act('salad')],
+    [born + 4_000, act('salad')],
+    [born + 5_000, act('walk')],
+    // A cancel starts the next one; the pet turns 50 meanwhile, and the cake plays before the bath.
+    [born + 1 * H + 17, act('reading')],
+    [born + 1 * H + 18, act('videoGames')],
+    [born + 1 * H + 19, act('bath')],
+    [born + 1 * H + 61_001, cancelAction],
+    [born + 1 * H + 62_000, (s, now) => debugSetField(s, now, 'age', 50)],
+    [born + 1 * H + 30 * MINUTE_MS + 5_500, celebrateBirthday],
+    // The player leaves with two waiting, and returns hours later.
+    [born + 3 * H + 1_001, act('arts')],
+    [born + 3 * H + 1_002, act('deskJob')],
+    [born + 3 * H + 1_003, act('washHands')],
+    [born + 3 * H + 1_004, away(true)],
+    [born + 10 * H + 999, away(false)],
+    [born + 10 * H + 1_000, wakeUp],
+    // A job on the last of its Energy: the collapse clears the queue.
+    [born + 11 * H + 1, wakeUp],
+    [born + 12 * H + 1, (s, now) => debugSetField(s, now, 'hygiene', 5)],
+    [born + 12 * H + 2, (s, now) => debugSetField(s, now, 'energy', 0.5)],
+    [born + 12 * H + 3, act('deskJob')],
+    [born + 12 * H + 4, act('walk')],
+  ] satisfies Command[]
+).sort((a, b) => a[0] - b[0]);
+const QUEUE_END = born + 30 * H;
+
+/** The same around the bed: queued, then breakfast at the wake the player missed, then a wake by hand. */
+const BED_COMMANDS: Command[] = [
+  [born + 1_000, (s, now) => debugSetField(s, now, 'age', 20)],
+  [born + 2_000, celebrateBirthday],
+  [born + 2_001, (s, now) => debugSetField(s, now, 'intelligence', 5)],
+  [born + 2_002, (s, now) => debugSetField(s, now, 'money', 50)],
+  [born + 2_003, (s, now) => debugSetField(s, now, 'hunger', 3)],
+  [born + 2_004, (s, now) => debugSetField(s, now, 'energy', 2)],
+  [born + 3_000, act('reading')],
+  [born + 3_001, goToBed],
+  [born + 3_002, act('salad')],
+  [born + 4_000, away(true)],
+  [born + 11 * H + 5, away(false)],
+  [born + 11 * H + 5 * MINUTE_MS, (s, now) => debugSetField(s, now, 'hunger', 5)],
+  [born + 11 * H + 5 * MINUTE_MS + 1, (s, now) => debugSetField(s, now, 'health', 5)],
+  [born + 11 * H + 5 * MINUTE_MS + 2, (s, now) => debugSetField(s, now, 'happiness', 5)],
+  [born + 11 * H + 5 * MINUTE_MS + 3, (s, now) => debugSetField(s, now, 'energy', 2)],
+  [born + 11 * H + 5 * MINUTE_MS + 4, goToBed],
+  [born + 11 * H + 5 * MINUTE_MS + 5, act('bath')],
+  // The player stays: the pet wakes up on its own, and the bath starts.
+];
+const BED_END = born + 24 * H;
+
 function eventsOf(r: { events: SimEvent[] } | SimEvent[]): SimEvent[] {
   return Array.isArray(r) ? r : r.events;
 }
@@ -265,6 +327,48 @@ describe('3.1 Offline catch-up', () => {
       expect(offline.state.stats.intelligence).toBeLessThan(5); // the old pet's loss (4.7)
       for (const chunkSeed of [10, 20, 30]) {
         const live = runLive(seed, chunkSeed, CAKE_COMMANDS, CAKE_END);
+        expect(live.state).toEqual(offline.state);
+        expect(live.events).toEqual(offline.events);
+      }
+    }
+  });
+
+  it('gives the same result as live simulation with actions waiting (5.1)', () => {
+    for (const seed of [1, 2, 3]) {
+      const offline = runOffline(seed, QUEUE_COMMANDS, QUEUE_END);
+      // The scenario really goes through everything it is meant to.
+      const log = offline.events.flatMap((e) => {
+        if (e.type === 'actionStarted') return [e.action];
+        if (e.type === 'queueRefused') return [`${e.action} refused`];
+        if (e.type === 'birthdayCelebrated' || e.type === 'collapsed') return [e.type];
+        if (e.type === 'actionUnqueued') return [`${e.action} ${e.cause}`];
+        return [];
+      });
+      expect(log).toEqual([
+        ...['birthdayCelebrated', 'salad', 'salad refused', 'walk', 'reading', 'videoGames'],
+        ...['birthdayCelebrated', 'bath', 'arts', 'deskJob', 'washHands', 'deskJob', 'collapsed', 'walk cleared'],
+      ]);
+      for (const chunkSeed of [10, 20, 30]) {
+        const live = runLive(seed, chunkSeed, QUEUE_COMMANDS, QUEUE_END);
+        expect(live.state).toEqual(offline.state);
+        expect(live.events).toEqual(offline.events);
+      }
+    }
+  });
+
+  it('commands interleaved with ticks: a queued bed, and what waits for the pet to wake up', () => {
+    for (const seed of [1, 2]) {
+      const offline = runOffline(seed, BED_COMMANDS, BED_END);
+      const log = offline.events.flatMap((e) => {
+        if (e.type === 'actionStarted') return [e.action];
+        if (e.type === 'fellAsleep' || e.type === 'wokeUp') return [`${e.type} ${e.cause}`];
+        return [];
+      });
+      expect(log.slice(0, 7)).toEqual([
+        ...['reading', 'fellAsleep player', 'wokeUp auto', 'salad', 'fellAsleep player', 'wokeUp auto', 'bath'],
+      ]);
+      for (const chunkSeed of [10, 20, 30]) {
+        const live = runLive(seed, chunkSeed, BED_COMMANDS, BED_END);
         expect(live.state).toEqual(offline.state);
         expect(live.events).toEqual(offline.events);
       }

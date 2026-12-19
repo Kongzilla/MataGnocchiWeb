@@ -1,4 +1,12 @@
-import { abortAction, actionStatus, beginAction, bedStatus, joinsQueue, statusRefusal } from './actions';
+import {
+  abortAction,
+  actionStatus,
+  beginAction,
+  bedStatus,
+  joinsQueue,
+  startNextQueued,
+  statusRefusal,
+} from './actions';
 import { TIRED_WAKE_HAPPINESS, TIRED_WAKE_MAX_ENERGY, WAKE_MIN_ENERGY } from './constants';
 import { birthdayPending, hatch, lookStage, startNextGeneration } from './lifecycle';
 import { advanceTo } from './simulate';
@@ -68,7 +76,10 @@ function tiredWakePenalty(s: GameState): void {
   if (s.stats.energy <= TIRED_WAKE_MAX_ENERGY) changeStat(s, 'happiness', TIRED_WAKE_HAPPINESS);
 }
 
-/** Wake up (4.5): the player can only wake the pet when Energy ≥ 0.5. Costs Happiness at Energy <= 2. */
+/**
+ * Wake up (4.5): the player can only wake the pet when Energy ≥ 0.5. Costs Happiness at Energy <= 2. The
+ * next waiting action then starts (5.1).
+ */
 export function wakeUp(s: GameState, now: number): CommandResult {
   const events = advanceTo(s, now);
   if (s.phase !== 'alive') return refuse('not-alive', events);
@@ -77,6 +88,7 @@ export function wakeUp(s: GameState, now: number): CommandResult {
   tiredWakePenalty(s);
   leaveBed(s, 'player', now, events);
   syncConditionalTimers(s);
+  startNextQueued(s, now, events);
   return { ok: true, events };
 }
 
@@ -109,12 +121,14 @@ export function unqueueAction(s: GameState, now: number, index: number, shownSta
 
 /**
  * Cancel the action in progress: no effect, no cost, no cooldown. A bath keeps the Hygiene
- * already earned. A power nap follows the wake rules (Energy ≥ 0.5, Happiness cost at Energy <= 2).
+ * already earned. A power nap follows the wake rules (Energy ≥ 0.5, Happiness cost at Energy <= 2). The
+ * next waiting action then starts (5.1). `shownStart` is the start of the action the player saw when
+ * choosing Cancel: if it has ended since, nothing is cancelled.
  */
-export function cancelAction(s: GameState, now: number): CommandResult {
+export function cancelAction(s: GameState, now: number, shownStart?: number): CommandResult {
   const events = advanceTo(s, now);
   if (s.phase !== 'alive') return refuse('not-alive', events);
-  if (!s.action) return refuse('not-busy', events);
+  if (!s.action || (shownStart ?? s.action.startedAt) !== s.action.startedAt) return refuse('not-busy', events);
   if (s.action.id === 'powerNap') {
     if (s.stats.energy < WAKE_MIN_ENERGY) return refuse('energy-too-low', events);
     tiredWakePenalty(s);
@@ -126,7 +140,8 @@ export function cancelAction(s: GameState, now: number): CommandResult {
 /**
  * The player leaves (`away` true: the page is hidden or closed) or returns (false). Never refused.
  * Leaving puts a tired pet to bed at once (Energy ≤ 0.5, awake, not busy); returning lets a held
- * auto-wake that is due happen now (4.5).
+ * auto-wake that is due happen now (4.5). An action held by a waiting cake (8.5) starts when the
+ * player leaves, and one waiting for that held wake when they return (5.1).
  */
 export function setAway(s: GameState, now: number, away: boolean): CommandResult {
   const events = advanceTo(s, now);
@@ -135,6 +150,7 @@ export function setAway(s: GameState, now: number, away: boolean): CommandResult
     if (away) checkAwayBedtime(s, now, events);
     else checkAutoWake(s, now, events);
     syncConditionalTimers(s);
+    startNextQueued(s, now, events);
   }
   return { ok: true, events };
 }
@@ -180,7 +196,8 @@ export function ackHatchAnimation(s: GameState, now: number): CommandResult {
 
 /**
  * Called by the UI once a birthday cake has played (8.5): the next waiting age step is celebrated,
- * so its look shows (7.3) and its passive rules start (4). One step per call: with both waiting, the second needs its own cake.
+ * so its look shows (7.3) and its passive rules start (4), then the action it held back starts (5.1). One
+ * step per call: with both waiting, the second needs its own cake.
  * Refused (no head shake) when no cake is waiting, a dead or departed pet's included.
  */
 export function celebrateBirthday(s: GameState, now: number): CommandResult {
@@ -189,5 +206,6 @@ export function celebrateBirthday(s: GameState, now: number): CommandResult {
   s.birthdaysCelebrated += 1;
   events.push({ type: 'birthdayCelebrated', at: now, stage: lookStage(s) });
   syncConditionalTimers(s); // the rules of the new step start now
+  startNextQueued(s, now, events);
   return { ok: true, events };
 }

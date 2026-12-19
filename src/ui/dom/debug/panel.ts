@@ -186,6 +186,8 @@ function describeEvent(e: SimEvent): string {
       const why = { player: 'removed', slots: 'no slot left', cleared: 'queue cleared' };
       return `${e.action} left the queue: ${why[e.cause]}`;
     }
+    case 'queueRefused':
+      return `${e.action} refused at its turn: ${REFUSALS[e.reason]}${e.headShake ? '' : ' (no head shake: away)'}`;
     case 'bathStep':
       return `Bath step ${e.step}: Hygiene ${e.hygiene.toFixed(1)}`;
     case 'overate':

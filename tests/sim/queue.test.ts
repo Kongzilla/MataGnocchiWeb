@@ -6,12 +6,15 @@ import {
   actionStatus,
   advanceTo,
   bedStatus,
+  cancelAction,
+  celebrateBirthday,
   createGame,
   debugNewEgg,
   debugSetField,
   goToBed,
   isHeadShake,
   queueSlots,
+  setAway,
   startAction,
   unqueueAction,
   wakeUp,
@@ -412,6 +415,330 @@ describe('5.1 What clears or cuts the queue', () => {
     debugSetField(s, s.lastSeenAt, 'intelligence', 3.5);
     expect(s.queue).toEqual(['walk']);
     debugSetField(s, s.lastSeenAt, 'age', 19);
+    expect(s.queue).toEqual([]);
+  });
+});
+
+describe('5.1 An action’s turn', () => {
+  const started = (events: SimEvent[]) =>
+    events.flatMap((e) => (e.type === 'actionStarted' ? [[e.action, e.at] as const] : []));
+  const refused = (events: SimEvent[]) => events.filter((e) => e.type === 'queueRefused');
+
+  it('starts at the very moment the running one ends, and the next one moves up', () => {
+    const s = adult('regular', { ...WELL, intelligence: 4 });
+    const end = begin(s, at(s, 1) + 123, 'reading');
+    queue(s, 'walk', 'bath');
+    advanceTo(s, end - 1);
+    expect(s.action?.id).toBe('reading');
+    expect(started(advanceTo(s, end + 5_000))).toEqual([['walk', end]]);
+    expect(s.action).toMatchObject({ id: 'walk', startedAt: end });
+    expect(s.queue).toEqual(['bath']);
+    const walkEnd = s.action!.endsAt;
+    const events = advanceTo(s, walkEnd + 60_000);
+    expect(started(events)).toEqual([['bath', walkEnd]]);
+    expect(s.action).toBeNull();
+    expect(s.queue).toEqual([]);
+  });
+
+  it('follows the state at its start: a queued reading is halved by the coffee before it', () => {
+    const s = adult('regular', WELL);
+    const end = begin(s, at(s, 1), 'coffee');
+    queue(s, 'reading');
+    advanceTo(s, end);
+    expect(s.action!.endsAt - end).toBe(6 * MINUTE_MS);
+  });
+
+  it('starts when the running one is cancelled, which still costs and gives nothing', () => {
+    const s = adult('regular', WELL);
+    begin(s, at(s, 1), 'reading');
+    queue(s, 'walk');
+    const now = at(s, 1) + 777;
+    const r = cancelAction(s, now);
+    expect(r.ok && started(r.events)).toEqual([['walk', now]]);
+    expect(s.cooldownUntil.reading).toBeUndefined();
+    expect(s.queue).toEqual([]);
+  });
+
+  it('cancelling the action the player no longer sees does nothing', () => {
+    const s = adult('regular', WELL);
+    const end = begin(s, at(s, 1), 'salad');
+    const shown = s.action!.startedAt;
+    queue(s, 'walk');
+    expect(cancelAction(s, end, shown)).toMatchObject({ ok: false, reason: 'not-busy', headShake: false });
+    expect(s.action?.id).toBe('walk');
+    expect(cancelAction(s, end + 1, s.action!.startedAt).ok).toBe(true);
+    expect(s.action).toBeNull();
+  });
+
+  it('removing one at the moment it starts never removes the next one, even the same action twice', () => {
+    const s = adult('regular', { ...WELL, hunger: 0, intelligence: 4 });
+    const end = begin(s, at(s, 1), 'ketchup');
+    const shown = s.action!.startedAt;
+    queue(s, 'salad', 'salad');
+    expect(unqueueAction(s, end, 0, shown)).toMatchObject({ ok: false, reason: 'not-queued' });
+    expect(s.action?.id).toBe('salad');
+    expect(s.queue).toEqual(['salad']);
+  });
+
+  it('refused: the pet says no, it is removed, and the next one gets its turn at once', () => {
+    const s = adult('regular', { ...WELL, hunger: 3, intelligence: 4 });
+    const end = begin(s, at(s, 1), 'burger');
+    queue(s, 'salad', 'walk');
+    const events = advanceTo(s, end);
+    expect(s.stats.hunger).toBe(5);
+    expect(refused(events)).toEqual([
+      { type: 'queueRefused', at: end, action: 'salad', reason: 'hunger-full', headShake: true },
+    ]);
+    expect(started(events)).toEqual([['walk', end]]);
+    expect(s.queue).toEqual([]);
+  });
+
+  it('several refused at once: each is removed, and the pet is free', () => {
+    const s = adult('regular', { ...WELL, hunger: 3, intelligence: 4 });
+    const end = begin(s, at(s, 1), 'burger');
+    queue(s, 'salad', 'cake');
+    expect(refused(advanceTo(s, end)).length).toBe(2);
+    expect(s.action).toBeNull();
+    expect(s.queue).toEqual([]);
+  });
+
+  it('too expensive when its turn comes: the pet says no too', () => {
+    const s = adult('regular', { ...WELL, hunger: 0, money: 4 });
+    const end = begin(s, at(s, 1), 'burger');
+    queue(s, 'burger');
+    expect(refused(advanceTo(s, end))).toEqual([
+      { type: 'queueRefused', at: end, action: 'burger', reason: 'not-enough-money', headShake: true },
+    ]);
+    expect(s.stats.money).toBe(0);
+  });
+
+  it('an action that empties the second slot as it ends: only the first one is left to start', () => {
+    const s = adult('regular', { ...WELL, hunger: 0.5, happiness: 0, intelligence: 4 });
+    const end = begin(s, at(s, 1), 'ketchup');
+    queue(s, 'walk', 'bath');
+    const events = advanceTo(s, end);
+    expect(s.stats.intelligence).toBe(3.5);
+    expect(unqueued(events)).toEqual([{ type: 'actionUnqueued', at: end, action: 'bath', cause: 'slots' }]);
+    expect(s.action?.id).toBe('walk');
+    expect(s.queue).toEqual([]);
+  });
+
+  it('a collapse or a death as the action ends: nothing starts', () => {
+    const tired = adult('regular', { ...WELL, energy: 0.5 });
+    const end = begin(tired, at(tired, 1), 'deskJob');
+    queue(tired, 'walk');
+    expect(started(advanceTo(tired, end))).toEqual([]);
+    expect(tired.inBed).toBe(true);
+
+    const dying = adult('regular', { ...WELL, energy: 0.5, health: 1 });
+    const last = begin(dying, at(dying, 1), 'deskJob');
+    queue(dying, 'walk');
+    expect(started(advanceTo(dying, last))).toEqual([]);
+    expect(dying.phase).toBe('dead');
+  });
+
+  describe('a power nap', () => {
+    it('a completed one wakes the pet up for the next action', () => {
+      const s = adult('regular', WELL);
+      const end = begin(s, at(s, 1), 'powerNap');
+      queue(s, 'walk');
+      expect(started(advanceTo(s, end))).toEqual([['walk', end]]);
+    });
+
+    it('cancelling a tired one still costs 0.5 Happiness, then the next action starts', () => {
+      const s = adult('regular', { ...WELL, energy: 2 });
+      begin(s, at(s, 1), 'powerNap');
+      queue(s, 'walk');
+      expect(cancelAction(s, s.lastSeenAt + 10).ok).toBe(true);
+      expect(s.stats.happiness).toBe(WELL.happiness - 0.5);
+      expect(s.action?.id).toBe('walk');
+    });
+
+    it('at Energy 0 it still can’t be cancelled, and the queue stays', () => {
+      const s = adult('regular', { ...WELL, energy: 1 });
+      begin(s, at(s, 1), 'powerNap');
+      queue(s, 'walk');
+      debugSetField(s, s.lastSeenAt, 'energy', 0);
+      expect(cancelAction(s, s.lastSeenAt)).toMatchObject({ ok: false, reason: 'energy-too-low', headShake: true });
+      expect(s.action?.id).toBe('powerNap');
+      expect(s.queue).toEqual(['walk']);
+    });
+  });
+
+  describe('the bed', () => {
+    it('its turn puts the pet to bed, and the next one waits for it to wake up', () => {
+      const s = adult('regular', { ...WELL, energy: 2, intelligence: 4 });
+      const end = begin(s, at(s, 1) + 5, 'salad');
+      queueBed(s);
+      queue(s, 'reading');
+      const events = advanceTo(s, end + 2 * HOUR_MS);
+      expect(events).toContainEqual({ type: 'fellAsleep', at: end, cause: 'player' });
+      expect(s.inBed).toBe(true);
+      expect(s.queue).toEqual(['reading']);
+      expect(started(events)).toEqual([]);
+    });
+
+    it('waking the pet starts the next one, at the usual cost of waking it tired', () => {
+      const s = adult('regular', { ...WELL, energy: 2 });
+      goToBed(s, at(s, 1));
+      queue(s, 'reading');
+      const now = at(s, 1) + 777;
+      const r = wakeUp(s, now);
+      expect(r.ok && started(r.events)).toEqual([['reading', now]]);
+      expect(s.stats.happiness).toBe(WELL.happiness - 0.5);
+      expect(s.queue).toEqual([]);
+    });
+
+    it('at Energy 0 the pet can’t be woken, and the queue stays', () => {
+      const s = adult('regular', { ...WELL, energy: 2 });
+      goToBed(s, at(s, 1));
+      queue(s, 'reading');
+      setStats(s, { energy: 0 });
+      expect(wakeUp(s, s.lastSeenAt)).toMatchObject({ ok: false, reason: 'energy-too-low', headShake: true });
+      expect(s.queue).toEqual(['reading']);
+    });
+
+    /** In bed with a reading waiting, and the auto-wake due in one minute. */
+    function wakingSoon(): GameState {
+      const s = adult('regular', { ...WELL, energy: 2 });
+      goToBed(s, at(s, 1));
+      queue(s, 'reading');
+      setStats(s, { energy: 5 });
+      s.autoWakeAtMinute = s.minutesAlive + 1;
+      return s;
+    }
+
+    it('the auto-wake starts it in that same minute', () => {
+      const s = wakingSoon();
+      const events = advanceTo(s, at(s, 2) + 5_000);
+      expect(events).toContainEqual({ type: 'wokeUp', at: at(s, 2), cause: 'auto' });
+      expect(started(events)).toEqual([['reading', at(s, 2)]]);
+    });
+
+    it('held while the player is away, it starts when they return', () => {
+      const s = wakingSoon();
+      setAway(s, s.lastSeenAt, true);
+      expect(started(advanceTo(s, at(s, 60)))).toEqual([]);
+      expect(s.queue).toEqual(['reading']);
+      expect(started(setAway(s, at(s, 60) + 9, false).events)).toEqual([['reading', at(s, 60) + 9]]);
+    });
+
+    it('a cake reached in bed plays before it', () => {
+      const s = wakingSoon();
+      setStats(s, { age: 50 });
+      s.autoWakeAtMinute = s.minutesAlive + 1;
+      expect(started(advanceTo(s, at(s, 3)))).toEqual([]);
+      expect(s.inBed).toBe(false);
+      expect(started(celebrateBirthday(s, at(s, 3)).events)).toEqual([['reading', at(s, 3)]]);
+    });
+
+    it('refused at Energy 3 or more: head shake, and the next one gets its turn', () => {
+      const s = adult('regular', { ...WELL, energy: 4, intelligence: 4 });
+      const end = begin(s, at(s, 1), 'salad');
+      queueBed(s);
+      queue(s, 'walk');
+      const events = advanceTo(s, end);
+      expect(refused(events)).toEqual([
+        { type: 'queueRefused', at: end, action: 'bed', reason: 'energy-too-high', headShake: true },
+      ]);
+      expect(started(events)).toEqual([['walk', end]]);
+    });
+
+    it('away and tired when the action ends: the bed was next, so the rest of the queue stays', () => {
+      const s = adult('regular', { ...WELL, energy: 0.5, intelligence: 4 });
+      const end = begin(s, at(s, 1), 'salad');
+      queueBed(s);
+      queue(s, 'reading');
+      setAway(s, s.lastSeenAt, true);
+      expect(advanceTo(s, end)).toContainEqual({ type: 'fellAsleep', at: end, cause: 'player' });
+      expect(s.queue).toEqual(['reading']);
+    });
+  });
+
+  describe('a birthday cake (8.5)', () => {
+    /** An adult reading, an action waiting, that turns 50 meanwhile: the old cake is waiting. */
+    function cakeWaiting(values: Partial<Record<DebugField, number>> = {}): { s: GameState; end: number } {
+      const s = adult('regular', WELL);
+      const end = begin(s, at(s, 1), 'reading');
+      queue(s, 'walk');
+      setStats(s, { age: 50, ...values });
+      return { s, end };
+    }
+
+    it('plays between two actions: the next one waits for it', () => {
+      const { s, end } = cakeWaiting();
+      expect(started(advanceTo(s, end + 5_000))).toEqual([]);
+      expect(s.action).toBeNull();
+      expect(s.queue).toEqual(['walk']);
+      const r = celebrateBirthday(s, end + 5_500);
+      expect(r.ok && started(r.events)).toEqual([['walk', end + 5_500]]);
+      expect(s.queue).toEqual([]);
+    });
+
+    it('meanwhile another choice waits behind it instead of jumping ahead', () => {
+      const { s, end } = cakeWaiting({ intelligence: 4 });
+      advanceTo(s, end);
+      expect(startAction(s, end + 1, 'bath').ok).toBe(true);
+      expect(s.action).toBeNull();
+      expect(s.queue).toEqual(['walk', 'bath']);
+    });
+
+    it('holds the queue as long as another cake is waiting', () => {
+      const { s, end } = cakeWaiting();
+      advanceTo(s, end);
+      s.birthdaysCelebrated = 0; // both cakes waiting (the debug tools only)
+      celebrateBirthday(s, end + 1);
+      expect(s.action).toBeNull();
+      expect(s.queue).toEqual(['walk']);
+      celebrateBirthday(s, end + 2);
+      expect(s.action?.id).toBe('walk');
+    });
+
+    it('does not hold it while the player is away', () => {
+      const { s, end } = cakeWaiting();
+      setAway(s, s.lastSeenAt, true);
+      expect(started(advanceTo(s, end))).toEqual([['walk', end]]);
+    });
+
+    it('the player leaving lets a held action start, unless the pet goes to bed', () => {
+      const { s, end } = cakeWaiting();
+      advanceTo(s, end);
+      const r = setAway(s, end + 9, true);
+      expect(started(r.events)).toEqual([['walk', end + 9]]);
+
+      const tired = cakeWaiting();
+      advanceTo(tired.s, tired.end);
+      setStats(tired.s, { energy: 0.5 });
+      expect(started(setAway(tired.s, tired.end + 9, true).events)).toEqual([]);
+      expect(tired.s.inBed).toBe(true);
+      expect(tired.s.queue).toEqual([]);
+    });
+
+    it('a debug age that takes the cake back lets the held action start', () => {
+      const { s, end } = cakeWaiting();
+      advanceTo(s, end);
+      setStats(s, { age: 30 });
+      expect(s.action?.id).toBe('walk');
+    });
+  });
+
+  it('away, it starts as usual, and a refused one is removed without its head shake', () => {
+    const s = adult('regular', { ...WELL, hunger: 3, intelligence: 4 });
+    const end = begin(s, at(s, 1), 'burger');
+    queue(s, 'salad', 'walk');
+    setAway(s, s.lastSeenAt, true);
+    const events = advanceTo(s, end);
+    expect(refused(events)).toMatchObject([{ action: 'salad', headShake: false }]);
+    expect(started(events)).toEqual([['walk', end]]);
+  });
+
+  it('away and tired when the action ends: the pet goes to bed instead', () => {
+    const s = adult('regular', { ...WELL, energy: 0.5 });
+    const end = begin(s, at(s, 1), 'reading');
+    queue(s, 'walk');
+    setAway(s, s.lastSeenAt, true);
+    expect(started(advanceTo(s, end))).toEqual([]);
+    expect(s.inBed).toBe(true);
     expect(s.queue).toEqual([]);
   });
 });

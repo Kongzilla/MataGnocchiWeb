@@ -52,10 +52,10 @@ import {
   WORKOUT_ACTIVE,
 } from './constants';
 import type { BuskingPayRow, JobId } from './constants';
-import { checkHealthDeath, updateFitnessBonus } from './lifecycle';
+import { birthdayPending, checkHealthDeath, updateFitnessBonus } from './lifecycle';
 import { queueSlots, trimQueue } from './queue';
 import { randomFloat } from './rng';
-import { checkAwayBedtime, checkCollapse } from './sleep';
+import { checkAwayBedtime, checkCollapse, enterBed } from './sleep';
 import { changeStat, hungerMax } from './stats';
 import { syncConditionalTimers } from './timers';
 import type {
@@ -340,7 +340,11 @@ export function actionStatus(s: GameState, now: number, id: ActionId): ActionSta
   if (joinsQueue(s)) return queueStatus(s, now, id);
   if (isBusy(s)) return { kind: 'unavailable', reason: 'busy' };
   if (isAsleep(s)) return { kind: 'unavailable', reason: 'asleep' };
-  // Greyed out is checked before every refusal, so it wins over them (5.2).
+  return startStatus(s, now, id);
+}
+
+/** Whether a free pet can start `id` at `now` (5.2). Greyed out is checked before every refusal, so it wins over them. */
+function startStatus(s: GameState, now: number, id: ActionId): ActionStatus {
   const grey = greyedOut(s, now, id);
   if (grey) return grey;
   const reason = actionRefusal(s, id);
@@ -360,6 +364,11 @@ export function bedStatus(s: GameState): ActionStatus {
     return { kind: 'available' };
   }
   if (isBusy(s)) return { kind: 'unavailable', reason: 'busy' };
+  return freeBedStatus(s);
+}
+
+/** Whether a free pet can go to bed (5.4). */
+function freeBedStatus(s: GameState): ActionStatus {
   if (s.stats.energy >= bedEnergyLimit(s)) return { kind: 'refused', reason: 'energy-too-high' };
   return { kind: 'available' };
 }
@@ -473,6 +482,29 @@ export function beginAction(s: GameState, id: ActionId, at: number, events: SimE
 }
 
 /**
+ * The next waiting action's turn (5.1), when the pet is free: one it can't do is removed, with a head
+ * shake if the player is there to see it, and the one after it gets its turn at once. The bed's turn
+ * puts the pet to bed, and the rest waits for it to wake up. With the player there, a waiting birthday cake (8.5) plays first: `celebrateBirthday` then calls this.
+ */
+export function startNextQueued(s: GameState, at: number, events: SimEvent[]): void {
+  if (s.phase !== 'alive' || isBusy(s) || isAsleep(s)) return;
+  if (birthdayPending(s) && !s.away) return;
+  while (s.queue.length > 0) {
+    const item = s.queue.shift()!;
+    const status = item === 'bed' ? freeBedStatus(s) : startStatus(s, at, item);
+    if (status.kind === 'available') {
+      if (item === 'bed') {
+        enterBed(s, 'player', at, events);
+        syncConditionalTimers(s);
+      } else beginAction(s, item, at, events);
+      return;
+    }
+    const reason = statusRefusal(status);
+    events.push({ type: 'queueRefused', at, action: item, reason, headShake: !s.away });
+  }
+}
+
+/**
  * Wall-clock ms of the next thing the current action does (a bath step or its completion). The bath's
  * steps split its own length (`endsAt − startedAt`) into BATH.steps equal parts, the last one at its end.
  */
@@ -528,7 +560,7 @@ export function abortAction(s: GameState, at: number, events: SimEvent[]): void 
 
 /**
  * Once the pet is no longer busy: a collapse waiting for the action happens now, and while the player
- * is away, a tired pet goes to bed (4.5).
+ * is away, a tired pet goes to bed (4.5). Both clear the queue; otherwise the next waiting action starts (5.1).
  */
 function afterActionEnds(s: GameState, at: number, events: SimEvent[]): void {
   checkCollapse(s, at, events);
@@ -537,6 +569,7 @@ function afterActionEnds(s: GameState, at: number, events: SimEvent[]): void {
   updateFitnessBonus(s);
   trimQueue(s, at, events);
   syncConditionalTimers(s);
+  startNextQueued(s, at, events);
 }
 
 function statChanges(before: Stats, after: Stats): Partial<Record<StatKey, number>> {

@@ -299,6 +299,8 @@ export type SimEvent =
   | { type: 'actionInterrupted'; at: number; action: ActionId; cause: 'diedOfHealth' | 'departed' }
   | { type: 'actionQueued'; at: number; action: QueueItem }
   | { type: 'actionUnqueued'; at: number; action: QueueItem; cause: UnqueueCause }
+  /** Its turn came and the pet couldn't do it (5.1). `headShake`: false while the player is away. */
+  | { type: 'queueRefused'; at: number; action: QueueItem; reason: RefusalReason; headShake: boolean }
   | { type: 'bathStep'; at: number; step: number; hygiene: number }
   /** `fitnessLoss`: 0 for a free overeat (the first of a pair, 4.2). */
   | { type: 'overate'; at: number; fitnessLoss: number };

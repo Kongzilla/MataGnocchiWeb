@@ -23,7 +23,13 @@
 - Only an action that can't possibly work when its turn comes is greyed out (5.2):
   - **Cooldown:** it will still be running at its turn. Its turn comes after what is left of the running action and the lengths of those waiting before it, as they would be now. An action already running or waiting counts with the cooldown it will start, and a burger before a workout takes its 2 h off (5.3). Nobody knows how long the pet sleeps, so behind the bed no cooldown counts.
   - **Money:** it costs more than the pet has at that moment, and no job (5.8) is running or waiting before it. The price of the running action, or of one already waiting, isn't counted.
-- The player can remove a waiting action. A choice made on a picture that has just changed does nothing: removing a waiting action at the moment the running one ends never removes another.
+- **Its turn** comes at the very moment the running action ends or is cancelled, or the pet wakes up (the player or the auto-wake, 4.5, `4-passive.md`). It then starts like any action: its duration, its price and the refusals follow the pet at that moment.
+- An action that can't be done when its turn comes (refused, or too expensive by then) is removed with a head shake (5.2), and the one after it gets its turn at once.
+- **The bed's turn** puts the pet to bed, as if the player had chosen it, and the one after it waits for the pet to wake up.
+- **Cancel** stops only the running action, and the next one starts. A cancelled power nap still follows the wake rules (4.5, `4-passive.md`).
+- **A waiting birthday cake** (8.5, `8-lifecycle.md`) plays between two actions: the next one starts once the cake has played (once both have, if two are waiting). An action chosen meanwhile waits behind the others.
+- **While the player is away** (4.5, `4-passive.md`), the actions go on one after the other. One that can't be done is removed without its head shake, and a waiting cake doesn't hold the next one: an action held by a cake starts when the player leaves. A pet in bed doesn't wake up while the player is away, so the next one starts when they return. A tired pet whose next turn is the bed goes there as planned, so what waits behind it stays.
+- The player can remove a waiting action. A choice made on a picture that has just changed does nothing: removing a waiting action at the moment the running one ends never removes another, and neither does Cancel stop the one that has just started.
 - Sleep the player didn't choose (a collapse, random sleep, the away bedtime), death and leaving **clear** the queue. Going to bed, waking up and a power nap don't.
 - Intelligence dropping below 4 removes the second one at that moment.
 

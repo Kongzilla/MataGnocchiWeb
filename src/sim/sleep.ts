@@ -34,10 +34,12 @@ export function checkCollapse(s: GameState, at: number, events: SimEvent[]): voi
 
 /**
  * Away bedtime (4.5): while the player is away, an awake pet that isn't busy goes to bed on its own at
- * Energy ≤ 0.5, without collapsing. A pending collapse comes first (it puts the pet in bed itself).
+ * Energy ≤ 0.5, without collapsing. A pending collapse comes first (it puts the pet in bed itself). A
+ * pet whose next turn is the bed is left to it (`startNextQueued`), so what waits behind stays (5.1).
  */
 export function checkAwayBedtime(s: GameState, at: number, events: SimEvent[]): void {
   if (!s.away || s.phase !== 'alive' || s.pendingCollapse || isAsleep(s) || isBusy(s)) return;
+  if (s.queue[0] === 'bed') return;
   if (s.stats.energy <= AWAY_BEDTIME_MAX_ENERGY) enterBed(s, 'away', at, events);
 }
 
