@@ -22,19 +22,7 @@ import {
 } from '../../src/sim';
 import type { ActionId, GameState, PetType } from '../../src/sim';
 import { ADULT_FROM_AGE, AGE_STEP_YEARS, OLD_FROM_AGE } from '../../src/sim/constants';
-import {
-  at,
-  begin,
-  completedChanges,
-  perform,
-  pet,
-  petWithCakes,
-  runTo,
-  setStats,
-  statAt,
-  surviveTo,
-  adult,
-} from '../helpers';
+import { at, begin, completedChanges, perform, pet, petWithCakes, runTo, setStats, surviveTo, adult } from '../helpers';
 
 const FOODS = ['burger', 'cake', 'salad', 'coffee', 'water', 'ketchup'] as const;
 const MEALS = ['burger', 'cake', 'salad', 'ketchup'] as const;
@@ -590,20 +578,26 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
       const [fourth] = coffees(s, done[2]!, 1);
       expect(s.coffeeRushUntil).toBe(fourth! + 6 * HOUR_MS);
       expect(s.stats.health).toBe(2); // Health is only from the 5th
-      expect(timerInfo(s, 'energyDecay').periodMin).toBe(75);
+      expect(timerInfo(s, 'energyDecay').periodMin).toBe(90);
     });
 
-    it('takes the awake decay from every 90 min to every 75, and back after 6 h', () => {
-      // Hunger 4 + 2 from the coffees: 5, so Hunger only reaches 0 at minute 450.
-      const s = adult('regular', { energy: 5, hunger: 4, money: 100 });
-      coffees(s, at(s, 0), 4); // done 20 s after minute 0: the rush covers the minutes up to 360
-      expect(statAt(s, 74, 'energy')).toBe(5);
-      expect(statAt(s, 75, 'energy')).toBe(4.5);
-      expect(statAt(s, 359, 'energy')).toBe(3); // the 4th at minute 300
-      // At 360 the timer is 60/75 of the way: the last fifth takes 18 min at 90 (not 15 at 75).
-      expect(statAt(s, 375, 'energy')).toBe(3);
-      expect(statAt(s, 377, 'energy')).toBe(3);
-      expect(statAt(s, 378, 'energy')).toBe(2.5);
+    it('takes the awake decay from every 105 min to every 90, and back after 6 h', () => {
+      const fed = { health: 5, hunger: 4, hygiene: 4, happiness: 4 };
+      const energyAt = (minute: number) => {
+        surviveTo(s, minute, fed);
+        return s.stats.energy;
+      };
+      const s = adult('regular', { ...fed, energy: 4, money: 100 });
+      expect(energyAt(35)).toBe(4); // a third of 105
+      coffees(s, at(s, 35), 4); // done within a minute: the rush covers the minutes up to 395
+      expect(s.stats.energy).toBe(5);
+      // The last two thirds take 60 min at 90.
+      expect(energyAt(94)).toBe(5);
+      expect(energyAt(95)).toBe(4.5);
+      expect(energyAt(394)).toBe(3); // the 4th at minute 365
+      // At 395 the timer is a third of the way again: the rest takes 70 min at 105 (not 60 at 90).
+      expect(energyAt(464)).toBe(3);
+      expect(energyAt(465)).toBe(2.5);
     });
 
     it('a minute ending exactly 6 h after the coffee is no longer faster', () => {
@@ -611,9 +605,9 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
       coffees(s, at(s, 1) - 12_500, 4); // 5 s, then 3 hasted coffees of 2.5 s: the 4th completes exactly at minute 1
       expect(s.coffeeRushUntil).toBe(at(s, 361));
       runTo(s, 360);
-      expect(timerInfo(s, 'energyDecay').periodMin).toBe(75);
-      runTo(s, 361);
       expect(timerInfo(s, 'energyDecay').periodMin).toBe(90);
+      runTo(s, 361);
+      expect(timerInfo(s, 'energyDecay').periodMin).toBe(105);
     });
 
     it('each further coffee in the window restarts the full 6 h from its own completion', () => {
@@ -639,15 +633,15 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
       expect(s.coffeeRushUntil).toBe(late! + 6 * HOUR_MS);
     });
 
-    it('stacks with Hunger 0: 90 → 75 → 60 min, or 105 → 90 → 75 at Fitness 5', () => {
+    it('stacks with Hunger 0: 105 → 90 → 75 min, or 120 → 105 → 90 at Fitness 5', () => {
       const s = adult('regular', { money: 100 });
       coffees(s, at(s, 1), 4);
       setStats(s, { hunger: 0 });
-      expect(timerInfo(s, 'energyDecay').periodMin).toBe(60);
-      setStats(s, { fitness: 5 });
       expect(timerInfo(s, 'energyDecay').periodMin).toBe(75);
-      setStats(s, { hunger: 2 });
+      setStats(s, { fitness: 5 });
       expect(timerInfo(s, 'energyDecay').periodMin).toBe(90);
+      setStats(s, { hunger: 2 });
+      expect(timerInfo(s, 'energyDecay').periodMin).toBe(105);
     });
 
     it('the player can put the pet to bed or start a power nap only below Energy 1 (head shake)', () => {
@@ -679,7 +673,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
       const s = adult('regular', { money: 100 });
       const [, , , fourth] = coffees(s, at(s, 1), 4);
       setStats(s, { energy: 0.5 });
-      const minute = Math.ceil((fourth! - s.bornAt!) / 60_000) + 75; // the decay, every 75 min
+      const minute = Math.ceil((fourth! - s.bornAt!) / 60_000) + 90; // the decay, every 90 min
       const events = runTo(s, minute);
       expect(events).toContainEqual(expect.objectContaining({ type: 'fellAsleep', cause: 'collapse' }));
       expect(s.inBed).toBe(true);

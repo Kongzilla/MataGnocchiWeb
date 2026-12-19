@@ -1,6 +1,7 @@
 import {
   BED_ENERGY_LIMIT,
   COFFEE_RUSH,
+  ENERGY_DECAY_ADULT_EXTRA,
   ENERGY_DECAY_CUT,
   HAPPINESS_SLEEP_REGEN_BELOW,
   HAPPINESS_DECAY_CUT,
@@ -19,6 +20,11 @@ export function isAsleep(s: GameState): boolean {
 /** Busy with a timed action (including the power nap and the bath). */
 export function isBusy(s: GameState): boolean {
   return s.action !== null;
+}
+
+/** Adult or old: the adult birthday cake has played (8.5). The age in years doesn't matter. */
+export function isAdult(s: GameState): boolean {
+  return s.birthdaysCelebrated >= 1;
 }
 
 /** The health regen rule that applies right now (4.1), or null for none. */
@@ -86,7 +92,8 @@ export function currentPeriod(s: GameState, key: TimerKey): number | null {
       if (asleep) return null;
       const base = stats.fitness >= 5 ? PERIOD_MIN.energyDecayVeryFit : PERIOD_MIN.energyDecay;
       return (
-        base -
+        base +
+        (isAdult(s) ? ENERGY_DECAY_ADULT_EXTRA : 0) -
         (stats.hunger === 0 ? ENERGY_DECAY_CUT.starving : 0) -
         (inCoffeeRush(s) ? ENERGY_DECAY_CUT.coffeeRush : 0)
       );

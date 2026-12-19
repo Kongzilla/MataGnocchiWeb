@@ -120,6 +120,42 @@ const AWAY_COMMANDS: Command[] = (
 ).sort((a, b) => a[0] - b[0]);
 const AWAY_END = born + 48 * H;
 
+/**
+ * A 60-hour scenario across both birthday cakes (8.5), for the rules that start at them: each cake
+ * plays after its step was reached, between two minutes, and the pet sleeps, naps and is left alone
+ * around them. Life support leaves Energy, Fitness and Intelligence to the rules.
+ */
+const CAKE_COMMANDS: Command[] = (
+  [
+    [born + 1_000, (s, now) => debugSetField(s, now, 'fitness', 5)],
+    [born + 1_001, (s, now) => debugSetField(s, now, 'intelligence', 5)],
+    [born + 3 * H + 10, (s, now) => debugSetField(s, now, 'age', 20)],
+    [born + 4 * H + 12_345, celebrateBirthday],
+    [born + 5 * H + 2_000, (s, now) => debugSetField(s, now, 'energy', 2.5)],
+    [born + 5 * H + 3_000, goToBed],
+    [born + 5 * H + 40 * MINUTE_MS + 7, wakeUp],
+    [born + 7 * H + 500, act('powerNap')],
+    [born + 8 * H + 1, away(true)],
+    [born + 22 * H + 999, away(false)],
+    [born + 22 * H + 1_500, (s, now) => debugSetField(s, now, 'age', 50)],
+    [born + 22 * H + 2_000, (s, now) => debugSetField(s, now, 'energy', 1.5)],
+    [born + 22 * H + 2_500, wakeUp],
+    [born + 23 * H + 54_321, celebrateBirthday],
+    [born + 24 * H + 3_000, act('reading')],
+    [born + 26 * H + 11, act('powerNap')],
+    [born + 27 * H + 11, act('videoGames')],
+    [born + 28 * H + 11, away(true)],
+    [born + 56 * H + 11, away(false)],
+    ...[6, 12, 18, 24, 30, 36, 42, 48, 54].flatMap((h): Command[] => [
+      [born + h * H + 1_234, (s, now) => debugSetField(s, now, 'hunger', 4)],
+      [born + h * H + 1_235, (s, now) => debugSetField(s, now, 'hygiene', 4)],
+      [born + h * H + 1_236, (s, now) => debugSetField(s, now, 'health', 5)],
+      [born + h * H + 1_237, (s, now) => debugSetField(s, now, 'happiness', 4)],
+    ]),
+  ] satisfies Command[]
+).sort((a, b) => a[0] - b[0]);
+const CAKE_END = born + 60 * H;
+
 function eventsOf(r: { events: SimEvent[] } | SimEvent[]): SimEvent[] {
   return Array.isArray(r) ? r : r.events;
 }
@@ -207,6 +243,24 @@ describe('3.1 Offline catch-up', () => {
       expect(offline.events.some((e) => e.type === 'collapsed')).toBe(false);
       for (const chunkSeed of [10, 20, 30]) {
         const live = runLive(seed, chunkSeed, AWAY_COMMANDS, AWAY_END);
+        expect(live.state).toEqual(offline.state);
+        expect(live.events).toEqual(offline.events);
+      }
+    }
+  });
+
+  it('gives the same result as live simulation across both birthday cakes (8.5)', () => {
+    for (const seed of [1, 2, 3]) {
+      const offline = runOffline(seed, CAKE_COMMANDS, CAKE_END);
+      // The scenario really celebrates both steps, sleeps and wakes between them, and stays alive.
+      const stages = offline.events.flatMap((e) => (e.type === 'birthdayCelebrated' ? [e.stage] : []));
+      expect(stages).toEqual(['adult', 'old']);
+      const done = offline.events.flatMap((e) => (e.type === 'actionCompleted' ? [e.action] : []));
+      expect(done).toEqual(['powerNap', 'reading', 'powerNap', 'videoGames']);
+      expect(offline.events.filter((e) => e.type === 'fellAsleep').length).toBeGreaterThan(2);
+      expect(offline.state.phase).toBe('alive');
+      for (const chunkSeed of [10, 20, 30]) {
+        const live = runLive(seed, chunkSeed, CAKE_COMMANDS, CAKE_END);
         expect(live.state).toEqual(offline.state);
         expect(live.events).toEqual(offline.events);
       }

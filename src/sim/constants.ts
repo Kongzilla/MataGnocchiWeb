@@ -52,6 +52,12 @@ export const PERIOD_MIN = {
  */
 export const ENERGY_DECAY_CUT = { starving: 15, coffeeRush: 15 } as const;
 
+/**
+ * Minutes added to every awake energy decay period from the adult cake (4.5, 8.5), before
+ * ENERGY_DECAY_CUT: 105, or 120 at Fitness 5. The cake is a rate change of the same timer.
+ */
+export const ENERGY_DECAY_ADULT_EXTRA = 15;
+
 /** The Happiness sleep regen (4.3) runs below this Happiness, and its +0.5 steps stop at it. */
 export const HAPPINESS_SLEEP_REGEN_BELOW = 2;
 

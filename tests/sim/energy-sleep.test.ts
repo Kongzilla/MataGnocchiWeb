@@ -1,16 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceTo,
+  celebrateBirthday,
   createGame,
   energyCap,
   energyCapAt,
   goToBed,
   sendGhostToHeaven,
   setAway,
+  timerInfo,
   wakeUp,
 } from '../../src/sim';
 import type { SimEvent } from '../../src/sim';
-import { T0, at, begin, newborn, perform, pet, runTo, setStats, statAt, surviveTo, adult } from '../helpers';
+import {
+  T0,
+  adult,
+  at,
+  begin,
+  newborn,
+  perform,
+  pet,
+  petWithCakes,
+  runTo,
+  setStats,
+  statAt,
+  surviveTo,
+} from '../helpers';
 
 describe('4.5 Energy', () => {
   describe('decay', () => {
@@ -73,6 +88,36 @@ describe('4.5 Energy', () => {
       expect(statAt(s, 100, 'energy')).toBe(2);
       expect(statAt(s, 169, 'energy')).toBe(2);
       expect(statAt(s, 170, 'energy')).toBe(1.5);
+    });
+
+    describe('from the adult cake, 15 min slower', () => {
+      it('every 105 min, or 120 at Fitness 5, for an adult and an old pet', () => {
+        for (const cakes of [1, 2]) {
+          const s = petWithCakes('regular', cakes, { age: 50 });
+          expect(statAt(s, 104, 'energy')).toBe(2);
+          expect(statAt(s, 105, 'energy')).toBe(1.5);
+          const fit = petWithCakes('regular', cakes, { age: 50, fitness: 5 });
+          expect(statAt(fit, 119, 'energy')).toBe(2);
+          expect(statAt(fit, 120, 'energy')).toBe(1.5);
+        }
+      });
+
+      it('Hunger 0 still takes 15 min off: 90 min, or 105 at Fitness 5', () => {
+        const s = adult('regular', { hunger: 0 });
+        expect(timerInfo(s, 'energyDecay').periodMin).toBe(90);
+        setStats(s, { fitness: 5 });
+        expect(timerInfo(s, 'energyDecay').periodMin).toBe(105);
+      });
+
+      it('follows the cake, not the age, and the cake is a rate change that keeps the progress', () => {
+        const s = petWithCakes('regular', 0, { age: 25 });
+        expect(timerInfo(s, 'energyDecay').periodMin).toBe(90);
+        runTo(s, 60); // two thirds of 90
+        expect(celebrateBirthday(s, at(s, 60)).ok).toBe(true);
+        // The remaining third of 105 = 35 min → fires at minute 95.
+        expect(statAt(s, 94, 'energy')).toBe(2);
+        expect(statAt(s, 95, 'energy')).toBe(1.5);
+      });
     });
   });
 
