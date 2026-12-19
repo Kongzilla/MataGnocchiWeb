@@ -529,6 +529,22 @@ export const ITEM_BARBER = icon('icon.item.barber', [
   '..kkk..kkk..',
 ]);
 
+/** Spa: hot stones on top of each other, steaming. */
+export const ITEM_SPA = icon('icon.item.spa', [
+  '...c..c.....',
+  '....c..c....',
+  '...c..c.....',
+  '....kkkk....',
+  '...kgggGk...',
+  '...kkkkkk...',
+  '..kgggGGGk..',
+  '..kkkkkkkk..',
+  '.kggggGGGGk.',
+  '.kGGGGGGGGk.',
+  '..kkkkkkkk..',
+  '............',
+]);
+
 export const MENU_ICON_SPRITES: readonly Sprite[] = [
   CATEGORY_FOOD,
   CATEGORY_SLEEPING,
@@ -562,4 +578,5 @@ export const MENU_ICON_SPRITES: readonly Sprite[] = [
   ITEM_BUSKING,
   ITEM_CINEMA,
   ITEM_BARBER,
+  ITEM_SPA,
 ];

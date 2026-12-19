@@ -30,7 +30,7 @@ import {
 const guest = (type: PetType = 'regular', values: Partial<Record<DebugField, number>> = {}): GameState =>
   adult(type, { money: 20, happiness: 2, hunger: 2, energy: 3, health: 3, hygiene: 3, ...values });
 
-const OUTINGS = ['cinema', 'barber'] as const;
+const OUTINGS = ['cinema', 'barber', 'spa'] as const;
 
 describe('5.9 Outings: what they share', () => {
   it.each(OUTINGS)('%s is offered from the adult cake only', (id) => {
@@ -254,5 +254,41 @@ describe('5.9 Barber', () => {
     advanceTo(live, end + HOUR_MS);
     advanceTo(offline, end + HOUR_MS);
     expect(offline).toEqual(live);
+  });
+});
+
+describe('5.9 Spa', () => {
+  it('10 coins, +1.5 Happiness, +2.5 Energy and +1 Health, 12 h of cooldown from the completion', () => {
+    const s = guest('regular', { happiness: 2, energy: 2, health: 3 });
+    const start = s.lastSeenAt;
+    expect(completedChanges(perform(s, start, 'spa'))).toEqual({ money: -10, happiness: 1.5, energy: 2.5, health: 1 });
+    expect(s.cooldownUntil).toEqual({ spa: start + 20 * MINUTE_MS + 12 * HOUR_MS });
+  });
+
+  it('the Happiness comes before the Energy: it raises the sad pet’s Energy cap first', () => {
+    const s = guest('regular', { happiness: 0, energy: 2 });
+    perform(s, s.lastSeenAt, 'spa');
+    expect(s.stats).toMatchObject({ happiness: 1.5, energy: 4.5 });
+  });
+
+  it('takes 20 min, 10 under the coffee haste', () => {
+    const s = guest();
+    expect(begin(s, s.lastSeenAt, 'spa') - s.lastSeenAt).toBe(20 * MINUTE_MS);
+    const wired = guest();
+    perform(wired, wired.lastSeenAt, 'coffee');
+    const start = wired.lastSeenAt;
+    expect(begin(wired, start, 'spa') - start).toBe(10 * MINUTE_MS);
+  });
+
+  it('goes past neither Happiness cap, but still gives its Energy and its Health', () => {
+    const depressive = guest('depressive', { happiness: 3, energy: 2, health: 3 });
+    expect(completedChanges(perform(depressive, depressive.lastSeenAt, 'spa'))).toEqual({
+      money: -10,
+      energy: 2.5,
+      health: 1,
+    });
+    const hyperphagic = guest('hyperphagic', { happiness: 3.5 });
+    perform(hyperphagic, hyperphagic.lastSeenAt, 'spa');
+    expect(hyperphagic.stats.happiness).toBe(4);
   });
 });

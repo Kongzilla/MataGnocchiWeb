@@ -46,6 +46,7 @@ import {
   SALAD_HEALTH_BONUS,
   STAT_MAX,
   STAT_STEP,
+  SPA,
   THERAPY,
   THERAPY_DEPRESSIVE_HAPPINESS,
   VITAMINS,
@@ -100,7 +101,7 @@ export function isActivity(id: ActionId): boolean {
 }
 
 /** Outings (5.9): not activities, so no type roll, no Happiness pace and no refusal by type. */
-const OUTINGS: ReadonlySet<ActionId> = new Set<ActionId>(['cinema', 'barber']);
+const OUTINGS: ReadonlySet<ActionId> = new Set<ActionId>(['cinema', 'barber', 'spa']);
 
 // ---------- Durations, cooldowns, costs ----------
 
@@ -180,6 +181,8 @@ function baseDurationMs(s: GameState, id: ActionId): number {
       return CINEMA.durationMs;
     case 'barber':
       return BARBER.durationMs;
+    case 'spa':
+      return SPA.durationMs;
   }
 }
 
@@ -229,6 +232,8 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
       return CINEMA.cooldownMs;
     case 'barber':
       return BARBER.cooldownMs;
+    case 'spa':
+      return SPA.cooldownMs;
   }
 }
 
@@ -247,6 +252,7 @@ export function actionCost(s: GameState, id: ActionId): number {
   if (id === 'vitamins') return VITAMINS.cost;
   if (id === 'cinema') return CINEMA.cost;
   if (id === 'barber') return BARBER.cost;
+  if (id === 'spa') return SPA.cost;
   return 0;
 }
 
@@ -1044,6 +1050,13 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       pay(s, -actionCost(s, 'barber'));
       gainHappiness(s, BARBER.happiness, 'barber');
       s.hair = rollNewHaircut(s, s.hair);
+      return;
+    case 'spa':
+      // The Happiness first: it raises a sad pet's Energy cap (4.5) before the Energy.
+      pay(s, -actionCost(s, 'spa'));
+      gainHappiness(s, SPA.happiness);
+      changeStat(s, 'energy', SPA.energy);
+      changeStat(s, 'health', SPA.health);
       return;
   }
 }

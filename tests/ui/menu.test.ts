@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LIBRARY } from '../../src/render/sprites';
 import { ACTION_IDS, HOUR_MS, actionCost, advanceTo, debugSetField } from '../../src/sim';
 import { STAT_ROWS } from '../../src/ui/bars';
+import { ICON_SIZE } from '../../src/ui/constants';
 import { ACTION_ICONS, BED_ICONS, CATEGORIES, categoryViews, infoParts, itemView, itemViews } from '../../src/ui/menu';
 import { begin, pet, petWithCakes } from '../helpers';
 import { deadPet } from './helpers';
@@ -36,6 +37,14 @@ describe('actions menu contents (9.3)', () => {
       'icon.protected',
     ];
     for (const id of ids) expect(LIBRARY.has(id), id).toBe(true);
+  });
+
+  it('every menu icon is a full 12×12', () => {
+    const ids = [...CATEGORIES.map((c) => c.icon), ...Object.values(ACTION_ICONS), ...Object.values(BED_ICONS)];
+    for (const id of ids) {
+      const { width, height } = LIBRARY.get(id)!;
+      expect([width, height], id).toEqual([ICON_SIZE, ICON_SIZE]);
+    }
   });
 });
 
@@ -109,6 +118,7 @@ describe('outings in the menu (5.9, 9.3)', () => {
     expect(itemViews(s, s.lastSeenAt, 'outings')).toMatchObject([
       { id: 'cinema', label: 'Cinema', price: 4 },
       { id: 'barber', label: 'Barber', price: 12 },
+      { id: 'spa', label: 'Spa', price: 10 },
     ]);
   });
 });

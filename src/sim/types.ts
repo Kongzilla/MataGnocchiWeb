@@ -124,6 +124,7 @@ export const ACTION_IDS = [
   'busking',
   'cinema',
   'barber',
+  'spa',
 ] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
