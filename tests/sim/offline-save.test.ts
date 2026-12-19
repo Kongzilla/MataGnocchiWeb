@@ -25,7 +25,7 @@ import { randomInt } from '../../src/sim/rng';
 import { DebugClock } from '../../src/app/clock';
 import { BACKUP_KEY, SAVE_KEY, memoryStore, openSave, saveGame } from '../../src/app/storage';
 import type { KeyValueStore } from '../../src/app/storage';
-import { T0, at, newborn, pet, rigNextRoll, runTo, setStats } from '../helpers';
+import { T0, at, newborn, pet, petWithCakes, rigNextRoll, runTo, setStats, surviveTo } from '../helpers';
 
 const H = 60 * MINUTE_MS;
 const born = T0 + 30_000;
@@ -352,7 +352,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(23);
+    expect(SAVE_VERSION).toBe(24);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -493,7 +493,11 @@ describe('Save / load', () => {
     const s = loaded!;
     const old = JSON.parse(V10_SAVE).state;
     const { starvingEnergy, starvingSad, filthySad, ...kept } = old.timers;
-    expect(s.timers).toEqual({ ...v14TimersToV15({ ...kept, miserable: null }), happinessRegen: null });
+    expect(s.timers).toEqual({
+      ...v14TimersToV15({ ...kept, miserable: null }),
+      happinessRegen: null,
+      lowEnergy: null,
+    });
     // And v11 → v12 (no coffee rush), v12 → v13 (Energy 4 cut to 3, the cap at Happiness 0).
     expect({ ...s, timers: null }).toEqual({
       ...old,
@@ -808,6 +812,31 @@ describe('Save / load', () => {
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
 
+  it('migrates a version 23 save (before the low-Energy loss): it starts from zero for a tired adult', () => {
+    for (const [cakes, period] of [
+      [1, 360],
+      [2, 240],
+    ] as const) {
+      const tired = { hunger: 4, hygiene: 4, happiness: 4, energy: 1.5 };
+      const old = petWithCakes('regular', cakes, { age: 50, health: 4, ...tired });
+      const file = JSON.parse(serialize(old));
+      delete file.state.timers.lowEnergy;
+      file.state.timers.healthRegen = 75_600; // half of H1b's 2 h, under the old rule
+      expect(deserialize(JSON.stringify(file))).toBeNull(); // required in the current version
+      const s = deserialize(JSON.stringify({ ...file, version: 23 }))!;
+      expect(s.timers.lowEnergy).toBeNull();
+      expect({ ...s, timers: null }).toEqual({ ...old, timers: null });
+      // The first simulated minute starts it (and ends the slow regen), and it fires a full period later.
+      advanceTo(s, at(s, 1));
+      expect(s.timers).toMatchObject({ lowEnergy: 0, healthRegen: null });
+      surviveTo(s, period, tired);
+      expect(s.stats.health).toBe(4);
+      surviveTo(s, period + 1, tired);
+      expect(s.stats.health).toBe(3.5);
+      expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+    }
+  });
+
   it('rejects a birthday count that is not a whole number from 0 to 2', () => {
     for (const bad of [-1, 3, 0.5, '1', null]) {
       const file = JSON.parse(serialize(newborn()));
@@ -1064,6 +1093,7 @@ function fromV6Timers(timers: Record<string, number | null> | null): Record<stri
     happinessDecay: timers.happinessDecay ?? 0, // v6 → v7: unconditional
     miserable: null, // v10 → v11: H6
     happinessRegen: null, // v15 → v16: the Happiness sleep regen
+    lowEnergy: null, // v23 → v24: the low-Energy Health loss (H7)
   });
 }
 

@@ -7,7 +7,7 @@ import type { GameState } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 23;
+export const SAVE_VERSION = 24;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -175,6 +175,11 @@ const MIGRATIONS: Record<number, Migration> = {
   22: (state) => {
     state.workoutCutStored = false;
     state.workoutCutCooldownEnd = null;
+  },
+  // v23 → v24 (milestone 7): the low-Energy Health loss (H7) has its own timer. An adult already
+  // below Energy 2 starts it at the first simulated minute, like any conditional timer.
+  23: (state) => {
+    if (isRecord(state.timers)) state.timers.lowEnergy = null;
   },
 };
 

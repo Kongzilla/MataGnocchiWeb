@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { goToBed, healthRegenAmount, timerInfo } from '../../src/sim';
-import { at, newborn, pet, runTo, setStats, statAt, surviveTo } from '../helpers';
+import { celebrateBirthday, goToBed, healthRegenAmount, timerInfo } from '../../src/sim';
+import { at, newborn, pet, petWithCakes, runTo, setStats, statAt, surviveTo } from '../helpers';
 
 describe('4.1 Health', () => {
   describe('H1 regen', () => {
@@ -263,6 +263,105 @@ describe('4.1 Health', () => {
       surviveTo(s, 560, refill);
       expect(s.stats.happiness).toBe(0.5);
       expect(s.timers.miserable).toBeNull();
+    });
+  });
+
+  describe('H7 worn out: Energy < 2 from the adult cake', () => {
+    // Life support that keeps the pet below Energy 2, and well otherwise: without H7, H1b would heal it.
+    const tired = { hunger: 5, hygiene: 4, happiness: 4, energy: 1.5 };
+    const worn = (cakes: number, values = {}) =>
+      petWithCakes('regular', cakes, { age: 50, health: 4, ...tired, ...values });
+
+    it('−0.5 every 6 h for an adult, every 4 h for an old pet, whatever the Hunger and the Happiness', () => {
+      for (const [cakes, period] of [
+        [1, 360],
+        [2, 240],
+      ] as const) {
+        const s = worn(cakes);
+        expect(timerInfo(s, 'lowEnergy').periodMin).toBe(period);
+        surviveTo(s, period - 1, tired);
+        expect(s.stats.health).toBe(4);
+        surviveTo(s, period, tired);
+        expect(s.stats.health).toBe(3.5);
+        surviveTo(s, 2 * period, tired);
+        expect(s.stats.health).toBe(3);
+      }
+    });
+
+    it('replaces H1b: no regen below Energy 2, and the regen timer is off', () => {
+      const s = worn(1);
+      expect(healthRegenAmount(s)).toBe(0);
+      expect(s.timers.healthRegen).toBeNull();
+    });
+
+    it('a young pet keeps H1b, also past 20 with its cake still waiting', () => {
+      const s = worn(0);
+      expect(s.timers.lowEnergy).toBeNull();
+      expect(timerInfo(s, 'healthRegen').periodMin).toBe(120);
+    });
+
+    it('not at Energy 2: crossing it resets the loss one way and the regen the other way', () => {
+      const s = worn(1, { energy: 2 });
+      expect(s.timers.lowEnergy).toBeNull();
+      runTo(s, 30);
+      expect(s.timers.healthRegen).toBeGreaterThan(0);
+      setStats(s, { energy: 1.5 });
+      expect(s.timers).toMatchObject({ lowEnergy: 0, healthRegen: null });
+      runTo(s, 60);
+      expect(s.timers.lowEnergy).toBeGreaterThan(0);
+      setStats(s, { energy: 2 });
+      expect(s.timers).toMatchObject({ lowEnergy: null, healthRegen: 0 });
+    });
+
+    it('counts asleep too', () => {
+      const asleep = { ...tired, energy: 0.5 }; // every hour: the sleep regen never brings it to 2
+      const s = worn(1, asleep);
+      expect(goToBed(s, at(s, 0)).ok).toBe(true);
+      surviveTo(s, 359, asleep);
+      expect(s.stats.health).toBe(4);
+      surviveTo(s, 360, asleep);
+      expect(s.inBed).toBe(true);
+      expect(s.stats.health).toBe(3.5);
+    });
+
+    it('stacks with H3', () => {
+      const starving = { ...tired, hunger: 0 };
+      const s = worn(2, starving);
+      surviveTo(s, 239, starving);
+      expect(s.stats.health).toBe(4);
+      surviveTo(s, 240, starving);
+      expect(s.stats.health).toBe(3);
+    });
+
+    it('starts from zero at the adult cake, and the regen stops there', () => {
+      const s = worn(0);
+      runTo(s, 60);
+      expect(s.timers.healthRegen).toBeGreaterThan(0);
+      expect(celebrateBirthday(s, at(s, 60)).ok).toBe(true);
+      expect(s.timers).toMatchObject({ lowEnergy: 0, healthRegen: null });
+      surviveTo(s, 419, tired);
+      expect(s.stats.health).toBe(4);
+      surviveTo(s, 420, tired);
+      expect(s.stats.health).toBe(3.5);
+    });
+
+    it('the old cake is a rate change that keeps the progress', () => {
+      const s = worn(1);
+      surviveTo(s, 180, tired); // half of 6 h
+      expect(celebrateBirthday(s, at(s, 180)).ok).toBe(true);
+      // The other half of 4 h is 2 h → fires at minute 300.
+      surviveTo(s, 299, tired);
+      expect(s.stats.health).toBe(4);
+      surviveTo(s, 300, tired);
+      expect(s.stats.health).toBe(3.5);
+    });
+
+    it('can kill the pet', () => {
+      const s = worn(2, { health: 0.5 });
+      surviveTo(s, 239, tired);
+      expect(s.phase).toBe('alive');
+      surviveTo(s, 240, tired);
+      expect(s.phase).toBe('dead');
     });
   });
 

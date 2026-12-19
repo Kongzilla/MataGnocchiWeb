@@ -39,6 +39,9 @@ export const PERIOD_MIN = {
   filthy: 6 * 60,
   /** H6: Happiness = 0, awake or asleep. */
   miserable: 9 * 60,
+  /** H7: Energy below HEALTH_REGEN.minEnergy from the adult cake, then from the old one (8.5), awake or asleep. */
+  lowEnergyAdult: 6 * 60,
+  lowEnergyOld: 4 * 60,
   /** Before the cuts of HAPPINESS_DECAY_CUT (4.3). */
   happinessDecay: 6 * 60,
   /** Awake, from the adult cake (8.5), before the same cuts. Asleep it stays `happinessDecay`. */
@@ -78,7 +81,7 @@ export const HAPPINESS_DECAY_CUT = {
 /**
  * Health regen conditions (4.1): no regen below `h1MinHunger` or `h1MinHappiness`; from there,
  * H1 at `minEnergy` or more, else H1b (the slow regen); H2 at Hunger 5 from `h2MinHappiness`, at
- * `minEnergy` or more.
+ * `minEnergy` or more. From the adult cake, H1b gives way to a loss below `minEnergy` (H7).
  */
 export const HEALTH_REGEN = { minEnergy: 2, h1MinHunger: 2.5, h1MinHappiness: 0.5, h2MinHappiness: 2 } as const;
 

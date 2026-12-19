@@ -13,14 +13,15 @@
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
 | H1 Regen | Hunger ≥ 2.5 AND Happiness ≥ 0.5 AND Energy ≥ 2 | +0.5 | 60 min |
-| H1b Slow regen | Hunger ≥ 2.5 AND Happiness ≥ 0.5 AND Energy < 2 | +0.5 | 2 h |
+| H1b Slow regen | Young pet (before the adult cake) AND Hunger ≥ 2.5 AND Happiness ≥ 0.5 AND Energy < 2 | +0.5 | 2 h |
 | H2 Full regen | Hunger = 5 AND Happiness ≥ 2 AND Energy ≥ 2 (replaces H1) | +1 | 60 min |
 | H3 Starving | Hunger = 0 | −0.5 | 4 h |
 | H4 Filthy | Hygiene = 0 | −0.5 | 6 h |
 | H5 Exhausted | Energy goes from above 0 to 0 | −1 | Once, at the moment it reaches 0 |
 | H6 Miserable | Happiness = 0 | −0.5 | 9 h |
+| H7 Worn out | From the adult cake (8.5, `8-lifecycle.md`), Energy < 2, whatever the Hunger and the Happiness | −0.5 | 6 h, 4 h from the old cake |
 
-Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 there is no passive regen (only the salad and the doctor heal); at Hunger 5 and Happiness 0.5 to 1.5 it is H1. Below Energy 2 the pet still heals, at half H1's pace (H1b, whatever the Hunger above 2.5 and the Happiness above 0), so a pet asleep in bed at low Energy heals slowly until the sleep regen brings it back to 2. Like any conditional rule, the regen timer resets when its conditions stop holding (3.2, `1-3-core.md`). H1, H1b and H2 share one timer: switching between them (Energy crossing 2, Hunger reaching or leaving 5) is a rate change that keeps the progress, and the amount is the one that applies when it fires. Overflow damage (4.0) from actions stacks on top of H3, H5 and H6. When Health reaches 0, the pet dies (see 8.4, `8-lifecycle.md`).
+Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 there is no passive regen (only the salad and the doctor heal); at Hunger 5 and Happiness 0.5 to 1.5 it is H1. Below Energy 2 a young pet still heals, at half H1's pace (H1b, whatever the Hunger above 2.5 and the Happiness above 0), so a pet asleep in bed at low Energy heals slowly until the sleep regen brings it back to 2. Like any conditional rule, the regen timer resets when its conditions stop holding (3.2, `1-3-core.md`). H1, H1b and H2 share one timer: switching between them (Energy crossing 2, Hunger reaching or leaving 5) is a rate change that keeps the progress, and the amount is the one that applies when it fires. From the adult cake to the end of its life, H1b is gone: below Energy 2 there is no passive regen, and H7 costs Health instead. H7 has its own timer, separate from the regen's: it starts from zero when Energy drops below 2 (or at the cake) and resets when Energy is back to 2, while the regen's timer does the opposite. The old cake (6 h → 4 h) is a rate change that keeps the progress. H3, H4, H6 and H7 add up. Overflow damage (4.0) from actions stacks on top of H3, H5, H6 and H7. When Health reaches 0, the pet dies (see 8.4, `8-lifecycle.md`).
 
 ### 4.2 Hunger
 | Rule | Condition | Effect | Period |
