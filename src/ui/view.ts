@@ -1,4 +1,4 @@
-import { ageYears, birthdayProgress } from '../sim';
+import { ageYears, birthdayProgress, isProtected } from '../sim';
 import type { BarStat, GameState } from '../sim';
 import { STAT_ROWS, barCaps, barSegments } from './bars';
 import type { Segment } from './bars';
@@ -18,6 +18,14 @@ export interface StatRowView {
   label: string;
   icon: string;
   segments: Segment[];
+  /** A small icon beside the bar, for an effect on this stat that is running (9.2), or null. */
+  badge: StatBadge | null;
+}
+
+export interface StatBadge {
+  icon: string;
+  /** Its name, for screen readers and as a tooltip. */
+  label: string;
 }
 
 /** A stats screen row shown as a number (9.2): Money in coins, then Age in years. */
@@ -89,9 +97,18 @@ export function statsView(s: GameState): StatsView {
       label,
       icon,
       segments: barSegments(s.stats[stat], barCaps(s, stat)),
+      badge: statBadge(s, stat),
     })),
     counts: [moneyRow(s.stats.money), ageRow(ageYears(s), birthdayProgress(s))],
   };
+}
+
+/** The pill by the Health bar while the vitamins protect a living pet (4.1, 9.2). */
+function statBadge(s: GameState, stat: BarStat): StatBadge | null {
+  if (stat === 'health' && s.phase === 'alive' && isProtected(s)) {
+    return { icon: 'icon.protected', label: 'Protected by the vitamins' };
+  }
+  return null;
 }
 
 function ageRow(years: number, birthday: number | null): CountRowView {
