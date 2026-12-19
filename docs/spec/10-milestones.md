@@ -6,3 +6,4 @@
 4. **Main UI:** main screen, stats screen, actions menu, cooldown and head-shake behavior, busy clock.
 5. **Art and animations:** action animations, visual statuses, age and type traits, egg, deaths.
 6. **Mobile and PWA:** touch-friendly layout (upright and sideways, tiles in the menu), scaling, installable app, offline play, silent updates (9.0, 9.3, 9.6, 9.7).
+7. **Adult and old age rules:** harder passive rules from each birthday cake, a shorter therapy cooldown (4.1, 4.3, 4.5 to 4.7, 5.7).
