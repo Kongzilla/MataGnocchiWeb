@@ -174,9 +174,9 @@ const copy = new PlayingCopy(
 );
 
 const isVisible = () => document.visibilityState === 'visible';
-document.addEventListener('visibilitychange', () => (isVisible() ? copy.shown() : copy.hidden(false)));
+document.addEventListener('visibilitychange', () => (isVisible() ? copy.shown() : copy.hidden()));
 window.addEventListener('focus', () => copy.focused());
-window.addEventListener('pagehide', () => copy.hidden(true));
+window.addEventListener('pagehide', () => copy.hidden());
 // Back from the back-forward cache: the page was left, not closed.
 window.addEventListener('pageshow', (e) => {
   if (e.persisted && isVisible()) copy.shown();
@@ -188,4 +188,4 @@ window.addEventListener('storage', (e) => {
   if (e.key === SAVE_KEY) copy.saveChanged(e.newValue);
 });
 // A page opened in a background tab starts when it is first shown.
-if (isVisible()) copy.shown();
+if (isVisible()) copy.shown(true);

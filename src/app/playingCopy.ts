@@ -8,15 +8,18 @@
 export const PLAY_LOCK = 'matagnocchi.play';
 
 /**
- * A hidden copy keeps the lock this long after saving: browsers don't promise that its save is visible
- * to another copy the moment the lock changes hands.
+ * Browsers don't promise that a save is visible to another copy the moment the lock changes hands. A copy
+ * in view that steps aside keeps the lock this long after saving. A hidden one can't: phones may freeze it
+ * before any timer runs, and the lock with it, so it lets go at once.
  */
 export const LOCK_RELEASE_MS = 200;
 
+/** For the same reason, a copy that is shown again waits this long with the lock before it reads the save. */
+export const SAVE_SETTLE_MS = 200;
+
 /**
- * A copy waits this long for the lock before it says that the game is open elsewhere. Longer than a
- * hidden copy takes to let go (LOCK_RELEASE_MS, up to a second in a background tab, whose timers are
- * slowed down), so switching between two tabs doesn't flash the notice.
+ * A copy waits this long for the lock before it says that the game is open elsewhere. Longer than
+ * another copy takes to step aside (LOCK_RELEASE_MS) or to load, so switching doesn't flash the notice.
  */
 export const NOTICE_DELAY_MS = 1_500;
 
@@ -69,12 +72,16 @@ export interface CopyDeps {
 
 export class PlayingCopy {
   private visible = false;
-  /** Hidden by closing the page: let go at once. */
-  private closing = false;
+  /** Shown again, and it hasn't played since: the save of the copy that was in view may still be on its way. */
+  private returning = false;
   /** A reload is coming: nothing more happens in this page. */
   private done = false;
   /** `play()` is waiting for `beforePlay` or `start`: it looks at `visible` once it is through. */
   private busy = false;
+  /** `start` is running: it can't be stopped halfway. */
+  private starting = false;
+  /** Counts the calls of `play()`: one that lost the lock while it waited does nothing more. */
+  private attempt = 0;
   private game: RunningGame | null = null;
   private running = false;
   /** The save in storage when the game started. */
@@ -95,7 +102,7 @@ export class PlayingCopy {
   private freeLock: (() => void) | null = null;
   /** Set while it holds the lock but leaves time for another copy's reload: cancels the start. */
   private cancelStart: (() => void) | null = null;
-  /** Set while a hidden copy is about to free the lock. */
+  /** Set while a copy that steps aside is about to free the lock: cancels it. */
   private keepLock: (() => void) | null = null;
 
   /** Undefined: no Web Locks, or the browser refuses them (site data blocked). */
@@ -109,20 +116,14 @@ export class PlayingCopy {
     this.locks = deps.locks;
   }
 
-  /** The page is shown; also the first time, if it opens visible. */
-  shown(): void {
+  /** The page is shown. `opening`: it was just loaded, in view. */
+  shown(opening = false): void {
     if (this.done || this.visible) return;
     this.visible = true;
-    this.closing = false;
+    this.returning = !opening;
     if (this.aside) this.takeBack();
-    if (this.busy || this.aside) return;
-    if (this.freeLock) {
-      // Hidden for a blink: the lock was never freed.
-      this.keepLock?.();
-      this.keepLock = null;
-      this.claim();
-      void this.play();
-    } else this.askForLock(true);
+    // Hidden for a blink while it was starting: it never let go.
+    if (!this.busy) this.askForLock(true);
   }
 
   /** The page is clicked, or its window gets the focus: it plays, even if another copy is in view. */
@@ -185,13 +186,12 @@ export class PlayingCopy {
     }
   }
 
-  /** The page is hidden, or closed (`closing`: pagehide). Both can come for one departure. */
-  hidden(closing: boolean): void {
+  /** The page is hidden or closed. Both can come for one departure. */
+  hidden(): void {
     if (this.done) return;
     this.visible = false;
-    this.closing ||= closing;
     this.leaveQueue?.();
-    if (!this.busy) this.letGo();
+    if (!this.starting) this.letGo(true);
   }
 
   /**
@@ -275,17 +275,24 @@ export class PlayingCopy {
 
   /** Holding the lock: start the game, go on from memory, or reload if another copy has played. */
   private async play(): Promise<void> {
+    const attempt = ++this.attempt;
     this.busy = true;
+    const settled = this.returning && new Promise<void>((resolve) => this.deps.later(SAVE_SETTLE_MS, resolve));
+    this.returning = false;
     try {
       // With an unsaved game, an update would lose it: no switch, so no reload.
-      if (!this.game?.unsaved() && (await this.deps.beforePlay())) {
+      const newVersion = !this.game?.unsaved() && (await this.deps.beforePlay());
+      if (attempt !== this.attempt) return;
+      if (newVersion) {
         this.reload();
         return;
       }
-      if (!this.visible || this.aside) return;
+      await settled;
+      if (attempt !== this.attempt || this.aside) return;
       if (this.game === null) {
         this.notice = null;
         this.startedFrom = this.deps.readSave();
+        this.starting = true;
         this.game = await this.deps.start();
         this.running = this.game !== null;
       } else if (this.notice !== null || this.isForeign(this.deps.readSave())) {
@@ -295,10 +302,13 @@ export class PlayingCopy {
         this.running = true;
       }
     } finally {
-      this.busy = false;
-      if (!this.done) {
-        if (!this.visible) this.letGo();
-        else if (this.aside) this.stepAside();
+      if (attempt === this.attempt) {
+        this.busy = false;
+        this.starting = false;
+        if (!this.done) {
+          if (!this.visible) this.letGo(true);
+          else if (this.aside) this.stepAside();
+        }
       }
     }
   }
@@ -316,11 +326,11 @@ export class PlayingCopy {
       this.running = false;
     }
     this.showNotice('aside');
-    this.letGo();
+    this.letGo(false);
   }
 
-  /** Suspend the game at once, then free the lock: at once when closing, else after LOCK_RELEASE_MS. */
-  private letGo(): void {
+  /** Suspend the game, then free the lock: `atOnce`, or after LOCK_RELEASE_MS. */
+  private letGo(atOnce: boolean): void {
     if (this.running) {
       this.running = false;
       this.game?.suspend();
@@ -331,6 +341,8 @@ export class PlayingCopy {
       this.keepLock = null;
       this.freeLock?.();
       this.freeLock = null;
+      this.attempt++;
+      this.busy = false;
       const { aside, wantsBack } = this;
       this.aside = false;
       this.wantsBack = false;
@@ -343,7 +355,7 @@ export class PlayingCopy {
     const unused = this.cancelStart !== null;
     this.cancelStart?.();
     this.cancelStart = null;
-    if (this.closing || unused) free();
+    if (atOnce || unused) free();
     else this.keepLock ??= this.deps.later(LOCK_RELEASE_MS, free);
   }
 }
