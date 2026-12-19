@@ -73,6 +73,7 @@
       /* ----- game: fills the window (spec 9.0), clear of the notch and the home bar. The sizes are those of
          src/ui/constants.ts, from which pageLayout works out the screen's scale. ----- */
       .game {
+        --tile-height: 76px; /* app.ts sets it from pageLayout */
         height: 100vh; height: 100dvh;
         padding: calc(8px + env(safe-area-inset-top)) env(safe-area-inset-right) calc(8px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
         display: flex; flex-direction: column; align-items: center; gap: 10px;
@@ -118,8 +119,13 @@
       .title-row .balance span { min-width: 0; overflow-wrap: anywhere; }
       /* Three tiles per row, all of the same height. */
       .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 6px; }
-      .tiles button { flex-direction: column; gap: 0; min-height: 76px; padding: 4px 0 0; font-size: 11px; line-height: 12px; }
+      .tiles button {
+        flex-direction: column; gap: 0; min-height: var(--tile-height); padding: calc(4px + (var(--tile-height) - 76px) / 4) 0;
+        font-size: 11px; line-height: 12px;
+      }
       .tiles .name { flex: 1; display: flex; align-items: center; text-align: center; }
+      /* No information line: the icon and the name in the middle. */
+      .tiles.categories .name { flex: none; margin-top: 5px; }
       .tiles .info { height: 14px; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
       .tiles .price { display: inline-flex; align-items: center; gap: 1px; }
       .tiles .countdown, .tiles .level { color: var(--muted); }

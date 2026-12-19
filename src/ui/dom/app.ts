@@ -83,6 +83,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     canvas.classList.toggle('no-side-borders', !page.sideBorders);
     screen.setScale(page.scale, ratio);
     compactStats = page.compactStats;
+    game.style.setProperty('--tile-height', `${page.tileHeight}px`);
   }
 
   /** Resizing the canvas clears it, so everything is redrawn at once. */
@@ -194,7 +195,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
         el('div', { className: 'title' }, [el('h2', { textContent: MENU_TITLE })]),
         titleButton('icon.close', 'Close', { kind: 'close' }, theme),
       ]),
-      scroll(el('div', { className: 'tiles' }, tiles)),
+      scroll(el('div', { className: 'tiles categories' }, tiles)),
     ];
   }
 

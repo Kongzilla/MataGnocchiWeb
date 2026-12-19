@@ -1,4 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import {
+  BUTTON_ROW,
+  MAIN_BUTTONS,
+  PAGE_GAP,
+  PAGE_PADDING,
+  PANEL_CHROME,
+  PANEL_GAP,
+  SCREEN_BORDER,
+  TILE_GAP,
+  TILE_HEIGHT,
+  TILE_HEIGHT_MAX,
+} from '../../src/ui/constants';
 import { pageLayout } from '../../src/ui/layout';
 
 // The size of the screen and the place of the controls (spec 7.1, 9.0), on the windows of
@@ -38,6 +50,30 @@ describe('pageLayout (9.0)', () => {
           expect(l.scale).toBeGreaterThanOrEqual(1);
           expect(160 * l.scale).toBeLessThanOrEqual(w + 1e-6);
         }
+  });
+
+  it('tiles as tall as the free room allows, never at the expense of the screen', () => {
+    // Most phones have room to spare; the smallest keep the smallest tiles.
+    expect(pageLayout(412, 830, 2.625).tileHeight).toBe(TILE_HEIGHT_MAX);
+    expect(pageLayout(390, 664, 3).tileHeight).toBe(TILE_HEIGHT_MAX);
+    expect(pageLayout(1280, 900, 1).tileHeight).toBe(TILE_HEIGHT_MAX);
+    expect(pageLayout(320, 460, 2).tileHeight).toBe(TILE_HEIGHT);
+    expect(pageLayout(568, 320, 2).tileHeight).toBe(TILE_HEIGHT);
+    // In between: the room left is shared by the two rows.
+    expect(pageLayout(667, 330, 2).tileHeight).toBe(81);
+  });
+
+  it('two rows of tiles taller than the smallest always fit without scrolling', () => {
+    for (let w = 320; w <= 1000; w += 7)
+      for (let h = 300; h <= 1000; h += 13) {
+        const { beside, scale, tileHeight } = pageLayout(w, h, 3);
+        expect(tileHeight).toBeGreaterThanOrEqual(TILE_HEIGHT);
+        expect(tileHeight).toBeLessThanOrEqual(TILE_HEIGHT_MAX);
+        if (tileHeight === TILE_HEIGHT) continue;
+        const screen = beside ? 0 : 144 * scale + 2 * SCREEN_BORDER + PAGE_GAP;
+        const menu = PANEL_CHROME + BUTTON_ROW + PANEL_GAP + 2 * tileHeight + TILE_GAP;
+        expect(2 * PAGE_PADDING + screen + MAIN_BUTTONS + PAGE_GAP + menu, `${w}x${h}`).toBeLessThanOrEqual(h);
+      }
   });
 
   it('leaves the side borders out only where they do not fit', () => {

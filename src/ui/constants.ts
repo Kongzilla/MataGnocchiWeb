@@ -154,13 +154,18 @@ export const PAGE_PADDING = 8;
 /** Between the screen, the main buttons and the panel. */
 export const PAGE_GAP = 10;
 export const SCREEN_BORDER = 4;
-/** A row of buttons: 48 px and its 3 px shadow. */
+/** The main buttons: a 36 px icon, its padding and border. Their shadow is in the gap below. */
+export const MAIN_BUTTONS = 54;
+/** The menu's title row: 48 px and the buttons' 3 px shadow. */
 export const BUTTON_ROW = 51;
 /** The panel's border (3 px) and padding (8 px, the buttons' shadows included), top and bottom. */
 export const PANEL_CHROME = 22;
 /** Between the menu's title row and its tiles. */
 export const PANEL_GAP = 8;
+/** The smallest tiles: the room kept for the menu counts these. */
 export const TILE_HEIGHT = 76;
+/** The tiles grow up to this where two rows of them fit, the screen's size being settled first. */
+export const TILE_HEIGHT_MAX = 88;
 export const TILE_GAP = 6;
 /** The controls column beside the screen. */
 export const COLUMN_MIN = 288;

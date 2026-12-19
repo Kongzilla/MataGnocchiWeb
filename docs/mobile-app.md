@@ -24,7 +24,7 @@ Picked by the user, with what was left aside:
 
 ## Layout
 - The scale comes from the window, the safe areas and the display's pixel ratio (`devicePixelRatio`, `dpr`): the largest whole number of display pixels per logical pixel that fits. The canvas holds exactly that many pixels, and its CSS size is that number divided by `dpr`. This is a pure function, tested with the table below. It runs again on `resize` and when `dpr` changes.
-- Room kept for the controls is computed from constants (buttons, gaps, title row, tile rows), not measured, so it can't depend on what is open: about 326 px with two rows, 244 px with one. Milestone 8 adds the queue frame's height to it, which will cost some phones one step of scale.
+- Room kept for the controls is computed from constants (buttons, gaps, title row, tile rows), not measured, so it can't depend on what is open: 337 px with two rows, 255 px with one. Milestone 8 adds the queue frame's height to it, which will cost some phones one step of scale.
 - Expected screen widths, border included, with the sizes above (exact paddings may move one by a step). The browser's bars take height, so the same phone can get a smaller screen there than in the installed app:
 
 | Window | dpr | Screen |
@@ -43,6 +43,7 @@ Picked by the user, with what was left aside:
 | 780×360 (sideways) | 3 | 381 px (×2.33), controls beside it |
 | 1280×900 | 1 | a whole-number scale, as before |
 
+- The tiles were cramped at 76 px on a real phone (the user's Pixel 8a), though most phones have room to spare under two rows: they grow with that room, up to 88 px. A taller fixed size would have made the menu scroll on a phone held sideways, and cost some phones a step of scale.
 - The debug panel stays under the game in debug builds, so there the page scrolls to reach it. Production has nothing below the game.
 - The iPhone card is HTML in the controls' place. Detection lives in `dom/`; the pure view gets a flag. Safari's default layout since iOS 26 puts Share behind "⋯", hence the card's wording.
 - The longest information line ("Lv 2  2h 05m") needs about 71 px at 11 px; a tile in the narrowest column (288 px) has about 78.

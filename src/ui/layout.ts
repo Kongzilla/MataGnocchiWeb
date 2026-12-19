@@ -2,6 +2,7 @@ import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../render/constants';
 import {
   BUTTON_ROW,
   COLUMN_MIN,
+  MAIN_BUTTONS,
   PAGE_GAP,
   PAGE_PADDING,
   PANEL_CHROME,
@@ -11,6 +12,7 @@ import {
   STATS_HEIGHT,
   TILE_GAP,
   TILE_HEIGHT,
+  TILE_HEIGHT_MAX,
   WIDE_LAYOUT_MIN_WIDTH,
 } from './constants';
 
@@ -23,6 +25,8 @@ export interface PageLayout {
   sideBorders: boolean;
   /** The stats screen is drawn one size smaller (9.2). */
   compactStats: boolean;
+  /** The menu's tiles, in CSS pixels: as tall as the room left allows, from TILE_HEIGHT to TILE_HEIGHT_MAX. */
+  tileHeight: number;
 }
 
 /** Absorbs rounding errors where a size is exactly a whole number of display pixels. */
@@ -31,7 +35,7 @@ const EPSILON = 1e-9;
 /** The room around the screen when the controls are below it, with this many rows of tiles. */
 function roomBelow(rows: number): number {
   const menu = PANEL_CHROME + BUTTON_ROW + PANEL_GAP + rows * TILE_HEIGHT + (rows - 1) * TILE_GAP;
-  return 2 * PAGE_PADDING + 2 * SCREEN_BORDER + PAGE_GAP + BUTTON_ROW + PAGE_GAP + menu;
+  return 2 * PAGE_PADDING + 2 * SCREEN_BORDER + PAGE_GAP + MAIN_BUTTONS + PAGE_GAP + menu;
 }
 
 /**
@@ -61,11 +65,13 @@ export function pageLayout(width: number, height: number, dpr: number): PageLayo
   scale = Math.max(scale, stepUp(1));
 
   const screenHeight = SCREEN_HEIGHT * scale + 2 * SCREEN_BORDER;
-  const panelHeight = height - 2 * PAGE_PADDING - BUTTON_ROW - PAGE_GAP - (beside ? 0 : screenHeight + PAGE_GAP);
+  const panelHeight = height - 2 * PAGE_PADDING - MAIN_BUTTONS - PAGE_GAP - (beside ? 0 : screenHeight + PAGE_GAP);
+  const twoRows = panelHeight - PANEL_CHROME - BUTTON_ROW - PANEL_GAP - TILE_GAP;
   return {
     beside,
     scale,
     sideBorders: SCREEN_WIDTH * scale + 2 * SCREEN_BORDER <= width,
     compactStats: panelHeight < STATS_HEIGHT,
+    tileHeight: Math.max(TILE_HEIGHT, Math.min(TILE_HEIGHT_MAX, Math.floor(twoRows / 2))),
   };
 }
