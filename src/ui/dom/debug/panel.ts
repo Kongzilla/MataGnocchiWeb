@@ -291,6 +291,9 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
         `  coffee rush: energy decay ${ENERGY_DECAY_CUT.coffeeRush} min faster for ${fmtMs(s.coffeeRushUntil - now)}`,
       );
     }
+    if (s.protectedUntil !== null && now < s.protectedUntil) {
+      L.push(`  vitamins: passive Health losses paused for ${fmtMs(s.protectedUntil - now)}`);
+    }
   }
 
   L.push('');

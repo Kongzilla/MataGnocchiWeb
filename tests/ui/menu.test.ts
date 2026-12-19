@@ -30,6 +30,7 @@ describe('actions menu contents (9.3)', () => {
       'icon.back',
       'icon.close',
       'icon.share',
+      'icon.protected',
     ];
     for (const id of ids) expect(LIBRARY.has(id), id).toBe(true);
   });
@@ -56,6 +57,37 @@ describe('adult food in the menu (5.3, 9.3)', () => {
       'water',
     ]);
     expect(itemView(adult, adult.lastSeenAt, 'potato')).toMatchObject({ label: 'Potato', price: 1 });
+  });
+});
+
+describe('healing in the menu (5.7, 9.3)', () => {
+  it('vitamins and the hospital come last, from the adult cake, with their price', () => {
+    const young = petWithCakes('regular', 0, { age: 25 });
+    expect(itemViews(young, young.lastSeenAt, 'healing').map((i) => i.id)).toEqual(['doctor', 'therapy']);
+    const adult = petWithCakes('regular', 1, { age: 25 });
+    expect(itemViews(adult, adult.lastSeenAt, 'healing').map((i) => i.id)).toEqual([
+      'doctor',
+      'therapy',
+      'vitamins',
+      'hospital',
+    ]);
+    expect(itemView(adult, adult.lastSeenAt, 'vitamins')).toMatchObject({ label: 'Vitamins', price: 6 });
+    expect(itemView(adult, adult.lastSeenAt, 'hospital')).toMatchObject({ label: 'Hospital', price: null });
+  });
+});
+
+describe('activities in the menu (5.6, 9.3)', () => {
+  it('gardening and meditation come last, from the old cake, free', () => {
+    const base = ['reading', 'videoGames', 'workout', 'arts', 'walk'];
+    const adult = petWithCakes('regular', 1, { age: 50 });
+    expect(itemViews(adult, adult.lastSeenAt, 'activities').map((i) => i.id)).toEqual(base);
+    const old = petWithCakes('regular', 2, { age: 50 });
+    const items = itemViews(old, old.lastSeenAt, 'activities');
+    expect(items.map((i) => i.id)).toEqual([...base, 'gardening', 'meditation']);
+    expect(items.slice(5)).toMatchObject([
+      { label: 'Gardening', price: null },
+      { label: 'Meditation', price: null },
+    ]);
   });
 });
 

@@ -44,6 +44,7 @@ What the main screen shows in each phase:
   - **Hard caps** (the stat can't go above them: the Energy cap by Happiness, 4.5, `4-passive.md`, and the anorexic Hunger cap, 4.2, `4-passive.md`): the segments above the cap are not drawn at all. A cap at x.5 ends the bar with the left half of a segment (filled when the stat is at the cap), open on the right: only a whole segment has a right outline. Energy at Happiness 0.5 shows three segments and a half one.
   - **Conditional caps** (gains stop there, but some sources go past: the depressive type's Happiness cap 3 and the hyperphagic type's 4, 6, `6-types.md`): the empty segments above the cap are grey, outlined in dark grey. A Happiness already above the cap shows as usual, only its empty part above the cap is grey: in a half-filled segment, the empty half is grey with a dark grey outline, and the filled half keeps its black outline.
 - Each row has its icon: the stat icons of section 2 (`1-3-core.md`), a coin for Money, and for Age a blue stick figure, slightly hunched, with a cane.
+- **Pill:** while the vitamins protect the pet (4.1, `4-passive.md`), a small red and white pill shows just left of the Health bar. It is not shown on a dead pet's stats.
 - The chart button opens it and closes it again.
 - When the rows don't fit the space below the screen, the icons and bars are drawn one size smaller (×2 instead of ×3), and whatever still doesn't fit scrolls.
 
@@ -53,8 +54,8 @@ What the main screen shows in each phase:
 | Food | Knife and fork | Burger, cake, salad bowl, potato, ketchup, coffee, water (the potato and the coffee from the adult birthday cake, 5.3, `5-actions.md`) |
 | Sleeping | zZz | Sleep in bed / Wake up, power nap |
 | Bathing | Sponge and foamy soap | Bath, wash hands |
-| Activities | Gamepad and tennis racket with ball | Reading, video games, working out, arts, go for a walk |
-| Healing | Green medkit | Doctor, therapy |
+| Activities | Gamepad and tennis racket with ball | Reading, video games, working out, arts, go for a walk, gardening, meditation (the last two from the old birthday cake, 5.6, `5-actions.md`) |
+| Healing | Green medkit | Doctor, therapy, vitamins, hospital (the last two from the adult birthday cake, 5.7, `5-actions.md`) |
 | Work | Coin | Desk job, manual labor, busking |
 
 - Two levels: the six category icons, then the items of the chosen category. Both are **tiles, three per row**, on every screen size.

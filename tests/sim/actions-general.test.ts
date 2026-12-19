@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   ACTION_IDS,
-  ADULT_ONLY_ACTIONS,
   HOUR_MS,
   MINUTE_MS,
+  OLD_FROM_AGE,
   READING,
+  actionOffered,
   actionStatus,
   advanceTo,
   busyInfo,
@@ -23,7 +24,7 @@ import {
   wakeUp,
 } from '../../src/sim';
 import type { ActionId, GameState, WallClockField } from '../../src/sim';
-import { T0, at, begin, perform, pet, runTo, setStats, adult } from '../helpers';
+import { T0, at, begin, perform, pet, petWithCakes, runTo, setStats, adult } from '../helpers';
 
 describe('5.1 One action at a time, busy state', () => {
   it('an action makes the pet busy until it ends; nothing else can start', () => {
@@ -81,7 +82,7 @@ describe('5.1 One action at a time, busy state', () => {
     const s = pet();
     goToBed(s, at(s, 1));
     for (const id of ACTION_IDS) {
-      if (ADULT_ONLY_ACTIONS.includes(id)) continue; // not in a young pet's menu at all
+      if (!actionOffered(s, id)) continue; // not in a young pet's menu at all
       expect(actionStatus(s, at(s, 1), id)).toEqual({ kind: 'unavailable', reason: 'asleep' });
     }
     expect(startAction(s, at(s, 1), 'reading')).toMatchObject({ ok: false, reason: 'asleep', headShake: false });
@@ -262,11 +263,12 @@ describe('5.1 Actions complete while the game is closed', () => {
 });
 
 describe('3.1 Clock moved backward during an action', () => {
-  it("shifts the action, cooldowns, bonus times, the coffee and cake logs, the coffee rush, the unpaired busk and overeat, and the meals' delayed Hygiene back", () => {
+  it("shifts the action, cooldowns, bonus times, the coffee and cake logs, the coffee rush, the vitamins' protection, the unpaired busk and overeat, and the meals' delayed Hygiene back", () => {
     const s = adult('regular', { money: 20 });
     s.unpairedBuskAt = at(s, 0);
     s.unpairedOvereatAt = at(s, 0) + 1;
     s.coffeeRushUntil = at(s, 300);
+    s.protectedUntil = at(s, 200);
     s.walkConsolationAt = at(s, 0) + 2;
     perform(s, at(s, 1), 'cake');
     perform(s, at(s, 1) + 20_000, 'coffee');
@@ -290,6 +292,7 @@ describe('3.1 Clock moved backward during an action', () => {
     expect(s.unpairedBuskAt).toBe(before.unpairedBuskAt! - HOUR_MS);
     expect(s.unpairedOvereatAt).toBe(before.unpairedOvereatAt! - HOUR_MS);
     expect(s.coffeeRushUntil).toBe(before.coffeeRushUntil! - HOUR_MS);
+    expect(s.protectedUntil).toBe(before.protectedUntil! - HOUR_MS);
     // The remaining time is unchanged.
     expect(busyInfo(s, rewoundNow)!.remainingMs).toBe(10 * MINUTE_MS);
   });
@@ -437,8 +440,9 @@ describe('5.1 Coffee haste: actions started within 1.5 h of a coffee take half t
   });
 
   it('halves every action but work (desk job, manual labor, busking), compared with a pet without coffee', () => {
-    const s = adult('regular', READY);
-    const plain = adult('regular', READY);
+    // An old pet: every action is offered.
+    const s = petWithCakes('regular', 2, { age: OLD_FROM_AGE, ...READY });
+    const plain = petWithCakes('regular', 2, { age: OLD_FROM_AGE, ...READY });
     const c = drink(s, at(s, 1));
     const start = c + MINUTE_MS;
     advanceTo(plain, start);

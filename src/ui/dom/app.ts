@@ -188,7 +188,15 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     const cells: Node[] = [];
     for (const r of stats.rows) {
       const bar = barCanvas(r.segments, barRecolor(r.stat), scale);
-      cells.push(iconCanvas(r.icon, scale), el('span', { textContent: r.label }), bar);
+      const label: Node[] = [el('span', { textContent: r.label })];
+      if (r.badge) {
+        const badge = iconCanvas(r.badge.icon, scale);
+        badge.title = r.badge.label;
+        badge.setAttribute('role', 'img');
+        badge.setAttribute('aria-label', r.badge.label);
+        label.push(badge);
+      }
+      cells.push(iconCanvas(r.icon, scale), el('div', { className: 'label' }, label), bar);
     }
     for (const r of stats.counts) {
       const value: Node[] = [el('span', { textContent: r.value })];

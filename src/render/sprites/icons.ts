@@ -177,6 +177,17 @@ export const ICON_AGE = icon('icon.age', [
   '..uuuu...n..',
 ]);
 
+/** The vitamins' protection, beside the Health bar (9.2): a small version of their pill. */
+export const ICON_PROTECTED = icon('icon.protected', [
+  '....kkk.',
+  '...krrrk',
+  '..krrrrk',
+  '.kwkrrk.',
+  'kwwwkk..',
+  'kwwwk...',
+  '.kkk....',
+]);
+
 /** Money, and the Work category (9.3): coin. */
 export const ICON_COIN = icon('icon.coin', [
   '............',
@@ -295,6 +306,7 @@ export const ICON_SPRITES: readonly Sprite[] = [
   ICON_INTELLIGENCE,
   ICON_ART,
   ICON_AGE,
+  ICON_PROTECTED,
   ICON_COIN,
   ICON_CHART,
   ICON_BACK,

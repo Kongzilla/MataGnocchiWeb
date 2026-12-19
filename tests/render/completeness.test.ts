@@ -27,6 +27,8 @@ const FALLBACKS: Record<string, string> = {
   'gnocchi.legs.fit': 'fit changes the arms only',
   // The doctor's reflex kick (5.7) is a pair of legs too.
   'gnocchi.legs.kick.fit': 'fit changes the arms only',
+  // Meditation's crossed legs (5.6).
+  'gnocchi.legs.crossed.fit': 'fit changes the arms only',
   // The same in side view.
   'gnocchi.side.trunk.fit': 'fit changes the arms only',
   'gnocchi.side.legs.fit': 'fit changes the arms only',

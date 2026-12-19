@@ -8,15 +8,19 @@ import { BIRTHDAY_ANIMATIONS, BIRTHDAY_SPRITES } from './birthday';
 import { FAREWELL_ANIMATIONS, FAREWELL_SCENERIES, FAREWELL_SPRITES } from './farewell';
 import { FONT_SPRITES } from './font';
 import { FOOD_ANIMATIONS, FOOD_SPRITES } from './food';
+import { GARDEN, GARDENING_POSE, GARDENING_SPRITES } from './gardening';
 import { GNOCCHI_ANIMATIONS, GNOCCHI_SPRITES } from './gnocchi';
 import { HEALING_ANIMATIONS, HEALING_SPRITES } from './healing';
+import { HOSPITAL_POSE, HOSPITAL_SPRITES } from './hospital';
 import { ICON_SPRITES } from './icons';
 import { IDLE_TRIP_ANIMATIONS } from './idleTrip';
 import { LIFECYCLE_ANIMATIONS, LIFECYCLE_SPRITES } from './lifecycle';
+import { MEDITATION_POSE, MEDITATION_SPRITES } from './meditation';
 import { MENU_ICON_SPRITES } from './menuIcons';
 import { SIDE_SPRITES } from './side';
 import { SLEEP_ANIMATIONS, SLEEP_SPRITES } from './sleep';
 import { TRAIT_SPRITES } from './traits';
+import { VITAMINS_POSE, VITAMINS_SPRITES } from './vitamins';
 import { PARK, PARK_SPRITES, WALK_ANIMATIONS } from './walk';
 import { BUSKING, WORK_ANIMATIONS, WORK_SPRITES } from './work';
 
@@ -37,6 +41,10 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...PARK_SPRITES,
   ...ACTIVITY_SPRITES,
   ...HEALING_SPRITES,
+  ...VITAMINS_SPRITES,
+  ...HOSPITAL_SPRITES,
+  ...GARDENING_SPRITES,
+  ...MEDITATION_SPRITES,
   ...WORK_SPRITES,
   ...FAREWELL_SPRITES,
   ...BIRTHDAY_SPRITES,
@@ -52,6 +60,10 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   ...WALK_ANIMATIONS,
   ...ACTIVITY_ANIMATIONS,
   ...HEALING_ANIMATIONS,
+  VITAMINS_POSE,
+  HOSPITAL_POSE,
+  GARDENING_POSE,
+  MEDITATION_POSE,
   ...WORK_ANIMATIONS,
   ...LIFECYCLE_ANIMATIONS,
   ...FAREWELL_ANIMATIONS,
@@ -59,6 +71,6 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
 ];
 export const ANIMATIONS: ReadonlyMap<string, Animation> = new Map(ALL_ANIMATIONS.map((a) => [a.name, a]));
 
-/** Sceneries (park, busking spot, street, supermarket), named by `Animation.scenery` or `PoseFrame.scenery`. */
-export const ALL_SCENERIES: readonly Scenery[] = [PARK, BUSKING, ...FAREWELL_SCENERIES];
+/** Sceneries (park, garden, busking spot, street, supermarket), named by `Animation.scenery` or `PoseFrame.scenery`. */
+export const ALL_SCENERIES: readonly Scenery[] = [PARK, GARDEN, BUSKING, ...FAREWELL_SCENERIES];
 export const SCENERIES: ReadonlyMap<string, Scenery> = new Map(ALL_SCENERIES.map((s) => [s.name, s]));

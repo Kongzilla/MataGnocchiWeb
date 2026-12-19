@@ -1,6 +1,6 @@
 # New features: agreed design and roadmap
 
-Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 8 are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
+Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 8 and part 1 of milestone 9 are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
 
 **How to use this file**
 - `docs/spec/` stays the source of truth for what the game does. When a milestone below is built, its rules move into the spec, with the code and the tests, and its section here is deleted.
@@ -16,21 +16,25 @@ Agreed with the user on 2026-12-18, after a full review against the spec as of b
 | 6 (done) | Mobile and PWA (spec 9.0, 9.3, 9.6, 9.7) | Minigames need good touch controls, and the new layout parts are then designed once for phone and desktop |
 | 7 (done) | Adult and old age rules, therapy (spec 4.1, 4.3, 4.5 to 4.7, 5.7) | Small changes to existing rules |
 | 8 (done) | The action queue (spec 4.5, 5.1, 9.0, 9.1, 9.3) | Changes the busy rules and the layout once, before many actions are added |
-| 9 | Outings, healing, gardening and meditation | Ordinary timed actions: mostly art |
+| 9, part 1 (done) | Vitamins, hospital, gardening and meditation (spec 4.1, 5.6, 5.7, 9.3) | Existing menu categories, one new rule (the vitamins' protection) |
+| 9, part 2 | The Outings category, cinema, barber, spa | Ordinary timed actions: mostly art. A new light effect for the cinema |
+| 9, part 3 | Restaurant, drinks with friends | The most art, and the random looks |
 | 10 | Illness and fame | New systems. Illness needs the hospital and the vitamins |
 | 11 | Board games | First minigames: they pay for the shared minigame code. Start with rock paper scissors, which reuses the existing faces |
 | 12 | Cooking | The most new art |
 | 13 | Notifications | Needs the installed app (6) and a small server. Independent of 7 to 12, so it can move earlier |
 
-Each milestone gets its own branch, its own plan and its own pull request. Milestones 9, 11 and 12 are big enough to split further.
+Each milestone, or part of one, gets its own branch, its own plan and its own pull request. Milestones 11 and 12 are big enough to split further.
 
 ---
 
-## Milestone 9: outings, healing, gardening and meditation
+## Milestone 9, parts 2 and 3: outings
+
+Part 1 (vitamins, hospital, gardening, meditation) is built: its rules and looks are in the spec (4.1, 5.6, 5.7, 9.3).
 
 ### Decided
 
-**Menu:** a new **Outings** category, shown from the adult cake: restaurant, cinema, drinks with friends, barber, spa. Vitamins and hospital go to Healing, gardening and meditation to Activities.
+**Menu:** a new **Outings** category, shown from the adult cake: restaurant, cinema, drinks with friends, barber, spa.
 
 | Action | From | Duration | Cooldown | Price | Effects |
 |---|---|---|---|---|---|
@@ -39,12 +43,6 @@ Each milestone gets its own branch, its own plan and its own pull request. Miles
 | Drinks with friends | Adult | 16 min | 15 h | 5 to 10, random | +1 to +2 Happiness, −0.5 to +1.5 Energy, −1 to +2 Hunger (each random), −0.5 Health |
 | Barber | Adult | 10 min | 24 h | 12 | A new random haircut, +1 Happiness |
 | Spa | Adult | 20 min | 12 h | 10 | +2.5 Energy, +1.5 Happiness, +1 Health |
-| Vitamins | Adult | 5 s | 6 h | 6 | +1 Health, and 6 h of protection (below) |
-| Hospital | Adult | 40 min | 9 h | Free | +1 Health, cures an illness (milestone 10) |
-| Gardening | Old | 6 min | 2 h | Free | +0.5 Health, +0.5 Happiness |
-| Meditation | Old | 20 min | 3 h | Free | +1 Health, +1 Happiness |
-
-**Intelligence timer** (spec 4.7): a completed meditation restarts the old pet's 12 h, like reading and video games.
 
 **Happiness caps.** Each type has one reason that gets past its cap: *care and connection* for the depressive type, *indulgence* for the hyperphagic type.
 
@@ -53,10 +51,9 @@ Each milestone gets its own branch, its own plan and its own pull request. Miles
 | Barber | Yes | No |
 | Restaurant (the +1 and the overflow's +0.5) | No | Yes |
 | Drinks with friends | No | Yes |
-| Meditation | Yes | Yes |
-| Cinema, spa, gardening | No | No |
+| Cinema, spa | No | No |
 
-**Coffee haste** (spec 5.1) halves all of these. **The Happiness pace** (spec 5.6) applies to gardening (8, 6 or 4 min) and meditation (26, 20 or 15 min), not to the outings or the healing.
+**Coffee haste** (spec 5.1) halves all of these. **The Happiness pace** (spec 5.6) doesn't apply to them.
 
 **Restaurant**
 - It is a **meal**: refused at Hunger 5 and at Happiness ≤ 1 (unless Hunger < 1), and at the anorexic cap.
@@ -71,11 +68,6 @@ Each milestone gets its own branch, its own plan and its own pull request. Miles
 **Barber**
 - The new haircut is random, and never the one the pet has. The high price is on purpose: most players should keep their pet's own haircut.
 
-**Vitamins**
-- For 6 h they stop every passive Health loss except the illness's own, and they block illness (milestone 10).
-
-**Hospital:** allowed at Health 5 only if the pet is ill.
-
 ### What they look like
 - **Restaurant:** one of three loops, picked at random for the whole meal.
   - Italian: pasta, a glass of wine, ice cream.
@@ -85,7 +77,15 @@ Each milestone gets its own branch, its own plan and its own pull request. Miles
 - **Drinks with friends:** an evening café terrace with string lights. The pet sits in the middle behind a small round table, a friend on each side: **two gnocchis**, one male, one female, with random haircuts and types, different each time. Each one has a random drink: soda, coffee, beer or wine. They chat, clink glasses, sip, then one tells a joke and they all laugh.
   - The friends keep the body color of their own type. The paler depressive pet may then be recognized beside them: the user accepts this, since it is meant to be a distinguishable trait. It is an exception to the "never a gnocchi" rule of the doctor and the passers-by (spec 5.7, 5.8), which stays for them.
 - **Barber:** the pet sits in a barber chair facing us. Sinks and shampoo bottles behind it, and a mirror elsewhere, **not right behind the pet**, drawn with a plain thick "glass" reflection (it never shows the pet). The hairdresser is a round ravioli standing behind the pet. Two sub-sequences: cutting, with bits of hair flying, then a blow dryer, the pet's eyes screwed shut (> <), its hair still.
-- **Vitamins** take the doctor's current icon, and the doctor gets a stethoscope.
+
+### Notes for building them
+- **Outings** is a seventh category, so the categories take a third row of tiles and a small window may scroll. Its place and its icon are still to decide.
+- **Cinema:** the pet's screen is drawn as world, night filter, overlay (`Scene` in `src/ui/scene.ts`). The flashing light needs one more layer after the filter.
+- **Drinks:** the price is random, so the check uses 10 and the charge is rolled at the end. The menu shows "5-10", but a price is a single number today (`actionCost`).
+- **Friends:** props may never use the gnocchi's body colors (tested, spec 7.1): the two friends need an agreed exception there.
+- **Random looks** (the restaurant's loop, the friends): suggested from a hash of the action's start time, like the idle trips (`idleTrip.ts`), so nothing goes in the save.
+- **Restaurant:** it is a meal but not in `FOOD`, so every check that uses `isFood` needs a look.
+- **Both parts raise `SAVE_VERSION`,** even if their migration changes nothing: an older copy of the game can't read a save with an action it doesn't know.
 
 ### To confirm
 
@@ -93,11 +93,9 @@ Each milestone gets its own branch, its own plan and its own pull request. Miles
 |---|---|
 | Steps and odds of the random ranges (drinks) | Steps of 0.5 (1 coin for the price), all values as likely |
 | The drinks' Hunger roll and the meal rules | Like the popcorn: not a meal |
-| Too dirty (Hygiene 0) | Refuses the outings, gardening and meditation, like an activity. Never the hospital or the vitamins |
-| Do gardening and meditation get the type rolls and the nerd's +5 min | Yes: they are activities |
+| Too dirty (Hygiene 0) | Refuses the outings, like an activity |
 | When the cinema's Hunger is applied | After the Happiness, like the drinks |
-| Do vitamins stop the collapse's −1 Health (H5) | No: it is an event, not a decay |
-| Looks of the spa, vitamins, hospital, gardening and meditation | Draft with the user |
+| Look of the spa | Draft with the user |
 | The friends' "male" and "female" looks | By haircut. Draft with the user |
 
 ---
@@ -114,6 +112,8 @@ It is meant for **diligent players**: it targets a well-kept pet on purpose, to 
 5. **While ill:** −0.5 Health every 3 h, and **no passive Health regen**.
 6. **Cure:** the doctor or the hospital, nothing else.
 7. **Immunity:** 12 h after a cure.
+8. **Vitamins:** their 6 h of protection (spec 4.1) also block illness, but they don't stop the illness's own Health loss.
+9. **Hospital:** it cures too, and is then allowed at Health 5 (today it refuses, spec 5.7).
 
 **Look:** a small, cute skull and bone at the top right, where the head shake's × goes. It hides while the × shows, then comes back. The pet has the sad eyebrows.
 

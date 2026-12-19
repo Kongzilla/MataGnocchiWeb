@@ -2,7 +2,6 @@ import { bedEnergyLimit, isAsleep, isBusy, napEnergyLimit } from './conditions';
 import {
   ACTIVE_CALM_MAX_ENERGY,
   ACTIVITY_PACE,
-  ADULT_ONLY_ACTIONS,
   ARTS,
   ARTS_ARTISTIC,
   BATH,
@@ -22,7 +21,9 @@ import {
   FOOD,
   FOOD_BONUS_WINDOW_MS,
   FOOD_REFUSAL_SAD,
+  GARDENING,
   HAPPINESS_OVERDRAFT_INTELLIGENCE,
+  HOSPITAL,
   HUNGER_OVERFLOW_HAPPINESS_ANOREXIC,
   HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC,
   HYPERPHAGIC_HAPPINESS_CAP,
@@ -32,9 +33,11 @@ import {
   MANUAL_LABOR_NERD_HAPPINESS,
   MINUTE_MS,
   MEAL_HYGIENE,
+  MEDITATION,
   NERD_ACTIVITY_EXTRA_MS,
   NERD_ACTIVITY_ROLL,
   NERD_WALK_BAD,
+  OFFERED_FROM_STEP,
   OVEREAT,
   POWER_NAP,
   READING,
@@ -43,6 +46,7 @@ import {
   STAT_STEP,
   THERAPY,
   THERAPY_DEPRESSIVE_HAPPINESS,
+  VITAMINS,
   VIDEO_GAMES,
   VIDEO_GAMES_NERD,
   WALK,
@@ -79,7 +83,15 @@ function isFood(id: ActionId): id is FoodId {
 }
 
 /** Activities (5.6): the actions the depressive and nerd types' extra rolls and the nerd's longer durations apply to. */
-const ACTIVITIES: ReadonlySet<ActionId> = new Set<ActionId>(['reading', 'videoGames', 'workout', 'arts', 'walk']);
+const ACTIVITIES: ReadonlySet<ActionId> = new Set<ActionId>([
+  'reading',
+  'videoGames',
+  'workout',
+  'arts',
+  'walk',
+  'gardening',
+  'meditation',
+]);
 
 export function isActivity(id: ActionId): boolean {
   return ACTIVITIES.has(id);
@@ -141,10 +153,18 @@ function baseDurationMs(s: GameState, id: ActionId): number {
       return s.petType === 'artistic' ? ARTS_ARTISTIC.durationMs : ARTS.durationMs;
     case 'walk':
       return WALK.durationMs;
+    case 'gardening':
+      return GARDENING.durationMs;
+    case 'meditation':
+      return MEDITATION.durationMs;
     case 'doctor':
       return DOCTOR.durationMs;
     case 'therapy':
       return THERAPY.durationMs;
+    case 'vitamins':
+      return VITAMINS.durationMs;
+    case 'hospital':
+      return HOSPITAL.durationMs;
     case 'deskJob':
       return DESK_JOB.durationMs;
     case 'manualLabor':
@@ -178,10 +198,18 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
       return s.petType === 'artistic' ? ARTS_ARTISTIC.cooldownMs : ARTS.cooldownMs;
     case 'walk':
       return WALK.cooldownMs;
+    case 'gardening':
+      return GARDENING.cooldownMs;
+    case 'meditation':
+      return MEDITATION.cooldownMs;
     case 'doctor':
       return DOCTOR.cooldownMs;
     case 'therapy':
       return THERAPY.cooldownMs;
+    case 'vitamins':
+      return VITAMINS.cooldownMs;
+    case 'hospital':
+      return HOSPITAL.cooldownMs;
     case 'deskJob':
       return DESK_JOB.cooldownMs;
     case 'manualLabor':
@@ -203,6 +231,7 @@ export function actionCost(s: GameState, id: ActionId): number {
   if (isFood(id)) return FOOD[id].costByAgeStep[s.birthdaysCelebrated]!;
   if (id === 'doctor') return DOCTOR.costByAgeStep[s.birthdaysCelebrated]!;
   if (id === 'therapy') return THERAPY.cost;
+  if (id === 'vitamins') return VITAMINS.cost;
   return 0;
 }
 
@@ -212,7 +241,7 @@ export function actionCost(s: GameState, id: ActionId): number {
 const DIRTY_REFUSED: ReadonlySet<ActionId> = new Set<ActionId>([...ACTIVITIES, 'deskJob', 'manualLabor', 'busking']);
 const DIRTY_ALLOWED_ARTISTIC: ReadonlySet<ActionId> = new Set<ActionId>(['arts', 'busking']);
 /** Active type: refused while Energy > ACTIVE_CALM_MAX_ENERGY (6). */
-const ACTIVE_TOO_ENERGETIC: ReadonlySet<ActionId> = new Set<ActionId>(['reading', 'videoGames', 'arts']);
+const ACTIVE_TOO_ENERGETIC: ReadonlySet<ActionId> = new Set<ActionId>(['reading', 'videoGames', 'arts', 'meditation']);
 
 function refusedWhenDirty(s: GameState, id: ActionId): boolean {
   if (s.stats.hygiene > 0 || !DIRTY_REFUSED.has(id)) return false;
@@ -245,6 +274,7 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
       if (stats.hunger < WORKOUT.minHunger) return 'too-hungry';
       break;
     case 'doctor':
+    case 'hospital':
       if (stats.health >= STAT_MAX) return 'health-full';
       break;
     case 'therapy':
@@ -259,9 +289,9 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
   return null;
 }
 
-/** The action exists for this pet (5.3): adult food only from the adult birthday cake (8.5). */
+/** The action exists for this pet: some only from the adult or the old birthday cake (5.3, 8.5). */
 export function actionOffered(s: GameState, id: ActionId): boolean {
-  return !ADULT_ONLY_ACTIONS.includes(id) || s.birthdaysCelebrated >= 1;
+  return s.birthdaysCelebrated >= (OFFERED_FROM_STEP[id] ?? 0);
 }
 
 /**
@@ -583,11 +613,11 @@ function statChanges(before: Stats, after: Stats): Partial<Record<StatKey, numbe
 // ---------- Effects ----------
 
 /** Where a Happiness gain comes from: some sources are exempt from a type's cap (4.3, 6). */
-type HappinessSource = 'normal' | 'therapy' | 'walk' | 'depressiveRoll' | 'hungerOverflow';
+type HappinessSource = 'normal' | 'therapy' | 'walk' | 'meditation' | 'depressiveRoll' | 'hungerOverflow';
 
 const HAPPINESS_CAPS: Partial<Record<PetType, { cap: number; exempt: ReadonlySet<HappinessSource> }>> = {
-  depressive: { cap: DEPRESSIVE_HAPPINESS_CAP, exempt: new Set(['therapy', 'walk', 'depressiveRoll']) },
-  hyperphagic: { cap: HYPERPHAGIC_HAPPINESS_CAP, exempt: new Set(['therapy', 'hungerOverflow']) },
+  depressive: { cap: DEPRESSIVE_HAPPINESS_CAP, exempt: new Set(['therapy', 'walk', 'meditation', 'depressiveRoll']) },
+  hyperphagic: { cap: HYPERPHAGIC_HAPPINESS_CAP, exempt: new Set(['therapy', 'meditation', 'hungerOverflow']) },
 };
 
 /** The most a gain from `source` can raise Happiness to, for this pet type. */
@@ -936,6 +966,15 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       }
       return;
     }
+    case 'gardening':
+      changeStat(s, 'health', GARDENING.health);
+      gainHappiness(s, GARDENING.happiness);
+      return;
+    case 'meditation':
+      changeStat(s, 'health', MEDITATION.health);
+      gainHappiness(s, MEDITATION.happiness, 'meditation');
+      restartIntelligenceDecay(s);
+      return;
     case 'doctor':
       pay(s, -actionCost(s, 'doctor')); // the cakes played (5.7), the same as at the start
       changeStat(s, 'health', DOCTOR.health);
@@ -943,6 +982,14 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
     case 'therapy':
       pay(s, -actionCost(s, 'therapy'));
       gainHappiness(s, type === 'depressive' ? THERAPY_DEPRESSIVE_HAPPINESS : THERAPY.happiness, 'therapy');
+      return;
+    case 'vitamins':
+      pay(s, -actionCost(s, 'vitamins'));
+      changeStat(s, 'health', VITAMINS.health);
+      s.protectedUntil = at + VITAMINS.protectionMs;
+      return;
+    case 'hospital':
+      changeStat(s, 'health', HOSPITAL.health);
       return;
     case 'deskJob':
       // The pay comes first: it uses the Intelligence from before any overdraft.

@@ -7,7 +7,7 @@ import type { GameState } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 26;
+export const SAVE_VERSION = 27;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -190,6 +190,10 @@ const MIGRATIONS: Record<number, Migration> = {
   25: (state) => {
     state.queue = [];
   },
+  // v26 → v27 (milestone 9): the vitamins pause the passive Health losses for 6 h. None taken yet.
+  26: (state) => {
+    state.protectedUntil = null;
+  },
 };
 
 interface SaveFile {
@@ -304,6 +308,7 @@ function isGameState(v: unknown): v is GameState {
     Array.isArray(v.cakeLog) &&
     v.cakeLog.every(isNum) &&
     isNumOrNull(v.coffeeRushUntil) &&
+    isNumOrNull(v.protectedUntil) &&
     isNumOrNull(v.unpairedBuskAt) &&
     isNumOrNull(v.unpairedOvereatAt) &&
     Array.isArray(v.mealHygieneDue) &&

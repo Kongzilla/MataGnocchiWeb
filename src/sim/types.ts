@@ -113,8 +113,12 @@ export const ACTION_IDS = [
   'workout',
   'arts',
   'walk',
+  'gardening',
+  'meditation',
   'doctor',
   'therapy',
+  'vitamins',
+  'hospital',
   'deskJob',
   'manualLabor',
   'busking',
@@ -200,6 +204,11 @@ export interface GameState {
    */
   coffeeRushUntil: number | null;
   /**
+   * Wall-clock ms until which the vitamins pause the passive Health losses (4.1, 5.7), or null. Set to
+   * their completion + 6 h. Kept once past (harmless).
+   */
+  protectedUntil: number | null;
+  /**
    * Wall-clock ms of the last busk that cost no Energy and isn't paired yet, or null (busking
    * Energy comes in pairs, 5.8).
    */
@@ -253,6 +262,7 @@ export const WALL_CLOCK_FIELDS = [
   'coffeeLog',
   'cakeLog',
   'coffeeRushUntil',
+  'protectedUntil',
   'unpairedBuskAt',
   'unpairedOvereatAt',
   'mealHygieneDue',

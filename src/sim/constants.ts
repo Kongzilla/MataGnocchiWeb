@@ -220,10 +220,18 @@ export const COFFEE_RUSH = { fromCount: 3, durationMs: 6 * HOUR_MS, sleepBelowEn
  */
 export const COFFEE_HASTE = { windowMs: 90 * MINUTE_MS, durationFactor: 0.5 } as const;
 /**
- * Adult food (5.3): coffee and the potato, offered only from the adult birthday cake (8.5). Before it, the menu leaves it
- * out, and starting it is refused with no head shake (checked at the start only).
+ * Actions offered only from an age step (5.3): 1 from the adult birthday cake, 2 from the old one
+ * (8.5), any other from birth. Before its cake, the menu leaves the action out, and starting it is
+ * refused with no head shake (checked at the start only).
  */
-export const ADULT_ONLY_ACTIONS: readonly ActionId[] = ['coffee', 'potato'];
+export const OFFERED_FROM_STEP: Readonly<Partial<Record<ActionId, 1 | 2>>> = {
+  coffee: 1,
+  potato: 1,
+  vitamins: 1,
+  hospital: 1,
+  gardening: 2,
+  meditation: 2,
+};
 export const KETCHUP_HAPPINESS = -0.5;
 /**
  * Burger and the workout (5.3): a burger takes this off the running workout cooldown (never ending it
@@ -361,9 +369,18 @@ export const WALK = {
   lowHappinessBonus: { 0: 70, 0.5: 40, 1: 20, 1.5: 10 } as Readonly<Partial<Record<number, number>>>,
 } as const;
 
+/** Gardening and meditation (5.6): the old pet's activities, from the old cake. Not exercise (4.6). */
+export const GARDENING = {
+  durationMs: 6 * MINUTE_MS,
+  cooldownMs: 2 * HOUR_MS,
+  health: 0.5,
+  happiness: 0.5,
+} as const;
+export const MEDITATION = { durationMs: 20 * MINUTE_MS, cooldownMs: 3 * HOUR_MS, health: 1, happiness: 1 } as const;
+
 /**
- * Healing (5.7). Doctor is refused at Health 5, therapy at Happiness 5. The doctor's price follows
- * the birthday cakes that have played (8.5), not the age in years: `costByAgeStep` holds it before
+ * Healing (5.7). Doctor and hospital are refused at Health 5, therapy at Happiness 5. The doctor's
+ * price follows the birthday cakes that have played (8.5), not the age in years: `costByAgeStep` holds it before
  * the adult cake, from it, and from the old one. Checked at the start and charged at completion.
  */
 export const DOCTOR = {
@@ -377,6 +394,19 @@ export const QUEUE = { secondSlotIntelligence: 4 } as const;
 
 export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 7, cooldownMs: 4 * HOUR_MS, happiness: 2 } as const;
 export const THERAPY_DEPRESSIVE_HAPPINESS = 2.5;
+/**
+ * Vitamins (5.7): never refused. For `protectionMs` from their completion, the passive Health losses
+ * are paused (4.1).
+ */
+export const VITAMINS = {
+  durationMs: 5 * SECOND_MS,
+  cost: 6,
+  cooldownMs: 6 * HOUR_MS,
+  health: 1,
+  protectionMs: 6 * HOUR_MS,
+} as const;
+/** Hospital (5.7): the free way to heal, slow. */
+export const HOSPITAL = { durationMs: 40 * MINUTE_MS, cooldownMs: 9 * HOUR_MS, health: 1 } as const;
 
 /**
  * Work (5.8). Every job costs `hygiene` at completion (4.4). Pay = basePay + floor(Intelligence) for the desk job.
@@ -462,13 +492,13 @@ export const JOB_SKILL = {
 } as const satisfies Partial<Record<ActionId, StatKey>>;
 export type JobId = keyof typeof JOB_SKILL;
 
-/** Depressive type: no Happiness gain above this, except therapy, walks and its activity roll (6). */
+/** Depressive type: no Happiness gain above this, except therapy, walks, meditation and its activity roll (6). */
 export const DEPRESSIVE_HAPPINESS_CAP = 3;
 /** Depressive type: extra roll after every completed activity, exempt from the cap (6). */
 export const DEPRESSIVE_ACTIVITY_ROLL = { chance: 0.15, happiness: 0.5 } as const;
-/** Hyperphagic type: no Happiness gain above this, except therapy and the hunger overflow (6). */
+/** Hyperphagic type: no Happiness gain above this, except therapy, meditation and the hunger overflow (6). */
 export const HYPERPHAGIC_HAPPINESS_CAP = 4;
-/** Active type: refuses reading, video games and arts while Energy is above this (6). */
+/** Active type: refuses reading, video games, arts and meditation while Energy is above this (6). */
 export const ACTIVE_CALM_MAX_ENERGY = 3;
 /** Nerd type: every activity takes this much longer (cooldowns unchanged) (6). */
 export const NERD_ACTIVITY_EXTRA_MS = 5 * MINUTE_MS;

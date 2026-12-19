@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { BAR_STATS, HOUR_MS, actionCost, advanceTo, debugSetField } from '../../src/sim';
+import { BAR_STATS, HOUR_MS, MINUTE_MS, actionCost, advanceTo, debugSetField } from '../../src/sim';
 import type { GameState } from '../../src/sim';
 import { CATEGORIES } from '../../src/ui/menu';
 import { MAIN, STATS } from '../../src/ui/nav';
 import type { CategoryId, Nav } from '../../src/ui/nav';
 import { controlsView, statsView } from '../../src/ui/view';
-import { pet, setStats } from '../helpers';
+import { adult, perform, pet, setStats } from '../helpers';
 import { deadPet, harness } from './helpers';
 
 describe('stats screen (9.2)', () => {
@@ -33,6 +33,29 @@ describe('stats screen (9.2)', () => {
   it('no panel on the main screen', () => {
     const s = pet();
     expect(controlsView(s, MAIN, s.lastSeenAt)).toMatchObject({ open: null, panel: null });
+  });
+});
+
+describe('the pill by the Health bar (4.1, 9.2)', () => {
+  const badges = (s: GameState) => statsView(s).rows.map((r) => r.badge);
+
+  it('shows on the Health row alone, for the 6 h of the vitamins’ protection', () => {
+    const s = adult('regular', { money: 20, health: 3 });
+    expect(badges(s)).toEqual(BAR_STATS.map(() => null));
+    perform(s, s.lastSeenAt, 'vitamins');
+    const until = s.protectedUntil!;
+    const pill = { icon: 'icon.protected', label: 'Protected by the vitamins' };
+    expect(badges(s)).toEqual(BAR_STATS.map((stat) => (stat === 'health' ? pill : null)));
+    advanceTo(s, until - MINUTE_MS);
+    expect(badges(s)[0]).toEqual(pill);
+    advanceTo(s, until + MINUTE_MS);
+    expect(badges(s)[0]).toBeNull();
+  });
+
+  it('is gone from a dead pet’s stats', () => {
+    const s = deadPet();
+    s.protectedUntil = s.lastTickAt + HOUR_MS;
+    expect(badges(s)[0]).toBeNull();
   });
 });
 

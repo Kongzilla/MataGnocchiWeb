@@ -464,7 +464,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(26);
+    expect(SAVE_VERSION).toBe(27);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -625,6 +625,7 @@ describe('Save / load', () => {
       workoutCutStored: false,
       workoutCutCooldownEnd: null,
       queue: [],
+      protectedUntil: null,
     });
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
@@ -983,6 +984,29 @@ describe('Save / load', () => {
     expect(startAction(s, s.lastSeenAt, 'walk').ok).toBe(true);
     expect(s.queue).toEqual(['walk']);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('migrates a version 26 save (before the vitamins): no protection, the Health losses go on', () => {
+    const old = adult('regular', { health: 4, hunger: 0, happiness: 3 });
+    runTo(old, 100);
+    const file = JSON.parse(serialize(old));
+    delete file.state.protectedUntil;
+    expect(deserialize(JSON.stringify(file))).toBeNull(); // required in the current version
+    const s = deserialize(JSON.stringify({ ...file, version: 26 }))!;
+    expect(s.protectedUntil).toBeNull();
+    expect(s).toEqual(old);
+    const progress = s.timers.starving!;
+    advanceTo(s, s.lastTickAt + MINUTE_MS);
+    expect(s.timers.starving).toBeGreaterThan(progress);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('rejects a protection time that is not a number or null', () => {
+    for (const bad of ['soon', undefined, true]) {
+      const file = JSON.parse(serialize(newborn()));
+      file.state.protectedUntil = bad;
+      expect(deserialize(JSON.stringify(file)), String(bad)).toBeNull();
+    }
   });
 
   it('rejects a queue that is not a list of actions', () => {
@@ -1346,6 +1370,7 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
   workoutCutStored: false;
   workoutCutCooldownEnd: null;
   queue: never[];
+  protectedUntil: null;
 } {
   return {
     ...state,
@@ -1361,6 +1386,7 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
     workoutCutStored: false, // v22 → v23: no burger's cut waiting
     workoutCutCooldownEnd: null, // v22 → v23: no workout cooldown cut yet
     queue: [], // v25 → v26: nothing waiting
+    protectedUntil: null, // v26 → v27: no vitamins taken yet
   };
 }
 

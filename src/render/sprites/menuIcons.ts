@@ -333,22 +333,54 @@ export const ITEM_WALK = icon('icon.item.walk', [
   '............',
 ]);
 
+/** Gardening: a sprout in a pot. */
+export const ITEM_GARDENING = icon('icon.item.gardening', [
+  '.kkk....kkk.',
+  'klllk..klllk',
+  'klLllkkllLlk',
+  '.klLlkklLlk.',
+  '..kkLkkLkk..',
+  '....kLLk....',
+  '.kkkkkkkkkk.',
+  '.koooooorrk.',
+  '.kkkkkkkkkk.',
+  '..korrrrRk..',
+  '..korrrrRk..',
+  '...kkkkkk...',
+]);
+
+/** Meditation: three stacked stones with a leaf on top. */
+export const ITEM_MEDITATION = icon('icon.item.meditation', [
+  '....LL......',
+  '...LllL.....',
+  '....Lkkkk...',
+  '....kwgggk..',
+  '.....kkkk...',
+  '...kkkkkkk..',
+  '..kwggggGGk.',
+  '...kkkkkkk..',
+  '.kkkkkkkkkk.',
+  'kwgggggggGGk',
+  'kggggggGGGGk',
+  '.kkkkkkkkkk.',
+]);
+
 // ---------- healing (5.7) ----------
 
-/** Doctor: a pill. */
+/** Doctor: a stethoscope. */
 export const ITEM_DOCTOR = icon('icon.item.doctor', [
-  '............',
-  '.......kkk..',
-  '......krrrk.',
-  '.....krrrrk.',
-  '....kkrrrk..',
-  '...kwwkrk...',
-  '..kwwwwk....',
-  '.kwwwwk.....',
-  '.kwwwk......',
-  '..kkk.......',
-  '............',
-  '............',
+  '.kk.....kk..',
+  'kggk...kggk.',
+  'kuk.....kuk.',
+  'kuk.....kuk.',
+  '.kuk...kuk..',
+  '..kuukuuk...',
+  '...kuuuk.kk.',
+  '....kuk.kggk',
+  '....kuk.kwgk',
+  '....kuukkggk',
+  '.....kuuukk.',
+  '......kkk...',
 ]);
 
 /** Therapy: a speech bubble with a heart. */
@@ -365,6 +397,38 @@ export const ITEM_THERAPY = icon('icon.item.therapy', [
   '..kwk.......',
   '..kk........',
   '............',
+]);
+
+/** Vitamins: a pill. */
+export const ITEM_VITAMINS = icon('icon.item.vitamins', [
+  '............',
+  '.......kkk..',
+  '......krrrk.',
+  '.....krrrrk.',
+  '....kkrrrk..',
+  '...kwwkrk...',
+  '..kwwwwk....',
+  '.kwwwwk.....',
+  '.kwwwk......',
+  '..kkk.......',
+  '............',
+  '............',
+]);
+
+/** Hospital: the building, a red cross on its top floor. */
+export const ITEM_HOSPITAL = icon('icon.item.hospital', [
+  '...kkkkkk...',
+  '...kwrrwk...',
+  '...krrrrk...',
+  '...kwrrwk...',
+  'kkkkwwwwkkkk',
+  'kwwwwwwwwwgk',
+  'kwuwwwwwwugk',
+  'kwwwwwwwwwgk',
+  'kwuwkkkkwugk',
+  'kwwwkcckwwgk',
+  'kwwwkcckwwgk',
+  'kkkkkkkkkkkk',
 ]);
 
 // ---------- work (5.8) ----------
@@ -438,8 +502,12 @@ export const MENU_ICON_SPRITES: readonly Sprite[] = [
   ITEM_VIDEO_GAMES,
   ITEM_ARTS,
   ITEM_WALK,
+  ITEM_GARDENING,
+  ITEM_MEDITATION,
   ITEM_DOCTOR,
   ITEM_THERAPY,
+  ITEM_VITAMINS,
+  ITEM_HOSPITAL,
   ITEM_DESK_JOB,
   ITEM_MANUAL_LABOR,
   ITEM_BUSKING,

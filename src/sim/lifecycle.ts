@@ -131,6 +131,7 @@ function freshLife(petType: PetType, look: Look, now: number): LifeFields {
     coffeeLog: [],
     cakeLog: [],
     coffeeRushUntil: null,
+    protectedUntil: null,
     unpairedBuskAt: null,
     unpairedOvereatAt: null,
     mealHygieneDue: [],
