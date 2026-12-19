@@ -127,6 +127,14 @@
       .stats-grid .value { justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
       .icon, .bar, .birthday-bar { display: block; }
 
+      /* How to install the game, under the egg on an iPhone or iPad (spec 9.7). */
+      .card-place:empty, .buttons:empty { display: none; }
+      .install-card { padding: 8px 12px; font-size: 13px; background: var(--panel); border: 3px solid var(--border); }
+      .install-card h2 { margin: 0 0 4px; font-size: 15px; }
+      .install-card p { margin: 0; }
+      .install-card .icon { display: inline-block; vertical-align: -4px; }
+      .install-card .why { margin-top: 6px; color: var(--muted); }
+
       /* ----- notice shown instead of the game (spec 9.0) ----- */
       .notice {
         width: calc(100% - 32px); max-width: 340px; margin: calc(16px + env(safe-area-inset-top)) auto 0; padding: 12px;

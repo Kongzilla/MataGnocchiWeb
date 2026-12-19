@@ -73,6 +73,8 @@ export interface ControlsView {
   /** Which of the main buttons is open, for its pressed look. */
   open: 'stats' | 'menu' | null;
   panel: PanelView;
+  /** The card telling iPhone players how to install the game, under the waiting egg (9.7). */
+  installCard: boolean;
 }
 
 export function statsView(s: GameState): StatsView {
@@ -110,13 +112,20 @@ function panelView(s: GameState, nav: Nav, now: number): PanelView {
   }
 }
 
-/** `birthday`: a birthday cake is playing (8.5): Actions is greyed out. */
-export function controlsView(s: GameState, nav: Nav, now: number, birthday = false): ControlsView {
+export interface ControlsOptions {
+  /** A birthday cake is playing (8.5): Actions is greyed out. */
+  birthday?: boolean;
+  /** This browser needs the install card (9.7, `needsInstallCard`). */
+  installCard?: boolean;
+}
+
+export function controlsView(s: GameState, nav: Nav, now: number, opts: ControlsOptions = {}): ControlsView {
   const a = s.action;
   return {
-    buttons: mainButtons(s, birthday),
+    buttons: mainButtons(s, opts.birthday ?? false),
     busy: a ? { label: ACTION_LABELS[a.id], icon: ACTION_ICONS[a.id] } : null,
     open: nav.screen === 'main' ? null : nav.screen,
     panel: panelView(s, nav, now),
+    installCard: (opts.installCard ?? false) && s.phase === 'egg',
   };
 }

@@ -243,6 +243,22 @@ export const ICON_CLOSE = icon('icon.close', [
   '............',
 ]);
 
+/** The install card (9.7): the iPhone's Share symbol, a box with an arrow going up. */
+export const ICON_SHARE = icon('icon.share', [
+  '.....uu.....',
+  '....uuuu....',
+  '...u.uu.u...',
+  '.....uu.....',
+  '..uu.uu.uu..',
+  '..u..uu..u..',
+  '..u..uu..u..',
+  '..u......u..',
+  '..u......u..',
+  '..u......u..',
+  '..uuuuuuuu..',
+  '............',
+]);
+
 // ---------- game screen ----------
 
 /** Sleeping in bed (5.4): a small moon in the top corner of the screen. */
@@ -283,4 +299,5 @@ export const ICON_SPRITES: readonly Sprite[] = [
   ICON_CHART,
   ICON_BACK,
   ICON_CLOSE,
+  ICON_SHARE,
 ];

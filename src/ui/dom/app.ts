@@ -5,6 +5,7 @@ import {
   AUTOSAVE_MS,
   HTML_ICON_SCALE,
   HTML_ICON_SCALE_SMALL,
+  INSTALL_ICON_SCALE,
   MENU_TITLE,
   MENU_TITLE_ICON_SCALE,
   PAGE_PADDING,
@@ -13,6 +14,7 @@ import {
 import type { GameController, Press } from '../controller';
 import { barRecolor } from '../bars';
 import { formatMoney } from '../format';
+import { INSTALL_ADD, INSTALL_SHARE, INSTALL_TITLE, INSTALL_WARNING } from '../installCard';
 import { pageLayout } from '../layout';
 import { infoParts } from '../menu';
 import type { MenuItemView } from '../menu';
@@ -58,9 +60,10 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
   const screen = new PixelScreen(canvas, SCREEN_WIDTH, SCREEN_HEIGHT);
   const buttons = el('div', { className: 'buttons' });
   const panel = el('div', { className: 'panel' });
+  const card = el('div', { className: 'card-place' });
   const game = el('main', { className: 'game' }, [
     el('div', { className: 'screen-box' }, [canvas]),
-    el('div', { className: 'controls' }, [buttons, panel]),
+    el('div', { className: 'controls' }, [buttons, panel, card]),
   ]);
   root.append(game);
 
@@ -156,6 +159,16 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
       );
     }
     return [scroll(el('div', { className: 'stats-grid' }, cells))];
+  }
+
+  /** How to install the game, under the waiting egg on an iPhone or iPad (9.7). */
+  function renderInstallCard(): Node {
+    return el('div', { className: 'install-card' }, [
+      el('h2', { textContent: INSTALL_TITLE }),
+      el('p', {}, [INSTALL_SHARE[0], iconCanvas('icon.share', INSTALL_ICON_SCALE), INSTALL_SHARE[1]]),
+      el('p', { textContent: INSTALL_ADD }),
+      el('p', { className: 'why', textContent: INSTALL_WARNING }),
+    ]);
   }
 
   /** The part of the panel that scrolls when it doesn't fit (9.0). */
@@ -273,6 +286,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     lastPanel = shown;
     buttons.replaceChildren(...renderButtons(view));
     panel.replaceChildren(...renderPanel(view, theme));
+    card.replaceChildren(...(view.installCard ? [renderInstallCard()] : []));
     const list = panel.querySelector('.scroll');
     if (list) list.scrollTop = scrollTop;
   }

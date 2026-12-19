@@ -138,6 +138,8 @@ export const HTML_ICON_SCALE_SMALL = 2;
 export const MENU_TITLE_ICON_SCALE = 2;
 /** The coin of a price, on a tile's information line (9.3). */
 export const TILE_COIN_SCALE = 1;
+/** The Share symbol in the install card's text (9.7). */
+export const INSTALL_ICON_SCALE = 2;
 /** The title of the six categories (9.3). */
 export const MENU_TITLE = 'Actions';
 

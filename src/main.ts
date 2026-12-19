@@ -10,6 +10,7 @@ import { NEWER_SAVE_NOTICE, OTHER_TAB_NOTICE } from './ui/constants';
 import { GameController } from './ui/controller';
 import { mountApp } from './ui/dom/app';
 import { showNotice } from './ui/dom/notice';
+import { needsInstallCard } from './ui/installCard';
 
 // Entry point of the game page. Debug builds (dev, and VITE_GALLERY=1 builds for Netlify
 // branch deploys and previews) add the debug clock and the debug panel. Production builds use
@@ -50,6 +51,11 @@ async function start(): Promise<RunningGame | null> {
     clock,
     realNow: () => performance.now(),
     wallNow: () => Date.now(),
+    installCard: needsInstallCard({
+      userAgent: navigator.userAgent,
+      maxTouchPoints: navigator.maxTouchPoints,
+      standalone: isInstalledApp(),
+    }),
     save: (s) => {
       if (!store.open) return;
       const text = saveGame(store, s);
@@ -84,6 +90,12 @@ async function start(): Promise<RunningGame | null> {
     lastText: () => lastText,
     unsaved: () => unsaved,
   };
+}
+
+/** Opened from the home screen. `navigator.standalone` is Apple's own way to say it. */
+function isInstalledApp(): boolean {
+  const { standalone } = navigator as Navigator & { standalone?: boolean };
+  return standalone === true || window.matchMedia('(display-mode: standalone)').matches;
 }
 
 /** setTimeout, returning its cancel. */

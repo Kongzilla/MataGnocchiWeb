@@ -46,6 +46,8 @@ export interface ControllerDeps {
    * stop while the computer sleeps.
    */
   wallNow: () => number;
+  /** This browser needs the install card under the egg (9.7, `needsInstallCard`). Default: no. */
+  installCard?: boolean;
 }
 
 /** What the controller just did, for the debug panel's log. */
@@ -310,7 +312,8 @@ export class GameController {
 
   /** What the HTML controls show right now. */
   view(): ControlsView {
-    return controlsView(this.state, this.nav, this.now(), this.birthdayPlaying());
+    const { installCard } = this.deps;
+    return controlsView(this.state, this.nav, this.now(), { birthday: this.birthdayPlaying(), installCard });
   }
 
   /**

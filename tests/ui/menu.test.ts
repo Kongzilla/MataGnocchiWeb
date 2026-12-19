@@ -29,6 +29,7 @@ describe('actions menu contents (9.3)', () => {
       'icon.chart',
       'icon.back',
       'icon.close',
+      'icon.share',
     ];
     for (const id of ids) expect(LIBRARY.has(id), id).toBe(true);
   });
