@@ -1,0 +1,97 @@
+# Phone layout, installed app and updates: design notes
+
+The design of milestone 6, agreed with the user on 2026-12-19. The rules are in the spec: 3.1 (one copy plays), 7.1 (scale), 9.0 (layout), 9.1 to 9.3 (egg card, stats screen, tiles), 9.6 (app icon), 9.7 (installed app, offline, updates). This file holds the why, the choices and how the parts fit together.
+
+## Why
+The player wants the pet in their pocket: opened many times a day for a few seconds, on most phones, with or without internet. Later milestones add a queue frame under the main buttons (8), a 7th category and longer menus (9) and full-screen minigames (11, 12), so the layout must leave room for them.
+
+- **Goals:** plays well on iPhone and Android from 320 px wide, upright and sideways; installable; works offline; updates itself without being noticed.
+- **Must never happen:** losing or overwriting a pet, two copies writing the same save, an update interrupting an animation, players stuck on an old version, the pet hidden while choosing an action (a refusal is shown by its head shake).
+- **Not in this milestone:** notifications (milestone 13, `new-features.md`), the Play Store, moving a pet between browser and app, an install button, the queue frame, minigames, macOS's "Add to Dock".
+
+## Choices
+Picked by the user, with what was left aside:
+
+| Question | Chosen | Left aside |
+|---|---|---|
+| A menu longer than the space | Tiles, three per row | Rows that scroll (3 or 4 items in view); shrinking the pet while the menu is open (the picture jumps) |
+| Phone held sideways | Works both ways | Upright only: iPhone and browsers can't be locked |
+| New version | Silent, on coming back | A button (nags); at once (interrupts) |
+| App icon | Whole pet on tomato red | Cream (pale on light wallpapers), basil green, a close-up (arms cut off) |
+| Back | U-turn arrow | Straight, quarter turn |
+| iPhone storage warning | Card with the two steps | One grey line (doesn't say how) |
+| Offline copy | Our own small service worker | `vite-plugin-pwa` / Workbox (several dev packages for four files, and the update timing would still be ours); internet first, last download as a fallback (slow on a weak connection, can mix two versions) |
+
+## Layout
+- The scale comes from the window, the safe areas and the display's pixel ratio (`devicePixelRatio`, `dpr`): the largest whole number of display pixels per logical pixel that fits. The canvas holds exactly that many pixels, and its CSS size is that number divided by `dpr`. This is a pure function, tested with the table below. It runs again on `resize` and when `dpr` changes.
+- Room kept for the controls is computed from constants (buttons, gaps, title row, tile rows), not measured, so it can't depend on what is open: about 326 px with two rows, 244 px with one. Milestone 8 adds the queue frame's height to it, which will cost some phones one step of scale.
+- Expected screen widths, border included, with the sizes above (exact paddings may move one by a step). The browser's bars take height, so the same phone can get a smaller screen there than in the installed app:
+
+| Window | dpr | Screen |
+|---|---|---|
+| 320×460 (smallest iPhone, Safari) | 2 | 168 px (×1), one row of tiles |
+| 320×548 (smallest iPhone, app) | 2 | 248 px (×1.5) |
+| 360×560 (small Android, Chrome) | 3 | 275 px (×1.67), one row |
+| 360×700 | 3 | 328 px (×2) |
+| 375×553 (iPhone SE, Safari) | 2 | 248 px (×1.5) |
+| 375×647 (iPhone SE, app) | 2 | 328 px (×2) |
+| 390×664 (iPhone, Safari) | 3 | 328 px (×2) |
+| 390×763 (iPhone, app) | 3 | 381 px (×2.33) |
+| 412×830 | 2.625 | 374 px (×2.29) |
+| 430×850 | 3 | 427 px (×2.67), no side borders |
+| 568×320 (smallest iPhone, sideways) | 2 | 248 px (×1.5), controls beside it |
+| 780×360 (sideways) | 3 | 381 px (×2.33), controls beside it |
+| 1280×900 | 1 | a whole-number scale, as before |
+
+- The debug panel stays under the game in debug builds, so there the page scrolls to reach it. Production has nothing below the game.
+- The iPhone card is HTML in the controls' place. Detection lives in `dom/`; the pure view gets a flag. Safari's default layout since iOS 26 puts Share behind "⋯", hence the card's wording.
+- The longest information line ("Lv 2  2h 05m") needs about 71 px at 11 px; a tile in the narrowest column (288 px) has about 78.
+
+## One copy plays
+Today the first tab keeps the play lock until it closes, even hidden. On Android, someone who installs from Chrome then opens the app would find it blocked by the forgotten Chrome tab.
+
+- **Hidden or closed** (`visibilitychange` hidden, `pagehide`, whichever comes first, once): mark the player away, save, stop the loop and the 30 s interval, release the lock. From then on this copy must not write anything, whatever event follows.
+- **Shown** (`visibilitychange` visible, `pageshow` from the back-forward cache; both can fire, only the first counts): take the lock. Once granted, if the save in storage is the last text this copy successfully wrote or loaded, go on from memory and mark the player present. If not, another copy has played: reload the page, without writing, so it starts from the newer save.
+- **A save that failed to write** (storage full or blocked) must not look like another copy's: hence "successfully" above. After a failed save the page never reloads by itself, not even for an update, since memory holds the only good copy.
+- **The lock doesn't order storage.** Browsers don't promise that a save written by one copy is visible to another the moment the lock changes hands. So a hidden copy keeps the lock for 200 ms after saving (closing the page frees it anyway). And a playing copy that sees a `storage` event on the save stops at once without writing, then reloads: someone else's newer save has just arrived.
+- **Lock held by another visible copy:** the notice, and wait in the queue; leave the queue when hidden.
+- Nothing is lost by not simulating in a hidden tab: the catch-up gives the same result (spec 3.1, tested).
+- Without Web Locks (a page on plain HTTP, an old browser), copies used one after the other are still protected by the comparison. Two visible at once are not, as today, and the `storage` event is ignored there (they would reload each other for ever).
+- The debug clock keeps its offset in storage beside the save. A copy that reloads picks up both.
+
+## Offline copy and updates
+A service worker at `/sw.js`, never renamed, written by the build with the list of the game's files and a version made from their contents. Its logic is a module tested with fakes; the build step only fills in the list.
+
+- **Install:** download every file afresh into a new cache named after the version. All of them, or the install fails and the old version goes on.
+- **Serve:** the page and the listed files from its cache. Everything else (link preview image, gallery, Netlify's own paths) goes to the internet.
+- **Activate:** delete the older caches of the game, and only those.
+- **A finished download waits.** The page tells it to take over, only at the two moments of spec 9.7: when the page opens, before the save is read; and when it is shown again, before the player is marked present. Then the page reloads once that worker says it is `activated` (not on `controllerchange`, which never fires on a first visit). If that doesn't happen within 3 s, the game goes on with the version it has, and a late takeover waits for the next return: never a reload in the middle of play.
+- **Another copy switched meanwhile:** a page shown again whose worker was replaced since it loaded reloads too, so old code never runs against a newer save.
+- **Looking for a version:** `registration.update()` on open and on each return, with the HTTP cache bypassed for `/sw.js`.
+- **Reload on the newer-save notice:** looks for a version, waits for its download (the button is disabled meanwhile), switches, reloads. Offline, or with nothing newer, it reloads only.
+- **The worker runs** in production, branch deploys and deploy previews. Never in `npm run dev`.
+
+### With the two notices and with leaving (spec 4.5)
+| Situation | What happens |
+|---|---|
+| A new version is ready when the player comes back | The copy already marked the player away and saved when it was hidden. It reloads before marking them present; the new page catches up as away, as on any opening |
+| The save is newer than this copy's code | Only possible if another copy updated first. A hidden copy notices on return and reloads. One waiting behind the notice gets the lock, finds a newer save, and shows the newer-save notice, whose button now fetches the new version |
+| Production is rolled back, to a build that has a worker | The worker installs the older files like any new version. A newer save then shows the notice until the newer version is published again, as before |
+| Production is rolled back to a build from before this milestone | `/sw.js` is missing there, and browsers then keep the old worker: players would stay on the version being withdrawn. Never do it directly: publish the off switch instead |
+| A farewell, a hatching or a cake is waiting | It hasn't started (the player isn't present yet), so it plays in the new version |
+
+### Off switch
+A build with `SW_OFF=1` writes a replacement `/sw.js` that takes over at once, deletes the game's caches and unregisters itself; the page of that build doesn't register a worker. To publish it: set `SW_OFF = "1"` under `[build.environment]` in `netlify.toml`, through a pull request. It works even if our page code is broken, because the browser itself looks for a new `/sw.js` when the page is opened. `localStorage` is never touched. Remove the line to bring offline play back.
+
+### Netlify's badge
+Netlify can add a "Powered by Netlify" script to every page it serves, so the offline copy would contain it too. The user can turn it off in Netlify: Project configuration, General, Powered by Netlify badge.
+
+## Checks
+- **Tests:** the scale and the place of the controls for the windows above; the tiles' view; taking and letting go of the lock, with no write after letting go, a failed save, and a late save from another copy; the worker's install, serve, activate and half-finished download; the switch and its 3 s limit; the off switch.
+- **`check-build.mjs`:** the manifest, the icons and `/sw.js` are in every build, every file in the worker's list exists, and nothing the page needs is missing from it.
+- **On a real phone** (the user): notch and home bar, double tap, pull down, long press, turning the phone, installing, plane mode, an update arriving, the iPhone card's wording.
+  - Layout only: `npm run dev -- --host`, then open the "Network" address on the same Wi-Fi.
+  - Installing, offline and updates need HTTPS: the Netlify preview of the pushed branch. It is a separate site, so it has its own pet.
+
+## Left to the builder
+File names, the split into modules, how the build writes `/sw.js`, exact paddings and gaps, the drawing of the × and of the U-turn arrow (12×12, from the agreed mockup), and the app's theme color in light and dark.

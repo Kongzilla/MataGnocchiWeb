@@ -2,8 +2,12 @@
 
 ### 9.0 Layout
 - The game screen (160×144, 7.1, `7-visuals.md`) shows the scene: the pet, the Health bar, the busy clock, the moon and the lifecycle art.
-- The buttons, the actions menu and the stats screen are drawn around the screen (below it, or beside it on a wide window), with pixel-art icons from the same palette. Names, prices, countdowns and amounts of money are plain text.
-- Instead of the game, the page can show a one-line notice: the save comes from a newer version (with a Reload button), or the game is open in another tab.
+- The buttons, the actions menu and the stats screen are drawn around the screen, with pixel-art icons from the same palette. Names, prices, countdowns and amounts of money are plain text.
+- **Upright or sideways:** the controls are beside the screen when the window is wider than tall, or at least 760 px wide; otherwise they are below it. Turning the phone switches between the two at once, and keeps the open menu.
+- **Size of the screen:** the largest that fits (7.1, `7-visuals.md`) while leaving room for the controls. Below the screen: the two main buttons, the menu's title and two rows of tiles. If that would make the screen smaller than ×1.5 (240 px wide), room for one row is enough. Beside it: a column at least 288 px wide. The screen is never smaller than ×1, and the buttons never shrink. The size doesn't change when a menu opens or closes. When only the side borders are in the way of the next size, they are left out.
+- **The page doesn't scroll:** the game fills the window, and an open menu or stats screen that doesn't fit scrolls inside its own frame, so the pet and the main buttons stay in place. Only a window too short for one row of tiles scrolls as a whole.
+- **Phones:** the background color fills the display, and nothing to read or tap sits under the notch, the rounded corners or the home bar. A double tap doesn't zoom, pulling down doesn't reload the page, and a long press selects nothing. Zooming with two fingers still works, for those who need bigger text.
+- Instead of the game, the page can show a one-line notice: the save comes from a newer version (with a Reload button, 9.7), or the game is open in another tab or window (3.1, `1-3-core.md`).
 
 ### 9.1 Main screen
 - The pet, with idle animations when not busy.
@@ -15,7 +19,7 @@ What the main screen shows in each phase:
 
 | Phase | Screen | Buttons |
 |---|---|---|
-| Egg (8.1, `8-lifecycle.md`) | The wobbling bag only. Each click or tap on the bag squashes it for one frame (500 ms); the third within 1.5 s (the last less than 1.5 s after the first) hatches it at once (8.1, `8-lifecycle.md`). Slower taps never add up | None |
+| Egg (8.1, `8-lifecycle.md`) | The wobbling bag only. Each click or tap on the bag squashes it for one frame (500 ms); the third within 1.5 s (the last less than 1.5 s after the first) hatches it at once (8.1, `8-lifecycle.md`). Slower taps never add up | None. In an iPhone or iPad browser, the install card (9.7) |
 | Hatching (8.1, `8-lifecycle.md`) | The bag jumps, stretched, then bursts (1 s). The pet appears after it | Chart, Actions |
 | Alive | The pet and the Health bar. In bed: night (5.4, `5-actions.md`) and the moon in the top corner. Busy: the busy clock (9.4) | Chart, Actions (or Cancel) |
 | Birthday (8.5, `8-lifecycle.md`) | The pet blows out the candles of its birthday cake (about 5.5 s), and the Health bar. Its new look shows after it | Chart, Actions greyed out |
@@ -32,6 +36,7 @@ What the main screen shows in each phase:
   - **Conditional caps** (gains stop there, but some sources go past: the depressive type's Happiness cap 3 and the hyperphagic type's 4, 6, `6-types.md`): the empty segments above the cap are grey, outlined in dark grey. A Happiness already above the cap shows as usual, only its empty part above the cap is grey: in a half-filled segment, the empty half is grey with a dark grey outline, and the filled half keeps its black outline.
 - Each row has its icon: the stat icons of section 2 (`1-3-core.md`), a coin for Money, and for Age a blue stick figure, slightly hunched, with a cane.
 - The chart button opens it and closes it again.
+- When the rows don't fit the space below the screen, the icons and bars are drawn one size smaller (×2 instead of ×3), and whatever still doesn't fit scrolls.
 
 ### 9.3 Actions menu
 | Category | Icon | Contents |
@@ -43,9 +48,11 @@ What the main screen shows in each phase:
 | Healing | Green medkit | Doctor, therapy |
 | Work | Coin | Desk job, manual labor, busking |
 
-- Two levels: the six category icons, then the items of the chosen category, with **Back** and **Close** buttons.
-- **Money in the title:** when at least one item of the category has a price (today Food and Healing), the category's title shows the pet's money at its right: the amount, the same number as on the Money row (9.2), then the coin icon ("12" and the coin), in the same order as the item prices below it. It is decided from the items' prices, so a category that gains a priced item shows it too, and one with none (Sleeping, Bathing, Activities, Work) doesn't. It always shows the current money and follows it while the menu is open. On a narrow screen it moves under the title rather than overlap it.
-- Each item shows its icon, its name and its price in coins (when it costs something). Each job also shows its level (5.8, `5-actions.md`), "Lv 4", after its name, whether the button is greyed out or not. It follows the stat. An item the pet can't afford is greyed out with its price (5.2, `5-actions.md`). An item on cooldown is greyed out with its countdown (5.2, `5-actions.md`): hours and minutes from one hour on ("2h 05m"), minutes and seconds below ("4:59").
+- Two levels: the six category icons, then the items of the chosen category. Both are **tiles, three per row**, on every screen size.
+- **Title row:** at the top of the menu, always in view. The items have **Back** at the left (a pixel-art U-turn arrow), then the category's icon and name; the categories have the title "Actions" and no Back. **Close** (a pixel-art ×) is at the right. Both are at least 48 px tall.
+- **Item tile:** the icon, the name under it (on two lines if it has to), then an information line, kept empty when there is nothing to say so all the tiles of a menu have the same height: the job's level, the price and the countdown, in that order, those that apply ("Lv 2  2h 05m").
+- **Money in the title:** when at least one item of the category has a price (today Food and Healing), the title row shows the pet's money before the Close button: the amount, the same number as on the Money row (9.2), then the coin icon ("12" and the coin), in the same order as the item prices below it. It is decided from the items' prices, so a category that gains a priced item shows it too, and one with none (Sleeping, Bathing, Activities, Work) doesn't. It always shows the current money and follows it while the menu is open. When there is no room, it moves under the title rather than overlap it.
+- Each item shows its price in coins when it costs something. Each job shows its level (5.8, `5-actions.md`), "Lv 4", whether the tile is greyed out or not. It follows the stat. An item the pet can't afford is greyed out with its price (5.2, `5-actions.md`). An item on cooldown is greyed out with its countdown (5.2, `5-actions.md`): hours and minutes from one hour on ("2h 05m"), minutes and seconds below ("4:59").
 - Selecting an item that starts (or going to bed, or waking up) closes the menu. A refusal plays the head shake and leaves the menu open.
 - **Head shake** (5.2, `5-actions.md`): the whole pet moves 1 px left, right, left, right, one step per 500 ms frame (2 s). It plays over whatever the pet is doing (idle, asleep, power nap), and a new refusal restarts it. What the pet holds (and the Zzz) moves with it; furniture (bed, armchair) and scenery stay still. While it shakes, the pet shuts its eyes (screwed-shut eyes stay so), frowns with the small sad eyebrows (7.2, `7-visuals.md`), and a red × floats at the upper right of its head (two crossing bars with some volume: a black outline, lit from above with a pink upper edge and a dark red lower edge), opposite the sulk lines and clear of its hair and accessories. The × is drawn like the sulk lines: over the pet and everything on it, under a prop in front, and upright when the pet lies down, beside the sulk lines on the head-end side (over the pillow in bed; the face side is taken by the Zzz and the thought bubble).
 
@@ -63,4 +70,19 @@ What the main screen shows in each phase:
 - The image is drawn from the game's own sprites and screens, at whole-number scales so the pixels stay square, on the page's cream background:
   - In the middle, big: the plain young regular gnocchi (no haircut, no type trait), blushing and smiling, so a square crop of the middle still shows it.
   - Two game screens on each side, as the game draws them (Health bar, busy clock or moon included), each with a dark border, all four pets blushing: left, the artistic type with the side sweep and the mustache busking at Art 5, then the nerd with the side ponytail reading, thinking of space; right, the hyperphagic type with the side part and flower playing video games, smiling, then a regular gnocchi with the kiss curl asleep in bed, at night.
-- **Icon:** the browser tab shows the same plain regular gnocchi as the image's middle, drawn from the same pixels (a sharp SVG, transparent around the pet). Saved to a phone's home screen, it is the same pet on the cream background (180×180).
+- **Icon:** the browser tab shows the same plain regular gnocchi as the image's middle, drawn from the same pixels (a sharp SVG, transparent around the pet).
+- **App icon** (home screen, 9.7): the same whole pet, centered on a plain tomato red (`#c8423a`), with enough margin that nothing is cut when a phone crops it round. The same picture on iPhone (180×180) and Android (192×192 and 512×512). Also drawn from the sprites by `npm run images`.
+
+### 9.7 Installed app, offline and updates
+- **Installing:** the page can be installed from the browser's own menu ("Add to Home Screen" on iPhone, "Install app" on Android). The app is called **MataGnocchi**, opens without the browser's bars, upright or sideways, on the cream background. The game has no install button.
+- **The pet belongs to where it was raised.** On Android the app and the browser share it. On iPhone and iPad the installed app has its own storage: it starts a new egg, and a pet raised in the browser stays there. There is no way to move a pet. Safari may also erase a pet kept in the browser after 7 days of use without opening the game; the installed app is not concerned. This is accepted: a pet left alone that long rarely survives.
+- **Install card:** so, in an iPhone or iPad browser (never in the installed app, never elsewhere), a small card shows under the waiting egg, for every egg, and goes away when it hatches. It is left out in the browsers built into other apps (Instagram, Facebook...), which can't install anything:
+  > **Want it as an app?**
+  > 1. Tap [share symbol] Share (it may be behind ⋯)
+  > 2. Add to Home Screen
+  >
+  > Do it before your pet hatches: it can't move there later.
+- **Offline:** after the first visit the whole game works without internet, in the browser as in the app. Nothing on screen says whether there is a connection.
+- **New versions** arrive silently. The game looks for one each time it is opened or shown again, and downloads it whole in the background; a download cut short changes nothing. It switches the next time the game is opened or shown again, before anything moves and before the player counts as present (4.5, `4-passive.md`), so it never interrupts a farewell, a hatching or a birthday cake. A page that stays visible keeps its version. The pet is saved before the switch, and nothing is lost but an open menu.
+- **The Reload button** of the newer-save notice (9.0) asks the internet for the new version, switches to it, then reloads. Without internet it just reloads, and the notice stays: the offline copy is never deleted for it.
+- **Off switch:** if the part that keeps the offline copy is ever faulty, a special version can be published that deletes the copy and removes itself, so the game loads from the internet again. It never touches the pet.

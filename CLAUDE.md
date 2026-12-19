@@ -64,6 +64,7 @@ One line per top-level entry; what every file holds is in `docs/layout.md`.
 - `docs/save-versions.md`: every save migration so far and the old-save tests. Read before changing the save format.
 - `docs/sprites.md`: sprite format, anchors, layers, slots, views, and every pose's agreed conventions. Read before touching `src/render/` or drawing art.
 - `docs/ui.md`: the main UI's agreed conventions (layout, menu, commands, head shake, draw order, night, phases, clocks, busy pie, capped bars, saving, debug panel). Read before touching `src/ui/`.
+- `docs/mobile-app.md`: the phone layout, the installed app, the offline copy, updates, the off switch, and which copy of the game plays. Read before touching the page layout, the service worker, the tab lock or leaving and returning.
 - `docs/layout.md`: what every file holds, test files included. Read when looking for where something lives or which test covers it.
 - `docs/history.md`: what each milestone and balance update added. Read when you need to know when something came in.
 - `docs/new-features.md`: the agreed design and roadmap of milestones 7 to 13 (adult rules, queue, outings, illness, fame, minigames, notifications), not in the game yet. Read before planning one of them.
