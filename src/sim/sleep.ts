@@ -46,7 +46,7 @@ export function checkAwayBedtime(s: GameState, at: number, events: SimEvent[]): 
 /**
  * Auto-wake (4.5): in bed with Energy at its cap, wake after a random 180–300 min delay counted from
  * the moment Energy reached it (a cap dropping onto the Energy counts). Not limited by the player's
- * waking rule. Held while the player is away: a wake that is due then happens when they return.
+ * waking rule, and the same whether the player is there or away.
  */
 export function checkAutoWake(s: GameState, at: number, events: SimEvent[]): void {
   if (!s.inBed) return;
@@ -57,7 +57,7 @@ export function checkAutoWake(s: GameState, at: number, events: SimEvent[]): voi
   if (s.autoWakeAtMinute === null) {
     s.autoWakeAtMinute = s.minutesAlive + randomInt(s, AUTO_WAKE_DELAY_MIN.min, AUTO_WAKE_DELAY_MIN.max);
   }
-  if (!s.away && s.minutesAlive >= s.autoWakeAtMinute) leaveBed(s, 'auto', at, events);
+  if (s.minutesAlive >= s.autoWakeAtMinute) leaveBed(s, 'auto', at, events);
 }
 
 /**

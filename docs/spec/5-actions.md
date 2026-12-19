@@ -28,7 +28,7 @@
 - **The bed's turn** puts the pet to bed, as if the player had chosen it, and the one after it waits for the pet to wake up.
 - **Cancel** stops only the running action, and the next one starts. A cancelled power nap still follows the wake rules (4.5, `4-passive.md`).
 - **A waiting birthday cake** (8.5, `8-lifecycle.md`) plays between two actions: the next one starts once the cake has played (once both have, if two are waiting). An action chosen meanwhile waits behind the others.
-- **While the player is away** (4.5, `4-passive.md`), the actions go on one after the other. One that can't be done is removed without its head shake, and a waiting cake doesn't hold the next one: an action held by a cake starts when the player leaves. A pet in bed doesn't wake up while the player is away, so the next one starts when they return. A tired pet whose next turn is the bed goes there as planned, so what waits behind it stays.
+- **While the player is away** (4.5, `4-passive.md`), the actions go on one after the other. One that can't be done is removed without its head shake, and a waiting cake doesn't hold the next one: an action held by a cake starts when the player leaves. A tired pet whose next turn is the bed goes there as planned, so what waits behind it stays.
 - The player can remove a waiting action. A choice made on a picture that has just changed does nothing: removing a waiting action at the moment the running one ends never removes another, and neither does Cancel stop the one that has just started.
 - Sleep the player didn't choose (a collapse, random sleep, the away bedtime), death and leaving **clear** the queue. Going to bed, waking up and a power nap don't.
 - Intelligence dropping below 4 removes the second one at that moment.

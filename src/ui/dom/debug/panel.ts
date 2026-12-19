@@ -245,9 +245,7 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
       }`,
     );
     L.push(`  pending collapse: ${s.pendingCollapse ? 'yes' : 'no'}`);
-    L.push(
-      `  player away: ${s.away ? `yes (tired pet goes to bed at Energy ≤ ${AWAY_BEDTIME_MAX_ENERGY}, auto-wake held)` : 'no'}`,
-    );
+    L.push(`  player away: ${s.away ? `yes (tired pet goes to bed at Energy ≤ ${AWAY_BEDTIME_MAX_ENERGY})` : 'no'}`);
 
     L.push('');
     L.push('ACTION');

@@ -615,12 +615,10 @@ describe('5.1 An action’s turn', () => {
       expect(started(events)).toEqual([['reading', at(s, 2)]]);
     });
 
-    it('held while the player is away, it starts when they return', () => {
+    it('also while the player is away', () => {
       const s = wakingSoon();
       setAway(s, s.lastSeenAt, true);
-      expect(started(advanceTo(s, at(s, 60)))).toEqual([]);
-      expect(s.queue).toEqual(['reading']);
-      expect(started(setAway(s, at(s, 60) + 9, false).events)).toEqual([['reading', at(s, 60) + 9]]);
+      expect(started(advanceTo(s, at(s, 60)))).toEqual([['reading', at(s, 2)]]);
     });
 
     it('a cake reached in bed plays before it', () => {

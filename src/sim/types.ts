@@ -227,7 +227,7 @@ export interface GameState {
   /**
    * The player is away (set by `setAway`; the app sets it when the page is hidden or closed). It belongs
    * to the player, not the pet: a new generation keeps it. While away, a tired pet goes to bed on its
-   * own and auto-wake is held until the player returns (4.5).
+   * own (4.5).
    */
   away: boolean;
 }

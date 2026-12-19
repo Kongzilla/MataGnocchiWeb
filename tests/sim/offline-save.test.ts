@@ -93,7 +93,7 @@ const END = born + 72 * H;
 
 /**
  * A 48-hour scenario with the player leaving and returning (4.5): a bedtime from the passive decay, a
- * held auto-wake that happens on return, a bedtime after an action, and one at the moment of leaving.
+ * wake-up on its own meanwhile, a bedtime after an action, and one at the moment of leaving.
  */
 const away = (value: boolean) => (s: GameState, now: number) => setAway(s, now, value);
 const AWAY_COMMANDS: Command[] = (
@@ -198,7 +198,7 @@ const QUEUE_COMMANDS: Command[] = (
 ).sort((a, b) => a[0] - b[0]);
 const QUEUE_END = born + 30 * H;
 
-/** The same around the bed: queued, then breakfast at the wake the player missed, then a wake by hand. */
+/** The same around the bed: queued, then a meal while the player is away, then a bath with them there. */
 const BED_COMMANDS: Command[] = [
   [born + 1_000, (s, now) => debugSetField(s, now, 'age', 20)],
   [born + 2_000, celebrateBirthday],
@@ -300,11 +300,15 @@ describe('3.1 Offline catch-up', () => {
       const offline = runOffline(seed, AWAY_COMMANDS, AWAY_END);
       const sleeps = offline.events.filter((e) => e.type === 'fellAsleep');
       // The passive bedtime at minute 90, after the reading, and at the moment of leaving.
-      expect(sleeps.map((e) => e.type === 'fellAsleep' && e.cause)).toEqual(['away', 'away', 'away']);
+      expect(sleeps.every((e) => e.type === 'fellAsleep' && e.cause === 'away')).toBe(true);
       expect(sleeps[0]!.at).toBe(born + 90 * MINUTE_MS);
-      expect(sleeps[2]!.at).toBe(born + 32 * H + 4_010);
-      // The auto-wake due long before the first return happens at that return.
-      expect(offline.events).toContainEqual({ type: 'wokeUp', at: born + 20 * H + 777, cause: 'auto' });
+      const reading = offline.events.find((e) => e.type === 'actionCompleted')!;
+      expect(sleeps.some((e) => e.at === reading.at)).toBe(true);
+      expect(sleeps.some((e) => e.at === born + 32 * H + 4_010)).toBe(true);
+      // The pet wakes up on its own during the first absence.
+      const wake = offline.events.find((e) => e.type === 'wokeUp')!;
+      expect(wake).toMatchObject({ cause: 'auto' });
+      expect(wake.at).toBeLessThan(born + 20 * H);
       expect(offline.events.some((e) => e.type === 'collapsed')).toBe(false);
       for (const chunkSeed of [10, 20, 30]) {
         const live = runLive(seed, chunkSeed, AWAY_COMMANDS, AWAY_END);

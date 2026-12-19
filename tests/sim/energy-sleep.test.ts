@@ -524,33 +524,26 @@ describe('Sleeping in bed and waking up', () => {
       expect(egg.away).toBe(true);
     });
 
-    it('auto-wake is held, and a due wake happens when the player returns', () => {
+    it('the pet still wakes up on its own, at the same minute as with the player there', () => {
       const s = pet('regular', { health: 5, happiness: 3 });
       goToBed(s, at(s, 0));
+      const present = structuredClone(s);
       setAway(s, at(s, 1), true);
-      runTo(s, 270); // Energy 5: the delay is drawn as usual
+      runTo(s, 270); // Energy 5: the delay is drawn
       const wakeAt = s.autoWakeAtMinute!;
-      expect(wakeAt).not.toBeNull();
-      const events = runTo(s, wakeAt + 100);
-      expect(s.inBed).toBe(true);
-      expect(events.some((e) => e.type === 'wokeUp')).toBe(false);
-      const happiness = s.stats.happiness;
-      const back = at(s, wakeAt + 100) + 12_345;
-      const r = setAway(s, back, false);
-      expect(r.events).toEqual([{ type: 'wokeUp', at: back, cause: 'auto' }]);
+      expect(runTo(s, wakeAt)).toContainEqual({ type: 'wokeUp', at: at(s, wakeAt), cause: 'auto' });
       expect(s.inBed).toBe(false);
-      expect(s.stats.happiness).toBe(happiness); // no tired-wake cost
+      runTo(present, wakeAt);
+      expect({ ...s, away: false }).toEqual(present);
     });
 
-    it('returning before the wake is due leaves the pet asleep until then', () => {
-      const s = pet('regular', { health: 5, happiness: 3 });
+    it('a pet kept in bed past its wake-up time by an older version wakes up at the next minute', () => {
+      const s = pet('regular', { energy: 2 });
       goToBed(s, at(s, 0));
-      setAway(s, at(s, 1), true);
-      runTo(s, 270);
-      const wakeAt = s.autoWakeAtMinute!;
-      expect(setAway(s, at(s, wakeAt - 10), false).events).toEqual([]);
-      expect(s.inBed).toBe(true);
-      expect(runTo(s, wakeAt)).toContainEqual({ type: 'wokeUp', at: at(s, wakeAt), cause: 'auto' });
+      setStats(s, { energy: 5 });
+      s.autoWakeAtMinute = s.minutesAlive - 100;
+      s.away = true;
+      expect(runTo(s, 1)).toContainEqual({ type: 'wokeUp', at: at(s, 1), cause: 'auto' });
     });
 
     it('a new generation keeps it: it is the player who is away, not the pet', () => {

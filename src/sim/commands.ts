@@ -10,7 +10,7 @@ import {
 import { TIRED_WAKE_HAPPINESS, TIRED_WAKE_MAX_ENERGY, WAKE_MIN_ENERGY } from './constants';
 import { birthdayPending, hatch, lookStage, startNextGeneration } from './lifecycle';
 import { advanceTo } from './simulate';
-import { checkAutoWake, checkAwayBedtime, enterBed, leaveBed } from './sleep';
+import { checkAwayBedtime, enterBed, leaveBed } from './sleep';
 import { changeStat } from './stats';
 import { syncConditionalTimers } from './timers';
 import type { ActionId, CommandResult, GameState, PetType, QueueItem, RefusalReason, SimEvent } from './types';
@@ -139,16 +139,14 @@ export function cancelAction(s: GameState, now: number, shownStart?: number): Co
 
 /**
  * The player leaves (`away` true: the page is hidden or closed) or returns (false). Never refused.
- * Leaving puts a tired pet to bed at once (Energy ≤ 0.5, awake, not busy); returning lets a held
- * auto-wake that is due happen now (4.5). An action held by a waiting cake (8.5) starts when the
- * player leaves, and one waiting for that held wake when they return (5.1).
+ * Leaving puts a tired pet to bed at once (Energy ≤ 0.5, awake, not busy, 4.5), and an action held by
+ * a waiting cake (8.5) starts then (5.1).
  */
 export function setAway(s: GameState, now: number, away: boolean): CommandResult {
   const events = advanceTo(s, now);
   s.away = away;
-  if (s.phase === 'alive') {
-    if (away) checkAwayBedtime(s, now, events);
-    else checkAutoWake(s, now, events);
+  if (away && s.phase === 'alive') {
+    checkAwayBedtime(s, now, events);
     syncConditionalTimers(s);
     startNextQueued(s, now, events);
   }
