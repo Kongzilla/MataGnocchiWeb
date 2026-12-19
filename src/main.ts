@@ -1,12 +1,12 @@
 import { DebugClock } from './app/clock';
 import { randomSeed } from './app/seed';
-import { PlayingCopy } from './app/playingCopy';
+import { PLAY_LOCK, PlayingCopy } from './app/playingCopy';
 import type { RunningGame } from './app/playingCopy';
 import { SAVE_KEY, browserStore, closableStore, openSave, readSaveText, saveGame } from './app/storage';
 import type { ClosableStore } from './app/storage';
 import { Updates } from './app/updates';
 import { createGame } from './sim';
-import { NEWER_SAVE_NOTICE, OTHER_TAB_NOTICE } from './ui/constants';
+import { ASIDE_NOTICE, NEWER_SAVE_NOTICE, OTHER_TAB_NOTICE } from './ui/constants';
 import { GameController } from './ui/controller';
 import { mountApp } from './ui/dom/app';
 import { showNotice } from './ui/dom/notice';
@@ -118,33 +118,74 @@ const updates = new Updates({
   later,
 });
 
-const copy = new PlayingCopy({
-  locks: navigator.locks,
-  start,
-  beforePlay: async () => {
-    const reloading = await updates.switchIfReady();
-    if (reloading) location.reload();
-    else updates.look();
-    return reloading;
+/** Between the copies of the game: "I was opened or clicked at this time" (spec 3.1). */
+function openChannel(): BroadcastChannel | null {
+  try {
+    return new BroadcastChannel(PLAY_LOCK);
+  } catch {
+    // An old browser, or site data blocked: the other copy has to be hidden or closed.
+    return null;
+  }
+}
+const channel = openChannel();
+
+/** Kept in this tab across the game's own reloads: when the player last opened or clicked it (spec 3.1). */
+const CLAIM_KEY = 'matagnocchi.claim';
+/** Read once: a reload asked by the player counts as opening the game. */
+function takeReloadClaim(): number | null {
+  try {
+    const at = sessionStorage.getItem(CLAIM_KEY);
+    sessionStorage.removeItem(CLAIM_KEY);
+    return at === null ? null : Number(at);
+  } catch {
+    return null;
+  }
+}
+function reload(claimedAt: number): void {
+  try {
+    if (Number.isFinite(claimedAt)) sessionStorage.setItem(CLAIM_KEY, String(claimedAt));
+  } catch {
+    // Site data blocked: the reload counts as opening the game.
+  }
+  location.reload();
+}
+
+const copy = new PlayingCopy(
+  {
+    locks: navigator.locks,
+    start,
+    beforePlay: async () => {
+      const switched = await updates.switchIfReady();
+      if (!switched) updates.look();
+      return switched;
+    },
+    showWaiting: (steppedAside) => {
+      document.getElementById('debug')?.replaceChildren();
+      if (steppedAside) showNotice(root, ASIDE_NOTICE, { playHere: () => copy.focused() });
+      else showNotice(root, OTHER_TAB_NOTICE);
+    },
+    claim: (at) => channel?.postMessage(at),
+    now: () => Date.now(),
+    readSave: () => readSaveText(storage()),
+    reload,
+    later,
   },
-  showWaiting: () => {
-    document.getElementById('debug')?.replaceChildren();
-    showNotice(root, OTHER_TAB_NOTICE);
-  },
-  readSave: () => readSaveText(storage()),
-  reload: () => location.reload(),
-  later,
-});
+  takeReloadClaim(),
+);
 
 const isVisible = () => document.visibilityState === 'visible';
-document.addEventListener('visibilitychange', () => (isVisible() ? copy.shown() : copy.hidden(false)));
-window.addEventListener('pagehide', () => copy.hidden(true));
+document.addEventListener('visibilitychange', () => (isVisible() ? copy.shown() : copy.hidden()));
+window.addEventListener('focus', () => copy.focused());
+window.addEventListener('pagehide', () => copy.hidden());
 // Back from the back-forward cache: the page was left, not closed.
 window.addEventListener('pageshow', (e) => {
   if (e.persisted && isVisible()) copy.shown();
+});
+channel?.addEventListener('message', (e: MessageEvent<unknown>) => {
+  if (typeof e.data === 'number') copy.claimedElsewhere(e.data);
 });
 window.addEventListener('storage', (e) => {
   if (e.key === SAVE_KEY) copy.saveChanged(e.newValue);
 });
 // A page opened in a background tab starts when it is first shown.
-if (isVisible()) copy.shown();
+if (isVisible()) copy.shown(true);
