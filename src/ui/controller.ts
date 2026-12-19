@@ -10,6 +10,7 @@ import {
   sendGhostToHeaven,
   setAway,
   startAction,
+  unqueueAction,
   wakeUp,
 } from '../sim';
 import { appearanceFromState } from '../render/appearance';
@@ -17,13 +18,25 @@ import { pickAnimation } from '../render/compose';
 import { ANIMATIONS } from '../render/sprites';
 import { idleTripInMiddle } from '../render/sprites/idleTrip';
 import type { CommandResult, GameState, SimEvent } from '../sim';
-import { BIRTHDAY_MS, CLOSED_GAP_MS, DEPARTURE_MS, GHOST_RISE_MS, HATCH_POP_MS, SUSPEND_GAP_MS } from './constants';
+import {
+  BIRTHDAY_MS,
+  CLOSED_GAP_MS,
+  DEPARTURE_MS,
+  GHOST_RISE_MS,
+  HATCH_POP_MS,
+  QUEUE_CONFIRM_MS,
+  QUEUE_JOIN_MS,
+  QUEUE_TAP_BLOCK_MS,
+  SUSPEND_GAP_MS,
+} from './constants';
 import { actionClock, idleClock, noEffects, tapEgg } from './effects';
 import type { Effects } from './effects';
 import { ACTION_LABELS, BED_LABELS } from './menu';
 import type { MenuItemId } from './menu';
 import { MAIN, back, mainButtons, normalizeNav, openCategory, toggleMenu, toggleStats } from './nav';
 import type { CategoryId, Nav } from './nav';
+import { queueMoved, queuePlaces, showsQueue } from './queue';
+import type { QueuePlaces } from './queue';
 import { hitEgg, hitGhost, isIdleTrip, sceneLayers } from './scene';
 import type { Scene, ScreenCommand } from './scene';
 import { controlsView } from './view';
@@ -65,7 +78,16 @@ export type Press =
   | { kind: 'item'; id: MenuItemId }
   | { kind: 'back' }
   | { kind: 'close' }
-  | { kind: 'cancel' };
+  /**
+   * Cancel, on the young pet's button, or on the frame's running action, which asks first (9.1).
+   * `startedAt`: the start of the action the frame showed, null for the bed (the pet wakes up); left
+   * out by the button.
+   */
+  | { kind: 'cancel'; startedAt?: number | null }
+  /** The frame's waiting action at this place: remove it. */
+  | { kind: 'unqueue'; index: number; startedAt: number | null }
+  /** The frame's +: open the actions menu. */
+  | { kind: 'add' };
 
 export class GameController {
   nav: Nav = MAIN;
@@ -74,11 +96,20 @@ export class GameController {
   private saved = { lastTickAt: NaN, phase: '', generation: NaN };
   /** Wall-clock ms of the last update or command, or null before the first one. */
   private lastWall: number | null = null;
+  /** What the queue frame holds, and when its icons last moved (real-time ms): taps wait a little then (9.1). */
+  private places: QueuePlaces;
+  private placesMovedAt = -Infinity;
+  /** When the frame's running action was tapped a first time (real-time ms), until it is answered (9.1). */
+  private askedAt: number | null = null;
+  /** The last action that joined the queue, and when (real-time ms): its icon hops (9.1). */
+  private joined: { index: number; at: number } | null = null;
 
   constructor(
     public state: GameState,
     private readonly deps: ControllerDeps,
-  ) {}
+  ) {
+    this.places = queuePlaces(state);
+  }
 
   /** Game time now. */
   now(): number {
@@ -113,10 +144,29 @@ export class GameController {
     this.catchUpSuspend();
     const events = advanceTo(this.state, this.now());
     if (events.length > 0 || this.changedSinceSave()) this.save();
+    this.afterSim(events);
     this.notify({ events });
     this.runLifecycleEffects();
     this.nav = normalizeNav(this.nav, this.state, this.birthdayPlaying());
     this.lastWall = this.deps.wallNow();
+  }
+
+  /**
+   * What the frame and the pet show of what the sim just did: icons that moved hold the taps back for a
+   * moment (9.1), and a waiting action refused at its turn shakes the head, once for several (5.1).
+   */
+  private afterSim(events: SimEvent[]): void {
+    const places = queuePlaces(this.state);
+    if (queueMoved(this.places, places)) {
+      this.placesMovedAt = this.deps.realNow();
+      this.askedAt = null;
+      this.joined = null;
+    }
+    this.places = places;
+    if (events.some((e) => e.type === 'actionQueued')) {
+      this.joined = { index: this.state.queue.length - 1, at: this.deps.realNow() };
+    }
+    if (events.some((e) => e.type === 'queueRefused' && e.headShake)) this.effects.headShakeAt = this.deps.realNow();
   }
 
   /**
@@ -231,6 +281,7 @@ export class GameController {
   command(label: string, run: (s: GameState, now: number) => CommandResult): CommandResult {
     const result = run(this.state, this.now());
     if (!result.ok && result.headShake) this.effects.headShakeAt = this.deps.realNow();
+    this.afterSim(result.events);
     this.syncClocks();
     this.nav = normalizeNav(this.nav, this.state, this.birthdayPlaying());
     this.save();
@@ -267,6 +318,7 @@ export class GameController {
   /** A debug-only change (set a stat, new egg...): apply it now, then save. */
   mutate(run: (s: GameState, now: number) => SimEvent[]): void {
     const events = run(this.state, this.now());
+    this.afterSim(events);
     this.nav = normalizeNav(this.nav, this.state, this.birthdayPlaying());
     this.save();
     this.notify({ events });
@@ -277,6 +329,9 @@ export class GameController {
     this.state = s;
     this.nav = MAIN;
     this.effects = noEffects();
+    this.places = queuePlaces(s);
+    this.askedAt = null;
+    this.joined = null;
     this.save();
     this.notify({ events: [] });
   }
@@ -284,6 +339,8 @@ export class GameController {
   /** A button of the controls. Returns the command result when the button sent a command. */
   press(p: Press): CommandResult | null {
     const buttons = mainButtons(this.state, this.birthdayPlaying());
+    const asking = this.asking();
+    this.askedAt = null; // any button answers the frame's question
     switch (p.kind) {
       case 'chart':
         if (buttons.chart) this.nav = toggleStats(this.nav);
@@ -302,21 +359,48 @@ export class GameController {
         break;
       case 'item': {
         const result = this.selectItem(p.id);
-        // Started (or went to bed, or woke up): back to the pet. Refused: the menu stays open.
-        if (result.ok) this.nav = MAIN;
+        // Started (or went to bed, or woke up): back to the pet. Refused or queued: the menu stays open.
+        if (result.ok && !result.events.some((e) => e.type === 'actionQueued')) this.nav = MAIN;
         return result;
       }
-      case 'cancel':
-        return this.command('Cancel', cancelAction);
+      case 'add':
+        if (this.nav.screen !== 'menu') return this.press({ kind: 'actions' });
+        break;
+      case 'cancel': {
+        const { startedAt } = p;
+        if (startedAt === undefined) return this.command('Cancel', cancelAction);
+        if (this.frameHeld()) return null;
+        if (!asking) {
+          this.askedAt = this.deps.realNow();
+          return null;
+        }
+        if (startedAt === null) return this.command(BED_LABELS.wake, wakeUp);
+        return this.command('Cancel', (s, now) => cancelAction(s, now, startedAt));
+      }
+      case 'unqueue':
+        if (this.frameHeld()) return null;
+        return this.command('Remove from the queue', (s, now) => unqueueAction(s, now, p.index, p.startedAt));
     }
     this.nav = normalizeNav(this.nav, this.state, this.birthdayPlaying());
     return null;
   }
 
+  /** The frame's icons have just moved: a tap on it may be meant for another one (9.1). */
+  private frameHeld(): boolean {
+    return showsQueue(this.state) && this.deps.realNow() - this.placesMovedAt < QUEUE_TAP_BLOCK_MS;
+  }
+
+  /** The frame's running action has been tapped once, and waits for the second tap (9.1). */
+  private asking(): boolean {
+    return this.askedAt !== null && this.deps.realNow() - this.askedAt < QUEUE_CONFIRM_MS;
+  }
+
   /** What the HTML controls show right now. */
   view(): ControlsView {
     const { installCard } = this.deps;
-    return controlsView(this.state, this.nav, this.now(), { birthday: this.birthdayPlaying(), installCard });
+    const hopping = this.joined !== null && this.deps.realNow() - this.joined.at < QUEUE_JOIN_MS;
+    const queue = { asking: this.asking(), joined: hopping ? this.joined!.index : null };
+    return controlsView(this.state, this.nav, this.now(), { birthday: this.birthdayPlaying(), installCard, queue });
   }
 
   /**

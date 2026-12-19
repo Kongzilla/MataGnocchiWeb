@@ -36,6 +36,8 @@
         --border: #1a1a1a;
         --button: #fff3cf;
         --button-on: #f3d58a;
+        --running: #cfe3f7;
+        --dashes: #978c73;
       }
       /* Dark: the system's choice, unless the debug panel forces a theme (data-theme on <html>). */
       @media (prefers-color-scheme: dark) {
@@ -47,6 +49,8 @@
           --border: #0d0d0d;
           --button: #3a362e;
           --button-on: #6b5a2e;
+          --running: #2f4a66;
+          --dashes: #6d685e;
         }
       }
       :root[data-theme='dark'] {
@@ -57,6 +61,8 @@
         --border: #0d0d0d;
         --button: #3a362e;
         --button-on: #6b5a2e;
+        --running: #2f4a66;
+        --dashes: #6d685e;
       }
       * { box-sizing: border-box; }
       /* Phones (spec 9.0): no reload by pulling down, no double-tap zoom, no text grown sideways. Two-finger zoom stays. */
@@ -100,7 +106,27 @@
       .controls button[aria-pressed='true'] { background: var(--button-on); }
       .controls button:disabled { cursor: default; opacity: 0.45; }
       .controls button.cancel { background: #f2a0a8; color: #1a1a1a; }
-      .panel:empty { display: none; }
+      /* The queue frame (spec 9.1): flat places, the running action under Stats, the waiting ones under Actions. */
+      .queue { flex: none; height: 48px; display: flex; gap: 8px; }
+      .queue > div { flex: 1 1 0; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+      .controls .queue .place { /* .controls: ahead of the buttons' own style */
+        min-width: 0; min-height: 0; height: 48px; padding: 0; position: relative;
+        background: var(--button); border: 3px solid var(--border); box-shadow: none; font-size: 13px;
+      }
+      .controls .queue .now .place { background: var(--running); }
+      .controls .queue .place.asking { background: #f2a0a8; color: #1a1a1a; }
+      .controls .queue .place.empty { background: none; border: 2px dashed var(--dashes); }
+      .controls .queue button:active { transform: none; filter: brightness(0.9); }
+      .queue .icon + .icon { position: absolute; top: 2px; right: 2px; } /* the × */
+      .queue .plus {
+        width: 15px; height: 15px;
+        background: linear-gradient(var(--dashes) 0 0) center / 15px 3px no-repeat, linear-gradient(var(--dashes) 0 0) center / 3px 15px no-repeat;
+      }
+      /* An action that joins the queue (QUEUE_JOIN_MS): its icon hops, in steps like the pet. */
+      .queue .hop { animation: hop 300ms step-end; }
+      @keyframes hop { 0% { transform: translateY(-3px); } 25% { transform: translateY(-6px); } 50% { transform: translateY(-3px); } 75% { transform: none; } }
+      @media (prefers-reduced-motion: reduce) { .queue .hop { animation: none; } }
+      .panel:empty, .queue:empty { display: none; }
       /* The open menu or stats screen scrolls inside its frame. At least one row of tiles high (157 px): only a
          window too short for that scrolls as a whole. */
       .panel {

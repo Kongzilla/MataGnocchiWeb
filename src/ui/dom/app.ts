@@ -18,6 +18,8 @@ import { INSTALL_ADD, INSTALL_SHARE, INSTALL_TITLE, INSTALL_WARNING } from '../i
 import { pageLayout } from '../layout';
 import { infoParts } from '../menu';
 import type { MenuItemView } from '../menu';
+import { showsQueue } from '../queue';
+import type { PlaceView, QueueView } from '../queue';
 import type { CategoriesView, ControlsView, ItemsView, PanelView, StatsView } from '../view';
 import { barCanvas, birthdayBarCanvas, iconCanvas } from './icons';
 import { currentTheme } from './theme';
@@ -59,16 +61,19 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
   const canvas = el('canvas', { className: 'screen' });
   const screen = new PixelScreen(canvas, SCREEN_WIDTH, SCREEN_HEIGHT);
   const buttons = el('div', { className: 'buttons' });
+  const queue = el('div', { className: 'queue' });
   const panel = el('div', { className: 'panel' });
   const card = el('div', { className: 'card-place' });
   const game = el('main', { className: 'game' }, [
     el('div', { className: 'screen-box' }, [canvas]),
-    el('div', { className: 'controls' }, [buttons, panel, card]),
+    el('div', { className: 'controls' }, [buttons, queue, panel, card]),
   ]);
   root.append(game);
 
   // ----- layout: the largest scale that leaves room for the controls (7.1, 9.0) -----
   let compactStats = false;
+  /** The room kept for the queue frame (9.1): it comes with the adult cake and goes with the next egg. */
+  let queueRoom = false;
   function layout(): void {
     // The page's own size, not the window's: `innerWidth` changes with a two-finger zoom on iPhone.
     // The padding holds the safe areas (notch, home bar), on top of the page's own padding.
@@ -78,7 +83,8 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     const safeX = px(style.paddingLeft) + px(style.paddingRight) - sidePadding;
     const safeY = px(style.paddingTop) + px(style.paddingBottom) - 2 * PAGE_PADDING;
     const ratio = window.devicePixelRatio;
-    const page = pageLayout(px(style.width) - safeX, px(style.height) - safeY, ratio);
+    queueRoom = showsQueue(controller.state);
+    const page = pageLayout(px(style.width) - safeX, px(style.height) - safeY, ratio, queueRoom);
     root.classList.toggle('beside', page.beside);
     canvas.classList.toggle('no-side-borders', !page.sideBorders);
     screen.setScale(page.scale, ratio);
@@ -123,7 +129,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     return b;
   }
 
-  function renderButtons(view: ControlsView): Node[] {
+  function renderButtons(view: Omit<ControlsView, 'queue'>): Node[] {
     const out: Node[] = [];
     const { chart, primary } = view.buttons;
     if (chart)
@@ -140,6 +146,41 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
       out.push(button(what, press({ kind: 'cancel' }), { className: 'cancel' }));
     }
     return out;
+  }
+
+  /**
+   * The queue frame (9.1): the running action under Stats, then a place per action that can wait under
+   * Actions. Icons only; the names are for screen readers.
+   */
+  function renderQueue(view: QueueView, theme: Theme): Node[] {
+    const { startedAt, confirm, joined } = view;
+    const place = (v: PlaceView, p: Press, question: string | null = null, hops = false): Node => {
+      if (v.kind === 'empty') return el('span', { className: 'place empty' });
+      if (v.kind === 'add') {
+        const add = button([el('span', { className: 'plus' })], press({ kind: 'add' }), { className: 'place empty' });
+        return named(add, 'Add an action');
+      }
+      const icon = iconCanvas(v.icon);
+      if (hops) icon.classList.add('hop');
+      if (question) return named(button([icon, question], press(p), { className: 'place asking' }), question);
+      const cross = iconCanvas('icon.close', 1, theme === 'dark' ? DARK_PAGE_ICON : null);
+      return named(button([icon, cross], press(p), { className: 'place' }), v.name);
+    };
+    return [
+      el('div', { className: 'now' }, [place(view.current, { kind: 'cancel', startedAt }, confirm)]),
+      el(
+        'div',
+        { className: 'next' },
+        view.waiting.map((v, index) => place(v, { kind: 'unqueue', index, startedAt }, null, index === joined)),
+      ),
+    ];
+  }
+
+  /** An icon button's name, for screen readers and as a tooltip. */
+  function named(b: HTMLButtonElement, name: string): Node {
+    b.setAttribute('aria-label', name);
+    b.title = name;
+    return b;
   }
 
   function renderStats(stats: StatsView, theme: Theme): Node[] {
@@ -245,7 +286,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     return p === null ? '' : p.kind === 'items' ? `items ${p.category.label}` : p.kind;
   }
 
-  function renderPanel(view: ControlsView, theme: Theme): Node[] {
+  function renderPanel(view: Omit<ControlsView, 'queue'>, theme: Theme): Node[] {
     const p = view.panel;
     if (p === null) return [];
     switch (p.kind) {
@@ -264,10 +305,12 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
   // size are part of it: what is drawn follows them.
   let lastKey = '';
   let lastPanel = '';
+  let lastQueue = '';
   const countdowns = new Map<string, HTMLElement>();
   function renderControls(): void {
-    const view = controller.view();
+    const { queue: frame, ...view } = controller.view();
     const theme = currentTheme();
+    updateQueue(frame, theme);
     const structure = JSON.stringify(view, (k, v: unknown) => (k === 'countdown' ? undefined : v));
     const key = `${theme} ${compactStats} ${structure}`;
     if (key === lastKey) {
@@ -290,6 +333,19 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     card.replaceChildren(...(view.installCard ? [renderInstallCard()] : []));
     const list = panel.querySelector('.scroll');
     if (list) list.scrollTop = scrollTop;
+  }
+
+  /**
+   * The queue frame is rebuilt on its own, so its icon's hop isn't cut short by the menu. The keyboard
+   * focus stays on its place: the running action is pressed twice (9.1).
+   */
+  function updateQueue(view: QueueView | null, theme: Theme): void {
+    const key = `${theme} ${JSON.stringify(view)}`;
+    if (key === lastQueue) return;
+    lastQueue = key;
+    const focused = [...queue.querySelectorAll('.place')].indexOf(document.activeElement!);
+    queue.replaceChildren(...(view ? renderQueue(view, theme) : []));
+    if (focused >= 0) queue.querySelectorAll<HTMLElement>('.place')[focused]?.focus({ preventScroll: true });
   }
 
   // ----- game screen -----
@@ -320,6 +376,8 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
   // ----- loop -----
   function refresh(): void {
     controller.update();
+    // The frame appears or goes away: the controls need another amount of room.
+    if (showsQueue(controller.state) !== queueRoom) layout();
     draw();
     renderControls();
   }

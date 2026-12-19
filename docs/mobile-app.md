@@ -24,7 +24,7 @@ Picked by the user, with what was left aside:
 
 ## Layout
 - The scale comes from the window, the safe areas and the display's pixel ratio (`devicePixelRatio`, `dpr`): the largest whole number of display pixels per logical pixel that fits. The canvas holds exactly that many pixels, and its CSS size is that number divided by `dpr`. This is a pure function, tested with the table below. It runs again on `resize` and when `dpr` changes.
-- Room kept for the controls is computed from constants (buttons, gaps, title row, tile rows), not measured, so it can't depend on what is open: 337 px with two rows, 255 px with one. Milestone 8 adds the queue frame's height to it, which will cost some phones one step of scale.
+- Room kept for the controls is computed from constants (buttons, gaps, title row, tile rows), not measured, so it can't depend on what is open: 337 px with two rows, 255 px with one. The queue frame (milestone 8, 58 px with its gap) isn't added to it: the user preferred the pet's screen to keep its size at the adult cake, so on the smallest phones the open menu shows one row and a half, and scrolls. The screen only loses a step where less than one row would be left.
 - Expected screen widths, border included, with the sizes above (exact paddings may move one by a step). The browser's bars take height, so the same phone can get a smaller screen there than in the installed app:
 
 | Window | dpr | Screen |

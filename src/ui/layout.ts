@@ -7,6 +7,7 @@ import {
   PAGE_PADDING,
   PANEL_CHROME,
   PANEL_GAP,
+  QUEUE_FRAME,
   SCREEN_BORDER,
   SMALL_SCREEN_SCALE,
   STATS_HEIGHT,
@@ -40,9 +41,11 @@ function roomBelow(rows: number): number {
 
 /**
  * Where the controls go and how big the screen is (spec 7.1, 9.0), from the window without its safe
- * areas, in CSS pixels, and the display's pixel ratio.
+ * areas, in CSS pixels, and the display's pixel ratio. The queue frame (9.1) takes its room from the
+ * menu, not from the screen, as long as one row of tiles is left.
  */
-export function pageLayout(width: number, height: number, dpr: number): PageLayout {
+export function pageLayout(width: number, height: number, dpr: number, queueFrame = false): PageLayout {
+  const frame = queueFrame ? QUEUE_FRAME + PAGE_GAP : 0;
   /** The largest scale up to this one that is a whole number of display pixels. */
   const step = (scale: number) => Math.floor(scale * dpr + EPSILON) / dpr;
   /** The smallest one from this scale up. */
@@ -61,11 +64,13 @@ export function pageLayout(width: number, height: number, dpr: number): PageLayo
     scale = Math.min(byWidth, byHeight(2));
     const least = stepUp(SMALL_SCREEN_SCALE);
     if (scale < least) scale = Math.max(scale, Math.min(least, byWidth, byHeight(1)));
+    if (queueFrame) scale = Math.min(scale, step((height - roomBelow(1) - frame) / SCREEN_HEIGHT));
   }
   scale = Math.max(scale, stepUp(1));
 
   const screenHeight = SCREEN_HEIGHT * scale + 2 * SCREEN_BORDER;
-  const panelHeight = height - 2 * PAGE_PADDING - MAIN_BUTTONS - PAGE_GAP - (beside ? 0 : screenHeight + PAGE_GAP);
+  const panelHeight =
+    height - 2 * PAGE_PADDING - MAIN_BUTTONS - PAGE_GAP - frame - (beside ? 0 : screenHeight + PAGE_GAP);
   const twoRows = panelHeight - PANEL_CHROME - BUTTON_ROW - PANEL_GAP - TILE_GAP;
   return {
     beside,

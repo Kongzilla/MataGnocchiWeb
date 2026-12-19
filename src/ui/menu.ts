@@ -1,10 +1,10 @@
-import { actionCost, actionOffered, actionStatus, isBusy, jobLevel } from '../sim';
+import { actionCost, actionOffered, actionStatus, bedStatus, isBusy, jobLevel, queueSlots } from '../sim';
 import type { ActionId, GameState } from '../sim';
 import { formatCountdown, formatJobLevel } from './format';
 import type { CategoryId } from './nav';
 
 // The actions menu (9.3): categories, their items, and what each button shows. Every state
-// comes from the simulation (actionStatus, actionCost, jobLevel, isBusy, inBed): no rule is decided here.
+// comes from the simulation (actionStatus, bedStatus, actionCost, jobLevel, isBusy, inBed): no rule is decided here.
 
 /** A menu item: an action, or the bed (Sleep in bed / Wake up, see goToBed and wakeUp). */
 export type MenuItemId = ActionId | 'bed';
@@ -94,7 +94,7 @@ export const BED_ICONS = { sleep: 'icon.item.bed', wake: 'icon.item.wakeUp' } as
  * - enabled: selectable. If the pet refuses, the result asks for a head shake.
  * - cooldown: greyed out, with a countdown to `readyAt`.
  * - unaffordable: greyed out with its price, no countdown; selecting it does nothing.
- * - disabled: not offered right now (asleep, busy, not alive).
+ * - disabled: not offered right now (asleep, busy, not alive, the queue is full or already has it).
  */
 export type ItemState =
   | { kind: 'enabled' }
@@ -115,9 +115,9 @@ export interface MenuItemView {
 
 export function itemView(s: GameState, now: number, id: MenuItemId): MenuItemView {
   if (id === 'bed') {
-    // Sleep in bed / Wake up has no status of its own: any refusal comes back from the command.
+    // In bed it is Wake up, which has no status: any refusal comes back from the command.
     const which = s.inBed ? 'wake' : 'sleep';
-    const offered = s.phase === 'alive' && !isBusy(s);
+    const offered = s.inBed ? s.phase === 'alive' : bedStatus(s).kind !== 'unavailable';
     return {
       id,
       label: BED_LABELS[which],
@@ -166,7 +166,10 @@ export interface CategoryView {
   id: CategoryId;
   label: string;
   icon: string;
-  /** False when none of its items is offered (asleep in bed: only Sleeping is). */
+  /**
+   * False when none of its items is offered (a young pet asleep in bed: only Sleeping is). Always true
+   * for an adult that is busy or in bed: the queue greys out actions, not categories (9.3).
+   */
   enabled: boolean;
 }
 
@@ -176,11 +179,12 @@ function offeredItems(s: GameState, c: Category): MenuItemId[] {
 }
 
 export function categoryViews(s: GameState, now: number): CategoryView[] {
+  const canQueue = (isBusy(s) || s.inBed) && queueSlots(s) > 0;
   return CATEGORIES.map((c) => ({
     id: c.id,
     label: c.label,
     icon: c.icon,
-    enabled: offeredItems(s, c).some((id) => itemView(s, now, id).state.kind !== 'disabled'),
+    enabled: canQueue || offeredItems(s, c).some((id) => itemView(s, now, id).state.kind !== 'disabled'),
   }));
 }
 

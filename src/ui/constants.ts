@@ -88,6 +88,21 @@ export const GHOST_HIT_MARGIN = 2;
  */
 export const EGG_TAPS = { count: 3, windowMs: 1500, squashMs: FRAME_MS, hitMargin: 2 } as const;
 
+/**
+ * Taps on the queue frame (9.1) are ignored for this long, in real time, once its icons have moved:
+ * a finger on its way to an action that just ended would cancel or remove the next one.
+ */
+export const QUEUE_TAP_BLOCK_MS = 500;
+/**
+ * A tap on the running action (9.1) only asks, so a stray one never loses a long job: a second tap
+ * within this long, in real time, stops it.
+ */
+export const QUEUE_CONFIRM_MS = 3000;
+export const CANCEL_QUESTION = 'Cancel?';
+export const WAKE_QUESTION = 'Wake up?';
+/** The icon of an action that joins the queue hops for this long (9.1): the menu stays open over the pet. */
+export const QUEUE_JOIN_MS = 300;
+
 /** Save at least this often (spec 3.1), on top of saving after every state change. */
 export const AUTOSAVE_MS = 30_000;
 /**
@@ -162,6 +177,8 @@ export const PAGE_GAP = 10;
 export const SCREEN_BORDER = 4;
 /** The main buttons: a 36 px icon, its padding and border. Their shadow is in the gap below. */
 export const MAIN_BUTTONS = 54;
+/** The queue frame under them, from the adult cake (9.1). */
+export const QUEUE_FRAME = 48;
 /** The menu's title row: 48 px and the buttons' 3 px shadow. */
 export const BUTTON_ROW = 51;
 /** The panel's border (3 px) and padding (8 px, the buttons' shadows included), top and bottom. */

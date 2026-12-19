@@ -7,6 +7,8 @@ import { ACTION_ICONS, ACTION_LABELS, category, categoryViews, itemViews } from 
 import type { CategoryView, MenuItemView } from './menu';
 import { mainButtons } from './nav';
 import type { CategoryId, MainButtons, Nav } from './nav';
+import { queueView } from './queue';
+import type { QueueOptions, QueueView } from './queue';
 
 // What the HTML controls show (the buttons under the screen and the open panel), as plain data.
 // The DOM glue renders it; the tests read it.
@@ -70,6 +72,8 @@ export interface ControlsView {
   buttons: MainButtons;
   /** While busy: the action that Cancel stops (5.1). */
   busy: { label: string; icon: string } | null;
+  /** The queue frame (9.1), from the adult cake; null before it. */
+  queue: QueueView | null;
   /** Which of the main buttons is open, for its pressed look. */
   open: 'stats' | 'menu' | null;
   panel: PanelView;
@@ -117,13 +121,18 @@ export interface ControlsOptions {
   birthday?: boolean;
   /** This browser needs the install card (9.7, `needsInstallCard`). */
   installCard?: boolean;
+  /** What the queue frame's taps have set going (9.1). */
+  queue?: Pick<QueueOptions, 'asking' | 'joined'>;
 }
 
 export function controlsView(s: GameState, nav: Nav, now: number, opts: ControlsOptions = {}): ControlsView {
   const a = s.action;
+  const buttons = mainButtons(s, opts.birthday ?? false);
+  const canAdd = buttons.primary?.kind === 'actions' && buttons.primary.enabled;
   return {
-    buttons: mainButtons(s, opts.birthday ?? false),
+    buttons,
     busy: a ? { label: ACTION_LABELS[a.id], icon: ACTION_ICONS[a.id] } : null,
+    queue: queueView(s, { canAdd, ...opts.queue }),
     open: nav.screen === 'main' ? null : nav.screen,
     panel: panelView(s, nav, now),
     installCard: (opts.installCard ?? false) && s.phase === 'egg',
