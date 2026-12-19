@@ -4,6 +4,7 @@ import { PlayingCopy } from './app/playingCopy';
 import type { RunningGame } from './app/playingCopy';
 import { SAVE_KEY, browserStore, closableStore, openSave, readSaveText, saveGame } from './app/storage';
 import type { ClosableStore } from './app/storage';
+import { Updates } from './app/updates';
 import { createGame } from './sim';
 import { NEWER_SAVE_NOTICE, OTHER_TAB_NOTICE } from './ui/constants';
 import { GameController } from './ui/controller';
@@ -37,7 +38,7 @@ async function start(): Promise<RunningGame | null> {
   const save = openSave(store);
   // A save from a newer version (spec 3.1): the game doesn't run, so nothing writes over it.
   if (save.kind === 'newer') {
-    showNotice(root, NEWER_SAVE_NOTICE, { reload: true });
+    showNotice(root, NEWER_SAVE_NOTICE, { reload: () => updates.getNewest() });
     return null;
   }
   const debugClock = import.meta.env.DEV || import.meta.env.VITE_GALLERY === '1' ? new DebugClock(store) : null;
@@ -66,7 +67,6 @@ async function start(): Promise<RunningGame | null> {
       mountDebugPanel(debugRoot, { controller, clock: debugClock, store, loaded, refresh: app.refresh });
   }
   app.start();
-  void keepOffline();
 
   return {
     suspend(): void {
@@ -86,31 +86,40 @@ async function start(): Promise<RunningGame | null> {
   };
 }
 
-/** Keep a copy of the game to play without internet (spec 9.7). Without it, the game plays as usual. */
-async function keepOffline(): Promise<void> {
-  if (import.meta.env.DEV || __SW_OFF__) return;
-  try {
-    // `none`: the browser asks the internet for /sw.js each time, never its own HTTP cache.
-    await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
-  } catch {
-    // No service workers (plain HTTP, an old browser) or refused (private mode).
-  }
+/** setTimeout, returning its cancel. */
+function later(ms: number, run: () => void): () => void {
+  const timer = setTimeout(run, ms);
+  return () => clearTimeout(timer);
 }
+
+/**
+ * The offline copy and its new versions (spec 9.7). Without them the game plays as usual: in dev, in the
+ * build that removes them, and where there are no service workers (plain HTTP, an old browser).
+ */
+const workers = import.meta.env.DEV || __SW_OFF__ ? undefined : navigator.serviceWorker;
+const updates = new Updates({
+  current: async () => workers?.getRegistration(),
+  // `none`: the browser asks the internet for /sw.js each time, never its own HTTP cache.
+  register: async () => workers?.register('/sw.js', { updateViaCache: 'none' }),
+  later,
+});
 
 const copy = new PlayingCopy({
   locks: navigator.locks,
   start,
-  beforePlay: async () => false,
+  beforePlay: async () => {
+    const reloading = await updates.switchIfReady();
+    if (reloading) location.reload();
+    else updates.look();
+    return reloading;
+  },
   showWaiting: () => {
     document.getElementById('debug')?.replaceChildren();
     showNotice(root, OTHER_TAB_NOTICE);
   },
   readSave: () => readSaveText(storage()),
   reload: () => location.reload(),
-  later: (ms, run) => {
-    const timer = setTimeout(run, ms);
-    return () => clearTimeout(timer);
-  },
+  later,
 });
 
 const isVisible = () => document.visibilityState === 'visible';

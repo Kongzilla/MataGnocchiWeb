@@ -66,7 +66,7 @@ A service worker at `/sw.js`, never renamed, written by the build with the list 
 - **Serve:** the page and the listed files from its cache. Everything else (link preview image, gallery, Netlify's own paths) goes to the internet.
 - **Activate:** delete the older caches of the game, and only those.
 - **A finished download waits.** The page tells it to take over, only at the two moments of spec 9.7: when the page opens, before the save is read; and when it is shown again, before the player is marked present. Then the page reloads once that worker says it is `activated` (not on `controllerchange`, which never fires on a first visit). If that doesn't happen within 3 s, the game goes on with the version it has, and a late takeover waits for the next return: never a reload in the middle of play.
-- **Another copy switched meanwhile:** a page shown again whose worker was replaced since it loaded reloads too, so old code never runs against a newer save.
+- **Another copy switched meanwhile:** a page shown again whose worker was replaced since it loaded reloads too, so old code never runs against a newer save. The same rule covers a first visit: its page came from the internet, not from the worker, so browsers let the next version take over without waiting, and the page moves to it on the next return.
 - **Looking for a version:** `registration.update()` on open and on each return, with the HTTP cache bypassed for `/sw.js`.
 - **Reload on the newer-save notice:** looks for a version, waits for its download (the button is disabled meanwhile), switches, reloads. Offline, or with nothing newer, it reloads only.
 - **The worker runs** in production, branch deploys and deploy previews. Never in `npm run dev`.

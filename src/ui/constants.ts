@@ -109,6 +109,8 @@ export const CLOSED_GAP_MS = 60_000;
  */
 export const NEWER_SAVE_NOTICE = 'This pet was saved by a newer version of MataGnocchi. Reload the page to get it.';
 export const RELOAD_LABEL = 'Reload';
+/** The Reload button once clicked, while the new version is fetched (spec 9.7). */
+export const LOADING_LABEL = 'Loading…';
 /**
  * Shown instead of the game while another visible copy plays (spec 3.1, 9.0). This copy saves nothing,
  * and starts from the save once the other is hidden or closed.

@@ -140,7 +140,8 @@
         border: 3px solid var(--border); box-shadow: 3px 3px 0 var(--border);
         cursor: pointer;
       }
-      .notice button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--border); }
+      .notice button:disabled { opacity: 0.5; cursor: default; }
+      .notice button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--border); }
 
       /* ----- debug panel (dev and preview builds only) ----- */
       #debug { padding: 16px; -webkit-user-select: text; user-select: text; }
