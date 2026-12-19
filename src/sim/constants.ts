@@ -41,6 +41,8 @@ export const PERIOD_MIN = {
   miserable: 9 * 60,
   /** Before the cuts of HAPPINESS_DECAY_CUT (4.3). */
   happinessDecay: 6 * 60,
+  /** Awake, from the adult cake (8.5), before the same cuts. Asleep it stays `happinessDecay`. */
+  happinessDecayAdultAwake: 4 * 60,
   fitnessDecay: 24 * 60,
   randomSleep: 60,
 } as const;
@@ -64,7 +66,7 @@ export const HAPPINESS_SLEEP_REGEN_BELOW = 2;
 /**
  * Minutes taken off the happiness decay period (4.3): at Hunger 0 (awake or asleep), and awake
  * below `filthyBelowHygiene` (asleep the Hygiene doesn't matter). They add up: awake at Hunger 0
- * and Hygiene < 2, 6 h − 2 h − 1 h = 3 h. Rate changes of the same timer.
+ * and Hygiene < 2, 6 h − 2 h − 1 h = 3 h, and 1 h for an adult. Rate changes of the same timer.
  */
 export const HAPPINESS_DECAY_CUT = {
   starvingAwake: 2 * 60,

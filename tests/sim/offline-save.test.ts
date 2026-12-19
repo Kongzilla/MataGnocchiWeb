@@ -434,16 +434,16 @@ describe('Save / load', () => {
     expect(s.timers.happinessDecay).toBe(0);
     expect(s).toEqual(fromV6(old));
 
-    // It now decays at Fitness 4.5: a full 6 h period after the last simulated minute. Hunger and
+    // It now decays at Fitness 4.5: a full 4 h period (an adult, awake) after the last simulated minute. Hunger and
     // Hygiene are topped up every hour so they never speed it up (4.3).
     const minute = (m: number) => old.lastTickAt + m * MINUTE_MS;
-    for (let m = 60; m < 360; m += 60) {
+    for (let m = 60; m < 240; m += 60) {
       advanceTo(s, minute(m));
       setStats(s, { hunger: 4, hygiene: 4 });
     }
-    advanceTo(s, minute(359));
+    advanceTo(s, minute(239));
     expect(s.stats.happiness).toBe(4);
-    advanceTo(s, minute(360));
+    advanceTo(s, minute(240));
     expect(s.stats.happiness).toBe(3.5);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });

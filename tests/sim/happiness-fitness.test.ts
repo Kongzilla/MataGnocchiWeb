@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { advanceTo, goToBed, timerInfo, wakeUp } from '../../src/sim';
-import { at, begin, newborn, pet, runTo, setStats, surviveTo } from '../helpers';
+import { advanceTo, celebrateBirthday, goToBed, timerInfo, wakeUp } from '../../src/sim';
+import { at, begin, newborn, pet, petWithCakes, runTo, setStats, surviveTo } from '../helpers';
 
 describe('4.3 Happiness', () => {
   describe('decay', () => {
@@ -141,6 +141,59 @@ describe('4.3 Happiness', () => {
     expect(s.stats.happiness).toBe(3.5);
     surviveTo(s, 360, { health: 5, energy: 4 });
     expect(s.stats.happiness).toBe(3);
+  });
+
+  describe('from the adult cake, the decay is 2 h faster awake, unchanged asleep', () => {
+    const hours = (cakes: number, hunger: number, hygiene: number, asleep: boolean) => {
+      const s = petWithCakes('regular', cakes, { age: 50, hunger, hygiene });
+      if (asleep) expect(goToBed(s, at(s, 0)).ok).toBe(true);
+      return timerInfo(s, 'happinessDecay').periodMin! / 60;
+    };
+
+    it('the table of 4.3: normal, Hygiene < 2, Hunger 0, both', () => {
+      const row = (cakes: number, asleep: boolean) => [
+        hours(cakes, 2, 2, asleep),
+        hours(cakes, 2, 1.5, asleep),
+        hours(cakes, 0, 2, asleep),
+        hours(cakes, 0, 1.5, asleep),
+      ];
+      expect(row(0, false)).toEqual([6, 5, 4, 3]);
+      for (const cakes of [1, 2]) expect(row(cakes, false)).toEqual([4, 3, 2, 1]);
+      for (const cakes of [0, 1, 2]) expect(row(cakes, true)).toEqual([6, 6, 5, 5]);
+    });
+
+    it('awake: −0.5 every 4 h', () => {
+      const s = petWithCakes('regular', 1, { age: 20, happiness: 4 });
+      surviveTo(s, 239);
+      expect(s.stats.happiness).toBe(4);
+      surviveTo(s, 240);
+      expect(s.stats.happiness).toBe(3.5);
+      surviveTo(s, 480);
+      expect(s.stats.happiness).toBe(3);
+    });
+
+    it('the cake is a rate change that keeps the progress: no point is lost at once', () => {
+      const s = petWithCakes('regular', 0, { age: 25, happiness: 4 });
+      surviveTo(s, 300); // five sixths of 6 h
+      expect(celebrateBirthday(s, at(s, 300)).ok).toBe(true);
+      expect(s.stats.happiness).toBe(4);
+      // The remaining sixth of 4 h = 40 min → fires at minute 340.
+      surviveTo(s, 339);
+      expect(s.stats.happiness).toBe(4);
+      surviveTo(s, 340);
+      expect(s.stats.happiness).toBe(3.5);
+    });
+
+    it('falling asleep keeps the progress too, on the 6 h period', () => {
+      const s = petWithCakes('regular', 1, { age: 20, happiness: 4 });
+      surviveTo(s, 120, { health: 5, hunger: 4, hygiene: 4, energy: 1 }); // half of 4 h
+      expect(goToBed(s, at(s, 120)).ok).toBe(true);
+      // The other half of 6 h is 3 h → fires at minute 300.
+      surviveTo(s, 299, { health: 5, hunger: 4, hygiene: 4, energy: 1 });
+      expect(s.stats.happiness).toBe(4);
+      surviveTo(s, 300, { health: 5, hunger: 4, hygiene: 4, energy: 1 });
+      expect(s.stats.happiness).toBe(3.5);
+    });
   });
 
   describe('sleep regen: asleep below Happiness 2, +0.5 every 60 min, up to 2', () => {

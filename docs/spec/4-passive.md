@@ -33,7 +33,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - At Hunger 0, the hunger decay has no effect (it doesn't overflow into Energy). Hunger 0 has three effects instead, for every type:
   - **Energy:** the awake energy decay is 15 min faster (4.5).
   - **Health:** H3 costs 0.5 Health every 4 h, awake or asleep (4.1).
-  - **Happiness:** the happiness decay is 2 h faster awake (6 → 4 h) and 1 h faster asleep (6 → 5 h, 4.3).
+  - **Happiness:** the happiness decay is 2 h faster awake and 1 h faster asleep (4.3).
 - **The maximum:** Hunger can't go above 5, or for the anorexic type above its cap: its Happiness, but never below 2 (Happiness 0 to 2 → 2, 3 → 3, 5 → 5).
 - **The anorexic cap is a hard cap,** like the Energy cap (4.5): no meal or drink takes Hunger above it, and the excess is lost. When Happiness drops (the decay, ketchup, any cause), Hunger above the new cap is cut down to it at that moment, and lost; Hunger at or below it is untouched, and nothing comes back when Happiness rises. The cap is at least 2, so the cut never empties Hunger.
 - **Overeating:** a meal (never a drink) that would push Hunger at least 1 point above a maximum of 5 is an overeat (every type, hyperphagic included, and the anorexic type at Happiness 5, when its cap is 5). Hunger is then clamped to the maximum. While the anorexic cap is below 5, a meal that overshoots it is just cut to the cap, and is not an overeat.
@@ -44,7 +44,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 ### 4.3 Happiness
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
-| Decay | Always (awake and asleep, whatever the Fitness) | −0.5 | 6 h, from birth, shorter at Hunger 0 and when dirty (below) |
+| Decay | Always (awake and asleep, whatever the Fitness) | −0.5 | 6 h, from birth, shorter awake from the adult cake, at Hunger 0 and when dirty (below) |
 | Sleep regen | Asleep (bed or power nap), Happiness < 2 | +0.5, up to 2 | 60 min |
 | Random sleep | Happiness < 1 and awake | 10% chance to fall asleep in bed (no roll if busy with an action, or if Energy is at its cap, when it fires) | Every 60 min |
 
@@ -52,14 +52,15 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - **Random sleep** is a sad pet dozing off when tired: at its Energy cap (4.5) it is rested, so that hour's roll is skipped, like a roll while busy. So a pet is never put in bed at its cap, where the auto-wake wait would start (4.5).
 - Happiness < 2: sleep energy regen is slower (see 4.5), and Energy is capped below 5 (4.5): a Happiness drop cuts the Energy above the new cap.
 - **Sleep regen:** a sad pet cheers up while it sleeps. Below Happiness 2, it gains 0.5 Happiness every 60 min asleep (in bed or during a power nap), whatever its Energy (it keeps going once Energy is full), until Happiness is back to 2. Like any conditional rule, the timer starts when the pet falls asleep below 2 (or drops below 2 while asleep) and resets when it wakes up or reaches 2 (3.2, `1-3-core.md`). It is a gain, so the losses of the same minute come first (3.3, `1-3-core.md`), and it comes before that minute's energy sleep regen, so the Energy cap it raises (4.5) already applies to it. It never reaches the type caps (6, `6-types.md`).
-- **Decay period:** Hunger 0 takes 2 h off the 6 h period awake and 1 h asleep. Hygiene < 2 (1.5 and below) takes 1 h off awake, and doesn't matter asleep. The cuts add up:
+- **Decay period:** 6 h, or 4 h awake from the adult cake (8.5, `8-lifecycle.md`), to the end of its life. Hunger 0 takes 2 h off it awake and 1 h asleep. Hygiene < 2 (1.5 and below) takes 1 h off awake, and doesn't matter asleep. The cuts add up:
 
 | | Normal | Hunger 0 | Hygiene < 2 | Hunger 0 and Hygiene < 2 |
 |---|---|---|---|---|
-| Awake | 6 h | 4 h | 5 h | 3 h |
-| Asleep (bed or power nap) | 6 h | 5 h | 6 h | 5 h |
+| Awake, young | 6 h | 4 h | 5 h | 3 h |
+| Awake, adult and old | 4 h | 2 h | 3 h | 1 h |
+| Asleep (bed or power nap), every age | 6 h | 5 h | 6 h | 5 h |
 
-- It is one timer: a change of period (Hunger reaching 0, Hygiene dropping below 2, falling asleep or waking up) is a rate change that keeps the progress (3.2, `1-3-core.md`).
+- It is one timer: a change of period (Hunger reaching 0, Hygiene dropping below 2, falling asleep or waking up, the adult cake) is a rate change that keeps the progress (3.2, `1-3-core.md`).
 - Happiness 0: H6 costs 0.5 Health every 9 h, awake or asleep (4.1).
 - **Overdraft:** when an action's Happiness cost would take Happiness strictly below 0, the action also costs 0.5 Intelligence, flat (not the remainder), at most once per action, applied with the action's effects at completion. At Happiness 0.5, a −0.5 cost that lands on 0 doesn't count; at Happiness 0, any cost does. Intelligence stops at 0.
   - Actions only (food, activities, work): ketchup (−0.5), the nerd's bad walk (−0.5, which in practice can't overdraw: the walk always succeeds at Happiness 0, and at 0.5 the loss lands on 0), the artistic type's desk job and manual labor (−1), the nerd's manual labor (−0.5). Not the tired wake (4.5) nor any passive decay.
@@ -76,7 +77,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - Working out costs −2 Hygiene, or −2.5 for the active type from Fitness 1 to 2.5 (4.6).
 - Work costs Hygiene, every type (5.8, `5-actions.md`): −1.5 for the desk job and busking, −2.5 for manual labor.
 - Hygiene doesn't overflow (4.0): at Hygiene 0, its decay, meal and work costs have no effect. The only Hygiene-0 damage is H4 (−0.5 Health every 6 h, awake or asleep).
-- Hygiene < 2 (1.5 and below), awake: the happiness decay is 1 h faster (6 → 5 h, 4.3).
+- Hygiene < 2 (1.5 and below), awake: the happiness decay is 1 h faster (4.3).
 - **Too dirty:** at Hygiene 0, the pet refuses all activities (5.6, `5-actions.md`) and work (5.8, `5-actions.md`) with a head shake. Exception: the artistic type can still do arts and busking. Food, sleeping, bathing and healing stay available. An action already running when Hygiene reaches 0 completes normally.
 
 ### 4.5 Energy

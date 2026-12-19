@@ -99,11 +99,12 @@ export function currentPeriod(s: GameState, key: TimerKey): number | null {
       );
     }
     case 'happinessDecay': {
-      // Unconditional, awake or asleep, whatever the Fitness; faster at Hunger 0 and, awake, when dirty (4.3).
+      // Unconditional, awake or asleep, whatever the Fitness; faster at Hunger 0 and, awake, when
+      // dirty and from the adult cake (4.3).
       const cut = HAPPINESS_DECAY_CUT;
       if (asleep) return PERIOD_MIN.happinessDecay - (stats.hunger === 0 ? cut.starvingAsleep : 0);
       return (
-        PERIOD_MIN.happinessDecay -
+        (isAdult(s) ? PERIOD_MIN.happinessDecayAdultAwake : PERIOD_MIN.happinessDecay) -
         (stats.hunger === 0 ? cut.starvingAwake : 0) -
         (stats.hygiene < cut.filthyBelowHygiene ? cut.filthyAwake : 0)
       );
