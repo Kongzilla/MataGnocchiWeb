@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LOCK_RELEASE_MS, NOTICE_DELAY_MS, PLAY_LOCK, PlayingCopy } from '../../src/app/playingCopy';
-import type { LockManagerLike, RunningGame } from '../../src/app/playingCopy';
+import { LOCK_RELEASE_MS, NOTICE_DELAY_MS, PLAY_LOCK, PlayingCopy, RELOAD_GAP_MS } from '../../src/app/playingCopy';
+import type { CopyDeps, LockManagerLike, RunningGame } from '../../src/app/playingCopy';
 
 /**
  * An in-memory Web Locks manager for one lock name: a single holder and a queue, like the browser's
@@ -64,6 +64,9 @@ function browser({ withLocks = true, refused = false } = {}) {
   const store: { text: string | null } = { text: 'saved' };
   let now = 0;
   let timers: { at: number; run: () => void }[] = [];
+  /** The pages, to pass on what one tells the others. */
+  const pages: { deaf: boolean; playing: PlayingCopy }[] = [];
+  let ticks = 0;
 
   /** A page of the game. `log` is what it did; its saves are "<name>1", "<name>2"... */
   function copy(name: string) {
@@ -79,6 +82,8 @@ function browser({ withLocks = true, refused = false } = {}) {
       /** What `start()` waits for. */
       ready: Promise.resolve(),
       newerSave: false,
+      /** Doesn't step aside: a page opened before it could, or a browser without BroadcastChannel. */
+      deaf: false,
       save(): void {
         if (page.full) {
           page.unsaved = true;
@@ -105,8 +110,24 @@ function browser({ withLocks = true, refused = false } = {}) {
       lastText: () => page.text,
       unsaved: () => page.unsaved,
     };
-    page.playing = new PlayingCopy({
-      locks: withLocks ? fake.locks : undefined,
+    /** The page is unloaded: the browser frees its lock. */
+    let unload = () => {};
+    let unloaded = new Promise<void>(() => {});
+    /** A new page's first request reaches the browser after its message to the others (seen in Edge). */
+    let firstRequest = true;
+    const locks: LockManagerLike = {
+      async request(lock, options, cb) {
+        if (firstRequest) {
+          firstRequest = false;
+          await settle();
+          options.signal?.throwIfAborted();
+        }
+        return fake.locks.request(lock, options, () => Promise.race([cb(), unloaded]));
+      },
+    };
+    let reloadedWith: number | null = null;
+    const deps: CopyDeps = {
+      locks: withLocks ? locks : undefined,
       start: async () => {
         await page.ready;
         if (page.newerSave) {
@@ -122,9 +143,17 @@ function browser({ withLocks = true, refused = false } = {}) {
         log.push('before');
         return page.beforePlay();
       },
-      showWaiting: () => log.push('wait'),
+      showWaiting: (steppedAside) => log.push(steppedAside ? 'aside' : 'wait'),
+      claim: (at) => {
+        for (const other of pages)
+          if (other !== page && !other.deaf) queueMicrotask(() => other.playing.claimedElsewhere(at));
+      },
+      now: () => now + ++ticks / 1000,
       readSave: () => store.text,
-      reload: () => log.push('reload'),
+      reload: (claimedAt) => {
+        log.push('reload');
+        reloadedWith = claimedAt;
+      },
       later: (ms, run) => {
         const timer = { at: now + ms, run };
         timers.push(timer);
@@ -132,7 +161,18 @@ function browser({ withLocks = true, refused = false } = {}) {
           timers = timers.filter((t) => t !== timer);
         };
       },
-    });
+    };
+    /** Load the page, the first time or again. */
+    function load(): void {
+      unloaded = new Promise((resolve) => {
+        unload = resolve;
+      });
+      firstRequest = true;
+      page.playing = new PlayingCopy(deps, reloadedWith);
+      reloadedWith = null;
+    }
+    load();
+    pages.push(page);
     return Object.assign(page, {
       shown: () => {
         page.playing.shown();
@@ -140,6 +180,22 @@ function browser({ withLocks = true, refused = false } = {}) {
       },
       hidden: (closing = false) => {
         page.playing.hidden(closing);
+        return settle();
+      },
+      /** The reload it asked for begins: the page is gone, and its lock with it. */
+      unload: () => {
+        unload();
+        return settle();
+      },
+      /** The reload it asked for ends: a new page, in view. */
+      loaded: () => {
+        load();
+        page.playing.shown();
+        return settle();
+      },
+      /** Its window is clicked or gets the focus. */
+      focused: () => {
+        page.playing.focused();
         return settle();
       },
       /** What it did since the last call, without the beforePlay calls. */
@@ -253,10 +309,11 @@ describe('two copies (3.1)', () => {
     expect(b.did()).toEqual([]);
   });
 
-  it('the other is still visible: the notice, then plays once it is closed', async () => {
+  it("the other is still visible and can't step aside: the notice, then plays once it is closed", async () => {
     const { copy, pass } = browser();
     const a = copy('a');
     const b = copy('b');
+    a.deaf = true;
     await a.shown();
     await b.shown();
     await pass(NOTICE_DELAY_MS - 1);
@@ -271,6 +328,7 @@ describe('two copies (3.1)', () => {
     const { copy, pass } = browser();
     const a = copy('a');
     const b = copy('b');
+    a.deaf = true;
     await a.shown();
     await b.shown();
     await pass(NOTICE_DELAY_MS);
@@ -286,6 +344,7 @@ describe('two copies (3.1)', () => {
     const { copy, pass } = browser();
     const a = copy('a');
     const b = copy('b');
+    b.deaf = true;
     await a.shown();
     await a.hidden();
     await pass(LOCK_RELEASE_MS);
@@ -332,6 +391,7 @@ describe('two copies (3.1)', () => {
     const { fake, copy, pass } = browser();
     const a = copy('a');
     const b = copy('b');
+    a.deaf = true;
     await a.shown();
     await b.shown();
     await b.hidden();
@@ -342,6 +402,213 @@ describe('two copies (3.1)', () => {
     expect(fake.held).toBe(false);
     await b.shown();
     expect(b.did()).toEqual(['start a2']);
+  });
+});
+
+describe('the last copy opened or clicked plays, even with the others in view (3.1)', () => {
+  /** Two visible copies, the second one just opened. */
+  async function two() {
+    const all = browser();
+    const a = all.copy('a');
+    const b = all.copy('b');
+    await a.shown();
+    a.did();
+    await b.shown();
+    return { ...all, a, b };
+  }
+
+  it('opened: the other saves and steps aside at once, then it starts from that save', async () => {
+    const { fake, store, a, b, pass } = await two();
+    expect(a.did()).toEqual(['suspend', 'aside']);
+    expect(b.did()).toEqual([]);
+    const left = store.text;
+    await pass(LOCK_RELEASE_MS);
+    expect(b.did()).toEqual([`start ${left}`]);
+    await pass(10_000);
+    expect([a.did(), b.did()]).toEqual([[], []]);
+    expect([fake.held, fake.queued]).toEqual([true, 1]);
+  });
+
+  it('clicking the first one again: it takes the game back', async () => {
+    const { a, b, pass } = await two();
+    await pass(LOCK_RELEASE_MS);
+    a.did();
+    b.did();
+    await a.focused();
+    expect(b.did()).toEqual(['suspend', 'aside']);
+    await pass(LOCK_RELEASE_MS);
+    expect(a.did()).toEqual(['reload']);
+  });
+
+  it('clicking the one that plays, or the one that is about to: nothing more', async () => {
+    const { a, b, pass } = await two();
+    await b.focused();
+    await pass(LOCK_RELEASE_MS);
+    a.did();
+    b.did();
+    await b.focused();
+    await pass(10_000);
+    expect([a.did(), b.did()]).toEqual([[], []]);
+  });
+
+  it('clicked back before the first one has let go: still ends up playing, the only one', async () => {
+    const { fake, a, b, pass } = await two();
+    a.did();
+    await a.focused();
+    await pass(LOCK_RELEASE_MS);
+    await pass(LOCK_RELEASE_MS);
+    expect(a.did()).toEqual(['reload']);
+    expect(b.did().at(-1)).toBe('aside');
+    expect(fake.held).toBe(true);
+  });
+
+  it('the last one closed: the one in view plays again', async () => {
+    const { a, b, pass } = await two();
+    await pass(LOCK_RELEASE_MS);
+    a.did();
+    await pass(RELOAD_GAP_MS);
+    await b.hidden(true);
+    await pass(RELOAD_GAP_MS);
+    expect(a.did()).toEqual(['reload']);
+  });
+
+  describe('taking the game back reloads the page, which frees the lock for a moment', () => {
+    /** The first copy was clicked again, and its reload has begun. */
+    async function reloading() {
+      const all = await two();
+      const { a, b, pass } = all;
+      await pass(LOCK_RELEASE_MS);
+      await a.focused();
+      await pass(LOCK_RELEASE_MS);
+      expect(a.did().at(-1)).toBe('reload');
+      b.did();
+      await a.unload();
+      return all;
+    }
+
+    it("the other one doesn't jump in", async () => {
+      const { store, a, b, pass } = await reloading();
+      await pass(RELOAD_GAP_MS);
+      await pass(RELOAD_GAP_MS - 1);
+      const left = store.text;
+      await a.loaded();
+      expect(a.did()).toEqual([`start ${left}`]);
+      await pass(10_000);
+      expect([a.did(), b.did()]).toEqual([[], []]);
+    });
+
+    it('a slow reload: the other one has started to reload too, and still the last clicked plays', async () => {
+      const { a, b, pass } = await reloading();
+      await pass(RELOAD_GAP_MS);
+      await pass(RELOAD_GAP_MS);
+      expect(b.did()).toEqual(['reload']);
+      await a.loaded();
+      await b.unload();
+      expect(a.did()).toEqual([expect.stringMatching(/^start/)]);
+      await b.loaded();
+      expect(b.did()).toEqual(['aside']);
+      await pass(10_000);
+      expect([a.did(), b.did()]).toEqual([[], []]);
+    });
+
+    it('the other one clicked meanwhile: that one plays', async () => {
+      const { a, b, pass } = await reloading();
+      await b.focused();
+      expect(b.did()).toEqual(['reload']);
+      await b.unload();
+      await b.loaded();
+      expect(b.did()).toEqual([expect.stringMatching(/^start/)]);
+      await a.loaded();
+      expect(a.did()).toEqual(['aside']);
+      await pass(10_000);
+      expect([a.did(), b.did()]).toEqual([[], []]);
+    });
+  });
+
+  it('hidden for a blink while another one opened: it plays on, and the other one can be clicked', async () => {
+    const { copy, pass } = browser();
+    const a = copy('a');
+    const b = copy('b');
+    await a.shown();
+    a.did();
+    await a.hidden();
+    await b.shown();
+    await a.shown();
+    expect(a.did()).toEqual(['suspend', 'resume']);
+    expect(b.did()).toEqual(['aside']);
+    await b.focused();
+    await pass(LOCK_RELEASE_MS);
+    expect(a.did()).toEqual(['suspend', 'aside']);
+    expect(b.did()).toEqual([expect.stringMatching(/^start/)]);
+  });
+
+  it('stepped aside, then hidden: waits for nothing', async () => {
+    const { fake, a, b, pass } = await two();
+    await pass(LOCK_RELEASE_MS);
+    a.did();
+    await a.hidden();
+    expect(fake.queued).toBe(0);
+    await b.hidden(true);
+    expect([a.did(), fake.held]).toEqual([[], false]);
+  });
+
+  it('three copies: the last one goes before the one that waits', async () => {
+    const { copy, a, b, pass } = await two();
+    await pass(LOCK_RELEASE_MS);
+    a.did();
+    b.did();
+    const c = copy('c');
+    await c.shown();
+    await pass(LOCK_RELEASE_MS);
+    expect(c.did()).toEqual([expect.stringMatching(/^start b/)]);
+    expect(b.did()).toEqual(['suspend', 'aside']);
+    expect(a.did()).toEqual([]);
+  });
+
+  it("a game that can't be saved stays where it is: memory holds the only good copy", async () => {
+    const { copy, pass } = browser();
+    const a = copy('a');
+    const b = copy('b');
+    await a.shown();
+    a.full = true;
+    a.did();
+    await b.shown();
+    await pass(NOTICE_DELAY_MS);
+    expect(a.did()).toEqual(['suspend', 'resume']);
+    expect(b.did()).toEqual(['wait']);
+  });
+
+  it('opened while the other is still starting: that one steps aside once started', async () => {
+    const { store, copy, pass } = browser();
+    const a = copy('a');
+    const b = copy('b');
+    let go = () => {};
+    a.ready = new Promise((resolve) => {
+      go = resolve;
+    });
+    await a.shown();
+    await b.shown();
+    expect(a.did()).toEqual([]);
+    go();
+    await settle();
+    expect(a.did()).toEqual(['start saved', 'suspend', 'aside']);
+    const left = store.text;
+    await pass(LOCK_RELEASE_MS);
+    expect(b.did()).toEqual([`start ${left}`]);
+  });
+
+  it('an old message reaching a page that was asleep: ignored', async () => {
+    const { copy, pass } = browser();
+    const a = copy('a');
+    await a.shown();
+    await pass(10_000);
+    await a.hidden();
+    await pass(LOCK_RELEASE_MS);
+    await pass(10_000);
+    await a.shown();
+    a.did();
+    a.playing.claimedElsewhere(5_000);
+    expect(a.did()).toEqual([]);
   });
 });
 
@@ -509,16 +776,16 @@ describe('without Web Locks', () => {
 });
 
 describe('before playing (9.7)', () => {
-  it('a reload is coming: does not start', async () => {
+  it('a new version is ready: reloads, does not start', async () => {
     const { copy } = browser();
     const a = copy('a');
     a.beforePlay = async () => true;
     await a.shown();
     await a.hidden(true); // the reload closes the page
-    expect(a.did()).toEqual([]);
+    expect(a.did()).toEqual(['reload']);
   });
 
-  it('a reload is coming: does not resume', async () => {
+  it('a new version is ready: reloads, does not resume', async () => {
     const { copy, pass } = browser();
     const a = copy('a');
     await a.shown();
@@ -528,7 +795,7 @@ describe('before playing (9.7)', () => {
     a.beforePlay = async () => true;
     await a.shown();
     await a.hidden(true);
-    expect(a.did()).toEqual([]);
+    expect(a.did()).toEqual(['reload']);
   });
 
   it('hidden meanwhile: lets go without starting', async () => {

@@ -112,8 +112,14 @@ export const RELOAD_LABEL = 'Reload';
 /** The Reload button once clicked, while the new version is fetched (spec 9.7). */
 export const LOADING_LABEL = 'Loading…';
 /**
- * Shown instead of the game while another visible copy plays (spec 3.1, 9.0). This copy saves nothing,
- * and starts from the save once the other is hidden or closed.
+ * Shown instead of the game once another copy has been opened or clicked (spec 3.1, 9.0). This copy saves
+ * nothing, and plays again when clicked, or once the other is hidden or closed.
+ */
+export const ASIDE_NOTICE = "You're now playing in another tab or app.";
+export const PLAY_HERE_LABEL = 'Play here';
+/**
+ * Shown when the other copy can't step aside: it can't save its pet, or it runs a version of the game from
+ * before copies did.
  */
 export const OTHER_TAB_NOTICE = 'MataGnocchi is open in another tab or window. Close or hide it to play here.';
 

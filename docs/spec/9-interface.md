@@ -7,7 +7,7 @@
 - **Size of the screen:** the largest that fits (7.1, `7-visuals.md`) while leaving room for the controls. Below the screen: the two main buttons, the menu's title and two rows of tiles. If that would make the screen smaller than ×1.5 (240 px wide), room for one row is enough. Beside it: a column at least 288 px wide. The screen is never smaller than ×1, and the buttons never shrink. The size doesn't change when a menu opens or closes. When only the side borders are in the way of the next size, they are left out.
 - **The page doesn't scroll:** the game fills the window, and an open menu or stats screen that doesn't fit scrolls inside its own frame, so the pet and the main buttons stay in place. Only a window too short for one row of tiles scrolls as a whole.
 - **Phones:** the background color fills the display, and nothing to read or tap sits under the notch, the rounded corners or the home bar. A double tap doesn't zoom, pulling down doesn't reload the page, and a long press selects nothing. Zooming with two fingers still works, for those who need bigger text.
-- Instead of the game, the page can show a one-line notice: the save comes from a newer version (with a Reload button, 9.7), or the game is open in another tab or window (3.1, `1-3-core.md`).
+- Instead of the game, the page can show a one-line notice: the save comes from a newer version (with a Reload button, 9.7), the player is now playing in another copy (with a **Play here** button that takes the game back, 3.1, `1-3-core.md`), or the game is open in another one that can't step aside (3.1).
 
 ### 9.1 Main screen
 - The pet, with idle animations when not busy.
