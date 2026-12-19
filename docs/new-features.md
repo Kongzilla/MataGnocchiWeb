@@ -13,7 +13,7 @@ Agreed with the user on 2026-12-18, after a full review against the spec as of b
 
 | Milestone | Contents | Why here |
 |---|---|---|
-| 6 | Mobile and PWA (spec 10) | Minigames need good touch controls, and the new layout parts are then designed once for phone and desktop |
+| 6 (done) | Mobile and PWA (spec 9.0, 9.3, 9.6, 9.7) | Minigames need good touch controls, and the new layout parts are then designed once for phone and desktop |
 | 7 | Adult and old age rules, therapy | Small changes to existing rules |
 | 8 | The action queue | Changes the busy rules and the layout once, before many actions are added |
 | 9 | Outings, healing, gardening and meditation | Ordinary timed actions: mostly art |

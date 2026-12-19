@@ -3,7 +3,7 @@
 Browser virtual pet (Tamagotchi-like). **The spec is the source of truth:** `docs/spec/`, one file per section group (`1-3-core.md`, `4-passive.md`, `5-actions.md`, `6-types.md`, `7-visuals.md`, `8-lifecycle.md`, `9-interface.md`, `10-milestones.md`), indexed in `docs/spec/README.md`. If code and spec disagree, or the spec is ambiguous, ask instead of guessing. When the user corrects a rule, update the spec, the code and the tests together.
 
 ## Status
-Milestones 1 to 5 and balance updates 1 to 12 are done (the full history is in `docs/history.md`). Next: milestone 6 (mobile and PWA, spec section 10), then milestones 7 to 13, agreed but not built (`docs/new-features.md`).
+Milestones 1 to 6 and balance updates 1 to 12 are done (the full history is in `docs/history.md`). Next: milestones 7 to 13, agreed but not built (`docs/new-features.md`).
 
 ## Stack
 Vite + TypeScript (strict) + Vitest + Biome (format and lint). No runtime dependencies. Plain HTML canvas (no game engine), no image files: every sprite is TypeScript data. The only images, in `public/`, are generated from it (`npm run images`).
@@ -13,13 +13,14 @@ One line per top-level entry; what every file holds is in `docs/layout.md`.
 - `docs/`: the spec and the detailed notes (see the Docs index below)
 - `index.html`, `src/main.ts`: the game page (picks the clock, loads or creates the game, mounts the UI, loads the debug panel in debug builds)
 - `src/sim/`: simulation core, pure TypeScript (state, rules, actions, lifecycle, save; public API in `index.ts`)
-- `src/app/`: browser glue (storage, debug clock, seed of a new game)
+- `src/app/`: browser glue (storage, which copy of the game plays, new versions, debug clock, seed of a new game)
+- `src/sw/`: the service worker (offline copy, off switch; spec 9.7), a program of its own that the game never imports; `scripts/make-sw.mjs` bundles it into `dist/sw.js`
 - `src/ui/`: the main UI (spec 9): pure modules, plus `dom/` for the DOM glue and the debug panel
 - `src/render/`: sprites and drawing (spec 7); only `canvas.ts` touches the DOM, the art is in `sprites/`
-- `src/preview/`, `public/`: the link preview image and the icons (spec 9.6), drawn from the sprites by `npm run images` and committed in `public/`; never imported by the game
+- `src/preview/`, `public/`: the link preview image, the icons (spec 9.6) and the web app manifest; the images are drawn from the sprites by `npm run images` and committed in `public/`; never imported by the game
 - `gallery.html`, `src/gallery/main.ts`: sprite gallery (development only)
 - `netlify.toml`: Netlify deploy; production (`main`) is the game only, branch deploys and deploy previews add the gallery and the debug tools (`VITE_GALLERY=1`); the `debug` branch (kept equal to `main` by `.github/workflows/sync-debug.yml`, never committed to) is the permanent debug site
-- `scripts/`: `check-build.mjs` (what `dist` must and must not contain), `check-up-to-date.mjs` (branches must be rebased on `main`), `run-vitest.mjs` (starts Vitest for `npm test`), `make-images.mjs` (`npm run images`) and `claude-guard-git.mjs` (the Claude Code guard hook)
+- `scripts/`: `make-sw.mjs` (writes `dist/sw.js`), `check-build.mjs` (what `dist` must and must not contain), `check-up-to-date.mjs` (branches must be rebased on `main`), `run-vitest.mjs` (starts Vitest for `npm test`), `make-images.mjs` (`npm run images`) and `claude-guard-git.mjs` (the Claude Code guard hook)
 - `vite.config.ts`, `tsconfig*.json`: build inputs, Vitest config, the type-checks with and without DOM types
 - `tests/`: Vitest, one folder per layer (`sim`, `render`, `ui`, `app`, `preview`, `scripts`), shared helpers in `tests/helpers.ts`
 - `lefthook.yml`, `commitlint.config.js`: Git hooks and the commit-message rules
@@ -32,8 +33,8 @@ One line per top-level entry; what every file holds is in `docs/layout.md`.
 - `npm test`: run all tests once (`npm run test:watch` to watch)
 - `npm run typecheck`: type-check everything, plus `src/sim` and the pure parts of `src/render` and `src/ui` without DOM types
 - `npm run lint`: Biome check (formatting + lint, no writes); `npm run format` applies the formatting and the safe lint fixes
-- `npm run build`: typecheck + production build + `check-build.mjs` (no gallery, no debug tools; `VITE_GALLERY=1 npm run build` includes both)
-- `npm run images`: redraw `public/` (the link preview image, the favicon, the Apple touch icon) from the sprites after changing the art they show, then commit them
+- `npm run build`: typecheck + production build + `make-sw.mjs` + `check-build.mjs` (no gallery, no debug tools; `VITE_GALLERY=1 npm run build` includes both; `SW_OFF=1 npm run build` makes the off switch of the offline copy, see `docs/mobile-app.md`)
+- `npm run images`: redraw `public/` (the link preview image, the favicon, the app icons) from the sprites after changing the art they show, then commit them
 
 ## Rules
 - The simulation core (`src/sim/`) never touches the DOM, `localStorage`, timers, or the real clock. Time comes in as a `now` argument. `tsconfig.sim.json` and a purity test enforce this.
