@@ -114,6 +114,8 @@
       .title-row { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 3px 3px 0; }
       .title-row button { flex: none; width: 52px; height: 48px; padding: 0; }
       .title-row .title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+      /* No Back before it ("Actions"): a small indent, so the text isn't against the edge. */
+      .title-row .title:first-child { padding-left: 12px; }
       .title-row h2 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 6px; }
       .title-row .balance { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; max-width: 100%; }
       .title-row .balance span { min-width: 0; overflow-wrap: anywhere; }
