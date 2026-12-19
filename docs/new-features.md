@@ -1,6 +1,6 @@
 # New features: agreed design and roadmap
 
-Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Nothing here is in the game yet.
+Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Nothing here is in the game yet. Milestone 13 was added on 2026-12-19.
 
 **How to use this file**
 - `docs/spec/` stays the source of truth for what the game does. When a milestone below is built, its rules move into the spec, with the code and the tests, and its section here is deleted.
@@ -20,6 +20,7 @@ Agreed with the user on 2026-12-18, after a full review against the spec as of b
 | 10 | Illness and fame | New systems. Illness needs the hospital and the vitamins |
 | 11 | Board games | First minigames: they pay for the shared minigame code. Start with rock paper scissors, which reuses the existing faces |
 | 12 | Cooking | The most new art |
+| 13 | Notifications | Needs the installed app (6) and a small server. Independent of 7 to 12, so it can move earlier |
 
 Each milestone gets its own branch, its own plan and its own pull request. Milestones 9, 11 and 12 are big enough to split further.
 
@@ -292,6 +293,32 @@ It is meant for **diligent players**: it targets a well-kept pet on purpose, to 
 | When the coins, the Energy and the cooldown apply | When the meal is finished, like every action. Cancelling it while eating costs nothing |
 | How long eating takes | 20 s, like the salad |
 | When the food refusals are checked | When the cooking starts |
+
+---
+
+## Milestone 13: notifications
+
+### Decided
+- The phone can alert the player when the pet needs them, even with the game closed. This needs a small online program (a server): the phone tells it when to send the next alert.
+- **The game stays on Netlify, and the alerts run on Cloudflare's free plan,** so a bug or a sudden crowd can never take the game offline. The simulation stays on the phone: the server only knows when to alert, never the pet.
+
+| (checked 2026-12-19) | Netlify, free legacy plan | Cloudflare, free plan |
+|---|---|---|
+| Program runs | 125,000 a month per site | 100,000 a day |
+| Alerts on time | A timer that checks who is due | One alarm per phone, at the exact moment |
+| Past a limit | Every site of the account is paused, the game included, until a paid plan | Only the alerts stop, until midnight UTC |
+
+- iPhone only allows notifications from the installed app, not from the browser.
+
+### To confirm
+
+| Gap | Suggested default |
+|---|---|
+| Which events alert | Hunger or Health getting low, and a finished job. Few, and never at night |
+| How the player turns them on | A button, asked for once, off by default |
+| The limits above | Check them again before building: free plans change |
+
+**Before sharing the app widely or publishing it on the Play Store:** pets and installed apps are tied to the web address. Decide first whether to take a domain name of our own, which would let the game change host without losing pets.
 
 ---
 

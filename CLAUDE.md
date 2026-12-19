@@ -3,7 +3,7 @@
 Browser virtual pet (Tamagotchi-like). **The spec is the source of truth:** `docs/spec/`, one file per section group (`1-3-core.md`, `4-passive.md`, `5-actions.md`, `6-types.md`, `7-visuals.md`, `8-lifecycle.md`, `9-interface.md`, `10-milestones.md`), indexed in `docs/spec/README.md`. If code and spec disagree, or the spec is ambiguous, ask instead of guessing. When the user corrects a rule, update the spec, the code and the tests together.
 
 ## Status
-Milestones 1 to 5 and balance updates 1 to 12 are done (the full history is in `docs/history.md`). Next: milestone 6 (mobile and PWA, spec section 10), then milestones 7 to 12, agreed but not built (`docs/new-features.md`).
+Milestones 1 to 5 and balance updates 1 to 12 are done (the full history is in `docs/history.md`). Next: milestone 6 (mobile and PWA, spec section 10), then milestones 7 to 13, agreed but not built (`docs/new-features.md`).
 
 ## Stack
 Vite + TypeScript (strict) + Vitest + Biome (format and lint). No runtime dependencies. Plain HTML canvas (no game engine), no image files: every sprite is TypeScript data. The only images, in `public/`, are generated from it (`npm run images`).
@@ -66,4 +66,4 @@ One line per top-level entry; what every file holds is in `docs/layout.md`.
 - `docs/ui.md`: the main UI's agreed conventions (layout, menu, commands, head shake, draw order, night, phases, clocks, busy pie, capped bars, saving, debug panel). Read before touching `src/ui/`.
 - `docs/layout.md`: what every file holds, test files included. Read when looking for where something lives or which test covers it.
 - `docs/history.md`: what each milestone and balance update added. Read when you need to know when something came in.
-- `docs/new-features.md`: the agreed design and roadmap of milestones 7 to 12 (adult rules, queue, outings, illness, fame, minigames), not in the game yet. Read before planning one of them.
+- `docs/new-features.md`: the agreed design and roadmap of milestones 7 to 13 (adult rules, queue, outings, illness, fame, minigames, notifications), not in the game yet. Read before planning one of them.
