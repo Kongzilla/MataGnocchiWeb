@@ -5,12 +5,13 @@ import { NO_VISUAL_STATUS } from '../../src/render/appearance';
 import { composeAppearance } from '../../src/render/compose';
 import type { DrawCommand } from '../../src/render/compose';
 import { FRAME_MS, PET_SCREEN_ORIGIN } from '../../src/render/constants';
-import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
+import { ANIMATIONS, LIBRARY, SCENERIES } from '../../src/render/sprites';
+import { GARDEN, GARDENING_POSE } from '../../src/render/sprites/gardening';
 import { HOSPITAL_POSE } from '../../src/render/sprites/hospital';
 import { VITAMINS_POSE } from '../../src/render/sprites/vitamins';
 import { VITAMINS } from '../../src/sim/constants';
 
-// Milestone 9, part 1: vitamins and the hospital (5.7). The eye,
+// Milestone 9, part 1: vitamins and the hospital (5.7), gardening (5.6). The eye,
 // mouth and sulk rules over every type, look and status are checked with the other poses in
 // compose.test.ts, the size and the colors of the props in sprites.test.ts.
 
@@ -121,5 +122,84 @@ describe('the hospital (5.7)', () => {
       expect(Math.min(...start.map(([, y]) => y))).toBe(top(wire)); // nothing above where it starts
       expect(Math.min(...points.map(([x]) => x))).toBeLessThan(trunk.x + trunk.sprite.width);
     }
+  });
+});
+
+describe('gardening (5.6)', () => {
+  const { frames } = GARDENING_POSE;
+  const PLACE = 8;
+  const places = Array.from({ length: 6 }, (_, i) => frames.slice(i * PLACE, (i + 1) * PLACE));
+
+  it('works at six places in turn, 4 s each, in a garden that stands still', () => {
+    expect(ANIMATIONS.get('pose.gardening')).toBe(GARDENING_POSE);
+    expect(frames.length * FRAME_MS).toBe(24_000);
+    expect(GARDENING_POSE.scenery).toBe('garden');
+    expect(SCENERIES.get('garden')).toBe(GARDEN);
+    for (const layer of GARDEN.layers) expect(layer.pxPerFrame ?? 0).toBe(0);
+    for (const place of places) expect(new Set(place.map((f) => String(f.offset))).size).toBe(1);
+    expect(new Set(places.map((place) => String(place[0]!.offset))).size).toBe(6);
+  });
+
+  it('waters three of them and digs in the other three', () => {
+    const uses = (place: PoseFrame[], tool: string) => place.every((f) => has(draw(f), tool));
+    expect(places.map((p) => uses(p, 'prop.gardening.can'))).toEqual([true, false, true, false, true, false]);
+    expect(places.map((p) => uses(p, 'prop.gardening.trowel'))).toEqual([false, true, false, true, false, true]);
+  });
+
+  it('holds the trowel by its handle, never by the blade', () => {
+    const trowel = LIBRARY.get('prop.gardening.trowel')!;
+    const handle = trowel.rows.flatMap((row, y) => (/[rR]/.test(row) ? [y] : []));
+    const digs = frames.filter((f) => f.body.some((b) => b.id === trowel.name));
+    expect(digs).toHaveLength(24);
+    for (const f of digs) {
+      const cmds = draw(f);
+      const tool = cmds.find((c) => c.sprite.name === trowel.name)!;
+      const arms = named(cmds, 'gnocchi.arms');
+      expect(cmds.indexOf(arms)).toBeGreaterThan(cmds.indexOf(tool)); // the hand closes over it
+      const side = tool.x > named(cmds, 'gnocchi.trunk').x + 16 ? 'handR' : 'handL';
+      const hand = arms.sprite.anchors[side]!;
+      expect(handle).toContain(arms.y + hand[1] - tool.y);
+      expect(arms.x + hand[0]).toBeGreaterThanOrEqual(tool.x);
+      expect(arms.x + hand[0]).toBeLessThan(tool.x + trowel.width);
+    }
+  });
+
+  it('the water falls on the two big pots, in front of their leaves', () => {
+    for (const [place, pot] of [
+      [places[0]!, 'prop.gardening.pot.basil'],
+      [places[2]!, 'prop.gardening.pot.flowers'],
+    ] as const) {
+      const pouring = place.map((f) => draw(f)).filter((cmds) => has(cmds, 'prop.gardening.drops'));
+      expect(pouring).toHaveLength(6);
+      for (const cmds of pouring) {
+        const drops = named(cmds, 'prop.gardening.drops');
+        const target = named(cmds, pot);
+        expect(cmds.indexOf(drops)).toBeGreaterThan(cmds.indexOf(target));
+        expect(drops.x).toBeGreaterThanOrEqual(target.x);
+        expect(drops.x + drops.sprite.width).toBeLessThanOrEqual(target.x + target.sprite.width);
+      }
+    }
+  });
+
+  it('wears a straw hat instead of the béret and the headband, the cane put aside', () => {
+    for (const f of frames) {
+      expect(f.hides).toEqual(expect.arrayContaining(['cane', 'beret', 'headband']));
+      expect(has(draw(f), 'trait.cane')).toBe(false);
+      expect(has(draw(f), 'prop.gardening.hat')).toBe(true);
+    }
+  });
+
+  it('the butterfly flutters all along, clear of the pet, and the pots and it stay still in the head shake', () => {
+    for (const f of frames) {
+      const cmds = draw(f);
+      const butterfly = new Set(pixels(named(cmds, 'prop.arts.butterfly.orange')));
+      const pet = cmds.filter((c) => !/^prop\.(arts|gardening\.(pot|drops|glints|soil))/.test(c.sprite.name));
+      for (const c of pet)
+        expect(
+          pixels(c).filter((p) => butterfly.has(p)),
+          c.sprite.name,
+        ).toEqual([]);
+    }
+    expectOnlyThePetShakes(frames);
   });
 });
