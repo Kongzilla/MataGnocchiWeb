@@ -1,17 +1,10 @@
 import { PixelScreen } from '../../render/canvas';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../../render/constants';
-import { fitScale } from '../../render/layout';
-import {
-  AUTOSAVE_MS,
-  CONTROLS_WIDTH_PX,
-  MENU_TITLE_ICON_SCALE,
-  NARROW_SCREEN_HEIGHT_SHARE,
-  SCREEN_CHROME_PX,
-  WIDE_LAYOUT_MIN_WIDTH,
-} from '../constants';
+import { AUTOSAVE_MS, HTML_ICON_SCALE, HTML_ICON_SCALE_SMALL, MENU_TITLE_ICON_SCALE, PAGE_PADDING } from '../constants';
 import type { GameController, Press } from '../controller';
 import { barRecolor } from '../bars';
 import { formatJobLevel, formatMoney } from '../format';
+import { pageLayout } from '../layout';
 import type { CategoriesView, ControlsView, ItemsView, StatsView } from '../view';
 import { barCanvas, birthdayBarCanvas, iconCanvas } from './icons';
 import { currentTheme } from './theme';
@@ -44,20 +37,45 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
   const screen = new PixelScreen(canvas, SCREEN_WIDTH, SCREEN_HEIGHT);
   const buttons = el('div', { className: 'buttons' });
   const panel = el('div', { className: 'panel' });
-  root.append(
-    el('main', { className: 'game' }, [
-      el('div', { className: 'screen-box' }, [canvas]),
-      el('div', { className: 'controls' }, [buttons, panel]),
-    ]),
-  );
+  const game = el('main', { className: 'game' }, [
+    el('div', { className: 'screen-box' }, [canvas]),
+    el('div', { className: 'controls' }, [buttons, panel]),
+  ]);
+  root.append(game);
 
-  // ----- layout: the largest integer scale that fits (7.1) -----
+  // ----- layout: the largest scale that leaves room for the controls (7.1, 9.0) -----
+  let compactStats = false;
   function layout(): void {
-    const wide = window.innerWidth >= WIDE_LAYOUT_MIN_WIDTH;
-    const availW = window.innerWidth - SCREEN_CHROME_PX - (wide ? CONTROLS_WIDTH_PX : 0);
-    const availH = wide ? window.innerHeight - SCREEN_CHROME_PX : window.innerHeight * NARROW_SCREEN_HEIGHT_SHARE;
-    screen.setScale(fitScale(availW, availH, SCREEN_WIDTH, SCREEN_HEIGHT));
-    root.classList.toggle('wide', wide);
+    // The page's own size, not the window's: `innerWidth` changes with a two-finger zoom on iPhone.
+    // The padding holds the safe areas (notch, home bar), on top of the page's own padding.
+    const style = getComputedStyle(game);
+    const px = (value: string) => parseFloat(value) || 0;
+    const sidePadding = root.classList.contains('beside') ? 2 * PAGE_PADDING : 0;
+    const safeX = px(style.paddingLeft) + px(style.paddingRight) - sidePadding;
+    const safeY = px(style.paddingTop) + px(style.paddingBottom) - 2 * PAGE_PADDING;
+    const ratio = window.devicePixelRatio;
+    const page = pageLayout(px(style.width) - safeX, px(style.height) - safeY, ratio);
+    root.classList.toggle('beside', page.beside);
+    canvas.classList.toggle('no-side-borders', !page.sideBorders);
+    screen.setScale(page.scale, ratio);
+    compactStats = page.compactStats;
+  }
+
+  /** Resizing the canvas clears it, so everything is redrawn at once. */
+  function relayout(): void {
+    layout();
+    draw();
+    renderControls();
+  }
+
+  /** The display's pixel ratio changed (another monitor, the browser's zoom): not always a resize. */
+  function watchPixelRatio(): void {
+    const same = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    const changed = () => {
+      relayout();
+      watchPixelRatio();
+    };
+    same.addEventListener('change', changed, { once: true });
   }
 
   // ----- controls -----
@@ -100,17 +118,28 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
   }
 
   function renderStats(stats: StatsView, theme: Theme): Node[] {
+    const scale = compactStats ? HTML_ICON_SCALE_SMALL : HTML_ICON_SCALE;
     const cells: Node[] = [];
     for (const r of stats.rows) {
-      cells.push(iconCanvas(r.icon), el('span', { textContent: r.label }), barCanvas(r.segments, barRecolor(r.stat)));
+      const bar = barCanvas(r.segments, barRecolor(r.stat), scale);
+      cells.push(iconCanvas(r.icon, scale), el('span', { textContent: r.label }), bar);
     }
     for (const r of stats.counts) {
       const value: Node[] = [el('span', { textContent: r.value })];
       // The birthday bar under the Age number (9.2).
-      if (r.birthday !== null) value.push(birthdayBarCanvas(r.birthday, theme));
-      cells.push(iconCanvas(r.icon), el('span', { textContent: r.label }), el('div', { className: 'value' }, value));
+      if (r.birthday !== null) value.push(birthdayBarCanvas(r.birthday, theme, scale));
+      cells.push(
+        iconCanvas(r.icon, scale),
+        el('span', { textContent: r.label }),
+        el('div', { className: 'value' }, value),
+      );
     }
-    return [el('div', { className: 'stats-grid' }, cells)];
+    return [scroll(el('div', { className: 'stats-grid' }, cells))];
+  }
+
+  /** The part of the panel that scrolls when it doesn't fit (9.0). */
+  function scroll(content: Node): Node {
+    return el('div', { className: 'scroll' }, [content]);
   }
 
   function closeButton(): Node {
@@ -121,7 +150,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     const grid = view.categories.map((c) =>
       button([iconCanvas(c.icon), c.label], press({ kind: 'category', id: c.id }), { disabled: !c.enabled }),
     );
-    return [el('div', { className: 'grid' }, grid), el('div', { className: 'nav' }, [closeButton()])];
+    return [scroll(el('div', { className: 'grid' }, grid)), el('div', { className: 'nav' }, [closeButton()])];
   }
 
   function renderItems(view: ItemsView): Node[] {
@@ -155,7 +184,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     }
     return [
       el('h2', {}, title),
-      el('div', { className: 'items' }, items),
+      scroll(el('div', { className: 'items' }, items)),
       el('div', { className: 'nav' }, [button(['Back'], press({ kind: 'back' })), closeButton()]),
     ];
   }
@@ -175,14 +204,15 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
 
   // The controls are rebuilt only when their structure changes, so a click never lands on a
   // button that was replaced between mouse down and mouse up. Countdowns change every second:
-  // they are left out of the comparison and updated in place. The theme is part of it: the
-  // birthday bar's colors follow it.
+  // they are left out of the comparison and updated in place. The theme and the stats screen's
+  // size are part of it: what is drawn follows them.
   let lastKey = '';
   const countdowns = new Map<string, HTMLElement>();
   function renderControls(): void {
     const view = controller.view();
     const theme = currentTheme();
-    const key = theme + JSON.stringify(view, (k, v: unknown) => (k === 'countdown' ? undefined : v));
+    const key =
+      `${theme} ${compactStats} ` + JSON.stringify(view, (k, v: unknown) => (k === 'countdown' ? undefined : v));
     if (key === lastKey) {
       if (view.panel?.kind === 'items') {
         for (const item of view.panel.items) {
@@ -240,7 +270,8 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     refresh,
     start(): void {
       layout();
-      window.addEventListener('resize', layout);
+      window.addEventListener('resize', relayout);
+      watchPixelRatio();
       // Away (4.5): the player is away while the page is hidden or closed. A save from a closed page
       // says away (or is old enough that it should have: the browser crashed), so loading catches up
       // as away, then marks the player present (unless the page opened in a background tab).

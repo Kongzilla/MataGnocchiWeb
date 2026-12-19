@@ -130,16 +130,13 @@ export const BIRTHDAY_BAR = {
 
 /** HTML icons (buttons, menu, stats screen) are drawn at this integer scale. */
 export const HTML_ICON_SCALE = 3;
+/** The stats screen's icons and bars when its rows don't fit at the normal size (9.2). */
+export const HTML_ICON_SCALE_SMALL = 2;
 /** The icons in a menu title (9.3): the category's, and the coin of the money beside it. */
 export const MENU_TITLE_ICON_SCALE = 2;
 
-/** Page layout: the controls column next to the screen when the window is at least this wide. */
+/** The controls are beside the screen from this window width on, even in a window taller than wide (9.0). */
 export const WIDE_LAYOUT_MIN_WIDTH = 760;
-export const CONTROLS_WIDTH_PX = 340;
-/** Room around the screen (page padding, border, gaps), in CSS pixels. */
-export const SCREEN_CHROME_PX = 56;
-/** Narrow layout: the screen takes at most this share of the window height. */
-export const NARROW_SCREEN_HEIGHT_SHARE = 0.55;
 
 /**
  * The sizes of the page (9.0), in CSS pixels. The room kept for the controls is computed from them,
