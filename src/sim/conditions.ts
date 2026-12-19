@@ -93,7 +93,7 @@ export function currentPeriod(s: GameState, key: TimerKey): number | null {
     case 'hygieneDecay':
       return PERIOD_MIN.hygiene;
     case 'fitnessDecay':
-      return PERIOD_MIN.fitnessDecay;
+      return isOld(s) ? PERIOD_MIN.fitnessDecayOld : PERIOD_MIN.fitnessDecay;
     case 'energyDecay': {
       if (asleep) return null;
       const base = stats.fitness >= 5 ? PERIOD_MIN.energyDecayVeryFit : PERIOD_MIN.energyDecay;

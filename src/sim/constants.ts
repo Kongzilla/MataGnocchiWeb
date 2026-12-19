@@ -47,6 +47,8 @@ export const PERIOD_MIN = {
   /** Awake, from the adult cake (8.5), before the same cuts. Asleep it stays `happinessDecay`. */
   happinessDecayAdultAwake: 4 * 60,
   fitnessDecay: 24 * 60,
+  /** From the old cake (4.6, 8.5). */
+  fitnessDecayOld: 12 * 60,
   randomSleep: 60,
 } as const;
 

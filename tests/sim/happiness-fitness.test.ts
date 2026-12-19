@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { advanceTo, celebrateBirthday, goToBed, timerInfo, wakeUp } from '../../src/sim';
-import { at, begin, newborn, pet, petWithCakes, runTo, setStats, surviveTo } from '../helpers';
+import { at, begin, newborn, perform, pet, petWithCakes, runTo, setStats, surviveTo } from '../helpers';
 
 describe('4.3 Happiness', () => {
   describe('decay', () => {
@@ -375,6 +375,52 @@ describe('4.6 Fitness', () => {
     expect(s.stats.fitness).toBe(0);
     surviveTo(s, 4320);
     expect(s.stats.fitness).toBe(0);
+  });
+
+  describe('from the old cake, every 12 h without exercise', () => {
+    it('−0.5 every 12 h for an old pet, still 24 h for an adult', () => {
+      const old = petWithCakes('regular', 2, { age: 50, fitness: 3 });
+      surviveTo(old, 719);
+      expect(old.stats.fitness).toBe(3);
+      surviveTo(old, 720);
+      expect(old.stats.fitness).toBe(2.5);
+      surviveTo(old, 1440);
+      expect(old.stats.fitness).toBe(2);
+      // 50 years reached, its cake still waiting: the adult's 24 h.
+      const adult = petWithCakes('regular', 1, { age: 50, fitness: 3 });
+      surviveTo(adult, 1439);
+      expect(adult.stats.fitness).toBe(3);
+      surviveTo(adult, 1440);
+      expect(adult.stats.fitness).toBe(2.5);
+    });
+
+    it('the cake is a rate change that keeps the progress: no point is lost at once', () => {
+      const s = petWithCakes('regular', 1, { age: 50, fitness: 3 });
+      surviveTo(s, 1200); // 20 of the 24 h
+      expect(celebrateBirthday(s, at(s, 1200)).ok).toBe(true);
+      expect(s.stats.fitness).toBe(3);
+      // The remaining sixth of 12 h is 2 h → fires at minute 1320.
+      surviveTo(s, 1319);
+      expect(s.stats.fitness).toBe(3);
+      surviveTo(s, 1320);
+      expect(s.stats.fitness).toBe(2.5);
+    });
+
+    it('exercise restarts the 12 h, which also run asleep', () => {
+      const s = petWithCakes('regular', 2, { age: 50, fitness: 3 });
+      surviveTo(s, 600);
+      setStats(s, { happiness: 3 }); // the normal pace: 10 min (5.6)
+      perform(s, at(s, 600), 'workout'); // done at minute 610: Fitness 3.5
+      expect(s.stats.fitness).toBe(3.5);
+      setStats(s, { energy: 1 });
+      expect(goToBed(s, at(s, 610)).ok).toBe(true);
+      const asleep = { health: 5, hunger: 4, hygiene: 4, energy: 1 };
+      surviveTo(s, 1329, asleep);
+      expect(s.stats.fitness).toBe(3.5);
+      surviveTo(s, 1330, asleep);
+      expect(s.inBed).toBe(true);
+      expect(s.stats.fitness).toBe(3);
+    });
   });
 });
 
