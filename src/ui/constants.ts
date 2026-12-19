@@ -92,8 +92,8 @@ export const EGG_TAPS = { count: 3, windowMs: 1500, squashMs: FRAME_MS, hitMargi
 export const AUTOSAVE_MS = 30_000;
 /**
  * A gap this long in real time between two updates of a visible page means the computer slept
- * (spec 3.1): the player counts as away for it (4.5). Frames come many times a second, and the
- * autosave keeps updating even a background tab.
+ * (spec 3.1): the player counts as away for it (4.5). Frames come many times a second, and a hidden
+ * page is marked away.
  */
 export const SUSPEND_GAP_MS = 5 * 60_000;
 /**
@@ -110,10 +110,10 @@ export const CLOSED_GAP_MS = 60_000;
 export const NEWER_SAVE_NOTICE = 'This pet was saved by a newer version of MataGnocchi. Reload the page to get it.';
 export const RELOAD_LABEL = 'Reload';
 /**
- * Shown instead of the game while another tab plays (spec 3.1, 9.0). This tab saves nothing, and
- * starts from the save once the other tab closes.
+ * Shown instead of the game while another visible copy plays (spec 3.1, 9.0). This copy saves nothing,
+ * and starts from the save once the other is hidden or closed.
  */
-export const OTHER_TAB_NOTICE = 'MataGnocchi is open in another tab. Close it to play here.';
+export const OTHER_TAB_NOTICE = 'MataGnocchi is open in another tab or window. Close or hide it to play here.';
 
 /**
  * The birthday bar (9.2), under the Age number, with no outlines: a 1 px line exactly as wide as the

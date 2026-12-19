@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { OTHER_TAB_NOTICE } from '../../src/ui/constants';
 
 const src = join(__dirname, '../../src');
 const strip = (code: string) => code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
@@ -17,7 +18,8 @@ describe('ui purity', () => {
     expect(pure.length).toBeGreaterThan(5);
     const forbidden =
       /\b(Math\.random|Date\.now|new Date|window|document|HTMLCanvasElement|CanvasRenderingContext2D|requestAnimationFrame|localStorage|performance|setTimeout|setInterval)\b/;
-    for (const file of pure) expect(strip(read('ui', file)), file).not.toMatch(forbidden);
+    // The notice says "window" to the player: the only text allowed to.
+    for (const file of pure) expect(strip(read('ui', file)).replace(OTHER_TAB_NOTICE, ''), file).not.toMatch(forbidden);
   });
 
   it('pure ui never imports the DOM glue, the canvas, or the browser app layer', () => {

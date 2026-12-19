@@ -21,8 +21,9 @@ import { barCanvas, birthdayBarCanvas, iconCanvas } from './icons';
 import { currentTheme } from './theme';
 import type { Theme } from './theme';
 
-// DOM glue of the main UI: the game screen canvas, the HTML controls, the loop and the save
-// triggers. Everything it shows is decided by the controller and the pure modules of src/ui.
+// DOM glue of the main UI: the game screen canvas, the HTML controls and the loop. Everything it
+// shows is decided by the controller and the pure modules of src/ui. main.ts tells it when the page
+// is hidden, shown or closed.
 
 type Child = Node | string;
 
@@ -42,6 +43,12 @@ function el<K extends keyof HTMLElementTagNameMap>(
 export interface AppHandle {
   /** Start the loop (catch-up first). */
   start(): void;
+  /** The page is hidden or closed: mark the player away, save, stop the loop. */
+  suspend(): void;
+  /** The page is shown again: mark the player present (catch-up first), start the loop. */
+  resume(): void;
+  /** Stop the loop, without saving. */
+  stop(): void;
   /** Run one update and redraw everything now. */
   refresh(): void;
 }
@@ -303,48 +310,51 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
   }
 
   // The next frame is asked for first, so an error in one frame doesn't stop the loop.
+  let nextFrame = 0;
   function frame(): void {
-    requestAnimationFrame(frame);
+    nextFrame = requestAnimationFrame(frame);
     refresh();
+  }
+
+  // Saves (spec 3.1): after every state change (controller), and every 30 s.
+  let autosave: ReturnType<typeof setInterval> | undefined;
+  function run(): void {
+    game.inert = false;
+    autosave = setInterval(() => {
+      controller.update();
+      controller.save();
+    }, AUTOSAVE_MS);
+    frame();
+  }
+
+  function stop(): void {
+    cancelAnimationFrame(nextFrame);
+    clearInterval(autosave);
+    // Nothing may change the state until it runs again, not even a button.
+    game.inert = true;
   }
 
   return {
     refresh,
+    stop,
     start(): void {
       layout();
       window.addEventListener('resize', relayout);
       watchPixelRatio();
       // Away (4.5): the player is away while the page is hidden or closed. A save from a closed page
       // says away (or is old enough that it should have: the browser crashed), so loading catches up
-      // as away, then marks the player present (unless the page opened in a background tab).
+      // as away, then marks the player present (unless the page was hidden while starting).
       controller.open(document.visibilityState === 'visible');
-      // Saves (spec 3.1): after every state change (controller), every 30 s, when hidden or left.
-      // The interval also keeps the simulation going in a background tab, where frames stop.
-      setInterval(() => {
-        controller.update();
-        controller.save();
-      }, AUTOSAVE_MS);
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') {
-          controller.setAway(true);
-          controller.save();
-        } else {
-          controller.setAway(false); // catches up as away first
-          refresh();
-        }
-      });
-      window.addEventListener('pagehide', () => {
-        controller.setAway(true);
-        controller.save();
-      });
-      // Back from the back-forward cache: the page was left, not closed.
-      window.addEventListener('pageshow', (e) => {
-        if (e.persisted && document.visibilityState === 'visible') {
-          controller.setAway(false);
-          refresh();
-        }
-      });
-      frame();
+      run();
+    },
+    suspend(): void {
+      stop();
+      controller.setAway(true);
+      controller.save();
+    },
+    resume(): void {
+      controller.setAway(false); // catches up as away first
+      run();
     },
   };
 }

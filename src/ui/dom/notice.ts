@@ -1,5 +1,5 @@
 // A one-line notice shown instead of the game (spec 9.0): the save comes from a newer version of
-// the game, or the game is open in another tab. index.html styles `.notice` for both themes.
+// the game, or the game is open in another tab or window. index.html styles `.notice` for both themes.
 
 import { RELOAD_LABEL } from '../constants';
 
