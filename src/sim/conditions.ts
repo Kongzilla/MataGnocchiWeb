@@ -1,6 +1,7 @@
 import {
   BED_ENERGY_LIMIT,
   COFFEE_RUSH,
+  ENERGY_DECAY_ADULT_EXTRA,
   ENERGY_DECAY_CUT,
   HAPPINESS_SLEEP_REGEN_BELOW,
   HAPPINESS_DECAY_CUT,
@@ -21,6 +22,16 @@ export function isBusy(s: GameState): boolean {
   return s.action !== null;
 }
 
+/** Adult or old: the adult birthday cake has played (8.5). The age in years doesn't matter. */
+export function isAdult(s: GameState): boolean {
+  return s.birthdaysCelebrated >= 1;
+}
+
+/** Old: the old birthday cake has played too (8.5). */
+export function isOld(s: GameState): boolean {
+  return s.birthdaysCelebrated >= 2;
+}
+
 /** The health regen rule that applies right now (4.1), or null for none. */
 export type HealthRegenRule = 'h2' | 'h1' | 'h1b';
 
@@ -29,12 +40,13 @@ export type HealthRegenRule = 'h2' | 'h1' | 'h1b';
  * H2: Hunger = 5 AND Happiness ≥ 2 AND Energy ≥ 2 (+1 every hour)
  * H1: Hunger ≥ 2.5 AND Happiness ≥ 0.5 AND Energy ≥ 2 (+0.5 every hour; so Hunger 5 with
  *     Happiness 0.5 to 1.5 is H1)
- * H1b: the same as H1 below Energy 2 (+0.5 every 2 h; Hunger 5 and Happiness ≥ 2 too)
+ * H1b: the same as H1 below Energy 2 (+0.5 every 2 h; Hunger 5 and Happiness ≥ 2 too), for a young
+ *     pet only: from the adult cake there is none, and H7 (`lowEnergy`) takes Health instead
  */
 export function healthRegenRule(s: GameState): HealthRegenRule | null {
   const { hunger, happiness, energy } = s.stats;
   if (hunger < HEALTH_REGEN.h1MinHunger || happiness < HEALTH_REGEN.h1MinHappiness) return null;
-  if (energy < HEALTH_REGEN.minEnergy) return 'h1b';
+  if (energy < HEALTH_REGEN.minEnergy) return isAdult(s) ? null : 'h1b';
   return hunger === STAT_MAX && happiness >= HEALTH_REGEN.h2MinHappiness ? 'h2' : 'h1';
 }
 
@@ -67,6 +79,14 @@ export function napEnergyLimit(s: GameState): number {
 }
 
 /**
+ * A paused timer keeps its progress and gains none, unlike one whose condition is false (it resets).
+ * Only the old pet's Intelligence loss is ever paused: it counts the time awake (4.7).
+ */
+export function isPaused(s: GameState, key: TimerKey): boolean {
+  return key === 'intelligenceDecay' && isAsleep(s);
+}
+
+/**
  * The current period (minutes) of a timer, or null when a conditional rule's condition is false.
  * Rate changes (same timer, different period) keep the fractional progress.
  */
@@ -81,22 +101,26 @@ export function currentPeriod(s: GameState, key: TimerKey): number | null {
     case 'hygieneDecay':
       return PERIOD_MIN.hygiene;
     case 'fitnessDecay':
-      return PERIOD_MIN.fitnessDecay;
+      return isOld(s) ? PERIOD_MIN.fitnessDecayOld : PERIOD_MIN.fitnessDecay;
+    case 'intelligenceDecay':
+      return isOld(s) ? PERIOD_MIN.intelligenceDecay : null; // paused asleep: isPaused
     case 'energyDecay': {
       if (asleep) return null;
       const base = stats.fitness >= 5 ? PERIOD_MIN.energyDecayVeryFit : PERIOD_MIN.energyDecay;
       return (
-        base -
+        base +
+        (isAdult(s) ? ENERGY_DECAY_ADULT_EXTRA : 0) -
         (stats.hunger === 0 ? ENERGY_DECAY_CUT.starving : 0) -
         (inCoffeeRush(s) ? ENERGY_DECAY_CUT.coffeeRush : 0)
       );
     }
     case 'happinessDecay': {
-      // Unconditional, awake or asleep, whatever the Fitness; faster at Hunger 0 and, awake, when dirty (4.3).
+      // Unconditional, awake or asleep, whatever the Fitness; faster at Hunger 0 and, awake, when
+      // dirty and from the adult cake (4.3).
       const cut = HAPPINESS_DECAY_CUT;
       if (asleep) return PERIOD_MIN.happinessDecay - (stats.hunger === 0 ? cut.starvingAsleep : 0);
       return (
-        PERIOD_MIN.happinessDecay -
+        (isAdult(s) ? PERIOD_MIN.happinessDecayAdultAwake : PERIOD_MIN.happinessDecay) -
         (stats.hunger === 0 ? cut.starvingAwake : 0) -
         (stats.hygiene < cut.filthyBelowHygiene ? cut.filthyAwake : 0)
       );
@@ -107,6 +131,10 @@ export function currentPeriod(s: GameState, key: TimerKey): number | null {
       return stats.hygiene === 0 ? PERIOD_MIN.filthy : null;
     case 'miserable':
       return stats.happiness === 0 ? PERIOD_MIN.miserable : null;
+    case 'lowEnergy':
+      // H7: whatever the Hunger and the Happiness, awake or asleep. The old cake is a rate change.
+      if (!isAdult(s) || stats.energy >= HEALTH_REGEN.minEnergy) return null;
+      return isOld(s) ? PERIOD_MIN.lowEnergyOld : PERIOD_MIN.lowEnergyAdult;
     case 'energyRegen':
       if (!asleep) return null;
       return stats.happiness >= 2 ? PERIOD_MIN.energyRegen : PERIOD_MIN.energyRegenSad;

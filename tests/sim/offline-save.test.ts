@@ -25,7 +25,7 @@ import { randomInt } from '../../src/sim/rng';
 import { DebugClock } from '../../src/app/clock';
 import { BACKUP_KEY, SAVE_KEY, memoryStore, openSave, saveGame } from '../../src/app/storage';
 import type { KeyValueStore } from '../../src/app/storage';
-import { T0, at, newborn, pet, rigNextRoll, runTo, setStats } from '../helpers';
+import { T0, at, newborn, pet, petWithCakes, rigNextRoll, runTo, setStats, surviveTo } from '../helpers';
 
 const H = 60 * MINUTE_MS;
 const born = T0 + 30_000;
@@ -120,6 +120,45 @@ const AWAY_COMMANDS: Command[] = (
 ).sort((a, b) => a[0] - b[0]);
 const AWAY_END = born + 48 * H;
 
+/**
+ * A 60-hour scenario across both birthday cakes (8.5), for the rules that start at them: each cake
+ * plays after its step was reached, between two minutes, and the pet sleeps, naps and is left alone
+ * around them. Life support leaves Energy, Fitness and Intelligence to the rules.
+ */
+const CAKE_COMMANDS: Command[] = (
+  [
+    [born + 1_000, (s, now) => debugSetField(s, now, 'fitness', 5)],
+    [born + 1_001, (s, now) => debugSetField(s, now, 'intelligence', 5)],
+    [born + 3 * H + 10, (s, now) => debugSetField(s, now, 'age', 20)],
+    [born + 4 * H + 12_345, celebrateBirthday],
+    [born + 5 * H + 2_000, (s, now) => debugSetField(s, now, 'energy', 2.5)],
+    [born + 5 * H + 3_000, goToBed],
+    [born + 5 * H + 40 * MINUTE_MS + 7, wakeUp],
+    [born + 7 * H + 500, act('powerNap')],
+    [born + 8 * H + 1, away(true)],
+    [born + 22 * H + 999, away(false)],
+    [born + 22 * H + 1_500, (s, now) => debugSetField(s, now, 'age', 50)],
+    [born + 22 * H + 2_000, (s, now) => debugSetField(s, now, 'energy', 1.5)],
+    [born + 22 * H + 2_500, wakeUp],
+    [born + 23 * H + 54_321, celebrateBirthday],
+    [born + 24 * H + 3_000, act('reading')],
+    [born + 26 * H + 11, act('powerNap')],
+    [born + 27 * H + 11, act('videoGames')],
+    [born + 28 * H + 11, away(true)],
+    [born + 44 * H + 11, away(false)],
+    // Then awake to the end: the old pet's 12 h without training (4.7) run out.
+    [born + 44 * H + 500, (s, now) => debugSetField(s, now, 'energy', 5)],
+    [born + 44 * H + 1_000, wakeUp],
+    ...[6, 12, 18, 24, 30, 36, 42, 48, 54].flatMap((h): Command[] => [
+      [born + h * H + 1_234, (s, now) => debugSetField(s, now, 'hunger', 4)],
+      [born + h * H + 1_235, (s, now) => debugSetField(s, now, 'hygiene', 4)],
+      [born + h * H + 1_236, (s, now) => debugSetField(s, now, 'health', 5)],
+      [born + h * H + 1_237, (s, now) => debugSetField(s, now, 'happiness', 4)],
+    ]),
+  ] satisfies Command[]
+).sort((a, b) => a[0] - b[0]);
+const CAKE_END = born + 60 * H;
+
 function eventsOf(r: { events: SimEvent[] } | SimEvent[]): SimEvent[] {
   return Array.isArray(r) ? r : r.events;
 }
@@ -213,6 +252,25 @@ describe('3.1 Offline catch-up', () => {
     }
   });
 
+  it('gives the same result as live simulation across both birthday cakes (8.5)', () => {
+    for (const seed of [1, 2, 3]) {
+      const offline = runOffline(seed, CAKE_COMMANDS, CAKE_END);
+      // The scenario really celebrates both steps, sleeps and wakes between them, and stays alive.
+      const stages = offline.events.flatMap((e) => (e.type === 'birthdayCelebrated' ? [e.stage] : []));
+      expect(stages).toEqual(['adult', 'old']);
+      const done = offline.events.flatMap((e) => (e.type === 'actionCompleted' ? [e.action] : []));
+      expect(done).toEqual(['powerNap', 'reading', 'powerNap', 'videoGames']);
+      expect(offline.events.filter((e) => e.type === 'fellAsleep').length).toBeGreaterThan(2);
+      expect(offline.state.phase).toBe('alive');
+      expect(offline.state.stats.intelligence).toBeLessThan(5); // the old pet's loss (4.7)
+      for (const chunkSeed of [10, 20, 30]) {
+        const live = runLive(seed, chunkSeed, CAKE_COMMANDS, CAKE_END);
+        expect(live.state).toEqual(offline.state);
+        expect(live.events).toEqual(offline.events);
+      }
+    }
+  });
+
   it('a 5-day absence from the egg equals minute-by-minute play', () => {
     const a = createGame(5, T0);
     const b = createGame(5, T0);
@@ -298,7 +356,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(23);
+    expect(SAVE_VERSION).toBe(25);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -380,16 +438,16 @@ describe('Save / load', () => {
     expect(s.timers.happinessDecay).toBe(0);
     expect(s).toEqual(fromV6(old));
 
-    // It now decays at Fitness 4.5: a full 6 h period after the last simulated minute. Hunger and
+    // It now decays at Fitness 4.5: a full 4 h period (an adult, awake) after the last simulated minute. Hunger and
     // Hygiene are topped up every hour so they never speed it up (4.3).
     const minute = (m: number) => old.lastTickAt + m * MINUTE_MS;
-    for (let m = 60; m < 360; m += 60) {
+    for (let m = 60; m < 240; m += 60) {
       advanceTo(s, minute(m));
       setStats(s, { hunger: 4, hygiene: 4 });
     }
-    advanceTo(s, minute(359));
+    advanceTo(s, minute(239));
     expect(s.stats.happiness).toBe(4);
-    advanceTo(s, minute(360));
+    advanceTo(s, minute(240));
     expect(s.stats.happiness).toBe(3.5);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
@@ -439,7 +497,12 @@ describe('Save / load', () => {
     const s = loaded!;
     const old = JSON.parse(V10_SAVE).state;
     const { starvingEnergy, starvingSad, filthySad, ...kept } = old.timers;
-    expect(s.timers).toEqual({ ...v14TimersToV15({ ...kept, miserable: null }), happinessRegen: null });
+    expect(s.timers).toEqual({
+      ...v14TimersToV15({ ...kept, miserable: null }),
+      happinessRegen: null,
+      lowEnergy: null,
+      intelligenceDecay: null,
+    });
     // And v11 → v12 (no coffee rush), v12 → v13 (Energy 4 cut to 3, the cap at Happiness 0).
     expect({ ...s, timers: null }).toEqual({
       ...old,
@@ -754,6 +817,51 @@ describe('Save / load', () => {
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
 
+  it('migrates a version 23 save (before the low-Energy loss): it starts from zero for a tired adult', () => {
+    for (const [cakes, period] of [
+      [1, 360],
+      [2, 240],
+    ] as const) {
+      const tired = { hunger: 4, hygiene: 4, happiness: 4, energy: 1.5 };
+      const old = petWithCakes('regular', cakes, { age: 50, health: 4, ...tired });
+      const file = JSON.parse(serialize(old));
+      delete file.state.timers.lowEnergy;
+      file.state.timers.healthRegen = 75_600; // half of H1b's 2 h, under the old rule
+      expect(deserialize(JSON.stringify(file))).toBeNull(); // required in the current version
+      const s = deserialize(JSON.stringify({ ...file, version: 23 }))!;
+      expect(s.timers.lowEnergy).toBeNull();
+      expect({ ...s, timers: null }).toEqual({ ...old, timers: null });
+      // The first simulated minute starts it (and ends the slow regen), and it fires a full period later.
+      advanceTo(s, at(s, 1));
+      expect(s.timers).toMatchObject({ lowEnergy: 0, healthRegen: null });
+      surviveTo(s, period, tired);
+      expect(s.stats.health).toBe(4);
+      surviveTo(s, period + 1, tired);
+      expect(s.stats.health).toBe(3.5);
+      expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+    }
+  });
+
+  it('migrates a version 24 save (before the Intelligence loss): it starts from zero for an old pet', () => {
+    const fed = { health: 5, hunger: 4, hygiene: 4, energy: 4, happiness: 3 };
+    const old = petWithCakes('regular', 2, { age: 50, intelligence: 5, ...fed });
+    surviveTo(old, 700, fed);
+    const file = JSON.parse(serialize(old));
+    delete file.state.timers.intelligenceDecay;
+    expect(deserialize(JSON.stringify(file))).toBeNull(); // required in the current version
+    const s = deserialize(JSON.stringify({ ...file, version: 24 }))!;
+    expect(s.timers.intelligenceDecay).toBeNull();
+    expect({ ...s, timers: null }).toEqual({ ...old, timers: null });
+    // The first simulated minute starts it, and it fires a full 12 h later.
+    advanceTo(s, at(s, 701));
+    expect(s.timers.intelligenceDecay).toBe(0);
+    surviveTo(s, 1420, fed);
+    expect(s.stats.intelligence).toBe(5);
+    surviveTo(s, 1421, fed);
+    expect(s.stats.intelligence).toBe(4.5);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
   it('rejects a birthday count that is not a whole number from 0 to 2', () => {
     for (const bad of [-1, 3, 0.5, '1', null]) {
       const file = JSON.parse(serialize(newborn()));
@@ -1010,6 +1118,8 @@ function fromV6Timers(timers: Record<string, number | null> | null): Record<stri
     happinessDecay: timers.happinessDecay ?? 0, // v6 → v7: unconditional
     miserable: null, // v10 → v11: H6
     happinessRegen: null, // v15 → v16: the Happiness sleep regen
+    lowEnergy: null, // v23 → v24: the low-Energy Health loss (H7)
+    intelligenceDecay: null, // v24 → v25: the old pet's Intelligence loss
   });
 }
 

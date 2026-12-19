@@ -160,7 +160,7 @@ export function ackHatchAnimation(s: GameState, now: number): CommandResult {
 
 /**
  * Called by the UI once a birthday cake has played (8.5): the next waiting age step is celebrated,
- * so its look shows (7.3). One step per call: with both waiting, the second needs its own cake.
+ * so its look shows (7.3) and its passive rules start (4). One step per call: with both waiting, the second needs its own cake.
  * Refused (no head shake) when no cake is waiting, a dead or departed pet's included.
  */
 export function celebrateBirthday(s: GameState, now: number): CommandResult {
@@ -168,5 +168,6 @@ export function celebrateBirthday(s: GameState, now: number): CommandResult {
   if (!birthdayPending(s)) return refuse('no-birthday', events);
   s.birthdaysCelebrated += 1;
   events.push({ type: 'birthdayCelebrated', at: now, stage: lookStage(s) });
+  syncConditionalTimers(s); // the rules of the new step start now
   return { ok: true, events };
 }

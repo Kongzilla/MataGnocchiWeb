@@ -61,7 +61,7 @@ export function birthdayProgress(s: GameState): number | null {
 }
 
 export interface LifespanBonuses {
-  /** Active while Intelligence is 5 (it can drop through the Happiness overdraft, 4.3). */
+  /** Active while Intelligence is 5 (it can drop: the Happiness overdraft, 4.3, and the old pet's loss, 4.7). */
   intelligence: boolean;
   /** Fitness reached 5; stays while Fitness ≥ 4. */
   fitness: boolean;

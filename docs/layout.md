@@ -4,7 +4,7 @@
 - `index.html`, `src/main.ts`: the game page (its head has the description, the link preview tags and the icon links, spec 9.6). `main.ts` gives the page's events (shown, hidden, closed) to `PlayingCopy`, which waits for the play lock, plus the clicks and the messages of the other copies (the last one opened or clicked plays, the others show a notice); then it opens the save (a save from a newer version shows a notice instead of the game), picks the clock (real in production, `DebugClock` in debug builds), loads or creates the game, mounts the UI, and in debug builds loads the debug panel with a guarded dynamic import
 - `src/sim/`: simulation core, pure TypeScript
   - `types.ts` (state and event types), `constants.ts` (every spec number), `rng.ts` (seeded mulberry32)
-  - `stats.ts` (clamp, the Energy and anorexic Hunger caps, `changeStat` with the Hunger → Energy → Health overflow, `setStat` for debug without overflow), `conditions.ts` (awake/asleep/busy, current period of each timer, health regen amount)
+  - `stats.ts` (clamp, the Energy and anorexic Hunger caps, `changeStat` with the Hunger → Energy → Health overflow, `setStat` for debug without overflow), `conditions.ts` (awake/asleep/busy, adult/old, current period of each timer, paused timers, health regen amount)
   - `timers.ts` (timer stepping and sync), `tick.ts` (one simulated minute, spec 3.3 order)
   - `sleep.ts` (collapse, away bedtime, auto-wake, random sleep), `lifecycle.ts` (age, the age steps and birthdays, lifespan bonuses, egg, hatch, deaths, reset, the next type by the age at death)
   - `actions.ts` (section 5 actions: durations, cooldowns, refusals, effects, type modifiers, busy info)

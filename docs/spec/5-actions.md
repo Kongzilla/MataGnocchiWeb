@@ -151,7 +151,7 @@ All-or-nothing: cancelling has no effect.
 | Action | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|
 | Doctor | 13 min | 6 (from the adult birthday cake: 7, from the old one: 9) | 4 h | +2.5 Health. Refused at Health 5 |
-| Therapy | 8 min | 7 | 9 h | +2 Happiness (depressive: +2.5). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
+| Therapy | 8 min | 7 | 4 h | +2 Happiness (depressive: +2.5). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
 
 - **The doctor's price** goes up with the birthday cakes (8.5, `8-lifecycle.md`), not the age in years: 6 coins, 7 from the adult cake (20 years), 9 from the old one (50 years) to the end of its life. A pet that is 20 but whose cake is still waiting pays 6. A cake only plays when the pet is free, so the price checked at the start is the price charged at completion, even if the pet turns 20 or 50 during the visit.
 

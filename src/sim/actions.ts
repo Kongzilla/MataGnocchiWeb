@@ -726,8 +726,16 @@ function activityTypeRoll(s: GameState): void {
       gainHappiness(s, DEPRESSIVE_ACTIVITY_ROLL.happiness, 'depressiveRoll');
     }
   } else if (s.petType === 'nerd') {
-    if (randomFloat(s) < NERD_ACTIVITY_ROLL.chance) changeStat(s, 'intelligence', NERD_ACTIVITY_ROLL.intelligence);
+    if (randomFloat(s) < NERD_ACTIVITY_ROLL.chance) {
+      changeStat(s, 'intelligence', NERD_ACTIVITY_ROLL.intelligence);
+      restartIntelligenceDecay(s);
+    }
   }
+}
+
+/** Something trained the mind (4.7): an old pet's 12 h start again. The timer is off before the old cake. */
+function restartIntelligenceDecay(s: GameState): void {
+  if (s.timers.intelligenceDecay !== null) s.timers.intelligenceDecay = 0;
 }
 
 function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEvent[]): void {
@@ -757,10 +765,12 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
     case 'reading':
       changeStat(s, 'intelligence', READING.intelligence);
       gainHappiness(s, READING.happiness);
+      restartIntelligenceDecay(s);
       return;
     case 'videoGames':
       // One roll, always drawn; the type caps apply (5.6, 6).
       gainHappiness(s, videoGamesHappiness(type, randomFloat(s)));
+      restartIntelligenceDecay(s);
       return;
     case 'workout': {
       // The costs read the Fitness from before the workout's own gain (4.6).

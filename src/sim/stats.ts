@@ -39,7 +39,7 @@ export function cutToCaps(s: GameState): void {
 /** Overflow (4.0): a decrease below 0 passes the remainder on to the next stat. */
 const OVERFLOW_INTO: Partial<Record<BarStat, BarStat>> = { hunger: 'energy', energy: 'health' };
 
-/** Stats that never decrease. Intelligence only decreases through the Happiness overdraft (4.3). */
+/** Stats that never decrease. Intelligence decreases through the Happiness overdraft (4.3) and in an old pet (4.7). */
 const NEVER_DECREASES: ReadonlySet<BarStat> = new Set<BarStat>(['art']);
 
 /**

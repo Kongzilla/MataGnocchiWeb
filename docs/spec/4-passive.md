@@ -13,14 +13,15 @@
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
 | H1 Regen | Hunger ≥ 2.5 AND Happiness ≥ 0.5 AND Energy ≥ 2 | +0.5 | 60 min |
-| H1b Slow regen | Hunger ≥ 2.5 AND Happiness ≥ 0.5 AND Energy < 2 | +0.5 | 2 h |
+| H1b Slow regen | Young pet (before the adult cake) AND Hunger ≥ 2.5 AND Happiness ≥ 0.5 AND Energy < 2 | +0.5 | 2 h |
 | H2 Full regen | Hunger = 5 AND Happiness ≥ 2 AND Energy ≥ 2 (replaces H1) | +1 | 60 min |
 | H3 Starving | Hunger = 0 | −0.5 | 4 h |
 | H4 Filthy | Hygiene = 0 | −0.5 | 6 h |
 | H5 Exhausted | Energy goes from above 0 to 0 | −1 | Once, at the moment it reaches 0 |
 | H6 Miserable | Happiness = 0 | −0.5 | 9 h |
+| H7 Worn out | From the adult cake (8.5, `8-lifecycle.md`), Energy < 2, whatever the Hunger and the Happiness | −0.5 | 6 h, 4 h from the old cake |
 
-Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 there is no passive regen (only the salad and the doctor heal); at Hunger 5 and Happiness 0.5 to 1.5 it is H1. Below Energy 2 the pet still heals, at half H1's pace (H1b, whatever the Hunger above 2.5 and the Happiness above 0), so a pet asleep in bed at low Energy heals slowly until the sleep regen brings it back to 2. Like any conditional rule, the regen timer resets when its conditions stop holding (3.2, `1-3-core.md`). H1, H1b and H2 share one timer: switching between them (Energy crossing 2, Hunger reaching or leaving 5) is a rate change that keeps the progress, and the amount is the one that applies when it fires. Overflow damage (4.0) from actions stacks on top of H3, H5 and H6. When Health reaches 0, the pet dies (see 8.4, `8-lifecycle.md`).
+Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 there is no passive regen (only the salad and the doctor heal); at Hunger 5 and Happiness 0.5 to 1.5 it is H1. Below Energy 2 a young pet still heals, at half H1's pace (H1b, whatever the Hunger above 2.5 and the Happiness above 0), so a pet asleep in bed at low Energy heals slowly until the sleep regen brings it back to 2. Like any conditional rule, the regen timer resets when its conditions stop holding (3.2, `1-3-core.md`). H1, H1b and H2 share one timer: switching between them (Energy crossing 2, Hunger reaching or leaving 5) is a rate change that keeps the progress, and the amount is the one that applies when it fires. From the adult cake to the end of its life, H1b is gone: below Energy 2 there is no passive regen, and H7 costs Health instead. H7 has its own timer, separate from the regen's: it starts from zero when Energy drops below 2 (or at the cake) and resets when Energy is back to 2, while the regen's timer does the opposite. The old cake (6 h → 4 h) is a rate change that keeps the progress. H3, H4, H6 and H7 add up. Overflow damage (4.0) from actions stacks on top of H3, H5, H6 and H7. When Health reaches 0, the pet dies (see 8.4, `8-lifecycle.md`).
 
 ### 4.2 Hunger
 | Rule | Condition | Effect | Period |
@@ -31,9 +32,9 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 
 - At Hunger 5, the pet refuses all meals. Drinks (coffee, water) are still allowed, and Hunger stays at 5.
 - At Hunger 0, the hunger decay has no effect (it doesn't overflow into Energy). Hunger 0 has three effects instead, for every type:
-  - **Energy:** the awake energy decay is 15 min faster (90 → 75 min, 105 → 90 at Fitness 5, 4.5).
+  - **Energy:** the awake energy decay is 15 min faster (4.5).
   - **Health:** H3 costs 0.5 Health every 4 h, awake or asleep (4.1).
-  - **Happiness:** the happiness decay is 2 h faster awake (6 → 4 h) and 1 h faster asleep (6 → 5 h, 4.3).
+  - **Happiness:** the happiness decay is 2 h faster awake and 1 h faster asleep (4.3).
 - **The maximum:** Hunger can't go above 5, or for the anorexic type above its cap: its Happiness, but never below 2 (Happiness 0 to 2 → 2, 3 → 3, 5 → 5).
 - **The anorexic cap is a hard cap,** like the Energy cap (4.5): no meal or drink takes Hunger above it, and the excess is lost. When Happiness drops (the decay, ketchup, any cause), Hunger above the new cap is cut down to it at that moment, and lost; Hunger at or below it is untouched, and nothing comes back when Happiness rises. The cap is at least 2, so the cut never empties Hunger.
 - **Overeating:** a meal (never a drink) that would push Hunger at least 1 point above a maximum of 5 is an overeat (every type, hyperphagic included, and the anorexic type at Happiness 5, when its cap is 5). Hunger is then clamped to the maximum. While the anorexic cap is below 5, a meal that overshoots it is just cut to the cap, and is not an overeat.
@@ -44,7 +45,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 ### 4.3 Happiness
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
-| Decay | Always (awake and asleep, whatever the Fitness) | −0.5 | 6 h, from birth, shorter at Hunger 0 and when dirty (below) |
+| Decay | Always (awake and asleep, whatever the Fitness) | −0.5 | 6 h, from birth, shorter awake from the adult cake, at Hunger 0 and when dirty (below) |
 | Sleep regen | Asleep (bed or power nap), Happiness < 2 | +0.5, up to 2 | 60 min |
 | Random sleep | Happiness < 1 and awake | 10% chance to fall asleep in bed (no roll if busy with an action, or if Energy is at its cap, when it fires) | Every 60 min |
 
@@ -52,14 +53,15 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - **Random sleep** is a sad pet dozing off when tired: at its Energy cap (4.5) it is rested, so that hour's roll is skipped, like a roll while busy. So a pet is never put in bed at its cap, where the auto-wake wait would start (4.5).
 - Happiness < 2: sleep energy regen is slower (see 4.5), and Energy is capped below 5 (4.5): a Happiness drop cuts the Energy above the new cap.
 - **Sleep regen:** a sad pet cheers up while it sleeps. Below Happiness 2, it gains 0.5 Happiness every 60 min asleep (in bed or during a power nap), whatever its Energy (it keeps going once Energy is full), until Happiness is back to 2. Like any conditional rule, the timer starts when the pet falls asleep below 2 (or drops below 2 while asleep) and resets when it wakes up or reaches 2 (3.2, `1-3-core.md`). It is a gain, so the losses of the same minute come first (3.3, `1-3-core.md`), and it comes before that minute's energy sleep regen, so the Energy cap it raises (4.5) already applies to it. It never reaches the type caps (6, `6-types.md`).
-- **Decay period:** Hunger 0 takes 2 h off the 6 h period awake and 1 h asleep. Hygiene < 2 (1.5 and below) takes 1 h off awake, and doesn't matter asleep. The cuts add up:
+- **Decay period:** 6 h, or 4 h awake from the adult cake (8.5, `8-lifecycle.md`), to the end of its life. Hunger 0 takes 2 h off it awake and 1 h asleep. Hygiene < 2 (1.5 and below) takes 1 h off awake, and doesn't matter asleep. The cuts add up:
 
 | | Normal | Hunger 0 | Hygiene < 2 | Hunger 0 and Hygiene < 2 |
 |---|---|---|---|---|
-| Awake | 6 h | 4 h | 5 h | 3 h |
-| Asleep (bed or power nap) | 6 h | 5 h | 6 h | 5 h |
+| Awake, young | 6 h | 4 h | 5 h | 3 h |
+| Awake, adult and old | 4 h | 2 h | 3 h | 1 h |
+| Asleep (bed or power nap), every age | 6 h | 5 h | 6 h | 5 h |
 
-- It is one timer: a change of period (Hunger reaching 0, Hygiene dropping below 2, falling asleep or waking up) is a rate change that keeps the progress (3.2, `1-3-core.md`).
+- It is one timer: a change of period (Hunger reaching 0, Hygiene dropping below 2, falling asleep or waking up, the adult cake) is a rate change that keeps the progress (3.2, `1-3-core.md`).
 - Happiness 0: H6 costs 0.5 Health every 9 h, awake or asleep (4.1).
 - **Overdraft:** when an action's Happiness cost would take Happiness strictly below 0, the action also costs 0.5 Intelligence, flat (not the remainder), at most once per action, applied with the action's effects at completion. At Happiness 0.5, a −0.5 cost that lands on 0 doesn't count; at Happiness 0, any cost does. Intelligence stops at 0.
   - Actions only (food, activities, work): ketchup (−0.5), the nerd's bad walk (−0.5, which in practice can't overdraw: the walk always succeeds at Happiness 0, and at 0.5 the loss lands on 0), the artistic type's desk job and manual labor (−1), the nerd's manual labor (−0.5). Not the tired wake (4.5) nor any passive decay.
@@ -76,21 +78,22 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - Working out costs −2 Hygiene, or −2.5 for the active type from Fitness 1 to 2.5 (4.6).
 - Work costs Hygiene, every type (5.8, `5-actions.md`): −1.5 for the desk job and busking, −2.5 for manual labor.
 - Hygiene doesn't overflow (4.0): at Hygiene 0, its decay, meal and work costs have no effect. The only Hygiene-0 damage is H4 (−0.5 Health every 6 h, awake or asleep).
-- Hygiene < 2 (1.5 and below), awake: the happiness decay is 1 h faster (6 → 5 h, 4.3).
+- Hygiene < 2 (1.5 and below), awake: the happiness decay is 1 h faster (4.3).
 - **Too dirty:** at Hygiene 0, the pet refuses all activities (5.6, `5-actions.md`) and work (5.8, `5-actions.md`) with a head shake. Exception: the artistic type can still do arts and busking. Food, sleeping, bathing and healing stay available. An action already running when Hygiene reaches 0 completes normally.
 
 ### 4.5 Energy
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
-| Decay | Awake, Fitness < 5 | −0.5 | 90 min, 15 min less at Hunger 0 and in a coffee rush (below) |
-| Decay (very fit) | Awake, Fitness = 5 | −0.5 | 105 min, 15 min less at Hunger 0 and in a coffee rush |
+| Decay | Awake, Fitness < 5 | −0.5 | 90 min, 105 from the adult cake, 15 min less at Hunger 0 and in a coffee rush (below) |
+| Decay (very fit) | Awake, Fitness = 5 | −0.5 | 105 min, 120 from the adult cake, 15 min less at Hunger 0 and in a coffee rush |
 | Sleep regen | Asleep, Happiness ≥ 2 | +0.5 | 45 min |
 | Sleep regen (sad) | Asleep, Happiness < 2 | +0.5 | 60 min |
 
 - Energy does not decay while asleep.
+- **From the adult cake** (8.5, `8-lifecycle.md`), to the end of its life, the decay period is 15 min longer.
 - At Hunger 0, the decay period is 15 min shorter (4.2).
 - **Coffee rush:** for 6 h after too much coffee (the 4th or later coffee within 24 h, 5.3, `5-actions.md`), the decay period is 15 min shorter. Each further coffee in that window restarts the full 6 h from its own completion. A minute ending exactly 6 h after the coffee is no longer faster.
-- The two add up: 90 → 75 → 60 min (Fitness 5: 105 → 90 → 75). Each change (Hunger reaching 0 or going above 0, a rush starting or ending) is a rate change that keeps the progress (3.2, `1-3-core.md`).
+- The two cuts add up, for an adult: 105 → 90 → 75 min (Fitness 5: 120 → 105 → 90). A young pet never has a rush (coffee is adult food, 5.3, `5-actions.md`): 90 → 75 min at Hunger 0 (Fitness 5: 105 → 90). Each change (Hunger reaching 0 or going above 0, a rush starting or ending, the cake) is a rate change that keeps the progress (3.2, `1-3-core.md`).
 - **Collapse:** when Energy goes from above 0 to 0, the pet loses 1 Health (H5) and falls asleep in bed. If it's busy with an action, the action completes first, then it collapses at that same moment (or right after the action is cancelled). Energy that is already 0 doesn't collapse again: further action costs overflow into Health (4.0), and the passive Energy decay has no effect.
 - **Energy cap:** the most Energy the pet can have depends on its Happiness:
 
@@ -115,8 +118,9 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 ### 4.6 Fitness
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
-| Decay | No exercise completed in the period | −0.5 | 24 h, counted from the last completed exercise (or from birth) |
+| Decay | No exercise completed in the period | −0.5 | 24 h, 12 h from the old cake (8.5, `8-lifecycle.md`), counted from the last completed exercise (or from birth) |
 
+- The old cake is a rate change that keeps the progress (3.2, `1-3-core.md`): with the last exercise 20 h before it (20/24 done), the Fitness drops 2 h after it.
 - Fitness only increases through workouts (+0.5, at most once per 6 h by the workout cooldown, 4 h after a burger, 5.3, `5-actions.md`).
 - Exercise = a completed workout or manual labor. Manual labor gives no Fitness, but resets the decay timer. A walk is not exercise.
 - A workout is refused (head shake) at Hunger < 2, for every type (5.2, `5-actions.md`). Only the Hunger **at the start** counts: if it drops below 2 during the workout, the workout still completes and gives its Fitness.
@@ -134,10 +138,15 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 | Active | 5 | 0 | −0.5 | −2 |
 - Manual labor pays more from Fitness 2.5, its Energy and Hunger costs depend on Fitness, and its cooldown gets shorter as Fitness rises (5.8, `5-actions.md`).
 - Fitness ≥ 4: the "fit" visual shows, the pet has no cane, and manual labor costs no Energy.
-- Fitness = 5: energy decays every 105 minutes instead of 90.
+- Fitness = 5: energy decays 15 min slower (90 → 105 min, 105 → 120 from the adult cake, 4.5).
 
 ### 4.7 Intelligence and Art
-- Intelligence is increased by reading and, for the nerd type, a 10% roll after every completed activity (6, `6-types.md`). It decreases only through the Happiness overdraft (4.3). The desk job's pay (5.8, `5-actions.md`) and the inheritance (8.4, `8-lifecycle.md`) read it as it is at that moment.
+| Rule | Condition | Effect | Period |
+|---|---|---|---|
+| Intelligence decay | From the old cake (8.5, `8-lifecycle.md`), nothing trained it in the period | −0.5 Intelligence | 12 h awake |
+
+- **The old pet's decay** starts from zero at the old cake, and stops at Intelligence 0. A completed reading, completed video games (which give no Intelligence, but keep the mind busy) or a nerd's extra roll that succeeds (6, `6-types.md`) restarts the 12 h, at any Intelligence. No other activity does, nor work. The timer is **paused** while the pet sleeps (in bed or in a power nap): it keeps its progress and goes on when the pet wakes.
+- Intelligence is increased by reading and, for the nerd type, a 10% roll after every completed activity (6, `6-types.md`). It decreases only through the Happiness overdraft (4.3) and the old pet's decay. The desk job's pay (5.8, `5-actions.md`) and the inheritance (8.4, `8-lifecycle.md`) read it as it is at that moment.
 - Art never decreases. Increased only by arts (a random roll, see 5.6, `5-actions.md`). It raises the busking pay (5.8, `5-actions.md`).
 
 ### 4.8 Age and lifespan
@@ -147,7 +156,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 
 | Bonus | Activation | Duration |
 |---|---|---|
-| +12 years | Intelligence = 5 | Active while Intelligence = 5 (it can drop through the Happiness overdraft, 4.3) |
+| +12 years | Intelligence = 5 | Active while Intelligence = 5 (it can drop through the Happiness overdraft, 4.3, and the old pet's decay, 4.7) |
 | +12 years | Fitness reaches 5 | Active while Fitness ≥ 4. Once lost, Fitness must reach 5 again to reactivate it |
 | +12 years | Happiness ≥ 4 | Active while Happiness ≥ 4 |
 

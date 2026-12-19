@@ -26,9 +26,11 @@ export function tick(s: GameState, events: SimEvent[]): void {
   if (stepTimer(s, 'energyDecay') && s.stats.energy > 0) changeStat(s, 'energy', -DECAY_STEP);
   if (stepTimer(s, 'happinessDecay')) changeStat(s, 'happiness', -DECAY_STEP);
   if (stepTimer(s, 'fitnessDecay')) changeStat(s, 'fitness', -DECAY_STEP);
+  if (stepTimer(s, 'intelligenceDecay')) changeStat(s, 'intelligence', -DECAY_STEP);
   if (stepTimer(s, 'starving')) changeStat(s, 'health', -DECAY_STEP); // H3
   if (stepTimer(s, 'filthy')) changeStat(s, 'health', -DECAY_STEP); // H4
   if (stepTimer(s, 'miserable')) changeStat(s, 'health', -DECAY_STEP); // H6
+  if (stepTimer(s, 'lowEnergy')) changeStat(s, 'health', -DECAY_STEP); // H7
 
   // 3. Passive gains. The Happiness one first: the Energy cap it lifts (4.5) applies to this
   // minute's energy regen. It stops at 2, below every type cap (4.3), so it needs no gainHappiness.

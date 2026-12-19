@@ -69,6 +69,10 @@ export interface Timers {
   filthy: number | null;
   /** H6: Happiness = 0 */
   miserable: number | null;
+  /** H7: Energy < 2, from the adult cake (8.5) */
+  lowEnergy: number | null;
+  /** From the old cake (4.7): time awake since the last reading, video games or lucky nerd roll. Paused asleep. */
+  intelligenceDecay: number | null;
   energyRegen: number | null;
   /** Asleep with Happiness < 2: +0.5 Happiness (4.3). */
   happinessRegen: number | null;

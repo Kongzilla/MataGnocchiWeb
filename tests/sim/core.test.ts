@@ -22,12 +22,18 @@ describe('timer units', () => {
         for (const hygiene of [0, 1.5, 2]) {
           for (const fitness of [0, 5]) {
             for (const happiness of [0, 1.5, 2]) {
-              const s = newborn();
-              Object.assign(s.stats, { hunger, hygiene, fitness, happiness });
-              s.inBed = asleep;
-              for (const key of ALL_TIMERS) {
-                const period = currentPeriod(s, key);
-                if (period !== null) periods.add(period);
+              for (const cakes of [0, 1, 2]) {
+                for (const rush of [false, true]) {
+                  const s = newborn();
+                  Object.assign(s.stats, { hunger, hygiene, fitness, happiness });
+                  s.inBed = asleep;
+                  s.birthdaysCelebrated = cakes;
+                  if (rush) s.coffeeRushUntil = s.lastTickAt + 1;
+                  for (const key of ALL_TIMERS) {
+                    const period = currentPeriod(s, key);
+                    if (period !== null) periods.add(period);
+                  }
+                }
               }
             }
           }
@@ -36,7 +42,7 @@ describe('timer units', () => {
     }
     for (const period of periods) expect(Number.isInteger(TIMER_UNITS / period), `${period} min`).toBe(true);
     // The cut periods of 4.3 and 4.5 are all there, and the regen periods.
-    for (const period of [45, 60, 75, 90, 105, 180, 240, 300, 360]) expect(periods).toContain(period);
+    for (const period of [45, 60, 75, 90, 105, 120, 180, 240, 300, 360]) expect(periods).toContain(period);
   });
 
   it('rejects a period that does not divide TIMER_UNITS', () => {
@@ -52,7 +58,7 @@ describe('stats', () => {
     expect(clampStat(2.26)).toBe(2.5);
   });
 
-  it('art can never decrease; intelligence can (only the Happiness overdraft lowers it, 4.7)', () => {
+  it('art can never decrease; intelligence can (the Happiness overdraft, and the decay of an old pet, 4.7)', () => {
     const s = newborn();
     s.stats.art = 3;
     changeStat(s, 'art', -0.5);

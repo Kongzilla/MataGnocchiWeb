@@ -1,4 +1,4 @@
-import { currentPeriod } from './conditions';
+import { currentPeriod, isPaused } from './conditions';
 import { TIMER_UNITS } from './constants';
 import type { ConditionalTimerKey, GameState, TimerKey, Timers } from './types';
 
@@ -8,6 +8,8 @@ export const CONDITIONAL_TIMERS: readonly ConditionalTimerKey[] = [
   'starving',
   'filthy',
   'miserable',
+  'lowEnergy',
+  'intelligenceDecay',
   'energyRegen',
   'happinessRegen',
   'healthRegen',
@@ -25,6 +27,8 @@ export function freshTimers(): Timers {
     starving: null,
     filthy: null,
     miserable: null,
+    lowEnergy: null,
+    intelligenceDecay: null,
     energyRegen: null,
     happinessRegen: null,
     healthRegen: null,
@@ -48,6 +52,7 @@ function timerSlots(s: GameState): Record<TimerKey, number | null> {
  * - Condition false: the timer resets (null).
  * - Condition seen true for the first time: the timer starts at 0 and gains nothing this minute,
  *   so the first effect lands exactly one full period after the condition became true.
+ * - Paused: the timer keeps its progress and gains nothing.
  * Returns true when the effect fires.
  */
 export function stepTimer(s: GameState, key: TimerKey): boolean {
@@ -62,6 +67,7 @@ export function stepTimer(s: GameState, key: TimerKey): boolean {
     slots[key] = 0;
     return false;
   }
+  if (isPaused(s, key)) return false;
   const next = current + unitsPerMinute(period);
   if (next >= TIMER_UNITS) {
     slots[key] = next - TIMER_UNITS;
@@ -92,7 +98,7 @@ export interface TimerInfo {
   periodMin: number | null;
   /** Fraction of the period completed (0–1). */
   fraction: number | null;
-  /** Minutes until it fires at the current rate (ignoring future rate changes). */
+  /** Minutes until it fires at the current rate (ignoring future rate changes), null while inactive or paused. */
   minutesUntilFire: number | null;
 }
 
@@ -107,6 +113,6 @@ export function timerInfo(s: GameState, key: TimerKey): TimerInfo {
     progress,
     periodMin,
     fraction: progress / TIMER_UNITS,
-    minutesUntilFire: Math.ceil((TIMER_UNITS - progress) / unitsPerMinute(periodMin)),
+    minutesUntilFire: isPaused(s, key) ? null : Math.ceil((TIMER_UNITS - progress) / unitsPerMinute(periodMin)),
   };
 }

@@ -1,6 +1,6 @@
 # New features: agreed design and roadmap
 
-Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Nothing here is in the game yet. Milestone 13 was added on 2026-12-19.
+Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 and 7 are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
 
 **How to use this file**
 - `docs/spec/` stays the source of truth for what the game does. When a milestone below is built, its rules move into the spec, with the code and the tests, and its section here is deleted.
@@ -14,7 +14,7 @@ Agreed with the user on 2026-12-18, after a full review against the spec as of b
 | Milestone | Contents | Why here |
 |---|---|---|
 | 6 (done) | Mobile and PWA (spec 9.0, 9.3, 9.6, 9.7) | Minigames need good touch controls, and the new layout parts are then designed once for phone and desktop |
-| 7 | Adult and old age rules, therapy | Small changes to existing rules |
+| 7 (done) | Adult and old age rules, therapy (spec 4.1, 4.3, 4.5 to 4.7, 5.7) | Small changes to existing rules |
 | 8 | The action queue | Changes the busy rules and the layout once, before many actions are added |
 | 9 | Outings, healing, gardening and meditation | Ordinary timed actions: mostly art |
 | 10 | Illness and fame | New systems. Illness needs the hospital and the vitamins |
@@ -23,40 +23,6 @@ Agreed with the user on 2026-12-18, after a full review against the spec as of b
 | 13 | Notifications | Needs the installed app (6) and a small server. Independent of 7 to 12, so it can move earlier |
 
 Each milestone gets its own branch, its own plan and its own pull request. Milestones 9, 11 and 12 are big enough to split further.
-
----
-
-## Milestone 7: adult and old age rules, therapy
-
-### Decided
-
-**Therapy:** the cooldown goes from 9 h to 4 h, for every age. Nothing else changes.
-
-**Adult, to the end of its life:**
-- **Energy decay** is 15 min slower: 90 → 105 min, and 105 → 120 min at Fitness 5. The cuts for Hunger 0 and the coffee rush still apply.
-- **Happiness decay** is faster awake, unchanged asleep. Time to lose 0.5:
-
-| | Normal | Hygiene < 2 | Hunger 0 | Both |
-|---|---|---|---|---|
-| Awake, young (today) | 6 h | 5 h | 4 h | 3 h |
-| Awake, adult and old | 4 h | 3 h | 2 h | 1 h |
-| Asleep, every age (today) | 6 h | 6 h | 5 h | 5 h |
-
-- **Low Energy:** below Energy 2, the slow regen (H1b) is replaced by a loss of 0.5 Health every 6 h, **whatever the Hunger and the Happiness**. It has its own timer, separate from the regen's. Like H1b, it counts awake and asleep.
-
-**Old:**
-- The low-Energy loss comes every 4 h instead of 6 h.
-- Fitness decays after 12 h without exercise instead of 24 h.
-- Intelligence loses 0.5 for every 12 h without an activity that gives Intelligence. The timer is paused while the pet sleeps.
-
-### To confirm
-
-| Gap | Suggested default |
-|---|---|
-| What resets the Intelligence timer | A completed reading, or a nerd's extra roll that succeeds |
-| When the Intelligence and the shorter Fitness timers start | At the old cake: an earlier start doesn't cost a point at once |
-
-**Balance note:** this milestone makes adult life harder, and the new sources of Happiness only arrive in milestone 9. Therapy at 4 h softens it meanwhile. The user will tune by playing.
 
 ---
 
@@ -104,6 +70,8 @@ Each milestone gets its own branch, its own plan and its own pull request. Miles
 | Hospital | Adult | 40 min | 9 h | Free | +1 Health, cures an illness (milestone 10) |
 | Gardening | Old | 6 min | 2 h | Free | +0.5 Health, +0.5 Happiness |
 | Meditation | Old | 20 min | 3 h | Free | +1 Health, +1 Happiness |
+
+**Intelligence timer** (spec 4.7): a completed meditation restarts the old pet's 12 h, like reading and video games.
 
 **Happiness caps.** Each type has one reason that gets past its cap: *care and connection* for the depressive type, *indulgence* for the hyperphagic type.
 
@@ -236,6 +204,7 @@ It is meant for **diligent players**: it targets a well-kept pet on purpose, to 
 - One item in Activities, available from birth. Free, 1 h cooldown.
 - **+1 Happiness** at the end, **+0.5 more if the player succeeds.** It can go past a type's Happiness cap **by 0.5 at most** (depressive 3.5, hyperphagic 4.5): the player's attention gets through.
 - It counts as an **activity**: the type rolls and refusals apply. The artistic type can play.
+- It restarts the old pet's Intelligence timer (spec 4.7), like reading and video games.
 - No coffee haste or Happiness pace, since it has no duration.
 - **The pet chooses the game,** at random. If the player cancels, it wants the same one next time.
 - After each round, the pet plays a happy animation if the player succeeded, a sad one if not.

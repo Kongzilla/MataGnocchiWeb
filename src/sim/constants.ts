@@ -39,9 +39,18 @@ export const PERIOD_MIN = {
   filthy: 6 * 60,
   /** H6: Happiness = 0, awake or asleep. */
   miserable: 9 * 60,
+  /** H7: Energy below HEALTH_REGEN.minEnergy from the adult cake, then from the old one (8.5), awake or asleep. */
+  lowEnergyAdult: 6 * 60,
+  lowEnergyOld: 4 * 60,
   /** Before the cuts of HAPPINESS_DECAY_CUT (4.3). */
   happinessDecay: 6 * 60,
+  /** Awake, from the adult cake (8.5), before the same cuts. Asleep it stays `happinessDecay`. */
+  happinessDecayAdultAwake: 4 * 60,
   fitnessDecay: 24 * 60,
+  /** From the old cake (4.6, 8.5). */
+  fitnessDecayOld: 12 * 60,
+  /** From the old cake (4.7, 8.5), counting only the time awake (the timer is paused asleep). */
+  intelligenceDecay: 12 * 60,
   randomSleep: 60,
 } as const;
 
@@ -52,13 +61,19 @@ export const PERIOD_MIN = {
  */
 export const ENERGY_DECAY_CUT = { starving: 15, coffeeRush: 15 } as const;
 
+/**
+ * Minutes added to every awake energy decay period from the adult cake (4.5, 8.5), before
+ * ENERGY_DECAY_CUT: 105, or 120 at Fitness 5. The cake is a rate change of the same timer.
+ */
+export const ENERGY_DECAY_ADULT_EXTRA = 15;
+
 /** The Happiness sleep regen (4.3) runs below this Happiness, and its +0.5 steps stop at it. */
 export const HAPPINESS_SLEEP_REGEN_BELOW = 2;
 
 /**
  * Minutes taken off the happiness decay period (4.3): at Hunger 0 (awake or asleep), and awake
  * below `filthyBelowHygiene` (asleep the Hygiene doesn't matter). They add up: awake at Hunger 0
- * and Hygiene < 2, 6 h − 2 h − 1 h = 3 h. Rate changes of the same timer.
+ * and Hygiene < 2, 6 h − 2 h − 1 h = 3 h, and 1 h for an adult. Rate changes of the same timer.
  */
 export const HAPPINESS_DECAY_CUT = {
   starvingAwake: 2 * 60,
@@ -70,7 +85,7 @@ export const HAPPINESS_DECAY_CUT = {
 /**
  * Health regen conditions (4.1): no regen below `h1MinHunger` or `h1MinHappiness`; from there,
  * H1 at `minEnergy` or more, else H1b (the slow regen); H2 at Hunger 5 from `h2MinHappiness`, at
- * `minEnergy` or more.
+ * `minEnergy` or more. From the adult cake, H1b gives way to a loss below `minEnergy` (H7).
  */
 export const HEALTH_REGEN = { minEnergy: 2, h1MinHunger: 2.5, h1MinHappiness: 0.5, h2MinHappiness: 2 } as const;
 
@@ -357,7 +372,7 @@ export const DOCTOR = {
   cooldownMs: 4 * HOUR_MS,
   health: 2.5,
 } as const;
-export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 7, cooldownMs: 9 * HOUR_MS, happiness: 2 } as const;
+export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 7, cooldownMs: 4 * HOUR_MS, happiness: 2 } as const;
 export const THERAPY_DEPRESSIVE_HAPPINESS = 2.5;
 
 /**
