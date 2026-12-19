@@ -220,10 +220,11 @@ export const COFFEE_RUSH = { fromCount: 3, durationMs: 6 * HOUR_MS, sleepBelowEn
  */
 export const COFFEE_HASTE = { windowMs: 90 * MINUTE_MS, durationFactor: 0.5 } as const;
 /**
- * Adult food (5.3): coffee and the potato, offered only from the adult birthday cake (8.5). Before it, the menu leaves it
- * out, and starting it is refused with no head shake (checked at the start only).
+ * Actions offered only from an age step (5.3): 1 from the adult birthday cake, 2 from the old one
+ * (8.5), any other from birth. Before its cake, the menu leaves the action out, and starting it is
+ * refused with no head shake (checked at the start only).
  */
-export const ADULT_ONLY_ACTIONS: readonly ActionId[] = ['coffee', 'potato'];
+export const OFFERED_FROM_STEP: Readonly<Partial<Record<ActionId, 1 | 2>>> = { coffee: 1, potato: 1 };
 export const KETCHUP_HAPPINESS = -0.5;
 /**
  * Burger and the workout (5.3): a burger takes this off the running workout cooldown (never ending it

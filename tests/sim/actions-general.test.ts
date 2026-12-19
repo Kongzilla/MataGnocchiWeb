@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   ACTION_IDS,
-  ADULT_ONLY_ACTIONS,
   HOUR_MS,
   MINUTE_MS,
   READING,
+  actionOffered,
   actionStatus,
   advanceTo,
   busyInfo,
@@ -81,7 +81,7 @@ describe('5.1 One action at a time, busy state', () => {
     const s = pet();
     goToBed(s, at(s, 1));
     for (const id of ACTION_IDS) {
-      if (ADULT_ONLY_ACTIONS.includes(id)) continue; // not in a young pet's menu at all
+      if (!actionOffered(s, id)) continue; // not in a young pet's menu at all
       expect(actionStatus(s, at(s, 1), id)).toEqual({ kind: 'unavailable', reason: 'asleep' });
     }
     expect(startAction(s, at(s, 1), 'reading')).toMatchObject({ ok: false, reason: 'asleep', headShake: false });

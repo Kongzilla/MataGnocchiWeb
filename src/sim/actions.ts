@@ -2,7 +2,6 @@ import { bedEnergyLimit, isAsleep, isBusy, napEnergyLimit } from './conditions';
 import {
   ACTIVE_CALM_MAX_ENERGY,
   ACTIVITY_PACE,
-  ADULT_ONLY_ACTIONS,
   ARTS,
   ARTS_ARTISTIC,
   BATH,
@@ -35,6 +34,7 @@ import {
   NERD_ACTIVITY_EXTRA_MS,
   NERD_ACTIVITY_ROLL,
   NERD_WALK_BAD,
+  OFFERED_FROM_STEP,
   OVEREAT,
   POWER_NAP,
   READING,
@@ -259,9 +259,9 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
   return null;
 }
 
-/** The action exists for this pet (5.3): adult food only from the adult birthday cake (8.5). */
+/** The action exists for this pet: some only from the adult or the old birthday cake (5.3, 8.5). */
 export function actionOffered(s: GameState, id: ActionId): boolean {
-  return !ADULT_ONLY_ACTIONS.includes(id) || s.birthdaysCelebrated >= 1;
+  return s.birthdaysCelebrated >= (OFFERED_FROM_STEP[id] ?? 0);
 }
 
 /**
