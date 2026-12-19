@@ -229,6 +229,7 @@ export const OFFERED_FROM_STEP: Readonly<Partial<Record<ActionId, 1 | 2>>> = {
   potato: 1,
   vitamins: 1,
   hospital: 1,
+  cinema: 1,
   gardening: 2,
   meditation: 2,
 };
@@ -407,6 +408,19 @@ export const VITAMINS = {
 } as const;
 /** Hospital (5.7): the free way to heal, slow. */
 export const HOSPITAL = { durationMs: 40 * MINUTE_MS, cooldownMs: 9 * HOUR_MS, health: 1 } as const;
+
+/**
+ * Outings (5.9): paid treats, from the adult cake. The cinema's popcorn is not a meal: none of the meal
+ * rules apply to its Hunger.
+ */
+export const CINEMA = {
+  durationMs: 10 * MINUTE_MS,
+  cost: 4,
+  cooldownMs: 6 * HOUR_MS,
+  happiness: 1.5,
+  hunger: 1,
+  energy: -0.5,
+} as const;
 
 /**
  * Work (5.8). Every job costs `hygiene` at completion (4.4). Pay = basePay + floor(Intelligence) for the desk job.

@@ -10,6 +10,7 @@ import {
   BURGER_WORKOUT_CUT_MS,
   CAKE_HAPPINESS_BONUS,
   CAKE_OVERINDULGENCE,
+  CINEMA,
   COFFEE_ENERGY,
   COFFEE_HASTE,
   COFFEE_OVERDOSE,
@@ -97,6 +98,9 @@ export function isActivity(id: ActionId): boolean {
   return ACTIVITIES.has(id);
 }
 
+/** Outings (5.9): not activities, so no type roll, no Happiness pace and no refusal by type. */
+const OUTINGS: ReadonlySet<ActionId> = new Set<ActionId>(['cinema']);
+
 // ---------- Durations, cooldowns, costs ----------
 
 /** Work (5.8): the jobs, which the coffee haste leaves alone. */
@@ -171,6 +175,8 @@ function baseDurationMs(s: GameState, id: ActionId): number {
       return MANUAL_LABOR.durationMs;
     case 'busking':
       return BUSKING.durationMs;
+    case 'cinema':
+      return CINEMA.durationMs;
   }
 }
 
@@ -216,6 +222,8 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
       return manualLaborCooldownMs(s.stats.fitness);
     case 'busking':
       return BUSKING.cooldownMs;
+    case 'cinema':
+      return CINEMA.cooldownMs;
   }
 }
 
@@ -232,13 +240,14 @@ export function actionCost(s: GameState, id: ActionId): number {
   if (id === 'doctor') return DOCTOR.costByAgeStep[s.birthdaysCelebrated]!;
   if (id === 'therapy') return THERAPY.cost;
   if (id === 'vitamins') return VITAMINS.cost;
+  if (id === 'cinema') return CINEMA.cost;
   return 0;
 }
 
 // ---------- Availability and refusals (5.2) ----------
 
-/** Activities (5.6) and work (5.8): refused at Hygiene 0, except the artistic type's arts and busking. */
-const DIRTY_REFUSED: ReadonlySet<ActionId> = new Set<ActionId>([...ACTIVITIES, 'deskJob', 'manualLabor', 'busking']);
+/** Activities (5.6), work (5.8) and outings (5.9): refused at Hygiene 0, except the artistic type's arts and busking. */
+const DIRTY_REFUSED: ReadonlySet<ActionId> = new Set<ActionId>([...ACTIVITIES, ...WORK, ...OUTINGS]);
 const DIRTY_ALLOWED_ARTISTIC: ReadonlySet<ActionId> = new Set<ActionId>(['arts', 'busking']);
 /** Active type: refused while Energy > ACTIVE_CALM_MAX_ENERGY (6). */
 const ACTIVE_TOO_ENERGETIC: ReadonlySet<ActionId> = new Set<ActionId>(['reading', 'videoGames', 'arts', 'meditation']);
@@ -1013,6 +1022,14 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       pay(s, buskingPay(s.stats.art, randomFloat(s)));
       buskingEnergy(s, at);
       changeStat(s, 'hygiene', BUSKING.hygiene); // nothing at Hygiene 0 (artistic): no overflow (4.0)
+      return;
+    case 'cinema':
+      // The Happiness first: it raises the anorexic Hunger cap (4.2) before the popcorn. Not a meal,
+      // so it never goes through `eat`.
+      pay(s, -actionCost(s, 'cinema'));
+      gainHappiness(s, CINEMA.happiness);
+      changeStat(s, 'hunger', CINEMA.hunger);
+      changeStat(s, 'energy', CINEMA.energy);
       return;
   }
 }

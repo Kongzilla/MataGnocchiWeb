@@ -33,6 +33,7 @@ export const CATEGORIES: readonly Category[] = [
   },
   { id: 'healing', label: 'Healing', icon: 'icon.healing', items: ['doctor', 'therapy', 'vitamins', 'hospital'] },
   { id: 'work', label: 'Work', icon: 'icon.coin', items: ['deskJob', 'manualLabor', 'busking'] },
+  { id: 'outings', label: 'Outings', icon: 'icon.outings', items: ['cinema'] },
 ];
 
 export function category(id: CategoryId): Category {
@@ -64,6 +65,7 @@ export const ACTION_LABELS: Readonly<Record<ActionId, string>> = {
   deskJob: 'Desk job',
   manualLabor: 'Manual labor',
   busking: 'Busking',
+  cinema: 'Cinema',
 };
 
 /** Icon of each action. The burger and the workout share the Hunger and Fitness stat icons. */
@@ -92,6 +94,7 @@ export const ACTION_ICONS: Readonly<Record<ActionId, string>> = {
   deskJob: 'icon.item.deskJob',
   manualLabor: 'icon.item.manualLabor',
   busking: 'icon.item.busking',
+  cinema: 'icon.item.cinema',
 };
 
 export const BED_LABELS = { sleep: 'Sleep in bed', wake: 'Wake up' } as const;
@@ -181,14 +184,15 @@ export interface CategoryView {
   enabled: boolean;
 }
 
-/** The items of a category that exist for this pet: adult food only from the adult cake (5.3). */
+/** The items of a category that exist for this pet: some only from a birthday cake (5.3, 8.5). */
 function offeredItems(s: GameState, c: Category): MenuItemId[] {
   return c.items.filter((id) => id === 'bed' || actionOffered(s, id));
 }
 
+/** The categories (9.3), without one that has nothing for this pet yet: Outings before the adult cake. */
 export function categoryViews(s: GameState, now: number): CategoryView[] {
   const canQueue = (isBusy(s) || s.inBed) && queueSlots(s) > 0;
-  return CATEGORIES.map((c) => ({
+  return CATEGORIES.filter((c) => offeredItems(s, c).length > 0).map((c) => ({
     id: c.id,
     label: c.label,
     icon: c.icon,

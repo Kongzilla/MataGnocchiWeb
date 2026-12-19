@@ -161,7 +161,7 @@ export const MENU_TITLE_ICON_SCALE = 2;
 export const TILE_COIN_SCALE = 1;
 /** The Share symbol in the install card's text (9.7). */
 export const INSTALL_ICON_SCALE = 2;
-/** The title of the six categories (9.3). */
+/** The title of the categories (9.3). */
 export const MENU_TITLE = 'Actions';
 
 /** The controls are beside the screen from this window width on, even in a window taller than wide (9.0). */

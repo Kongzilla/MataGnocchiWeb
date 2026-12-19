@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ADULT_FROM_AGE,
+  HOUR_MS,
+  MINUTE_MS,
+  OLD_FROM_AGE,
+  actionCost,
+  actionOffered,
+  actionStatus,
+  advanceTo,
+  cancelAction,
+  isActivity,
+  startAction,
+} from '../../src/sim';
+import type { DebugField, GameState, PetType } from '../../src/sim';
+import { adult, begin, completedChanges, perform, petWithCakes, rollsAtCompletion } from '../helpers';
+
+/** An adult that can pay, with nothing full and nothing empty. */
+const guest = (type: PetType = 'regular', values: Partial<Record<DebugField, number>> = {}): GameState =>
+  adult(type, { money: 20, happiness: 2, hunger: 2, energy: 3, health: 3, hygiene: 3, ...values });
+
+const OUTINGS = ['cinema'] as const;
+
+describe('5.9 Outings: what they share', () => {
+  it.each(OUTINGS)('%s is offered from the adult cake only', (id) => {
+    const waiting = petWithCakes('regular', 0, { age: ADULT_FROM_AGE, money: 20 });
+    expect(actionOffered(waiting, id)).toBe(false);
+    expect(startAction(waiting, waiting.lastSeenAt, id)).toMatchObject({ reason: 'too-young', headShake: false });
+    expect(actionOffered(guest(), id)).toBe(true);
+    expect(actionOffered(petWithCakes('regular', 2, { age: OLD_FROM_AGE }), id)).toBe(true);
+  });
+
+  it.each(OUTINGS)('%s is not an activity: no type roll', (id) => {
+    expect(isActivity(id)).toBe(false);
+    for (const type of ['depressive', 'nerd'] as const) {
+      const regular = guest();
+      const s = guest(type);
+      expect(rollsAtCompletion(s, s.lastSeenAt, id), type).toBe(rollsAtCompletion(regular, regular.lastSeenAt, id));
+    }
+  });
+
+  it.each(OUTINGS)('%s is refused at Hygiene 0 with a head shake, the artistic type included', (id) => {
+    for (const type of ['regular', 'artistic'] as const) {
+      const s = guest(type, { hygiene: 0 });
+      expect(startAction(s, s.lastSeenAt, id), type).toMatchObject({ reason: 'too-dirty', headShake: true });
+    }
+  });
+
+  it.each(OUTINGS)('%s is never refused for being full, sad, or by type', (id) => {
+    for (const values of [{ hunger: 5 }, { happiness: 5, energy: 5, health: 5 }, { happiness: 0 }, { energy: 0.5 }]) {
+      const s = guest('regular', values);
+      expect(actionStatus(s, s.lastSeenAt, id), JSON.stringify(values)).toEqual({ kind: 'available' });
+    }
+    // The active type goes out however energetic it is.
+    for (const type of ['active', 'artistic', 'anorexic'] as const) {
+      const s = guest(type, { energy: 5 });
+      expect(actionStatus(s, s.lastSeenAt, id), type).toEqual({ kind: 'available' });
+    }
+  });
+
+  it.each(OUTINGS)('%s is greyed out with its price when the pet is a coin short', (id) => {
+    const s = guest();
+    const cost = actionCost(s, id);
+    const poor = guest('regular', { money: cost - 1 });
+    expect(actionStatus(poor, poor.lastSeenAt, id)).toEqual({ kind: 'unaffordable', cost });
+    expect(startAction(poor, poor.lastSeenAt, id)).toMatchObject({ reason: 'not-enough-money', headShake: false });
+    const exact = guest('regular', { money: cost });
+    expect(actionStatus(exact, exact.lastSeenAt, id)).toEqual({ kind: 'available' });
+  });
+
+  it.each(OUTINGS)('%s cancelled: no effect, no price, no cooldown', (id) => {
+    const s = guest();
+    const before = { ...s.stats };
+    const end = begin(s, s.lastSeenAt, id);
+    cancelAction(s, end - MINUTE_MS);
+    expect(s.stats).toEqual(before);
+    expect(s.cooldownUntil).toEqual({});
+  });
+
+  it.each(OUTINGS)('%s does not restart the old pet’s Intelligence decay (4.7)', (id) => {
+    const s = petWithCakes('regular', 2, { age: OLD_FROM_AGE, money: 20, hygiene: 3, hunger: 3, happiness: 3 });
+    advanceTo(s, s.lastSeenAt + 30 * MINUTE_MS);
+    const before = s.timers.intelligenceDecay!;
+    expect(before).toBeGreaterThan(0);
+    perform(s, s.lastSeenAt, id);
+    expect(s.timers.intelligenceDecay).toBeGreaterThan(before);
+  });
+});
+
+describe('5.9 Cinema', () => {
+  it('4 coins, +1.5 Happiness, +1 Hunger, −0.5 Energy, 6 h of cooldown from the completion', () => {
+    const s = guest();
+    const start = s.lastSeenAt;
+    expect(completedChanges(perform(s, start, 'cinema'))).toEqual({
+      money: -4,
+      happiness: 1.5,
+      hunger: 1,
+      energy: -0.5,
+    });
+    expect(s.cooldownUntil).toEqual({ cinema: start + 10 * MINUTE_MS + 6 * HOUR_MS });
+  });
+
+  it('takes 10 min at every Happiness and for every type, 5 under the coffee haste', () => {
+    for (const happiness of [1, 3, 4.5]) {
+      const s = guest('regular', { happiness });
+      expect(begin(s, s.lastSeenAt, 'cinema') - s.lastSeenAt, `Happiness ${happiness}`).toBe(10 * MINUTE_MS);
+    }
+    const nerd = guest('nerd');
+    expect(begin(nerd, nerd.lastSeenAt, 'cinema') - nerd.lastSeenAt).toBe(10 * MINUTE_MS);
+    const s = guest();
+    perform(s, s.lastSeenAt, 'coffee');
+    const start = s.lastSeenAt;
+    expect(begin(s, start, 'cinema') - start).toBe(5 * MINUTE_MS);
+  });
+
+  it('the popcorn is not a meal: no Hygiene cost, no overeating, no overflow effect', () => {
+    const s = guest('hyperphagic', { hunger: 4.5, happiness: 4 });
+    const events = perform(s, s.lastSeenAt, 'cinema');
+    // Hunger stops at 5; the overflow's +0.5 Happiness (past the cap) doesn't come.
+    expect(completedChanges(events)).toEqual({ money: -4, hunger: 0.5, energy: -0.5 });
+    expect(s.mealHygieneDue).toEqual([]);
+    const full = guest('regular', { hunger: 5, fitness: 3 });
+    const twice = perform(full, full.lastSeenAt, 'cinema');
+    expect(completedChanges(twice)).toEqual({ money: -4, happiness: 1.5, energy: -0.5 });
+    expect(twice.some((e) => e.type === 'overate')).toBe(false);
+    expect(full.unpairedOvereatAt).toBeNull();
+  });
+
+  it('anorexic: the Happiness comes first, so it makes room for the Hunger under the hard cap', () => {
+    const s = guest('anorexic', { happiness: 2, hunger: 2 });
+    perform(s, s.lastSeenAt, 'cinema');
+    expect(s.stats).toMatchObject({ happiness: 3.5, hunger: 3 });
+    const capped = guest('anorexic', { happiness: 0, hunger: 2 });
+    expect(completedChanges(perform(capped, capped.lastSeenAt, 'cinema'))).toEqual({
+      money: -4,
+      happiness: 1.5,
+      energy: -0.5,
+    });
+  });
+
+  it('stays under the depressive cap (3) and the hyperphagic one (4)', () => {
+    const depressive = guest('depressive', { happiness: 3 });
+    expect(completedChanges(perform(depressive, depressive.lastSeenAt, 'cinema'))).not.toHaveProperty('happiness');
+    const hyperphagic = guest('hyperphagic', { happiness: 3.5 });
+    perform(hyperphagic, hyperphagic.lastSeenAt, 'cinema');
+    expect(hyperphagic.stats.happiness).toBe(4);
+  });
+
+  it('at Energy 0.5 the film ends, then the pet collapses and the queue is cleared', () => {
+    const s = guest('regular', { energy: 0.5 });
+    const end = begin(s, s.lastSeenAt, 'cinema');
+    expect(startAction(s, s.lastSeenAt, 'walk').ok).toBe(true);
+    expect(s.queue).toEqual(['walk']);
+    const events = advanceTo(s, end);
+    expect(completedChanges(events)).toMatchObject({ happiness: 1.5, energy: -0.5 });
+    expect(events.map((e) => e.type)).toContain('collapsed');
+    expect(s).toMatchObject({ inBed: true, queue: [], action: null });
+    expect(s.stats.health).toBe(2);
+  });
+});

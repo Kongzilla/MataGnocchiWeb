@@ -122,6 +122,7 @@ export const ACTION_IDS = [
   'deskJob',
   'manualLabor',
   'busking',
+  'cinema',
 ] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 

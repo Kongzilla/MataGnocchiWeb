@@ -3,7 +3,7 @@ import type { GameState } from '../sim';
 
 // Which screen of the UI is open (9.1–9.3), and which main buttons show. Pure.
 
-export type CategoryId = 'food' | 'sleeping' | 'bathing' | 'activities' | 'healing' | 'work';
+export type CategoryId = 'food' | 'sleeping' | 'bathing' | 'activities' | 'healing' | 'work' | 'outings';
 
 /** main: just the pet. stats: the stats screen. menu: the actions menu (categories, or one category's items). */
 export type Nav = { screen: 'main' } | { screen: 'stats' } | { screen: 'menu'; category: CategoryId | null };
