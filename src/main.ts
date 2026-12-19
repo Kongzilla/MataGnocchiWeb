@@ -15,6 +15,9 @@ import { showNotice } from './ui/dom/notice';
 // the real clock and never contain the panel: both checks are replaced at build time, so the
 // dead branches and the dynamic import disappear (scripts/check-build.mjs verifies it).
 
+/** A build-time switch (vite.config.ts): the build that removes the offline copy registers no worker. */
+declare const __SW_OFF__: boolean;
+
 const root = document.getElementById('app')!;
 
 /**
@@ -63,6 +66,7 @@ async function start(): Promise<RunningGame | null> {
       mountDebugPanel(debugRoot, { controller, clock: debugClock, store, loaded, refresh: app.refresh });
   }
   app.start();
+  void keepOffline();
 
   return {
     suspend(): void {
@@ -80,6 +84,17 @@ async function start(): Promise<RunningGame | null> {
     lastText: () => lastText,
     unsaved: () => unsaved,
   };
+}
+
+/** Keep a copy of the game to play without internet (spec 9.7). Without it, the game plays as usual. */
+async function keepOffline(): Promise<void> {
+  if (import.meta.env.DEV || __SW_OFF__) return;
+  try {
+    // `none`: the browser asks the internet for /sw.js each time, never its own HTTP cache.
+    await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+  } catch {
+    // No service workers (plain HTTP, an old browser) or refused (private mode).
+  }
 }
 
 const copy = new PlayingCopy({

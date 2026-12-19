@@ -43,6 +43,13 @@ describe('ui purity', () => {
   });
 });
 
+describe('the service worker is a program of its own (9.7)', () => {
+  it('no module outside src/sw imports it', () => {
+    for (const file of tsFiles('.').filter((f) => !f.startsWith('sw/')))
+      expect(read('.', file), file).not.toMatch(/from\s+['"][^'"]*\/sw\/|import\(['"][^'"]*\/sw\//);
+  });
+});
+
 describe('debug tools stay out of production (spec 1)', () => {
   it('no module imports the debug panel statically', () => {
     for (const dir of ['app', 'gallery', 'render', 'sim', 'ui']) {
