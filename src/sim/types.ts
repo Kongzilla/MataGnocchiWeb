@@ -113,6 +113,8 @@ export const ACTION_IDS = [
   'workout',
   'arts',
   'walk',
+  'gardening',
+  'meditation',
   'doctor',
   'therapy',
   'vitamins',

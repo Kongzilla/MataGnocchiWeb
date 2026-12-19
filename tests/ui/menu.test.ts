@@ -75,6 +75,21 @@ describe('healing in the menu (5.7, 9.3)', () => {
   });
 });
 
+describe('activities in the menu (5.6, 9.3)', () => {
+  it('gardening and meditation come last, from the old cake, free', () => {
+    const base = ['reading', 'videoGames', 'workout', 'arts', 'walk'];
+    const adult = petWithCakes('regular', 1, { age: 50 });
+    expect(itemViews(adult, adult.lastSeenAt, 'activities').map((i) => i.id)).toEqual(base);
+    const old = petWithCakes('regular', 2, { age: 50 });
+    const items = itemViews(old, old.lastSeenAt, 'activities');
+    expect(items.map((i) => i.id)).toEqual([...base, 'gardening', 'meditation']);
+    expect(items.slice(5)).toMatchObject([
+      { label: 'Gardening', price: null },
+      { label: 'Meditation', price: null },
+    ]);
+  });
+});
+
 describe('information line of a tile (9.3)', () => {
   it('level, price, countdown, in that order, only those that apply', () => {
     const base = { id: 'manualLabor', label: '', icon: '', state: { kind: 'enabled' } } as const;

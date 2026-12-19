@@ -43,7 +43,7 @@
 
 **Food is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ its cap (its Happiness, never below 2, 4.2, `4-passive.md`).
 
-**Other refusals (head shake):** power nap at Energy ≥ 4 (≥ 1 during a coffee rush, 4.5, `4-passive.md`), doctor and hospital at Health 5, therapy at Happiness 5, video games for the artistic type, working out at Hunger < 2 (every type, 4.6, `4-passive.md`), reading, video games and arts for the active type at Energy > 3 ("too energetic"), activities and work at Hygiene 0 (artistic: except arts and busking, see 4.4, `4-passive.md`), going to bed at Energy ≥ 3 (≥ 1 during a coffee rush), waking up (or cancelling a power nap) at Energy 0.
+**Other refusals (head shake):** power nap at Energy ≥ 4 (≥ 1 during a coffee rush, 4.5, `4-passive.md`), doctor and hospital at Health 5, therapy at Happiness 5, video games for the artistic type, working out at Hunger < 2 (every type, 4.6, `4-passive.md`), reading, video games, arts and meditation for the active type at Energy > 3 ("too energetic"), activities and work at Hygiene 0 (artistic: except arts and busking, see 4.4, `4-passive.md`), going to bed at Energy ≥ 3 (≥ 1 during a coffee rush), waking up (or cancelling a power nap) at Energy 0.
 
 A cooldown is checked first, then the money, then these refusals: a button on cooldown is greyed out even if the action would also be refused, and so is a button the pet can't afford (a burger at Hunger 5 with no money is greyed out, not a head shake). Type refusals are checked before the Hygiene-0 refusal.
 
@@ -119,6 +119,8 @@ All-or-nothing: cancelling has no effect.
 | Working out | 10 min | 6 h (4 h after a burger, 5.3) | +0.5 Fitness (see 4.6, `4-passive.md`), Energy, Hunger and Hygiene costs by Fitness and type (4.6, `4-passive.md`). Resets the fitness decay timer. Refused at Hunger < 2 | Loops between pull-ups, bench press and treadmill |
 | Arts | 8 min | 2 h | A chance of +0.5 Art that drops as Art rises (one roll at completion, see below). No costs (no Energy), no Happiness, no Intelligence, no coins (except the type rolls of 6, `6-types.md`) | Loops between playing the guitar and painting |
 | Go for a walk | 3 min | 1 h | A chance of +1 Happiness, else +0.5 at most once per 3 h (one roll at completion, see below). No costs, no Fitness, not exercise (4.6, `4-passive.md`) | The gnocchi is seen from the side, walking in a park. Trees, flowers, rocks and benches scroll past in both the background and the foreground |
+| Gardening | 6 min | 2 h | Only from the old birthday cake (8.5, `8-lifecycle.md`): before it, the menu doesn't show it. +0.5 Health, +0.5 Happiness. No costs, not exercise (4.6, `4-passive.md`) | See below |
+| Meditation | 20 min | 3 h | Only from the old birthday cake, like gardening. +1 Health, +1 Happiness, past the depressive and hyperphagic caps (6, `6-types.md`). Restarts the old pet's Intelligence decay (4.7, `4-passive.md`). No costs | See below |
 
 **Happiness changes how long an activity takes** (not work, and never the cooldowns). It is measured when the activity starts, and applied after the type durations (6, `6-types.md`: the nerd's +5 min, the active type's 3-min workout, the artistic type's 15-min arts): at Happiness ≥ 4 the duration is × 0.75, rounded down to a whole minute; at Happiness < 2 it is × 1.3, rounded up. The coffee haste (5.1) then halves the result. In minutes, without it:
 
@@ -129,6 +131,8 @@ All-or-nothing: cancelling has no effect.
 | Working out | 13 (active: 4) | 10 (active: 3) | 7 (active: 2) | 20 | 15 | 11 |
 | Arts | 11 (artistic: 20) | 8 (artistic: 15) | 6 (artistic: 11) | 17 | 13 | 9 |
 | Go for a walk | 4 | 3 | 2 | 11 | 8 | 6 |
+| Gardening | 8 | 6 | 4 | 15 | 11 | 8 |
+| Meditation | 26 | 20 | 15 | 33 | 25 | 18 |
 
 **Walk chance:** 30%, plus a bonus for each of Hunger, Energy, Hygiene and Health: +5% if it is ≥ 3, +10% if it is ≥ 4 (the two don't add up, so each stat gives at most 10%), plus a bonus when Happiness is low: +70% at Happiness 0, +40% at 0.5, +20% at 1, +10% at 1.5 (none from 2). All measured at completion, before the walk's own effect. The chance can exceed 100%, and then the walk always succeeds (always at Happiness 0).
 

@@ -147,7 +147,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 |---|---|---|---|
 | Intelligence decay | From the old cake (8.5, `8-lifecycle.md`), nothing trained it in the period | −0.5 Intelligence | 12 h awake |
 
-- **The old pet's decay** starts from zero at the old cake, and stops at Intelligence 0. A completed reading, completed video games (which give no Intelligence, but keep the mind busy) or a nerd's extra roll that succeeds (6, `6-types.md`) restarts the 12 h, at any Intelligence. No other activity does, nor work. The timer is **paused** while the pet sleeps (in bed or in a power nap): it keeps its progress and goes on when the pet wakes.
+- **The old pet's decay** starts from zero at the old cake, and stops at Intelligence 0. A completed reading, completed video games (which give no Intelligence, but keep the mind busy), a completed meditation or a nerd's extra roll that succeeds (6, `6-types.md`) restarts the 12 h, at any Intelligence. No other activity does, nor work. The timer is **paused** while the pet sleeps (in bed or in a power nap): it keeps its progress and goes on when the pet wakes.
 - Intelligence is increased by reading and, for the nerd type, a 10% roll after every completed activity (6, `6-types.md`). It decreases only through the Happiness overdraft (4.3) and the old pet's decay. The desk job's pay (5.8, `5-actions.md`) and the inheritance (8.4, `8-lifecycle.md`) read it as it is at that moment.
 - Art never decreases. Increased only by arts (a random roll, see 5.6, `5-actions.md`). It raises the busking pay (5.8, `5-actions.md`).
 

@@ -3,6 +3,7 @@ import {
   ACTION_IDS,
   HOUR_MS,
   MINUTE_MS,
+  OLD_FROM_AGE,
   READING,
   actionOffered,
   actionStatus,
@@ -23,7 +24,7 @@ import {
   wakeUp,
 } from '../../src/sim';
 import type { ActionId, GameState, WallClockField } from '../../src/sim';
-import { T0, at, begin, perform, pet, runTo, setStats, adult } from '../helpers';
+import { T0, at, begin, perform, pet, petWithCakes, runTo, setStats, adult } from '../helpers';
 
 describe('5.1 One action at a time, busy state', () => {
   it('an action makes the pet busy until it ends; nothing else can start', () => {
@@ -439,8 +440,9 @@ describe('5.1 Coffee haste: actions started within 1.5 h of a coffee take half t
   });
 
   it('halves every action but work (desk job, manual labor, busking), compared with a pet without coffee', () => {
-    const s = adult('regular', READY);
-    const plain = adult('regular', READY);
+    // An old pet: every action is offered.
+    const s = petWithCakes('regular', 2, { age: OLD_FROM_AGE, ...READY });
+    const plain = petWithCakes('regular', 2, { age: OLD_FROM_AGE, ...READY });
     const c = drink(s, at(s, 1));
     const start = c + MINUTE_MS;
     advanceTo(plain, start);

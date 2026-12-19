@@ -45,6 +45,8 @@ const FALLBACKS: Record<string, string> = {
 const NOT_DRAWN_YET: Record<string, string> = {
   'pose.vitamins': 'milestone 9',
   'pose.hospital': 'milestone 9',
+  'pose.gardening': 'milestone 9',
+  'pose.meditation': 'milestone 9',
 };
 
 const NO_STATUS: VisualStatuses = {

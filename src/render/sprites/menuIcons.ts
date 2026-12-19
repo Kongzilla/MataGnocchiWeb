@@ -333,6 +333,38 @@ export const ITEM_WALK = icon('icon.item.walk', [
   '............',
 ]);
 
+/** Gardening: a sprout in a pot. */
+export const ITEM_GARDENING = icon('icon.item.gardening', [
+  '.kkk....kkk.',
+  'klllk..klllk',
+  'klLllkkllLlk',
+  '.klLlkklLlk.',
+  '..kkLkkLkk..',
+  '....kLLk....',
+  '.kkkkkkkkkk.',
+  '.koooooorrk.',
+  '.kkkkkkkkkk.',
+  '..korrrrRk..',
+  '..korrrrRk..',
+  '...kkkkkk...',
+]);
+
+/** Meditation: three stacked stones with a leaf on top. */
+export const ITEM_MEDITATION = icon('icon.item.meditation', [
+  '....LL......',
+  '...LllL.....',
+  '....Lkkkk...',
+  '....kwgggk..',
+  '.....kkkk...',
+  '...kkkkkkk..',
+  '..kwggggGGk.',
+  '...kkkkkkk..',
+  '.kkkkkkkkkk.',
+  'kwgggggggGGk',
+  'kggggggGGGGk',
+  '.kkkkkkkkkk.',
+]);
+
 // ---------- healing (5.7) ----------
 
 /** Doctor: a stethoscope. */
@@ -470,6 +502,8 @@ export const MENU_ICON_SPRITES: readonly Sprite[] = [
   ITEM_VIDEO_GAMES,
   ITEM_ARTS,
   ITEM_WALK,
+  ITEM_GARDENING,
+  ITEM_MEDITATION,
   ITEM_DOCTOR,
   ITEM_THERAPY,
   ITEM_VITAMINS,

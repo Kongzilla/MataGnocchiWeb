@@ -229,6 +229,8 @@ export const OFFERED_FROM_STEP: Readonly<Partial<Record<ActionId, 1 | 2>>> = {
   potato: 1,
   vitamins: 1,
   hospital: 1,
+  gardening: 2,
+  meditation: 2,
 };
 export const KETCHUP_HAPPINESS = -0.5;
 /**
@@ -367,9 +369,18 @@ export const WALK = {
   lowHappinessBonus: { 0: 70, 0.5: 40, 1: 20, 1.5: 10 } as Readonly<Partial<Record<number, number>>>,
 } as const;
 
+/** Gardening and meditation (5.6): the old pet's activities, from the old cake. Not exercise (4.6). */
+export const GARDENING = {
+  durationMs: 6 * MINUTE_MS,
+  cooldownMs: 2 * HOUR_MS,
+  health: 0.5,
+  happiness: 0.5,
+} as const;
+export const MEDITATION = { durationMs: 20 * MINUTE_MS, cooldownMs: 3 * HOUR_MS, health: 1, happiness: 1 } as const;
+
 /**
- * Healing (5.7). Doctor and hospital are refused at Health 5, therapy at Happiness 5. The doctor's price follows
- * the birthday cakes that have played (8.5), not the age in years: `costByAgeStep` holds it before
+ * Healing (5.7). Doctor and hospital are refused at Health 5, therapy at Happiness 5. The doctor's
+ * price follows the birthday cakes that have played (8.5), not the age in years: `costByAgeStep` holds it before
  * the adult cake, from it, and from the old one. Checked at the start and charged at completion.
  */
 export const DOCTOR = {
@@ -481,13 +492,13 @@ export const JOB_SKILL = {
 } as const satisfies Partial<Record<ActionId, StatKey>>;
 export type JobId = keyof typeof JOB_SKILL;
 
-/** Depressive type: no Happiness gain above this, except therapy, walks and its activity roll (6). */
+/** Depressive type: no Happiness gain above this, except therapy, walks, meditation and its activity roll (6). */
 export const DEPRESSIVE_HAPPINESS_CAP = 3;
 /** Depressive type: extra roll after every completed activity, exempt from the cap (6). */
 export const DEPRESSIVE_ACTIVITY_ROLL = { chance: 0.15, happiness: 0.5 } as const;
-/** Hyperphagic type: no Happiness gain above this, except therapy and the hunger overflow (6). */
+/** Hyperphagic type: no Happiness gain above this, except therapy, meditation and the hunger overflow (6). */
 export const HYPERPHAGIC_HAPPINESS_CAP = 4;
-/** Active type: refuses reading, video games and arts while Energy is above this (6). */
+/** Active type: refuses reading, video games, arts and meditation while Energy is above this (6). */
 export const ACTIVE_CALM_MAX_ENERGY = 3;
 /** Nerd type: every activity takes this much longer (cooldowns unchanged) (6). */
 export const NERD_ACTIVITY_EXTRA_MS = 5 * MINUTE_MS;

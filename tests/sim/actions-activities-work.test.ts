@@ -179,8 +179,16 @@ describe('5.6 Activities', () => {
     expect(s.stats.art).toBe(4);
   });
 
-  it('only reading, video games, working out, arts and walk are activities', () => {
-    expect(ACTION_IDS.filter(isActivity)).toEqual(['reading', 'videoGames', 'workout', 'arts', 'walk']);
+  it('only reading, video games, working out, arts, walk, gardening and meditation are activities', () => {
+    expect(ACTION_IDS.filter(isActivity)).toEqual([
+      'reading',
+      'videoGames',
+      'workout',
+      'arts',
+      'walk',
+      'gardening',
+      'meditation',
+    ]);
   });
 
   it('arts at Art 4 gives Art about 40% of the time, and never Happiness, Intelligence, coins or Energy', () => {
