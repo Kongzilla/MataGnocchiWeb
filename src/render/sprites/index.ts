@@ -17,6 +17,7 @@ import { MENU_ICON_SPRITES } from './menuIcons';
 import { SIDE_SPRITES } from './side';
 import { SLEEP_ANIMATIONS, SLEEP_SPRITES } from './sleep';
 import { TRAIT_SPRITES } from './traits';
+import { VITAMINS_POSE, VITAMINS_SPRITES } from './vitamins';
 import { PARK, PARK_SPRITES, WALK_ANIMATIONS } from './walk';
 import { BUSKING, WORK_ANIMATIONS, WORK_SPRITES } from './work';
 
@@ -37,6 +38,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...PARK_SPRITES,
   ...ACTIVITY_SPRITES,
   ...HEALING_SPRITES,
+  ...VITAMINS_SPRITES,
   ...WORK_SPRITES,
   ...FAREWELL_SPRITES,
   ...BIRTHDAY_SPRITES,
@@ -52,6 +54,7 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   ...WALK_ANIMATIONS,
   ...ACTIVITY_ANIMATIONS,
   ...HEALING_ANIMATIONS,
+  VITAMINS_POSE,
   ...WORK_ANIMATIONS,
   ...LIFECYCLE_ANIMATIONS,
   ...FAREWELL_ANIMATIONS,

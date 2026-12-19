@@ -70,7 +70,7 @@ describe('food and bathing poses (5.3, 5.5)', () => {
 
   it('exactly the poses as long as their action are timed to it (and fit a shorter action)', () => {
     const timed = [...ANIMATIONS.values()].filter((a) => a.timedToAction).map((a) => a.name);
-    expect(timed.sort()).toEqual([...FOOD_POSES, 'washHands'].map((a) => `pose.${a}`).sort());
+    expect(timed.sort()).toEqual([...FOOD_POSES, 'washHands', 'vitamins'].map((a) => `pose.${a}`).sort());
   });
 
   it('on screen, a meal half as long shows every other frame: at 0.5 s, what 1 s of the full meal shows', () => {
