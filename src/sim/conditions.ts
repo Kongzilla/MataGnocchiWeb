@@ -79,6 +79,14 @@ export function napEnergyLimit(s: GameState): number {
 }
 
 /**
+ * A paused timer keeps its progress and gains none, unlike one whose condition is false (it resets).
+ * Only the old pet's Intelligence loss is ever paused: it counts the time awake (4.7).
+ */
+export function isPaused(s: GameState, key: TimerKey): boolean {
+  return key === 'intelligenceDecay' && isAsleep(s);
+}
+
+/**
  * The current period (minutes) of a timer, or null when a conditional rule's condition is false.
  * Rate changes (same timer, different period) keep the fractional progress.
  */
@@ -94,6 +102,8 @@ export function currentPeriod(s: GameState, key: TimerKey): number | null {
       return PERIOD_MIN.hygiene;
     case 'fitnessDecay':
       return isOld(s) ? PERIOD_MIN.fitnessDecayOld : PERIOD_MIN.fitnessDecay;
+    case 'intelligenceDecay':
+      return isOld(s) ? PERIOD_MIN.intelligenceDecay : null; // paused asleep: isPaused
     case 'energyDecay': {
       if (asleep) return null;
       const base = stats.fitness >= 5 ? PERIOD_MIN.energyDecayVeryFit : PERIOD_MIN.energyDecay;

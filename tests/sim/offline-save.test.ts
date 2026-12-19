@@ -145,7 +145,10 @@ const CAKE_COMMANDS: Command[] = (
     [born + 26 * H + 11, act('powerNap')],
     [born + 27 * H + 11, act('videoGames')],
     [born + 28 * H + 11, away(true)],
-    [born + 56 * H + 11, away(false)],
+    [born + 44 * H + 11, away(false)],
+    // Then awake to the end: the old pet's 12 h without training (4.7) run out.
+    [born + 44 * H + 500, (s, now) => debugSetField(s, now, 'energy', 5)],
+    [born + 44 * H + 1_000, wakeUp],
     ...[6, 12, 18, 24, 30, 36, 42, 48, 54].flatMap((h): Command[] => [
       [born + h * H + 1_234, (s, now) => debugSetField(s, now, 'hunger', 4)],
       [born + h * H + 1_235, (s, now) => debugSetField(s, now, 'hygiene', 4)],
@@ -259,6 +262,7 @@ describe('3.1 Offline catch-up', () => {
       expect(done).toEqual(['powerNap', 'reading', 'powerNap', 'videoGames']);
       expect(offline.events.filter((e) => e.type === 'fellAsleep').length).toBeGreaterThan(2);
       expect(offline.state.phase).toBe('alive');
+      expect(offline.state.stats.intelligence).toBeLessThan(5); // the old pet's loss (4.7)
       for (const chunkSeed of [10, 20, 30]) {
         const live = runLive(seed, chunkSeed, CAKE_COMMANDS, CAKE_END);
         expect(live.state).toEqual(offline.state);
@@ -352,7 +356,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(24);
+    expect(SAVE_VERSION).toBe(25);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -497,6 +501,7 @@ describe('Save / load', () => {
       ...v14TimersToV15({ ...kept, miserable: null }),
       happinessRegen: null,
       lowEnergy: null,
+      intelligenceDecay: null,
     });
     // And v11 → v12 (no coffee rush), v12 → v13 (Energy 4 cut to 3, the cap at Happiness 0).
     expect({ ...s, timers: null }).toEqual({
@@ -837,6 +842,26 @@ describe('Save / load', () => {
     }
   });
 
+  it('migrates a version 24 save (before the Intelligence loss): it starts from zero for an old pet', () => {
+    const fed = { health: 5, hunger: 4, hygiene: 4, energy: 4, happiness: 3 };
+    const old = petWithCakes('regular', 2, { age: 50, intelligence: 5, ...fed });
+    surviveTo(old, 700, fed);
+    const file = JSON.parse(serialize(old));
+    delete file.state.timers.intelligenceDecay;
+    expect(deserialize(JSON.stringify(file))).toBeNull(); // required in the current version
+    const s = deserialize(JSON.stringify({ ...file, version: 24 }))!;
+    expect(s.timers.intelligenceDecay).toBeNull();
+    expect({ ...s, timers: null }).toEqual({ ...old, timers: null });
+    // The first simulated minute starts it, and it fires a full 12 h later.
+    advanceTo(s, at(s, 701));
+    expect(s.timers.intelligenceDecay).toBe(0);
+    surviveTo(s, 1420, fed);
+    expect(s.stats.intelligence).toBe(5);
+    surviveTo(s, 1421, fed);
+    expect(s.stats.intelligence).toBe(4.5);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
   it('rejects a birthday count that is not a whole number from 0 to 2', () => {
     for (const bad of [-1, 3, 0.5, '1', null]) {
       const file = JSON.parse(serialize(newborn()));
@@ -1094,6 +1119,7 @@ function fromV6Timers(timers: Record<string, number | null> | null): Record<stri
     miserable: null, // v10 → v11: H6
     happinessRegen: null, // v15 → v16: the Happiness sleep regen
     lowEnergy: null, // v23 → v24: the low-Energy Health loss (H7)
+    intelligenceDecay: null, // v24 → v25: the old pet's Intelligence loss
   });
 }
 

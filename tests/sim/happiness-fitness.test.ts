@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { advanceTo, celebrateBirthday, goToBed, timerInfo, wakeUp } from '../../src/sim';
-import { at, begin, newborn, perform, pet, petWithCakes, runTo, setStats, surviveTo } from '../helpers';
+import { advanceTo, cancelAction, celebrateBirthday, goToBed, lifespanBonuses, timerInfo, wakeUp } from '../../src/sim';
+import type { PetType } from '../../src/sim';
+import { at, begin, newborn, perform, pet, petWithCakes, rigNextRoll, runTo, setStats, surviveTo } from '../helpers';
 
 describe('4.3 Happiness', () => {
   describe('decay', () => {
@@ -425,10 +426,132 @@ describe('4.6 Fitness', () => {
 });
 
 describe('4.7 Intelligence', () => {
-  it('no passive rule changes it', () => {
-    const s = newborn();
-    setStats(s, { intelligence: 3 });
-    surviveTo(s, 3000);
-    expect(s.stats.intelligence).toBe(3);
+  it('no passive rule changes it before the old cake', () => {
+    // Young, adult, and past 50 with the old cake still waiting.
+    for (const s of [newborn(), petWithCakes('regular', 1, { age: 20 }), petWithCakes('regular', 1, { age: 50 })]) {
+      setStats(s, { intelligence: 3 });
+      expect(s.timers.intelligenceDecay).toBeNull();
+      surviveTo(s, 1500);
+      expect(s.stats.intelligence).toBe(3);
+    }
+  });
+
+  describe('from the old cake, −0.5 every 12 h awake without training it', () => {
+    const awake = { health: 5, hunger: 4, hygiene: 4, energy: 4, happiness: 3 };
+    const asleep = { ...awake, energy: 1 }; // never at its cap, so no auto-wake
+    const old = (values = {}, type: PetType = 'regular') =>
+      petWithCakes(type, 2, { age: 50, intelligence: 3, ...awake, ...values });
+
+    it('every 12 h awake, down to 0 and no lower', () => {
+      const s = old({ intelligence: 1 });
+      surviveTo(s, 719, awake);
+      expect(s.stats.intelligence).toBe(1);
+      surviveTo(s, 720, awake);
+      expect(s.stats.intelligence).toBe(0.5);
+      surviveTo(s, 1440, awake);
+      expect(s.stats.intelligence).toBe(0);
+      surviveTo(s, 2160, awake);
+      expect(s.stats).toMatchObject({ intelligence: 0, health: 5 }); // no overflow
+    });
+
+    it('starts from zero at the old cake, whatever came before', () => {
+      const s = petWithCakes('regular', 1, { age: 50, intelligence: 3, ...awake });
+      surviveTo(s, 700, awake);
+      expect(celebrateBirthday(s, at(s, 700)).ok).toBe(true);
+      expect(s.timers.intelligenceDecay).toBe(0);
+      surviveTo(s, 1419, awake);
+      expect(s.stats.intelligence).toBe(3);
+      surviveTo(s, 1420, awake);
+      expect(s.stats.intelligence).toBe(2.5);
+    });
+
+    it('is paused in bed: it keeps its progress and goes on after waking', () => {
+      const s = old();
+      surviveTo(s, 600, { ...awake, energy: 2 });
+      expect(goToBed(s, at(s, 600)).ok).toBe(true);
+      const progress = s.timers.intelligenceDecay;
+      expect(timerInfo(s, 'intelligenceDecay')).toMatchObject({ periodMin: 720, minutesUntilFire: null });
+      surviveTo(s, 1000, asleep);
+      expect(s.inBed).toBe(true);
+      expect(s.timers.intelligenceDecay).toBe(progress);
+      setStats(s, { energy: 4 });
+      expect(wakeUp(s, at(s, 1000)).ok).toBe(true);
+      expect(timerInfo(s, 'intelligenceDecay').minutesUntilFire).toBe(120);
+      surviveTo(s, 1119, awake);
+      expect(s.stats.intelligence).toBe(3);
+      surviveTo(s, 1120, awake);
+      expect(s.stats.intelligence).toBe(2.5);
+    });
+
+    it('is paused during a power nap too', () => {
+      const s = old({ energy: 3 });
+      runTo(s, 60);
+      const progress = s.timers.intelligenceDecay!;
+      expect(progress).toBeGreaterThan(0);
+      begin(s, at(s, 60), 'powerNap');
+      runTo(s, 74);
+      expect(s.timers.intelligenceDecay).toBe(progress);
+    });
+
+    it('a completed reading or video game restarts it, a cancelled one does not', () => {
+      for (const id of ['reading', 'videoGames'] as const) {
+        const s = old();
+        runTo(s, 60);
+        begin(s, at(s, 60), id);
+        cancelAction(s, at(s, 61));
+        expect(s.timers.intelligenceDecay, id).toBeGreaterThan(0);
+        perform(s, at(s, 61), id);
+        expect(s.timers.intelligenceDecay, id).toBe(0);
+      }
+    });
+
+    it('a reading at Intelligence 5 restarts it too', () => {
+      const s = old({ intelligence: 5 });
+      runTo(s, 60);
+      perform(s, at(s, 60), 'reading');
+      expect(s.stats.intelligence).toBe(5);
+      expect(s.timers.intelligenceDecay).toBe(0);
+    });
+
+    it('no other activity or work restarts it', () => {
+      for (const id of ['workout', 'arts', 'walk', 'deskJob', 'busking'] as const) {
+        const s = old();
+        runTo(s, 60);
+        const progress = s.timers.intelligenceDecay!;
+        perform(s, at(s, 60), id);
+        expect(s.timers.intelligenceDecay, id).toBeGreaterThan(progress);
+      }
+    });
+
+    it("the nerd's extra roll restarts it only when it succeeds", () => {
+      for (const [roll, restarts] of [
+        [0.05, true],
+        [0.5, false],
+      ] as const) {
+        const s = old({}, 'nerd');
+        runTo(s, 60);
+        begin(s, at(s, 60), 'workout'); // no roll of its own
+        rigNextRoll(s, roll);
+        advanceTo(s, s.action!.endsAt);
+        expect(s.stats.intelligence).toBe(restarts ? 3.5 : 3);
+        expect(s.timers.intelligenceDecay === 0).toBe(restarts);
+      }
+    });
+
+    it('training a young pet leaves the timer off', () => {
+      const s = pet('regular', { energy: 3 });
+      perform(s, at(s, 0), 'reading');
+      expect(s.timers.intelligenceDecay).toBeNull();
+    });
+
+    it('ends the Intelligence lifespan bonus, which a reading brings back (4.8)', () => {
+      const s = old({ intelligence: 5 });
+      expect(lifespanBonuses(s).intelligence).toBe(true);
+      surviveTo(s, 720, awake);
+      expect(s.stats.intelligence).toBe(4.5);
+      expect(lifespanBonuses(s).intelligence).toBe(false);
+      perform(s, at(s, 720), 'reading');
+      expect(lifespanBonuses(s).intelligence).toBe(true);
+    });
   });
 });

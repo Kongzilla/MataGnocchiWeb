@@ -31,7 +31,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 | Hygiene | 2 | Soap bubble *(proposed)* | |
 | Energy | 5 | Lightning bolt *(proposed)* | Capped by Happiness: at most 3 at Happiness 0, 5 from Happiness 2 (4.5, `4-passive.md`) |
 | Fitness | 0 | Dumbbell *(proposed)* | |
-| Intelligence | 0 | Book *(proposed)* | Decreases only through the Happiness overdraft (4.3, `4-passive.md`) |
+| Intelligence | 0 | Book *(proposed)* | Decreases only through the Happiness overdraft (4.3, `4-passive.md`) and, in an old pet, without training (4.7) |
 | Art | 0 | Paint palette *(proposed)* | Can never decrease |
 | Age | 0 years | Shown as a number | Not a bar |
 | Money | 8 coins | Coin | Whole coins, no maximum |
@@ -55,6 +55,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 ### 3.2 Timer rules
 - **Unconditional periodic rules** (for example hunger loss) start their timer at birth (the moment the egg hatches).
 - **Conditional rules** (for example health loss while hunger is 0) start their timer at the moment the condition becomes true. The timer resets when the condition becomes false.
+- A **paused** timer keeps its progress and gains none until it goes on. Only the old pet's Intelligence loss pauses, while the pet sleeps (4.7, `4-passive.md`).
 - A rule's **first effect** happens one full period after its timer starts.
 - When a rule's **rate changes** (for example hunger loss is slower while asleep), progress is kept as a fraction of the period. Each minute adds `1 / period` of progress, and the effect fires each time the progress reaches 1.
 

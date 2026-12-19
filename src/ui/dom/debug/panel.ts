@@ -298,7 +298,7 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
       }
       const into = (t.fraction * t.periodMin).toFixed(1);
       L.push(
-        `  ${k.padEnd(15)} period ${String(t.periodMin).padStart(4)} min   ${into.padStart(6)} / ${t.periodMin} min   fires in ${fmtDuration(t.minutesUntilFire ?? 0)}`,
+        `  ${k.padEnd(15)} period ${String(t.periodMin).padStart(4)} min   ${into.padStart(6)} / ${t.periodMin} min   ${t.minutesUntilFire === null ? 'paused' : `fires in ${fmtDuration(t.minutesUntilFire)}`}`,
       );
     }
   }

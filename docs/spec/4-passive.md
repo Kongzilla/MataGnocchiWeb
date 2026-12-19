@@ -141,7 +141,12 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - Fitness = 5: energy decays 15 min slower (90 → 105 min, 105 → 120 from the adult cake, 4.5).
 
 ### 4.7 Intelligence and Art
-- Intelligence is increased by reading and, for the nerd type, a 10% roll after every completed activity (6, `6-types.md`). It decreases only through the Happiness overdraft (4.3). The desk job's pay (5.8, `5-actions.md`) and the inheritance (8.4, `8-lifecycle.md`) read it as it is at that moment.
+| Rule | Condition | Effect | Period |
+|---|---|---|---|
+| Intelligence decay | From the old cake (8.5, `8-lifecycle.md`), nothing trained it in the period | −0.5 Intelligence | 12 h awake |
+
+- **The old pet's decay** starts from zero at the old cake, and stops at Intelligence 0. A completed reading, completed video games (which give no Intelligence, but keep the mind busy) or a nerd's extra roll that succeeds (6, `6-types.md`) restarts the 12 h, at any Intelligence. No other activity does, nor work. The timer is **paused** while the pet sleeps (in bed or in a power nap): it keeps its progress and goes on when the pet wakes.
+- Intelligence is increased by reading and, for the nerd type, a 10% roll after every completed activity (6, `6-types.md`). It decreases only through the Happiness overdraft (4.3) and the old pet's decay. The desk job's pay (5.8, `5-actions.md`) and the inheritance (8.4, `8-lifecycle.md`) read it as it is at that moment.
 - Art never decreases. Increased only by arts (a random roll, see 5.6, `5-actions.md`). It raises the busking pay (5.8, `5-actions.md`).
 
 ### 4.8 Age and lifespan
@@ -151,7 +156,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 
 | Bonus | Activation | Duration |
 |---|---|---|
-| +12 years | Intelligence = 5 | Active while Intelligence = 5 (it can drop through the Happiness overdraft, 4.3) |
+| +12 years | Intelligence = 5 | Active while Intelligence = 5 (it can drop through the Happiness overdraft, 4.3, and the old pet's decay, 4.7) |
 | +12 years | Fitness reaches 5 | Active while Fitness ≥ 4. Once lost, Fitness must reach 5 again to reactivate it |
 | +12 years | Happiness ≥ 4 | Active while Happiness ≥ 4 |
 

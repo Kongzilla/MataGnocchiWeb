@@ -105,6 +105,8 @@ Each milestone gets its own branch, its own plan and its own pull request. Miles
 | Gardening | Old | 6 min | 2 h | Free | +0.5 Health, +0.5 Happiness |
 | Meditation | Old | 20 min | 3 h | Free | +1 Health, +1 Happiness |
 
+**Intelligence timer** (spec 4.7): a completed meditation restarts the old pet's 12 h, like reading and video games.
+
 **Happiness caps.** Each type has one reason that gets past its cap: *care and connection* for the depressive type, *indulgence* for the hyperphagic type.
 
 | Source | Past the depressive cap (3) | Past the hyperphagic cap (4) |
@@ -236,6 +238,7 @@ It is meant for **diligent players**: it targets a well-kept pet on purpose, to 
 - One item in Activities, available from birth. Free, 1 h cooldown.
 - **+1 Happiness** at the end, **+0.5 more if the player succeeds.** It can go past a type's Happiness cap **by 0.5 at most** (depressive 3.5, hyperphagic 4.5): the player's attention gets through.
 - It counts as an **activity**: the type rolls and refusals apply. The artistic type can play.
+- It restarts the old pet's Intelligence timer (spec 4.7), like reading and video games.
 - No coffee haste or Happiness pace, since it has no duration.
 - **The pet chooses the game,** at random. If the player cancels, it wants the same one next time.
 - After each round, the pet plays a happy animation if the player succeeded, a sad one if not.

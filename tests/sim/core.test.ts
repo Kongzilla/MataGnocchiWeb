@@ -58,7 +58,7 @@ describe('stats', () => {
     expect(clampStat(2.26)).toBe(2.5);
   });
 
-  it('art can never decrease; intelligence can (only the Happiness overdraft lowers it, 4.7)', () => {
+  it('art can never decrease; intelligence can (the Happiness overdraft, and the decay of an old pet, 4.7)', () => {
     const s = newborn();
     s.stats.art = 3;
     changeStat(s, 'art', -0.5);

@@ -49,6 +49,8 @@ export const PERIOD_MIN = {
   fitnessDecay: 24 * 60,
   /** From the old cake (4.6, 8.5). */
   fitnessDecayOld: 12 * 60,
+  /** From the old cake (4.7, 8.5), counting only the time awake (the timer is paused asleep). */
+  intelligenceDecay: 12 * 60,
   randomSleep: 60,
 } as const;
 
