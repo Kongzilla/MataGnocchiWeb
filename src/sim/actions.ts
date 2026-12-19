@@ -1,4 +1,4 @@
-import { isAsleep, isBusy, napEnergyLimit } from './conditions';
+import { bedEnergyLimit, isAsleep, isBusy, napEnergyLimit } from './conditions';
 import {
   ACTIVE_CALM_MAX_ENERGY,
   ACTIVITY_PACE,
@@ -52,9 +52,10 @@ import {
   WORKOUT_ACTIVE,
 } from './constants';
 import type { BuskingPayRow, JobId } from './constants';
-import { checkHealthDeath, updateFitnessBonus } from './lifecycle';
+import { birthdayPending, checkHealthDeath, updateFitnessBonus } from './lifecycle';
+import { queueSlots, trimQueue } from './queue';
 import { randomFloat } from './rng';
-import { checkAwayBedtime, checkCollapse } from './sleep';
+import { checkAwayBedtime, checkCollapse, enterBed } from './sleep';
 import { changeStat, hungerMax } from './stats';
 import { syncConditionalTimers } from './timers';
 import type {
@@ -264,21 +265,125 @@ export function actionOffered(s: GameState, id: ActionId): boolean {
 }
 
 /**
- * What the actions menu shows for `id` at `now`. Read-only: call it on a state that has
- * already been advanced to `now` (any command or `advanceTo` does that).
+ * A chosen action waits instead of starting (5.1): an adult that is busy or in bed, or already has
+ * something waiting, so nothing jumps ahead.
+ */
+export function joinsQueue(s: GameState): boolean {
+  return queueSlots(s) > 0 && (isBusy(s) || s.inBed || s.queue.length > 0);
+}
+
+/** On cooldown or too expensive at `now` (5.2): greyed out, the cooldown first. Null if neither. */
+function greyedOut(s: GameState, now: number, id: ActionId): ActionStatus | null {
+  const readyAt = s.cooldownUntil[id];
+  if (readyAt !== undefined && now < readyAt) return { kind: 'cooldown', readyAt };
+  return unaffordable(s, id);
+}
+
+function unaffordable(s: GameState, id: ActionId): ActionStatus | null {
+  const cost = actionCost(s, id);
+  return s.stats.money < cost ? { kind: 'unaffordable', cost } : null;
+}
+
+/**
+ * What can be known now about the turn of `id` if it joined the queue (5.1): whether its cooldown
+ * will still be running, and whether a job before it can earn its price. The time of its turn is what is
+ * left of the running action, then the lengths of the waiting ones as they would be now.
+ */
+function turnOutlook(s: GameState, now: number, id: ActionId): { tooSoon: boolean; mayEarn: boolean } {
+  // Nobody knows how long the pet sleeps, so no cooldown counts behind the bed.
+  let turn = now;
+  let readyAt = s.inBed ? 0 : (s.cooldownUntil[id] ?? 0);
+  let mayEarn = false;
+  const pass = (item: ActionId, end: number): void => {
+    turn = end;
+    if (WORK.has(item)) mayEarn = true;
+    // A burger takes its 2 h off the running workout cooldown, unless it has had a cut (5.3).
+    const uncut = readyAt === s.cooldownUntil.workout && readyAt !== s.workoutCutCooldownEnd;
+    if (item === 'burger' && id === 'workout' && uncut) readyAt -= BURGER_WORKOUT_CUT_MS;
+    if (item === id) readyAt = end + actionCooldownMs(s, id);
+  };
+  if (s.action) pass(s.action.id, s.action.endsAt);
+  for (const item of s.queue) {
+    if (item === 'bed') readyAt = 0;
+    else pass(item, turn + actionDurationMs(s, item, turn));
+  }
+  return { tooSoon: turn < readyAt, mayEarn };
+}
+
+/**
+ * Whether `id` can join the queue at `now` (5.1): only what can't possibly work at its turn is greyed
+ * out. The price counts against the money the pet has now, unless a job comes first. What the pet
+ * would refuse is only checked when its turn comes.
+ */
+function queueStatus(s: GameState, now: number, id: ActionId): ActionStatus {
+  const { tooSoon, mayEarn } = turnOutlook(s, now, id);
+  if (tooSoon) {
+    const ahead = s.action?.id === id || s.queue.includes(id);
+    return ahead
+      ? { kind: 'unavailable', reason: 'already-queued' }
+      : { kind: 'cooldown', readyAt: s.cooldownUntil[id]! };
+  }
+  const grey = mayEarn ? null : unaffordable(s, id);
+  if (grey) return grey;
+  if (s.queue.length >= queueSlots(s)) return { kind: 'unavailable', reason: 'queue-full' };
+  return { kind: 'available' };
+}
+
+/**
+ * What the actions menu shows for `id` at `now`: whether it can start, or join the queue while an
+ * adult is busy or in bed (5.1). Read-only: call it on a state that has already been advanced to `now` (any
+ * command or `advanceTo` does that).
  */
 export function actionStatus(s: GameState, now: number, id: ActionId): ActionStatus {
   if (s.phase !== 'alive') return { kind: 'unavailable', reason: 'not-alive' };
   if (!actionOffered(s, id)) return { kind: 'unavailable', reason: 'too-young' };
+  if (joinsQueue(s)) return queueStatus(s, now, id);
   if (isBusy(s)) return { kind: 'unavailable', reason: 'busy' };
   if (isAsleep(s)) return { kind: 'unavailable', reason: 'asleep' };
-  const readyAt = s.cooldownUntil[id];
-  if (readyAt !== undefined && now < readyAt) return { kind: 'cooldown', readyAt };
-  // Not enough money: greyed out, checked before every refusal, so it wins over them (5.2).
-  const cost = actionCost(s, id);
-  if (s.stats.money < cost) return { kind: 'unaffordable', cost };
+  return startStatus(s, now, id);
+}
+
+/** Whether a free pet can start `id` at `now` (5.2). Greyed out is checked before every refusal, so it wins over them. */
+function startStatus(s: GameState, now: number, id: ActionId): ActionStatus {
+  const grey = greyedOut(s, now, id);
+  if (grey) return grey;
   const reason = actionRefusal(s, id);
   return reason ? { kind: 'refused', reason } : { kind: 'available' };
+}
+
+/**
+ * The same for going to bed (5.4): whether the pet can go now, or the bed can join the queue while an
+ * adult is busy (5.1, once). In bed it isn't offered: see wakeUp.
+ */
+export function bedStatus(s: GameState): ActionStatus {
+  if (s.phase !== 'alive') return { kind: 'unavailable', reason: 'not-alive' };
+  if (s.inBed) return { kind: 'unavailable', reason: 'asleep' };
+  if (joinsQueue(s)) {
+    if (s.queue.includes('bed')) return { kind: 'unavailable', reason: 'already-queued' };
+    if (s.queue.length >= queueSlots(s)) return { kind: 'unavailable', reason: 'queue-full' };
+    return { kind: 'available' };
+  }
+  if (isBusy(s)) return { kind: 'unavailable', reason: 'busy' };
+  return freeBedStatus(s);
+}
+
+/** Whether a free pet can go to bed (5.4). */
+function freeBedStatus(s: GameState): ActionStatus {
+  if (s.stats.energy >= bedEnergyLimit(s)) return { kind: 'refused', reason: 'energy-too-high' };
+  return { kind: 'available' };
+}
+
+/** Why an action that isn't available can't be done, as a command's refusal. */
+export function statusRefusal(status: Exclude<ActionStatus, { kind: 'available' }>): RefusalReason {
+  switch (status.kind) {
+    case 'unavailable':
+    case 'refused':
+      return status.reason;
+    case 'cooldown':
+      return 'cooldown';
+    case 'unaffordable':
+      return 'not-enough-money';
+  }
 }
 
 export interface BusyInfo {
@@ -377,6 +482,29 @@ export function beginAction(s: GameState, id: ActionId, at: number, events: SimE
 }
 
 /**
+ * The next waiting action's turn (5.1), when the pet is free: one it can't do is removed, with a head
+ * shake if the player is there to see it, and the one after it gets its turn at once. The bed's turn
+ * puts the pet to bed, and the rest waits for it to wake up. With the player there, a waiting birthday cake (8.5) plays first: `celebrateBirthday` then calls this.
+ */
+export function startNextQueued(s: GameState, at: number, events: SimEvent[]): void {
+  if (s.phase !== 'alive' || isBusy(s) || isAsleep(s)) return;
+  if (birthdayPending(s) && !s.away) return;
+  while (s.queue.length > 0) {
+    const item = s.queue.shift()!;
+    const status = item === 'bed' ? freeBedStatus(s) : startStatus(s, at, item);
+    if (status.kind === 'available') {
+      if (item === 'bed') {
+        enterBed(s, 'player', at, events);
+        syncConditionalTimers(s);
+      } else beginAction(s, item, at, events);
+      return;
+    }
+    const reason = statusRefusal(status);
+    events.push({ type: 'queueRefused', at, action: item, reason, headShake: !s.away });
+  }
+}
+
+/**
  * Wall-clock ms of the next thing the current action does (a bath step or its completion). The bath's
  * steps split its own length (`endsAt − startedAt`) into BATH.steps equal parts, the last one at its end.
  */
@@ -432,14 +560,16 @@ export function abortAction(s: GameState, at: number, events: SimEvent[]): void 
 
 /**
  * Once the pet is no longer busy: a collapse waiting for the action happens now, and while the player
- * is away, a tired pet goes to bed (4.5).
+ * is away, a tired pet goes to bed (4.5). Both clear the queue; otherwise the next waiting action starts (5.1).
  */
 function afterActionEnds(s: GameState, at: number, events: SimEvent[]): void {
   checkCollapse(s, at, events);
   checkAwayBedtime(s, at, events);
   if (checkHealthDeath(s, at, events)) return;
   updateFitnessBonus(s);
+  trimQueue(s, at, events);
   syncConditionalTimers(s);
+  startNextQueued(s, at, events);
 }
 
 function statChanges(before: Stats, after: Stats): Partial<Record<StatKey, number>> {

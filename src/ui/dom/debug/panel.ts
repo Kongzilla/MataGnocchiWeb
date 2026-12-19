@@ -30,6 +30,7 @@ import {
   bonusReadyAt,
   busyInfo,
   lookStage,
+  queueSlots,
   createGame,
   debugNewEgg,
   debugSetField,
@@ -80,6 +81,9 @@ const REFUSALS: Record<RefusalReason, string> = {
   asleep: 'the pet is asleep',
   cooldown: 'on cooldown',
   'not-busy': 'no action in progress',
+  'queue-full': 'the queue is full',
+  'already-queued': 'already running or waiting, and it has a cooldown',
+  'not-queued': 'no longer waiting there',
   'hunger-full': 'Hunger is full',
   'too-sad-to-eat': `Happiness ≤ ${FOOD_REFUSAL_SAD.maxHappiness} and Hunger ≥ ${FOOD_REFUSAL_SAD.minHunger}: refuses food`,
   'anorexic-hunger': 'anorexic: Hunger ≥ its cap',
@@ -176,6 +180,14 @@ function describeEvent(e: SimEvent): string {
       return `Cancelled ${e.action}: no effect, no cooldown`;
     case 'actionInterrupted':
       return `${e.action} interrupted by ${e.cause === 'departed' ? 'the natural death' : 'the health death'}`;
+    case 'actionQueued':
+      return `Queued ${e.action}`;
+    case 'actionUnqueued': {
+      const why = { player: 'removed', slots: 'no slot left', cleared: 'queue cleared' };
+      return `${e.action} left the queue: ${why[e.cause]}`;
+    }
+    case 'queueRefused':
+      return `${e.action} refused at its turn: ${REFUSALS[e.reason]}${e.headShake ? '' : ' (no head shake: away)'}`;
     case 'bathStep':
       return `Bath step ${e.step}: Hygiene ${e.hygiene.toFixed(1)}`;
     case 'overate':
@@ -233,9 +245,7 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
       }`,
     );
     L.push(`  pending collapse: ${s.pendingCollapse ? 'yes' : 'no'}`);
-    L.push(
-      `  player away: ${s.away ? `yes (tired pet goes to bed at Energy ≤ ${AWAY_BEDTIME_MAX_ENERGY}, auto-wake held)` : 'no'}`,
-    );
+    L.push(`  player away: ${s.away ? `yes (tired pet goes to bed at Energy ≤ ${AWAY_BEDTIME_MAX_ENERGY})` : 'no'}`);
 
     L.push('');
     L.push('ACTION');
@@ -252,6 +262,7 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
     } else {
       L.push('  not busy');
     }
+    L.push(`  queue (${queueSlots(s)} slots): ${s.queue.length ? s.queue.join(', ') : 'empty'}`);
     const cooling = ACTION_IDS.filter((id: ActionId) => (s.cooldownUntil[id] ?? -Infinity) > now);
     L.push(
       `  cooldowns: ${cooling.length ? cooling.map((id) => `${id} ${fmtMs(s.cooldownUntil[id]! - now)}`).join(', ') : 'none'}`,

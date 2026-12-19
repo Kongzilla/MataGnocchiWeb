@@ -3,7 +3,7 @@
 The design of milestone 6, agreed with the user on 2026-12-19. The rules are in the spec: 3.1 (one copy plays), 7.1 (scale), 9.0 (layout), 9.1 to 9.3 (egg card, stats screen, tiles), 9.6 (app icon), 9.7 (installed app, offline, updates). This file holds the why, the choices and how the parts fit together.
 
 ## Why
-The player wants the pet in their pocket: opened many times a day for a few seconds, on most phones, with or without internet. Later milestones add a queue frame under the main buttons (8), a 7th category and longer menus (9) and full-screen minigames (11, 12), so the layout must leave room for them.
+The player wants the pet in their pocket: opened many times a day for a few seconds, on most phones, with or without internet. Milestone 8 added a queue frame under the main buttons; later ones add a 7th category and longer menus (9) and full-screen minigames (11, 12), so the layout must leave room for them.
 
 - **Goals:** plays well on iPhone and Android from 320 px wide, upright and sideways; installable; works offline; updates itself without being noticed.
 - **Must never happen:** losing or overwriting a pet, two copies writing the same save, an update interrupting an animation, players stuck on an old version, the pet hidden while choosing an action (a refusal is shown by its head shake).
@@ -24,7 +24,7 @@ Picked by the user, with what was left aside:
 
 ## Layout
 - The scale comes from the window, the safe areas and the display's pixel ratio (`devicePixelRatio`, `dpr`): the largest whole number of display pixels per logical pixel that fits. The canvas holds exactly that many pixels, and its CSS size is that number divided by `dpr`. This is a pure function, tested with the table below. It runs again on `resize` and when `dpr` changes.
-- Room kept for the controls is computed from constants (buttons, gaps, title row, tile rows), not measured, so it can't depend on what is open: 337 px with two rows, 255 px with one. Milestone 8 adds the queue frame's height to it, which will cost some phones one step of scale.
+- Room kept for the controls is computed from constants (buttons, gaps, title row, tile rows), not measured, so it can't depend on what is open: 337 px with two rows, 255 px with one. The queue frame (milestone 8, 58 px with its gap) isn't added to it: the user preferred the pet's screen to keep its size at the adult cake, so on the smallest phones the open menu shows one row and a half, and scrolls. The screen only loses a step where less than one row would be left.
 - Expected screen widths, border included, with the sizes above (exact paddings may move one by a step). The browser's bars take height, so the same phone can get a smaller screen there than in the installed app:
 
 | Window | dpr | Screen |

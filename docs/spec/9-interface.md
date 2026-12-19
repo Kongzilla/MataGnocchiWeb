@@ -4,7 +4,7 @@
 - The game screen (160×144, 7.1, `7-visuals.md`) shows the scene: the pet, the Health bar, the busy clock, the moon and the lifecycle art.
 - The buttons, the actions menu and the stats screen are drawn around the screen, with pixel-art icons from the same palette. Names, prices, countdowns and amounts of money are plain text.
 - **Upright or sideways:** the controls are beside the screen when the window is wider than tall, or at least 760 px wide; otherwise they are below it. Turning the phone switches between the two at once, and keeps the open menu.
-- **Size of the screen:** the largest that fits (7.1, `7-visuals.md`) while leaving room for the controls. Below the screen: the two main buttons, the menu's title and two rows of tiles. If that would make the screen smaller than ×1.5 (240 px wide), room for one row is enough. Beside it: a column at least 288 px wide. The screen is never smaller than ×1, and the buttons never shrink. The size doesn't change when a menu opens or closes. When only the side borders are in the way of the next size, they are left out.
+- **Size of the screen:** the largest that fits (7.1, `7-visuals.md`) while leaving room for the controls. Below the screen: the two main buttons, the menu's title and two rows of tiles. If that would make the screen smaller than ×1.5 (240 px wide), room for one row is enough. Beside it: a column at least 288 px wide. The screen is never smaller than ×1, and the buttons never shrink. The size doesn't change when a menu opens or closes. The queue frame (9.1) doesn't change it either: from the adult cake it takes its room from the menu, which scrolls sooner on a small window, unless less than one row of tiles would be left. When only the side borders are in the way of the next size, they are left out.
 - **The page doesn't scroll:** the game fills the window, and an open menu or stats screen that doesn't fit scrolls inside its own frame, so the pet and the main buttons stay in place. Only a window too short for one row of tiles scrolls as a whole.
 - **Phones:** the background color fills the display, and nothing to read or tap sits under the notch, the rounded corners or the home bar. A double tap doesn't zoom, pulling down doesn't reload the page, and a long press selects nothing. Zooming with two fingers still works, for those who need bigger text.
 - Instead of the game, the page can show a one-line notice: the save comes from a newer version (with a Reload button, 9.7), the player is now playing in another copy (with a **Play here** button that takes the game back, 3.1, `1-3-core.md`), or the game is open in another one that can't step aside (3.1).
@@ -13,7 +13,15 @@
 - The pet, with idle animations when not busy.
 - The Health bar, alone: Energy and the other stats are on the stats screen (9.2).
 - A **chart** button that opens the stats screen.
-- An **Actions** button that opens the actions menu. While the pet is busy, it is replaced by **Cancel** (5.1, `5-actions.md`).
+- An **Actions** button that opens the actions menu. While a young pet is busy, it is replaced by **Cancel** (5.1, `5-actions.md`). From the adult cake (8.5, `8-lifecycle.md`) it stays, and Cancel is on the queue frame.
+- **The queue frame**, from the adult cake: a row of flat places under the two buttons, with a small gap between them. Under Stats, the running action; under Actions, one place for each action that can wait (5.1, `5-actions.md`): one, or two from Intelligence 4.
+  - Each action shows only its icon, with a small × in its corner. The running one is light blue. While the pet sleeps in bed, it is the bed.
+  - **A tap on the running action** only asks: its place turns pink with **Cancel?** (**Wake up?** for the bed). A second tap within 3 s does it, by the usual rules (4.5, `4-passive.md`). The question goes away after the 3 s, with any other button, and when the action ends. The young pet's Cancel button doesn't ask.
+  - **A tap on a waiting action** removes it at once.
+  - **Empty places** have a dashed outline. The one where the next choice goes shows a **+**: a tap opens the actions menu. No + while Actions is greyed out.
+  - The icon of an action that joins the queue hops (0.3 s), since the menu stays open (9.3).
+  - The frame is always there, even with nothing running, so the menu under it never moves. After a death or a departure it stays, empty, until the next egg.
+  - When its icons have just moved (an action ended or was cancelled, the pet woke up, or a waiting one was removed), taps on its actions are ignored for 0.5 s of real time, so a tap meant for one action doesn't hit the next.
 
 What the main screen shows in each phase:
 
@@ -21,12 +29,13 @@ What the main screen shows in each phase:
 |---|---|---|
 | Egg (8.1, `8-lifecycle.md`) | The wobbling bag only. Each click or tap on the bag squashes it for one frame (500 ms); the third within 1.5 s (the last less than 1.5 s after the first) hatches it at once (8.1, `8-lifecycle.md`). Slower taps never add up | None. In an iPhone or iPad browser, the install card (9.7) |
 | Hatching (8.1, `8-lifecycle.md`) | The bag jumps, stretched, then bursts (1 s). The pet appears after it | Chart, Actions |
-| Alive | The pet and the Health bar. In bed: night (5.4, `5-actions.md`) and the moon in the top corner. Busy: the busy clock (9.4) | Chart, Actions (or Cancel) |
+| Alive | The pet and the Health bar. In bed: night (5.4, `5-actions.md`) and the moon in the top corner. Busy: the busy clock (9.4) | Chart, Actions (Cancel instead for a busy young pet). From the adult cake, the queue frame |
 | Birthday (8.5, `8-lifecycle.md`) | The pet blows out the candles of its birthday cake (about 5.5 s), and the Health bar. Its new look shows after it | Chart, Actions greyed out |
 | Departed (8.2, `8-lifecycle.md`) | The farewell (17.5 s), then the next egg. No bars | Chart, Actions greyed out |
 | Dead (8.3, `8-lifecycle.md`) | The grave and the ghost, no bars. Clicking or tapping the ghost makes it float up off the screen (3 s), then sends it to heaven. A rising ghost can't be clicked again | Chart (frozen stats), Actions greyed out |
 
-- While asleep in bed, the actions menu still opens, but only **Wake up** can be selected.
+- While a young pet sleeps in bed, the actions menu still opens, but only **Wake up** can be selected.
+- While an adult is busy or in bed, the actions menu opens as usual, every category included. The actions that can't wait are greyed out (5.1 and 5.2, `5-actions.md`), all of them once the queue is full.
 
 ### 9.2 Stats screen
 - Bars for all 0–5 stats, then Money as a coin count, then Age as a number.
@@ -53,7 +62,7 @@ What the main screen shows in each phase:
 - **Item tile:** the icon, the name under it (on two lines if it has to), then an information line, kept empty when there is nothing to say so all the tiles of a menu have the same height: the job's level, the price and the countdown, in that order, those that apply ("Lv 2  2h 05m"). A category tile has only its icon and name, in the middle. The tiles are 76 px tall, and up to 88 px where two rows of them fit: they take the room left once the size of the screen is settled, never the other way round.
 - **Money in the title:** when at least one item of the category has a price (today Food and Healing), the title row shows the pet's money before the Close button: the amount, the same number as on the Money row (9.2), then the coin icon ("12" and the coin), in the same order as the item prices below it. It is decided from the items' prices, so a category that gains a priced item shows it too, and one with none (Sleeping, Bathing, Activities, Work) doesn't. It always shows the current money and follows it while the menu is open. When there is no room, it moves under the title rather than overlap it.
 - Each item shows its price in coins when it costs something. Each job shows its level (5.8, `5-actions.md`), "Lv 4", whether the tile is greyed out or not. It follows the stat. An item the pet can't afford is greyed out with its price (5.2, `5-actions.md`). An item on cooldown is greyed out with its countdown (5.2, `5-actions.md`): hours and minutes from one hour on ("2h 05m"), minutes and seconds below ("4:59").
-- Selecting an item that starts (or going to bed, or waking up) closes the menu. A refusal plays the head shake and leaves the menu open.
+- Selecting an item that starts (or going to bed, or waking up) closes the menu. A refusal plays the head shake and leaves the menu open. An action that joins the queue (5.1, `5-actions.md`) leaves it open too, so a second one is quick to add, and so does a waiting action that starts.
 - **Head shake** (5.2, `5-actions.md`): the whole pet moves 1 px left, right, left, right, one step per 500 ms frame (2 s). It plays over whatever the pet is doing (idle, asleep, power nap), and a new refusal restarts it. What the pet holds (and the Zzz) moves with it; furniture (bed, armchair) and scenery stay still. While it shakes, the pet shuts its eyes (screwed-shut eyes stay so), frowns with the small sad eyebrows (7.2, `7-visuals.md`), and a red × floats at the upper right of its head (two crossing bars with some volume: a black outline, lit from above with a pink upper edge and a dark red lower edge), opposite the sulk lines and clear of its hair and accessories. The × is drawn like the sulk lines: over the pet and everything on it, under a prop in front, and upright when the pet lies down, beside the sulk lines on the head-end side (over the pillow in bed; the face side is taken by the Zzz and the thought bubble).
 
 ### 9.4 Busy indicator

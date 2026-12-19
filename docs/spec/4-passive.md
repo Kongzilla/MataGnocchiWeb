@@ -94,7 +94,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - At Hunger 0, the decay period is 15 min shorter (4.2).
 - **Coffee rush:** for 6 h after too much coffee (the 4th or later coffee within 24 h, 5.3, `5-actions.md`), the decay period is 15 min shorter. Each further coffee in that window restarts the full 6 h from its own completion. A minute ending exactly 6 h after the coffee is no longer faster.
 - The two cuts add up, for an adult: 105 → 90 → 75 min (Fitness 5: 120 → 105 → 90). A young pet never has a rush (coffee is adult food, 5.3, `5-actions.md`): 90 → 75 min at Hunger 0 (Fitness 5: 105 → 90). Each change (Hunger reaching 0 or going above 0, a rush starting or ending, the cake) is a rate change that keeps the progress (3.2, `1-3-core.md`).
-- **Collapse:** when Energy goes from above 0 to 0, the pet loses 1 Health (H5) and falls asleep in bed. If it's busy with an action, the action completes first, then it collapses at that same moment (or right after the action is cancelled). Energy that is already 0 doesn't collapse again: further action costs overflow into Health (4.0), and the passive Energy decay has no effect.
+- **Collapse:** when Energy goes from above 0 to 0, the pet loses 1 Health (H5) and falls asleep in bed. If it's busy with an action, the action completes first, then it collapses at that same moment (or right after the action is cancelled), before any waiting action starts (5.1, `5-actions.md`). Energy that is already 0 doesn't collapse again: further action costs overflow into Health (4.0), and the passive Energy decay has no effect.
 - **Energy cap:** the most Energy the pet can have depends on its Happiness:
 
 | Happiness | 0 | 0.5 | 1 | 1.5 | 2 or more |
@@ -109,10 +109,10 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - **Waking up** (by the player) is only allowed when Energy ≥ 0.5 (not at Energy 0).
 - **Waking a tired pet:** when the player wakes the pet from bed, or cancels a power nap, with Energy ≤ 2, it loses 0.5 Happiness. Auto-wake and a power nap that completes don't count.
 - **Auto-wake:** while sleeping in bed with Energy at its cap (5 from Happiness 2), the pet wakes up after a random delay of 3 to 5 hours (180–300 minutes), counted from the moment Energy reached the cap. A cap dropping onto the Energy (Happiness decaying) counts as reached; Energy falling below the cap again (Happiness rising) restarts the wait. Auto-wake is not limited by the waking rule.
-- **While the player is away** (the game page is hidden or closed), the pet looks after its own sleep:
-  - **Bedtime:** an awake pet at Energy 0.5 or less goes to bed on its own, without collapsing (no Health loss). This is checked every minute, right after the collapse (3.3, `1-3-core.md`), so the passive decay never takes an idle pet to 0. If it's busy, it goes to bed when the action ends (completed or cancelled). If its Energy is already 0.5 or less when the player leaves, it goes to bed at that moment.
+- **While the player is away** (the game page is hidden or closed), the pet looks after its own bedtime:
+  - **Bedtime:** an awake pet at Energy 0.5 or less goes to bed on its own, without collapsing (no Health loss). This is checked every minute, right after the collapse (3.3, `1-3-core.md`), so the passive decay never takes an idle pet to 0. If it's busy, it goes to bed when the action ends (completed or cancelled), even with actions waiting (they are cleared, unless the bed is the next one, 5.1, `5-actions.md`). If its Energy is already 0.5 or less when the player leaves, it goes to bed at that moment.
   - Energy that reaches 0 during an action while away (the action's own cost, or the passive decay while it lasts) still collapses when the action ends (−1 Health, H5): leaving during an action is the player's risk.
-  - **Auto-wake is held:** the wake-up time is still drawn when Energy reaches the cap, but the pet stays in bed when it comes. If it has come when the player returns, the pet wakes up at that moment (an auto-wake: no tired-wake cost); otherwise it wakes at that time as usual.
+  - The auto-wake doesn't change: the pet wakes up at its time, whether the player is there or not.
   - Leaving and returning count at the moment they happen, so playing on and catching up later give the same result (3.1, `1-3-core.md`).
 
 ### 4.6 Fitness

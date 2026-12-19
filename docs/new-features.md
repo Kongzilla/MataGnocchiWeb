@@ -1,6 +1,6 @@
 # New features: agreed design and roadmap
 
-Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 and 7 are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
+Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 8 are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
 
 **How to use this file**
 - `docs/spec/` stays the source of truth for what the game does. When a milestone below is built, its rules move into the spec, with the code and the tests, and its section here is deleted.
@@ -15,7 +15,7 @@ Agreed with the user on 2026-12-18, after a full review against the spec as of b
 |---|---|---|
 | 6 (done) | Mobile and PWA (spec 9.0, 9.3, 9.6, 9.7) | Minigames need good touch controls, and the new layout parts are then designed once for phone and desktop |
 | 7 (done) | Adult and old age rules, therapy (spec 4.1, 4.3, 4.5 to 4.7, 5.7) | Small changes to existing rules |
-| 8 | The action queue | Changes the busy rules and the layout once, before many actions are added |
+| 8 (done) | The action queue (spec 4.5, 5.1, 9.0, 9.1, 9.3) | Changes the busy rules and the layout once, before many actions are added |
 | 9 | Outings, healing, gardening and meditation | Ordinary timed actions: mostly art |
 | 10 | Illness and fame | New systems. Illness needs the hospital and the vitamins |
 | 11 | Board games | First minigames: they pay for the shared minigame code. Start with rock paper scissors, which reuses the existing faces |
@@ -23,33 +23,6 @@ Agreed with the user on 2026-12-18, after a full review against the spec as of b
 | 13 | Notifications | Needs the installed app (6) and a small server. Independent of 7 to 12, so it can move earlier |
 
 Each milestone gets its own branch, its own plan and its own pull request. Milestones 9, 11 and 12 are big enough to split further.
-
----
-
-## Milestone 8: the action queue
-
-### Decided
-- From the adult cake, the player can queue **1 action**, and **2 from Intelligence 4**.
-- **The frame** sits below the two main buttons, as wide as both together. From the adult cake it is **always visible**, with empty slots, so the menu under it never jumps.
-- An item shows only its action's icon. The current action is highlighted.
-- Clicking a queued item removes it.
-- The actions menu stays usable while the pet is busy. The actions are greyed out because of the queue only when it is full.
-- **When an item's turn comes** and it can't be done (not hungry, for example), the pet says no (the head shake) and the item is removed.
-- **Cancel** stops only the current action, and the next one starts.
-- A birthday cake plays between two actions.
-- Falling asleep, a collapse or death clears the queue.
-- Dropping below Intelligence 4 removes the second item.
-- Minigames can't be queued.
-
-### To confirm
-
-| Gap | Suggested default |
-|---|---|
-| Going to bed and the power nap in the queue | Bed can't be queued. A nap can, and it doesn't clear the queue |
-| An action on cooldown, or too expensive, when the player wants to queue it | Greyed out as today |
-| The next item when the player is away | It starts as usual. A refused one is removed without its head shake |
-| An item that became unaffordable when its turn comes | Same as a refusal: head shake, removed |
-| Where Cancel goes, since Actions must stay available while busy | On the highlighted current action in the frame |
 
 ---
 
@@ -185,6 +158,7 @@ It is meant for **diligent players**: it targets a well-kept pet on purpose, to 
 ## Minigames (milestones 11 and 12): shared rules
 
 ### Decided
+- Minigames can't be queued (5.1).
 - **Full screen,** big objects and bold one-word commands in the look of WarioWare, with much more visual detail than the rest of the game. The pace stays calm, and **the pet stays visible**.
 - The scene animates at the game's 500 ms per frame. Only what the player moves is smooth.
 - **Three gestures:** tap, drag onto a target, rub back and forth.

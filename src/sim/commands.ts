@@ -1,18 +1,25 @@
-import { abortAction, actionStatus, beginAction } from './actions';
-import { bedEnergyLimit, isBusy } from './conditions';
+import {
+  abortAction,
+  actionStatus,
+  beginAction,
+  bedStatus,
+  joinsQueue,
+  startNextQueued,
+  statusRefusal,
+} from './actions';
 import { TIRED_WAKE_HAPPINESS, TIRED_WAKE_MAX_ENERGY, WAKE_MIN_ENERGY } from './constants';
 import { birthdayPending, hatch, lookStage, startNextGeneration } from './lifecycle';
 import { advanceTo } from './simulate';
-import { checkAutoWake, checkAwayBedtime, enterBed, leaveBed } from './sleep';
+import { checkAwayBedtime, enterBed, leaveBed } from './sleep';
 import { changeStat } from './stats';
 import { syncConditionalTimers } from './timers';
-import type { ActionId, CommandResult, GameState, PetType, RefusalReason, SimEvent } from './types';
+import type { ActionId, CommandResult, GameState, PetType, QueueItem, RefusalReason, SimEvent } from './types';
 
 // Player commands. Each one first catches the simulation up to `now`, then applies.
 
 /**
  * Refusals that don't play the head shake (spec 5.2): the action isn't offered at all
- * (not alive, busy, asleep), it is greyed out (cooldown, not enough money), or the command has
+ * (not alive, busy, asleep), it is greyed out (cooldown, not enough money, the queue), or the command has
  * nothing to act on.
  */
 const NO_HEAD_SHAKE: ReadonlySet<RefusalReason> = new Set<RefusalReason>([
@@ -23,6 +30,9 @@ const NO_HEAD_SHAKE: ReadonlySet<RefusalReason> = new Set<RefusalReason>([
   'not-enough-money',
   'too-young',
   'not-busy',
+  'queue-full',
+  'already-queued',
+  'not-queued',
   'already-in-bed',
   'not-in-bed',
   'not-dead',
@@ -40,14 +50,23 @@ function refuse(reason: RefusalReason, events: SimEvent[]): CommandResult {
   return { ok: false, reason, headShake: isHeadShake(reason), events };
 }
 
-/** Sleep in bed (5.4): only when awake, not busy, and Energy < 3 (< 1 during a coffee rush). */
+/** Add to the queue (5.1). The caller has checked that it can join. */
+function enqueue(s: GameState, now: number, item: QueueItem, events: SimEvent[]): void {
+  s.queue.push(item);
+  events.push({ type: 'actionQueued', at: now, action: item });
+}
+
+/**
+ * Sleep in bed (5.4): only when awake, not busy, and Energy < 3 (< 1 during a coffee rush). While an
+ * adult is busy, the bed joins the queue instead (5.1).
+ */
 export function goToBed(s: GameState, now: number): CommandResult {
   const events = advanceTo(s, now);
-  if (s.phase !== 'alive') return refuse('not-alive', events);
-  if (s.inBed) return refuse('already-in-bed', events);
-  if (isBusy(s)) return refuse('busy', events);
-  if (s.stats.energy >= bedEnergyLimit(s)) return refuse('energy-too-high', events);
-  enterBed(s, 'player', now, events);
+  if (s.inBed && s.phase === 'alive') return refuse('already-in-bed', events);
+  const status = bedStatus(s);
+  if (status.kind !== 'available') return refuse(statusRefusal(status), events);
+  if (joinsQueue(s)) enqueue(s, now, 'bed', events);
+  else enterBed(s, 'player', now, events);
   syncConditionalTimers(s);
   return { ok: true, events };
 }
@@ -57,7 +76,10 @@ function tiredWakePenalty(s: GameState): void {
   if (s.stats.energy <= TIRED_WAKE_MAX_ENERGY) changeStat(s, 'happiness', TIRED_WAKE_HAPPINESS);
 }
 
-/** Wake up (4.5): the player can only wake the pet when Energy ≥ 0.5. Costs Happiness at Energy <= 2. */
+/**
+ * Wake up (4.5): the player can only wake the pet when Energy ≥ 0.5. Costs Happiness at Energy <= 2. The
+ * next waiting action then starts (5.1).
+ */
 export function wakeUp(s: GameState, now: number): CommandResult {
   const events = advanceTo(s, now);
   if (s.phase !== 'alive') return refuse('not-alive', events);
@@ -66,35 +88,47 @@ export function wakeUp(s: GameState, now: number): CommandResult {
   tiredWakePenalty(s);
   leaveBed(s, 'player', now, events);
   syncConditionalTimers(s);
+  startNextQueued(s, now, events);
   return { ok: true, events };
 }
 
-/** Start an action (section 5). Costs and effects apply when it completes. */
+/**
+ * Start an action (section 5), or add it to the queue while an adult is busy or in bed (5.1). Costs and effects
+ * apply when it completes.
+ */
 export function startAction(s: GameState, now: number, id: ActionId): CommandResult {
   const events = advanceTo(s, now);
   const status = actionStatus(s, now, id);
-  switch (status.kind) {
-    case 'unavailable':
-    case 'refused':
-      return refuse(status.reason, events);
-    case 'cooldown':
-      return refuse('cooldown', events);
-    case 'unaffordable':
-      return refuse('not-enough-money', events);
-    case 'available':
-      beginAction(s, id, now, events);
-      return { ok: true, events };
-  }
+  if (status.kind !== 'available') return refuse(statusRefusal(status), events);
+  if (joinsQueue(s)) enqueue(s, now, id, events);
+  else beginAction(s, id, now, events);
+  return { ok: true, events };
+}
+
+/**
+ * Remove the waiting action at `index` (5.1). `shownStart` is the start of the running action the
+ * player saw when choosing it (null: none): if another one has started since, the waiting ones have
+ * moved, so nothing is removed.
+ */
+export function unqueueAction(s: GameState, now: number, index: number, shownStart: number | null): CommandResult {
+  const events = advanceTo(s, now);
+  const action = s.queue[index];
+  if (action === undefined || (s.action?.startedAt ?? null) !== shownStart) return refuse('not-queued', events);
+  s.queue.splice(index, 1);
+  events.push({ type: 'actionUnqueued', at: now, action, cause: 'player' });
+  return { ok: true, events };
 }
 
 /**
  * Cancel the action in progress: no effect, no cost, no cooldown. A bath keeps the Hygiene
- * already earned. A power nap follows the wake rules (Energy ≥ 0.5, Happiness cost at Energy <= 2).
+ * already earned. A power nap follows the wake rules (Energy ≥ 0.5, Happiness cost at Energy <= 2). The
+ * next waiting action then starts (5.1). `shownStart` is the start of the action the player saw when
+ * choosing Cancel: if it has ended since, nothing is cancelled.
  */
-export function cancelAction(s: GameState, now: number): CommandResult {
+export function cancelAction(s: GameState, now: number, shownStart?: number): CommandResult {
   const events = advanceTo(s, now);
   if (s.phase !== 'alive') return refuse('not-alive', events);
-  if (!s.action) return refuse('not-busy', events);
+  if (!s.action || (shownStart ?? s.action.startedAt) !== s.action.startedAt) return refuse('not-busy', events);
   if (s.action.id === 'powerNap') {
     if (s.stats.energy < WAKE_MIN_ENERGY) return refuse('energy-too-low', events);
     tiredWakePenalty(s);
@@ -105,16 +139,16 @@ export function cancelAction(s: GameState, now: number): CommandResult {
 
 /**
  * The player leaves (`away` true: the page is hidden or closed) or returns (false). Never refused.
- * Leaving puts a tired pet to bed at once (Energy ≤ 0.5, awake, not busy); returning lets a held
- * auto-wake that is due happen now (4.5).
+ * Leaving puts a tired pet to bed at once (Energy ≤ 0.5, awake, not busy, 4.5), and an action held by
+ * a waiting cake (8.5) starts then (5.1).
  */
 export function setAway(s: GameState, now: number, away: boolean): CommandResult {
   const events = advanceTo(s, now);
   s.away = away;
-  if (s.phase === 'alive') {
-    if (away) checkAwayBedtime(s, now, events);
-    else checkAutoWake(s, now, events);
+  if (away && s.phase === 'alive') {
+    checkAwayBedtime(s, now, events);
     syncConditionalTimers(s);
+    startNextQueued(s, now, events);
   }
   return { ok: true, events };
 }
@@ -160,7 +194,8 @@ export function ackHatchAnimation(s: GameState, now: number): CommandResult {
 
 /**
  * Called by the UI once a birthday cake has played (8.5): the next waiting age step is celebrated,
- * so its look shows (7.3) and its passive rules start (4). One step per call: with both waiting, the second needs its own cake.
+ * so its look shows (7.3) and its passive rules start (4), then the action it held back starts (5.1). One
+ * step per call: with both waiting, the second needs its own cake.
  * Refused (no head shake) when no cake is waiting, a dead or departed pet's included.
  */
 export function celebrateBirthday(s: GameState, now: number): CommandResult {
@@ -169,5 +204,6 @@ export function celebrateBirthday(s: GameState, now: number): CommandResult {
   s.birthdaysCelebrated += 1;
   events.push({ type: 'birthdayCelebrated', at: now, stage: lookStage(s) });
   syncConditionalTimers(s); // the rules of the new step start now
+  startNextQueued(s, now, events);
   return { ok: true, events };
 }

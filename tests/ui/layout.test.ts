@@ -6,6 +6,7 @@ import {
   PAGE_PADDING,
   PANEL_CHROME,
   PANEL_GAP,
+  QUEUE_FRAME,
   SCREEN_BORDER,
   TILE_GAP,
   TILE_HEIGHT,
@@ -74,6 +75,46 @@ describe('pageLayout (9.0)', () => {
         const menu = PANEL_CHROME + BUTTON_ROW + PANEL_GAP + 2 * tileHeight + TILE_GAP;
         expect(2 * PAGE_PADDING + screen + MAIN_BUTTONS + PAGE_GAP + menu, `${w}x${h}`).toBeLessThanOrEqual(h);
       }
+  });
+
+  // The queue frame (9.1), from the adult cake.
+  it.each(CASES)('%i×%i at %f: the frame leaves the screen its size, and room for one row of tiles', (w, h, dpr) => {
+    const without = pageLayout(w, h, dpr);
+    const l = pageLayout(w, h, dpr, true);
+    expect({ ...l, compactStats: null, tileHeight: null }).toEqual({
+      ...without,
+      compactStats: null,
+      tileHeight: null,
+    });
+    const screen = l.beside ? 0 : 144 * l.scale + 2 * SCREEN_BORDER + PAGE_GAP;
+    const oneRow = PANEL_CHROME + BUTTON_ROW + PANEL_GAP + TILE_HEIGHT;
+    const used = 2 * PAGE_PADDING + screen + MAIN_BUTTONS + PAGE_GAP + QUEUE_FRAME + PAGE_GAP + oneRow;
+    expect(Math.floor(used)).toBeLessThanOrEqual(h);
+  });
+
+  it('the frame only takes a step of scale where not even one row of tiles would be left', () => {
+    let smaller = 0;
+    for (const dpr of [1, 2, 2.625, 3])
+      for (let w = 320; w <= 1000; w += 7)
+        for (let h = 300; h <= 1000; h += 13) {
+          const without = pageLayout(w, h, dpr);
+          const l = pageLayout(w, h, dpr, true);
+          expect(l.scale).toBeLessThanOrEqual(without.scale);
+          if (l.scale === without.scale) continue;
+          smaller += 1;
+          const oneRow = PANEL_CHROME + BUTTON_ROW + PANEL_GAP + TILE_HEIGHT;
+          const around = 2 * PAGE_PADDING + MAIN_BUTTONS + 3 * PAGE_GAP + QUEUE_FRAME + 2 * SCREEN_BORDER;
+          expect(around + oneRow + 144 * without.scale, `${w}x${h}`).toBeGreaterThan(h);
+        }
+    expect(smaller).toBeGreaterThan(0);
+  });
+
+  it('with the frame, the tiles and the stats screen fit the room that is left', () => {
+    expect(pageLayout(390, 664, 3).tileHeight).toBe(TILE_HEIGHT_MAX);
+    expect(pageLayout(390, 664, 3, true).tileHeight).toBe(TILE_HEIGHT);
+    expect(pageLayout(412, 915, 2.625, true).tileHeight).toBe(TILE_HEIGHT_MAX);
+    expect(pageLayout(412, 915, 2.625).compactStats).toBe(false);
+    expect(pageLayout(412, 915, 2.625, true).compactStats).toBe(true);
   });
 
   it('leaves the side borders out only where they do not fit', () => {

@@ -11,6 +11,7 @@ import {
   NEXT_PET_TYPE,
   startingStats,
 } from './constants';
+import { clearQueue } from './queue';
 import { randomFloat, randomInt } from './rng';
 import type { RngHolder } from './rng';
 import { freshTimers, syncConditionalTimers } from './timers';
@@ -122,6 +123,7 @@ function freshLife(petType: PetType, look: Look, now: number): LifeFields {
     hatchAnimationPending: false,
     birthdaysCelebrated: 0,
     action: null,
+    queue: [],
     cooldownUntil: {},
     cakeBonusAt: null,
     saladBonusAt: null,
@@ -227,8 +229,9 @@ export function hatch(s: GameState, events: SimEvent[], bornAt = hatchAt(s)): vo
 
 // ---------- Deaths (8.2, 8.3) ----------
 
-/** A death interrupts the action in progress: no effect, no cost, no cooldown. */
+/** A death interrupts the action in progress (no effect, no cost, no cooldown) and clears the queue (5.1). */
 function interruptAction(s: GameState, at: number, events: SimEvent[], cause: 'diedOfHealth' | 'departed'): void {
+  clearQueue(s, at, events);
   if (!s.action) return;
   events.push({ type: 'actionInterrupted', at, action: s.action.id, cause });
   s.action = null;

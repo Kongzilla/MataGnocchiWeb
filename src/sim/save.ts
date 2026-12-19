@@ -7,7 +7,7 @@ import type { GameState } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 25;
+export const SAVE_VERSION = 26;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -186,6 +186,10 @@ const MIGRATIONS: Record<number, Migration> = {
   24: (state) => {
     if (isRecord(state.timers)) state.timers.intelligenceDecay = null;
   },
+  // v25 → v26 (milestone 8): the action queue starts empty. A running action goes on.
+  25: (state) => {
+    state.queue = [];
+  },
 };
 
 interface SaveFile {
@@ -288,6 +292,8 @@ function isGameState(v: unknown): v is GameState {
     (v.birthdaysCelebrated as number) >= 0 &&
     (v.birthdaysCelebrated as number) <= AGE_STEP_YEARS.length &&
     (v.action === null || isActiveAction(v.action)) &&
+    Array.isArray(v.queue) &&
+    v.queue.every((id) => id === 'bed' || isActionId(id)) &&
     isRecord(v.cooldownUntil) &&
     Object.entries(v.cooldownUntil).every(([k, t]) => isActionId(k) && isNum(t)) &&
     isNumOrNull(v.cakeBonusAt) &&

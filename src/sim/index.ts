@@ -12,12 +12,14 @@ export {
   hatchNow,
   celebrateBirthday,
   startAction,
+  unqueueAction,
   cancelAction,
   setAway,
   isHeadShake,
 } from './commands';
 export {
   actionStatus,
+  bedStatus,
   actionRefusal,
   actionDurationMs,
   inCoffeeHaste,
@@ -59,6 +61,7 @@ export {
   bedEnergyLimit,
   napEnergyLimit,
 } from './conditions';
+export { queueSlots } from './queue';
 export { energyCap, energyCapAt, hungerMax, hungerMaxAt } from './stats';
 export { timerInfo, ALL_TIMERS, type TimerInfo } from './timers';
 export { serialize, deserialize, readSave, SAVE_VERSION, type ReadSave } from './save';

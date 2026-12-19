@@ -1,5 +1,6 @@
 import { isAsleep, isBusy } from './conditions';
 import { AUTO_WAKE_DELAY_MIN, AWAY_BEDTIME_MAX_ENERGY, H5_EXHAUSTED_LOSS, RANDOM_SLEEP_CHANCE } from './constants';
+import { clearQueue } from './queue';
 import { randomFloat, randomInt } from './rng';
 import { changeStat, energyCap } from './stats';
 import { stepTimer } from './timers';
@@ -9,6 +10,8 @@ export function enterBed(s: GameState, cause: SleepCause, at: number, events: Si
   s.inBed = true;
   s.autoWakeAtMinute = null;
   events.push({ type: 'fellAsleep', at, cause });
+  // Every sleep in bed goes through here: only the one the player chose keeps the queue (5.1).
+  if (cause !== 'player') clearQueue(s, at, events);
 }
 
 export function leaveBed(s: GameState, cause: WakeCause, at: number, events: SimEvent[]): void {
@@ -31,17 +34,19 @@ export function checkCollapse(s: GameState, at: number, events: SimEvent[]): voi
 
 /**
  * Away bedtime (4.5): while the player is away, an awake pet that isn't busy goes to bed on its own at
- * Energy ≤ 0.5, without collapsing. A pending collapse comes first (it puts the pet in bed itself).
+ * Energy ≤ 0.5, without collapsing. A pending collapse comes first (it puts the pet in bed itself). A
+ * pet whose next turn is the bed is left to it (`startNextQueued`), so what waits behind stays (5.1).
  */
 export function checkAwayBedtime(s: GameState, at: number, events: SimEvent[]): void {
   if (!s.away || s.phase !== 'alive' || s.pendingCollapse || isAsleep(s) || isBusy(s)) return;
+  if (s.queue[0] === 'bed') return;
   if (s.stats.energy <= AWAY_BEDTIME_MAX_ENERGY) enterBed(s, 'away', at, events);
 }
 
 /**
  * Auto-wake (4.5): in bed with Energy at its cap, wake after a random 180–300 min delay counted from
  * the moment Energy reached it (a cap dropping onto the Energy counts). Not limited by the player's
- * waking rule. Held while the player is away: a wake that is due then happens when they return.
+ * waking rule, and the same whether the player is there or away.
  */
 export function checkAutoWake(s: GameState, at: number, events: SimEvent[]): void {
   if (!s.inBed) return;
@@ -52,7 +57,7 @@ export function checkAutoWake(s: GameState, at: number, events: SimEvent[]): voi
   if (s.autoWakeAtMinute === null) {
     s.autoWakeAtMinute = s.minutesAlive + randomInt(s, AUTO_WAKE_DELAY_MIN.min, AUTO_WAKE_DELAY_MIN.max);
   }
-  if (!s.away && s.minutesAlive >= s.autoWakeAtMinute) leaveBed(s, 'auto', at, events);
+  if (s.minutesAlive >= s.autoWakeAtMinute) leaveBed(s, 'auto', at, events);
 }
 
 /**

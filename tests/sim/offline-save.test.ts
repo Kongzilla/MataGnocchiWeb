@@ -25,7 +25,7 @@ import { randomInt } from '../../src/sim/rng';
 import { DebugClock } from '../../src/app/clock';
 import { BACKUP_KEY, SAVE_KEY, memoryStore, openSave, saveGame } from '../../src/app/storage';
 import type { KeyValueStore } from '../../src/app/storage';
-import { T0, at, newborn, pet, petWithCakes, rigNextRoll, runTo, setStats, surviveTo } from '../helpers';
+import { T0, adult, at, newborn, pet, petWithCakes, rigNextRoll, runTo, setStats, surviveTo } from '../helpers';
 
 const H = 60 * MINUTE_MS;
 const born = T0 + 30_000;
@@ -93,7 +93,7 @@ const END = born + 72 * H;
 
 /**
  * A 48-hour scenario with the player leaving and returning (4.5): a bedtime from the passive decay, a
- * held auto-wake that happens on return, a bedtime after an action, and one at the moment of leaving.
+ * wake-up on its own meanwhile, a bedtime after an action, and one at the moment of leaving.
  */
 const away = (value: boolean) => (s: GameState, now: number) => setAway(s, now, value);
 const AWAY_COMMANDS: Command[] = (
@@ -158,6 +158,68 @@ const CAKE_COMMANDS: Command[] = (
   ] satisfies Command[]
 ).sort((a, b) => a[0] - b[0]);
 const CAKE_END = born + 60 * H;
+
+/**
+ * A 30-hour scenario with actions waiting (5.1): a refusal, a cancel, a cake between two actions, the
+ * player leaving and returning, and a collapse that clears the queue.
+ */
+const QUEUE_COMMANDS: Command[] = (
+  [
+    [born + 1_000, (s, now) => debugSetField(s, now, 'age', 20)],
+    [born + 2_000, celebrateBirthday],
+    [born + 2_001, (s, now) => debugSetField(s, now, 'intelligence', 5)],
+    [born + 2_002, (s, now) => debugSetField(s, now, 'money', 50)],
+    [born + 2_003, (s, now) => debugSetField(s, now, 'hunger', 4)],
+    // The salad fills the pet up, the second one is refused, then the walk starts.
+    [born + 3_000, act('salad')],
+    [born + 4_000, act('salad')],
+    [born + 5_000, act('walk')],
+    // A cancel starts the next one; the pet turns 50 meanwhile, and the cake plays before the bath.
+    [born + 1 * H + 17, act('reading')],
+    [born + 1 * H + 18, act('videoGames')],
+    [born + 1 * H + 19, act('bath')],
+    [born + 1 * H + 61_001, cancelAction],
+    [born + 1 * H + 62_000, (s, now) => debugSetField(s, now, 'age', 50)],
+    [born + 1 * H + 30 * MINUTE_MS + 5_500, celebrateBirthday],
+    // The player leaves with two waiting, and returns hours later.
+    [born + 3 * H + 1_001, act('arts')],
+    [born + 3 * H + 1_002, act('deskJob')],
+    [born + 3 * H + 1_003, act('washHands')],
+    [born + 3 * H + 1_004, away(true)],
+    [born + 10 * H + 999, away(false)],
+    [born + 10 * H + 1_000, wakeUp],
+    // A job on the last of its Energy: the collapse clears the queue.
+    [born + 11 * H + 1, wakeUp],
+    [born + 12 * H + 1, (s, now) => debugSetField(s, now, 'hygiene', 5)],
+    [born + 12 * H + 2, (s, now) => debugSetField(s, now, 'energy', 0.5)],
+    [born + 12 * H + 3, act('deskJob')],
+    [born + 12 * H + 4, act('walk')],
+  ] satisfies Command[]
+).sort((a, b) => a[0] - b[0]);
+const QUEUE_END = born + 30 * H;
+
+/** The same around the bed: queued, then a meal while the player is away, then a bath with them there. */
+const BED_COMMANDS: Command[] = [
+  [born + 1_000, (s, now) => debugSetField(s, now, 'age', 20)],
+  [born + 2_000, celebrateBirthday],
+  [born + 2_001, (s, now) => debugSetField(s, now, 'intelligence', 5)],
+  [born + 2_002, (s, now) => debugSetField(s, now, 'money', 50)],
+  [born + 2_003, (s, now) => debugSetField(s, now, 'hunger', 3)],
+  [born + 2_004, (s, now) => debugSetField(s, now, 'energy', 2)],
+  [born + 3_000, act('reading')],
+  [born + 3_001, goToBed],
+  [born + 3_002, act('salad')],
+  [born + 4_000, away(true)],
+  [born + 11 * H + 5, away(false)],
+  [born + 11 * H + 5 * MINUTE_MS, (s, now) => debugSetField(s, now, 'hunger', 5)],
+  [born + 11 * H + 5 * MINUTE_MS + 1, (s, now) => debugSetField(s, now, 'health', 5)],
+  [born + 11 * H + 5 * MINUTE_MS + 2, (s, now) => debugSetField(s, now, 'happiness', 5)],
+  [born + 11 * H + 5 * MINUTE_MS + 3, (s, now) => debugSetField(s, now, 'energy', 2)],
+  [born + 11 * H + 5 * MINUTE_MS + 4, goToBed],
+  [born + 11 * H + 5 * MINUTE_MS + 5, act('bath')],
+  // The player stays: the pet wakes up on its own, and the bath starts.
+];
+const BED_END = born + 24 * H;
 
 function eventsOf(r: { events: SimEvent[] } | SimEvent[]): SimEvent[] {
   return Array.isArray(r) ? r : r.events;
@@ -238,11 +300,15 @@ describe('3.1 Offline catch-up', () => {
       const offline = runOffline(seed, AWAY_COMMANDS, AWAY_END);
       const sleeps = offline.events.filter((e) => e.type === 'fellAsleep');
       // The passive bedtime at minute 90, after the reading, and at the moment of leaving.
-      expect(sleeps.map((e) => e.type === 'fellAsleep' && e.cause)).toEqual(['away', 'away', 'away']);
+      expect(sleeps.every((e) => e.type === 'fellAsleep' && e.cause === 'away')).toBe(true);
       expect(sleeps[0]!.at).toBe(born + 90 * MINUTE_MS);
-      expect(sleeps[2]!.at).toBe(born + 32 * H + 4_010);
-      // The auto-wake due long before the first return happens at that return.
-      expect(offline.events).toContainEqual({ type: 'wokeUp', at: born + 20 * H + 777, cause: 'auto' });
+      const reading = offline.events.find((e) => e.type === 'actionCompleted')!;
+      expect(sleeps.some((e) => e.at === reading.at)).toBe(true);
+      expect(sleeps.some((e) => e.at === born + 32 * H + 4_010)).toBe(true);
+      // The pet wakes up on its own during the first absence.
+      const wake = offline.events.find((e) => e.type === 'wokeUp')!;
+      expect(wake).toMatchObject({ cause: 'auto' });
+      expect(wake.at).toBeLessThan(born + 20 * H);
       expect(offline.events.some((e) => e.type === 'collapsed')).toBe(false);
       for (const chunkSeed of [10, 20, 30]) {
         const live = runLive(seed, chunkSeed, AWAY_COMMANDS, AWAY_END);
@@ -265,6 +331,48 @@ describe('3.1 Offline catch-up', () => {
       expect(offline.state.stats.intelligence).toBeLessThan(5); // the old pet's loss (4.7)
       for (const chunkSeed of [10, 20, 30]) {
         const live = runLive(seed, chunkSeed, CAKE_COMMANDS, CAKE_END);
+        expect(live.state).toEqual(offline.state);
+        expect(live.events).toEqual(offline.events);
+      }
+    }
+  });
+
+  it('gives the same result as live simulation with actions waiting (5.1)', () => {
+    for (const seed of [1, 2, 3]) {
+      const offline = runOffline(seed, QUEUE_COMMANDS, QUEUE_END);
+      // The scenario really goes through everything it is meant to.
+      const log = offline.events.flatMap((e) => {
+        if (e.type === 'actionStarted') return [e.action];
+        if (e.type === 'queueRefused') return [`${e.action} refused`];
+        if (e.type === 'birthdayCelebrated' || e.type === 'collapsed') return [e.type];
+        if (e.type === 'actionUnqueued') return [`${e.action} ${e.cause}`];
+        return [];
+      });
+      expect(log).toEqual([
+        ...['birthdayCelebrated', 'salad', 'salad refused', 'walk', 'reading', 'videoGames'],
+        ...['birthdayCelebrated', 'bath', 'arts', 'deskJob', 'washHands', 'deskJob', 'collapsed', 'walk cleared'],
+      ]);
+      for (const chunkSeed of [10, 20, 30]) {
+        const live = runLive(seed, chunkSeed, QUEUE_COMMANDS, QUEUE_END);
+        expect(live.state).toEqual(offline.state);
+        expect(live.events).toEqual(offline.events);
+      }
+    }
+  });
+
+  it('commands interleaved with ticks: a queued bed, and what waits for the pet to wake up', () => {
+    for (const seed of [1, 2]) {
+      const offline = runOffline(seed, BED_COMMANDS, BED_END);
+      const log = offline.events.flatMap((e) => {
+        if (e.type === 'actionStarted') return [e.action];
+        if (e.type === 'fellAsleep' || e.type === 'wokeUp') return [`${e.type} ${e.cause}`];
+        return [];
+      });
+      expect(log.slice(0, 7)).toEqual([
+        ...['reading', 'fellAsleep player', 'wokeUp auto', 'salad', 'fellAsleep player', 'wokeUp auto', 'bath'],
+      ]);
+      for (const chunkSeed of [10, 20, 30]) {
+        const live = runLive(seed, chunkSeed, BED_COMMANDS, BED_END);
         expect(live.state).toEqual(offline.state);
         expect(live.events).toEqual(offline.events);
       }
@@ -356,7 +464,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(25);
+    expect(SAVE_VERSION).toBe(26);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -516,6 +624,7 @@ describe('Save / load', () => {
       walkConsolationAt: null,
       workoutCutStored: false,
       workoutCutCooldownEnd: null,
+      queue: [],
     });
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
@@ -862,6 +971,37 @@ describe('Save / load', () => {
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
 
+  it('migrates a version 25 save (before the action queue): nothing is waiting, the running action goes on', () => {
+    const old = adult('regular', { hunger: 4, happiness: 3, energy: 3 });
+    startAction(old, old.lastSeenAt, 'reading');
+    const file = JSON.parse(serialize(old));
+    delete file.state.queue;
+    expect(deserialize(JSON.stringify(file))).toBeNull(); // required in the current version
+    const s = deserialize(JSON.stringify({ ...file, version: 25 }))!;
+    expect(s.queue).toEqual([]);
+    expect(s).toEqual(old);
+    expect(startAction(s, s.lastSeenAt, 'walk').ok).toBe(true);
+    expect(s.queue).toEqual(['walk']);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('rejects a queue that is not a list of actions', () => {
+    for (const bad of [null, 'walk', ['nap'], [1], [null]]) {
+      const file = JSON.parse(serialize(newborn()));
+      file.state.queue = bad;
+      expect(deserialize(JSON.stringify(file)), JSON.stringify(bad)).toBeNull();
+    }
+  });
+
+  it('keeps a queue with the bed in it', () => {
+    const s = adult('regular', { hunger: 4, happiness: 3, energy: 2, intelligence: 4 });
+    startAction(s, s.lastSeenAt, 'reading');
+    goToBed(s, s.lastSeenAt);
+    startAction(s, s.lastSeenAt, 'salad');
+    expect(s.queue).toEqual(['bed', 'salad']);
+    expect(deserialize(serialize(s))).toEqual(s);
+  });
+
   it('rejects a birthday count that is not a whole number from 0 to 2', () => {
     for (const bad of [-1, 3, 0.5, '1', null]) {
       const file = JSON.parse(serialize(newborn()));
@@ -1205,6 +1345,7 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
   walkConsolationAt: null;
   workoutCutStored: false;
   workoutCutCooldownEnd: null;
+  queue: never[];
 } {
   return {
     ...state,
@@ -1219,6 +1360,7 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
     walkConsolationAt: null, // v21 → v22: no failed walk has given its Happiness yet
     workoutCutStored: false, // v22 → v23: no burger's cut waiting
     workoutCutCooldownEnd: null, // v22 → v23: no workout cooldown cut yet
+    queue: [], // v25 → v26: nothing waiting
   };
 }
 
