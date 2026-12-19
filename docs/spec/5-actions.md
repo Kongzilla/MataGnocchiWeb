@@ -1,12 +1,12 @@
 ## 5. Actions
 
 ### 5.1 General rules
-- The pet does one action at a time. While busy, the actions menu is unavailable and a **Cancel** button is shown.
+- The pet does one action at a time. While a young pet is busy, the actions menu is unavailable and a **Cancel** button is shown. From the adult cake (8.5, `8-lifecycle.md`), more actions can wait in **the queue** (below).
 - Every action plays its own animation.
 - **Costs and effects apply when the action completes,** unless stated otherwise. Cancelling gives no effect and charges nothing.
 - A cooldown starts when an action **completes**. A cancelled action doesn't start its cooldown.
 - Closing the game doesn't interrupt an action. It completes during the offline simulation.
-- While asleep (bed or power nap), no actions are available except **Wake up** (bed only).
+- While asleep (bed or power nap), no actions are available except **Wake up** (bed only). From the adult cake, actions can be queued for when the pet wakes up.
 - An action that drains Energy to 0 still completes, then the pet collapses (see 4.5, `4-passive.md`).
 - Negative effects can push a stat to 0, which then triggers that stat's 0 rules.
 - Refusal conditions (and money) are checked when the action starts. Money is charged when it completes.
@@ -16,11 +16,23 @@
   - It is measured when the action starts (an action running past the 1.5 h stays halved), and applied last, after the type durations and the Happiness pace (5.6), to the exact millisecond (no rounding: a 23-min reading takes 11 min 30 s). Cooldowns and effects don't change (a halved bath still gives +5 Hygiene, in steps of 2.5 s, 5.5).
   - The animation fits: a pose as long as its action (the meals, the drinks, ketchup, washing hands) plays twice as fast by showing every other frame, still one frame per 500 ms (7.1, `7-visuals.md`), so the food is still finished and the crumbs still fall. The other poses loop as usual. The busy clock follows the halved time (9.4, `9-interface.md`).
 
+**The queue** (from the adult cake, 8.5, `8-lifecycle.md`):
+- While the pet is busy or in bed, choosing an action makes it wait instead of starting. **1** action can wait, and **2** from Intelligence 4.
+- Every action can wait, the power nap and going to bed included. The bed can wait only once, and not while the pet is in bed. The same action can wait twice (two salads).
+- What the pet would refuse at that moment (a burger at Hunger 5 during a workout, the bed at Energy 4) can still be added: refusals are checked when its turn comes.
+- Only an action that can't possibly work when its turn comes is greyed out (5.2):
+  - **Cooldown:** it will still be running at its turn. Its turn comes after what is left of the running action and the lengths of those waiting before it, as they would be now. An action already running or waiting counts with the cooldown it will start, and a burger before a workout takes its 2 h off (5.3). Nobody knows how long the pet sleeps, so behind the bed no cooldown counts.
+  - **Money:** it costs more than the pet has at that moment, and no job (5.8) is running or waiting before it. The price of the running action, or of one already waiting, isn't counted.
+- The player can remove a waiting action. A choice made on a picture that has just changed does nothing: removing a waiting action at the moment the running one ends never removes another.
+- Sleep the player didn't choose (a collapse, random sleep, the away bedtime), death and leaving **clear** the queue. Going to bed, waking up and a power nap don't.
+- Intelligence dropping below 4 removes the second one at that moment.
+
 ### 5.2 Unavailable actions
 | Reason | Behavior |
 |---|---|
 | Cooldown | Button greyed out, with a countdown to when it becomes available |
 | Not enough money | Button greyed out, with its price and no countdown. Selecting it does nothing (no head shake) |
+| Queue full, or an action already running or waiting that would come too soon after itself (5.1) | Button greyed out. Selecting it does nothing |
 | Any other reason (full, refused, not allowed by type) | Button still selectable. Selecting it plays a short "no" head shake with no other effect |
 
 **Food is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ its cap (its Happiness, never below 2, 4.2, `4-passive.md`).

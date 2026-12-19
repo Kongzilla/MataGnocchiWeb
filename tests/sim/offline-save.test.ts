@@ -25,7 +25,7 @@ import { randomInt } from '../../src/sim/rng';
 import { DebugClock } from '../../src/app/clock';
 import { BACKUP_KEY, SAVE_KEY, memoryStore, openSave, saveGame } from '../../src/app/storage';
 import type { KeyValueStore } from '../../src/app/storage';
-import { T0, at, newborn, pet, petWithCakes, rigNextRoll, runTo, setStats, surviveTo } from '../helpers';
+import { T0, adult, at, newborn, pet, petWithCakes, rigNextRoll, runTo, setStats, surviveTo } from '../helpers';
 
 const H = 60 * MINUTE_MS;
 const born = T0 + 30_000;
@@ -356,7 +356,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(25);
+    expect(SAVE_VERSION).toBe(26);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -516,6 +516,7 @@ describe('Save / load', () => {
       walkConsolationAt: null,
       workoutCutStored: false,
       workoutCutCooldownEnd: null,
+      queue: [],
     });
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
@@ -862,6 +863,37 @@ describe('Save / load', () => {
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
 
+  it('migrates a version 25 save (before the action queue): nothing is waiting, the running action goes on', () => {
+    const old = adult('regular', { hunger: 4, happiness: 3, energy: 3 });
+    startAction(old, old.lastSeenAt, 'reading');
+    const file = JSON.parse(serialize(old));
+    delete file.state.queue;
+    expect(deserialize(JSON.stringify(file))).toBeNull(); // required in the current version
+    const s = deserialize(JSON.stringify({ ...file, version: 25 }))!;
+    expect(s.queue).toEqual([]);
+    expect(s).toEqual(old);
+    expect(startAction(s, s.lastSeenAt, 'walk').ok).toBe(true);
+    expect(s.queue).toEqual(['walk']);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('rejects a queue that is not a list of actions', () => {
+    for (const bad of [null, 'walk', ['nap'], [1], [null]]) {
+      const file = JSON.parse(serialize(newborn()));
+      file.state.queue = bad;
+      expect(deserialize(JSON.stringify(file)), JSON.stringify(bad)).toBeNull();
+    }
+  });
+
+  it('keeps a queue with the bed in it', () => {
+    const s = adult('regular', { hunger: 4, happiness: 3, energy: 2, intelligence: 4 });
+    startAction(s, s.lastSeenAt, 'reading');
+    goToBed(s, s.lastSeenAt);
+    startAction(s, s.lastSeenAt, 'salad');
+    expect(s.queue).toEqual(['bed', 'salad']);
+    expect(deserialize(serialize(s))).toEqual(s);
+  });
+
   it('rejects a birthday count that is not a whole number from 0 to 2', () => {
     for (const bad of [-1, 3, 0.5, '1', null]) {
       const file = JSON.parse(serialize(newborn()));
@@ -1205,6 +1237,7 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
   walkConsolationAt: null;
   workoutCutStored: false;
   workoutCutCooldownEnd: null;
+  queue: never[];
 } {
   return {
     ...state,
@@ -1219,6 +1252,7 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
     walkConsolationAt: null, // v21 → v22: no failed walk has given its Happiness yet
     workoutCutStored: false, // v22 → v23: no burger's cut waiting
     workoutCutCooldownEnd: null, // v22 → v23: no workout cooldown cut yet
+    queue: [], // v25 → v26: nothing waiting
   };
 }
 

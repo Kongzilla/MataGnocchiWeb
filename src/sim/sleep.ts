@@ -1,5 +1,6 @@
 import { isAsleep, isBusy } from './conditions';
 import { AUTO_WAKE_DELAY_MIN, AWAY_BEDTIME_MAX_ENERGY, H5_EXHAUSTED_LOSS, RANDOM_SLEEP_CHANCE } from './constants';
+import { clearQueue } from './queue';
 import { randomFloat, randomInt } from './rng';
 import { changeStat, energyCap } from './stats';
 import { stepTimer } from './timers';
@@ -9,6 +10,8 @@ export function enterBed(s: GameState, cause: SleepCause, at: number, events: Si
   s.inBed = true;
   s.autoWakeAtMinute = null;
   events.push({ type: 'fellAsleep', at, cause });
+  // Every sleep in bed goes through here: only the one the player chose keeps the queue (5.1).
+  if (cause !== 'player') clearQueue(s, at, events);
 }
 
 export function leaveBed(s: GameState, cause: WakeCause, at: number, events: SimEvent[]): void {

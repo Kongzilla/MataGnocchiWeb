@@ -121,6 +121,9 @@ export const ACTION_IDS = [
 ] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
+/** What can wait in the queue (5.1): an action, or the bed (see goToBed). */
+export type QueueItem = ActionId | 'bed';
+
 /** The action in progress. Timestamps are wall-clock ms. */
 export interface ActiveAction {
   id: ActionId;
@@ -174,6 +177,11 @@ export interface GameState {
   birthdaysCelebrated: number;
   /** The action in progress (the pet is busy), or null. */
   action: ActiveAction | null;
+  /**
+   * What waits for the running action to end, or for the pet to wake up, the next one first (5.1): at
+   * most `queueSlots`. Empty before the adult cake, and once dead or departed.
+   */
+  queue: QueueItem[];
   /** Wall-clock ms at which each action's cooldown ends. Missing = no cooldown. */
   cooldownUntil: Partial<Record<ActionId, number>>;
   /** Wall-clock ms of the last cake that got the +0.5 Happiness bonus (once per 6 h). */
@@ -257,6 +265,11 @@ export type StatKey = keyof Stats;
 /** `away`: an awake pet at Energy ≤ 0.5 while the player is away (4.5). */
 export type SleepCause = 'player' | 'collapse' | 'random' | 'away';
 export type WakeCause = 'player' | 'auto';
+/**
+ * Why a waiting action left the queue without its turn (5.1): the player removed it, Intelligence
+ * dropped below 4 (`slots`), or the pet fell asleep without being put to bed, died or left (`cleared`).
+ */
+export type UnqueueCause = 'player' | 'slots' | 'cleared';
 
 /** Things that happened during simulation, with the wall-clock ms they happened at. */
 export type SimEvent =
@@ -284,6 +297,8 @@ export type SimEvent =
   | { type: 'actionCompleted'; at: number; action: ActionId; changes: Partial<Record<StatKey, number>> }
   | { type: 'actionCancelled'; at: number; action: ActionId }
   | { type: 'actionInterrupted'; at: number; action: ActionId; cause: 'diedOfHealth' | 'departed' }
+  | { type: 'actionQueued'; at: number; action: QueueItem }
+  | { type: 'actionUnqueued'; at: number; action: QueueItem; cause: UnqueueCause }
   | { type: 'bathStep'; at: number; step: number; hygiene: number }
   /** `fitnessLoss`: 0 for a free overeat (the first of a pair, 4.2). */
   | { type: 'overate'; at: number; fitnessLoss: number };
@@ -306,6 +321,12 @@ export type RefusalReason =
   | 'asleep'
   | 'cooldown'
   | 'not-busy'
+  /**
+   * The queue (5.1): no free slot; already running or waiting, and too soon to do again; nothing to remove.
+   */
+  | 'queue-full'
+  | 'already-queued'
+  | 'not-queued'
   | 'hunger-full'
   | 'too-sad-to-eat'
   | 'anorexic-hunger'
@@ -327,16 +348,18 @@ export type CommandResult =
 
 /**
  * What the actions menu shows for an action (spec 5.2):
- * - available
+ * - available: it starts, or joins the queue while an adult is busy or in bed (5.1)
  * - unavailable: the menu itself is not offered (not alive, busy, asleep), or this item isn't
- *   (adult food before the adult cake: the menu leaves it out)
- * - cooldown: greyed out with a countdown to `readyAt`
+ *   (adult food before the adult cake: the menu leaves it out; the queue is full, or the action is
+ *   already running or waiting and its cooldown won't be over at its turn)
+ * - cooldown: greyed out with a countdown to `readyAt`. One that joins the queue: only when the cooldown
+ *   is still running at its turn
  * - unaffordable: greyed out with its price, no head shake (not enough money for `cost`)
  * - refused: selectable, but selecting it plays the head shake
  */
 export type ActionStatus =
   | { kind: 'available' }
-  | { kind: 'unavailable'; reason: 'not-alive' | 'too-young' | 'busy' | 'asleep' }
+  | { kind: 'unavailable'; reason: 'not-alive' | 'too-young' | 'busy' | 'asleep' | 'queue-full' | 'already-queued' }
   | { kind: 'cooldown'; readyAt: number }
   | { kind: 'unaffordable'; cost: number }
   | { kind: 'refused'; reason: RefusalReason };

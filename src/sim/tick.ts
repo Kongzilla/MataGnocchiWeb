@@ -1,6 +1,7 @@
 import { healthRegenAmount } from './conditions';
 import { DECAY_STEP, MEAL_HYGIENE, MINUTE_MS } from './constants';
 import { checkHealthDeath, checkNaturalDeath } from './lifecycle';
+import { trimQueue } from './queue';
 import { checkAutoWake, checkAwayBedtime, checkCollapse, checkRandomSleep } from './sleep';
 import { changeStat } from './stats';
 import { stepTimer, syncConditionalTimers } from './timers';
@@ -46,6 +47,7 @@ export function tick(s: GameState, events: SimEvent[]): void {
   if (checkHealthDeath(s, at, events)) return; // everything freezes
   checkNaturalDeath(s, at, events);
 
+  trimQueue(s, at, events);
   syncConditionalTimers(s);
 }
 

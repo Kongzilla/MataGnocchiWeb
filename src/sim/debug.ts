@@ -1,5 +1,6 @@
 import { MINUTES_PER_YEAR } from './constants';
 import { ageStepsReached, startNextGeneration, updateFitnessBonus } from './lifecycle';
+import { trimQueue } from './queue';
 import { advanceTo } from './simulate';
 import { cutToCaps, setStat } from './stats';
 import { syncConditionalTimers } from './timers';
@@ -22,6 +23,7 @@ export function debugSetField(s: GameState, now: number, field: DebugField, valu
     s.birthdaysCelebrated = Math.min(s.birthdaysCelebrated, ageStepsReached(s));
   } else setStat(s, field, value);
   updateFitnessBonus(s);
+  trimQueue(s, now, events);
   if (s.phase === 'alive') syncConditionalTimers(s);
   return events;
 }
