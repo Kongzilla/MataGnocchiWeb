@@ -6,10 +6,11 @@ import { composeAppearance } from '../../src/render/compose';
 import type { DrawCommand } from '../../src/render/compose';
 import { FRAME_MS, PET_SCREEN_ORIGIN } from '../../src/render/constants';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
+import { HOSPITAL_POSE } from '../../src/render/sprites/hospital';
 import { VITAMINS_POSE } from '../../src/render/sprites/vitamins';
 import { VITAMINS } from '../../src/sim/constants';
 
-// Milestone 9, part 1: vitamins (5.7). The eye,
+// Milestone 9, part 1: vitamins and the hospital (5.7). The eye,
 // mouth and sulk rules over every type, look and status are checked with the other poses in
 // compose.test.ts, the size and the colors of the props in sprites.test.ts.
 
@@ -32,7 +33,12 @@ const OLD: Appearance = {
 };
 const draw = (f: PoseFrame, shift?: readonly [number, number]) =>
   composeAppearance(OLD, f, LIBRARY, PET_SCREEN_ORIGIN, shift ? { shift } : {});
+const named = (cmds: DrawCommand[], name: string) => cmds.find((c) => c.sprite.name.startsWith(name))!;
 const has = (cmds: DrawCommand[], name: string) => cmds.some((c) => c.sprite.name.startsWith(name));
+const pixels = (c: DrawCommand) =>
+  c.sprite.rows.flatMap((row, y) => [...row].flatMap((ch, x) => (ch === '.' ? [] : [`${c.x + x},${c.y + y}`])));
+const bottom = (c: DrawCommand) => Math.max(...pixels(c).map((p) => Number(p.split(',')[1])));
+const top = (c: DrawCommand) => Math.min(...pixels(c).map((p) => Number(p.split(',')[1])));
 
 /** The pet and what it holds move by 1 px in the head shake; what stands on the ground doesn't. */
 function expectOnlyThePetShakes(frames: readonly PoseFrame[]) {
@@ -69,5 +75,51 @@ describe('vitamins (5.7)', () => {
 
   it('the pill moves with the pet in the head shake', () => {
     expectOnlyThePetShakes(frames);
+  });
+});
+
+describe('the hospital (5.7)', () => {
+  const { frames } = HOSPITAL_POSE;
+
+  it('is an 8 s loop in bed, the cane put aside, only the pet moving in the head shake', () => {
+    expect(ANIMATIONS.get('pose.hospital')).toBe(HOSPITAL_POSE);
+    expect(frames.length * FRAME_MS).toBe(8000);
+    for (const f of frames) {
+      expect(f.turn).toBe('cw');
+      expect(has(draw(f), 'trait.cane')).toBe(false);
+    }
+    expectOnlyThePetShakes(frames);
+  });
+
+  it('the bag hangs next to its pole, and its tube goes down behind the pet, under the blanket', () => {
+    for (const f of frames) {
+      const cmds = draw(f);
+      const drip = named(cmds, 'prop.hospital.drip');
+      const pole = cmds.find((c) => c.sprite.name === 'prop.hospital.pole')!;
+      const poleRight = pole.x + pole.sprite.rows[20]!.search(/\.*$/);
+      expect(drip.x - poleRight).toBeGreaterThanOrEqual(1);
+      expect(drip.x - poleRight).toBeLessThanOrEqual(2);
+      expect(cmds.indexOf(drip)).toBeLessThan(cmds.indexOf(named(cmds, 'gnocchi.trunk')));
+      // The end of the tube is hidden by the blanket: it never stops in the air.
+      const blanket = new Set(pixels(named(cmds, 'prop.hospital.blanket')));
+      const end = bottom(drip);
+      expect(pixels(drip).filter((p) => p.endsWith(`,${end}`) && !blanket.has(p))).toEqual([]);
+    }
+  });
+
+  it('the monitor’s wire leaves it on its left side, only goes down, and ends behind the pet', () => {
+    for (const f of frames) {
+      const cmds = draw(f);
+      const wire = named(cmds, 'prop.hospital.wire');
+      const monitor = cmds.find((c) => /^prop\.hospital\.monitor\.\d/.test(c.sprite.name))!;
+      const trunk = named(cmds, 'gnocchi.trunk');
+      expect(cmds.indexOf(wire)).toBeLessThan(cmds.indexOf(trunk));
+      const points = pixels(wire).map((p) => p.split(',').map(Number) as [number, number]);
+      const right = Math.max(...points.map(([x]) => x));
+      const start = points.filter(([x]) => x === right);
+      expect(right).toBe(monitor.x);
+      expect(Math.min(...start.map(([, y]) => y))).toBe(top(wire)); // nothing above where it starts
+      expect(Math.min(...points.map(([x]) => x))).toBeLessThan(trunk.x + trunk.sprite.width);
+    }
   });
 });

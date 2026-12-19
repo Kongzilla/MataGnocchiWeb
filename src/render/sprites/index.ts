@@ -10,6 +10,7 @@ import { FONT_SPRITES } from './font';
 import { FOOD_ANIMATIONS, FOOD_SPRITES } from './food';
 import { GNOCCHI_ANIMATIONS, GNOCCHI_SPRITES } from './gnocchi';
 import { HEALING_ANIMATIONS, HEALING_SPRITES } from './healing';
+import { HOSPITAL_POSE, HOSPITAL_SPRITES } from './hospital';
 import { ICON_SPRITES } from './icons';
 import { IDLE_TRIP_ANIMATIONS } from './idleTrip';
 import { LIFECYCLE_ANIMATIONS, LIFECYCLE_SPRITES } from './lifecycle';
@@ -39,6 +40,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...ACTIVITY_SPRITES,
   ...HEALING_SPRITES,
   ...VITAMINS_SPRITES,
+  ...HOSPITAL_SPRITES,
   ...WORK_SPRITES,
   ...FAREWELL_SPRITES,
   ...BIRTHDAY_SPRITES,
@@ -55,6 +57,7 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   ...ACTIVITY_ANIMATIONS,
   ...HEALING_ANIMATIONS,
   VITAMINS_POSE,
+  HOSPITAL_POSE,
   ...WORK_ANIMATIONS,
   ...LIFECYCLE_ANIMATIONS,
   ...FAREWELL_ANIMATIONS,

@@ -459,6 +459,7 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
     'doctor',
     'therapy',
     'vitamins',
+    'hospital',
     'deskJob',
     'manualLabor',
     'busking',
@@ -950,7 +951,7 @@ describe('the head shake look (5.2)', () => {
       ...new Map(anim.frames.filter((f) => f.turn).map((f) => [JSON.stringify(f), { anim, f }] as const)).values(),
     ]);
     expect(new Set(lying.map(({ anim }) => anim.name))).toEqual(
-      new Set(['pose.sleep', 'pose.therapy', 'pose.workout']),
+      new Set(['pose.sleep', 'pose.therapy', 'pose.hospital', 'pose.workout']),
     );
     const upright = LIBRARY.get('status.shake.cross')!.rows;
     const overlaps: string[] = [];

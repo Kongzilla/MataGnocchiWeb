@@ -43,7 +43,6 @@ const FALLBACKS: Record<string, string> = {
  * the farewell too: no placeholder is left.
  */
 const NOT_DRAWN_YET: Record<string, string> = {
-  'pose.hospital': 'milestone 9',
   'pose.gardening': 'milestone 9',
   'pose.meditation': 'milestone 9',
 };
