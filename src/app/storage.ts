@@ -10,6 +10,7 @@ export interface KeyValueStore {
   removeItem(key: string): void;
 }
 
+/** A store in memory, for the tests. */
 export function memoryStore(): KeyValueStore {
   const data = new Map<string, string>();
   return {
@@ -19,15 +20,25 @@ export function memoryStore(): KeyValueStore {
   };
 }
 
-/** localStorage when available, otherwise an in-memory fallback (private mode, blocked storage). */
-export function browserStore(): KeyValueStore {
+/** Storage blocked by the browser: it holds nothing, and every write fails. */
+function blockedStore(): KeyValueStore {
+  const refuse = () => {
+    throw new Error('Storage is blocked');
+  };
+  return { getItem: () => null, setItem: refuse, removeItem: refuse };
+}
+
+/**
+ * localStorage, even full: the pet in it can still be read. When the browser blocks it, a store whose
+ * writes fail too, so a copy of the game always knows that memory holds its only good save (3.1).
+ */
+export function browserStore(localStorage: () => KeyValueStore = () => window.localStorage): KeyValueStore {
   try {
-    const probe = '__matagnocchi_probe__';
-    window.localStorage.setItem(probe, '1');
-    window.localStorage.removeItem(probe);
-    return window.localStorage;
+    const store = localStorage();
+    store.getItem(SAVE_KEY);
+    return store;
   } catch {
-    return memoryStore();
+    return blockedStore();
   }
 }
 

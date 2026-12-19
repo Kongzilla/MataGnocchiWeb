@@ -71,7 +71,12 @@ export class PlayingCopy {
   /** Set while a hidden copy is about to free the lock. */
   private keepLock: (() => void) | null = null;
 
-  constructor(private readonly deps: CopyDeps) {}
+  /** Undefined: no Web Locks, or the browser refuses them (site data blocked). */
+  private locks: LockManagerLike | undefined;
+
+  constructor(private readonly deps: CopyDeps) {
+    this.locks = deps.locks;
+  }
 
   /** The page is shown; also the first time, if it opens visible. */
   shown(): void {
@@ -102,7 +107,7 @@ export class PlayingCopy {
    * locks, two visible copies would reload each other for ever, so it is ignored.
    */
   saveChanged(text: string | null): void {
-    if (this.done || !this.deps.locks || !this.running || !this.game || !this.isForeign(text)) return;
+    if (this.done || !this.locks || !this.running || !this.game || !this.isForeign(text)) return;
     this.running = false;
     this.game.abandon();
     this.reload();
@@ -119,7 +124,8 @@ export class PlayingCopy {
   }
 
   private askForLock(): void {
-    const { locks, later, showWaiting } = this.deps;
+    const { locks } = this;
+    const { later, showWaiting } = this.deps;
     if (!locks) {
       this.freeLock = () => {};
       void this.play();
@@ -148,7 +154,12 @@ export class PlayingCopy {
       });
     };
     locks.request(PLAY_LOCK, { signal: queue.signal }, granted).catch((err) => {
-      if (!queue.signal.aborted) throw err;
+      if (queue.signal.aborted) return;
+      // Refused while waiting: play as a browser without Web Locks does. Once granted, it can't be.
+      if (this.leaveQueue === null) throw err;
+      waited();
+      this.locks = undefined;
+      this.askForLock();
     });
   }
 
@@ -163,6 +174,7 @@ export class PlayingCopy {
       }
       if (!this.visible) return;
       if (this.game === null) {
+        this.noticeShown = false;
         this.startedFrom = this.deps.readSave();
         this.game = await this.deps.start();
         this.running = this.game !== null;

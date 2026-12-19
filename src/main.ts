@@ -108,11 +108,13 @@ function later(ms: number, run: () => void): () => void {
  * The offline copy and its new versions (spec 9.7). Without them the game plays as usual: in dev, in the
  * build that removes them, and where there are no service workers (plain HTTP, an old browser).
  */
-const workers = import.meta.env.DEV || __SW_OFF__ ? undefined : navigator.serviceWorker;
+const noWorkers = import.meta.env.DEV || __SW_OFF__;
+// Read inside the functions: where site data is blocked, even naming it can throw.
 const updates = new Updates({
-  current: async () => workers?.getRegistration(),
+  current: async () => (noWorkers ? undefined : navigator.serviceWorker?.getRegistration()),
   // `none`: the browser asks the internet for /sw.js each time, never its own HTTP cache.
-  register: async () => workers?.register('/sw.js', { updateViaCache: 'none' }),
+  register: async () =>
+    noWorkers ? undefined : navigator.serviceWorker?.register('/sw.js', { updateViaCache: 'none' }),
   later,
 });
 

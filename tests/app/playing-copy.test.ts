@@ -57,8 +57,10 @@ function fakeLocks() {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** A browser with one save in storage: the copies opened in it share the lock, the store and the timers. */
-function browser({ withLocks = true } = {}) {
+function browser({ withLocks = true, refused = false } = {}) {
   const fake = fakeLocks();
+  // Site data blocked: the browser has Web Locks, but refuses every request.
+  if (refused) fake.locks.request = () => Promise.reject(new DOMException('blocked', 'SecurityError'));
   const store: { text: string | null } = { text: 'saved' };
   let now = 0;
   let timers: { at: number; run: () => void }[] = [];
@@ -263,6 +265,21 @@ describe('two copies (3.1)', () => {
     expect(b.did()).toEqual(['wait']);
     await a.hidden(true);
     expect(b.did()).toEqual(['start a2']); // what the first saved as it closed
+  });
+
+  it('a copy that showed the notice, then started: goes on from memory like any other', async () => {
+    const { copy, pass } = browser();
+    const a = copy('a');
+    const b = copy('b');
+    await a.shown();
+    await b.shown();
+    await pass(NOTICE_DELAY_MS);
+    await a.hidden(true);
+    expect(b.did()).toEqual(['wait', 'start a2']);
+    b.full = true; // a reload would lose what it can't save
+    await b.hidden();
+    await b.shown();
+    expect(b.did()).toEqual(['suspend', 'resume']);
   });
 
   it('a copy that had started and shows the notice reloads once granted, and never resumes', async () => {
@@ -474,6 +491,20 @@ describe('without Web Locks', () => {
     store.text = 'b3';
     await a.shown();
     expect(a.did()).toEqual(['suspend', 'reload']);
+  });
+
+  it('refused by the browser (site data blocked): the same, and never the notice', async () => {
+    const { copy, pass } = browser({ refused: true });
+    const a = copy('a');
+    await a.shown();
+    await pass(NOTICE_DELAY_MS);
+    expect(a.did()).toEqual(['start saved']);
+    a.playing.saveChanged('b9');
+    await a.hidden();
+    await pass(10_000);
+    await a.shown();
+    await pass(NOTICE_DELAY_MS);
+    expect(a.did()).toEqual(['suspend', 'resume']);
   });
 });
 

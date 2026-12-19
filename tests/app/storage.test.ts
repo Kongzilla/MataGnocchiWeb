@@ -1,7 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import { DebugClock } from '../../src/app/clock';
-import { SAVE_KEY, clearGame, closableStore, memoryStore, saveGame } from '../../src/app/storage';
+import {
+  SAVE_KEY,
+  browserStore,
+  clearGame,
+  closableStore,
+  memoryStore,
+  openSave,
+  saveGame,
+} from '../../src/app/storage';
 import { newborn } from '../helpers';
+
+describe("the browser's storage (3.1)", () => {
+  const refuse = () => {
+    throw new Error('refused');
+  };
+
+  it('full when the game opens: the pet in it still loads, and a failed save is known to have failed', () => {
+    const inner = memoryStore();
+    const text = saveGame(inner, newborn());
+    const store = browserStore(() => ({ ...inner, setItem: refuse }));
+    expect(openSave(store)).toMatchObject({ kind: 'loaded', text });
+    expect(saveGame(store, newborn())).toBeNull();
+  });
+
+  it('blocked: a new egg, and no save is believed to be kept', () => {
+    const blocked = { getItem: refuse, setItem: refuse, removeItem: refuse };
+    for (const store of [browserStore(refuse), browserStore(() => blocked)]) {
+      expect(openSave(store)).toEqual({ kind: 'none' });
+      expect(saveGame(store, newborn())).toBeNull();
+    }
+  });
+});
 
 describe('closableStore: nothing is written once a copy has let go (3.1)', () => {
   it('passes everything on while open', () => {
