@@ -33,7 +33,7 @@ export const CATEGORIES: readonly Category[] = [
   },
   { id: 'healing', label: 'Healing', icon: 'icon.healing', items: ['doctor', 'therapy', 'vitamins', 'hospital'] },
   { id: 'work', label: 'Work', icon: 'icon.coin', items: ['deskJob', 'manualLabor', 'busking'] },
-  { id: 'outings', label: 'Outings', icon: 'icon.outings', items: ['cinema'] },
+  { id: 'outings', label: 'Outings', icon: 'icon.outings', items: ['cinema', 'barber'] },
 ];
 
 export function category(id: CategoryId): Category {
@@ -66,6 +66,7 @@ export const ACTION_LABELS: Readonly<Record<ActionId, string>> = {
   manualLabor: 'Manual labor',
   busking: 'Busking',
   cinema: 'Cinema',
+  barber: 'Barber',
 };
 
 /** Icon of each action. The burger and the workout share the Hunger and Fitness stat icons. */
@@ -95,6 +96,7 @@ export const ACTION_ICONS: Readonly<Record<ActionId, string>> = {
   manualLabor: 'icon.item.manualLabor',
   busking: 'icon.item.busking',
   cinema: 'icon.item.cinema',
+  barber: 'icon.item.barber',
 };
 
 export const BED_LABELS = { sleep: 'Sleep in bed', wake: 'Wake up' } as const;

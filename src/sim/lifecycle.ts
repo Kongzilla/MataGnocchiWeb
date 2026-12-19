@@ -17,7 +17,7 @@ import type { RngHolder } from './rng';
 import { freshTimers, syncConditionalTimers } from './timers';
 import { AGE_STAGES, HAIR_STYLES, PET_TYPES } from './types';
 import type { InheritedStat } from './constants';
-import type { AgeStage, GameState, PetType, SimEvent, Stats } from './types';
+import type { AgeStage, GameState, HairStyle, PetType, SimEvent, Stats } from './types';
 
 // ---------- Age and lifespan (4.8) ----------
 
@@ -100,6 +100,12 @@ export type Look = Pick<GameState, 'hair' | 'mustache'>;
 export function rollLook(s: RngHolder): Look {
   const hair = HAIR_STYLES[randomInt(s, 0, HAIR_STYLES.length - 1)]!;
   return { hair, mustache: randomFloat(s) < MUSTACHE_CHANCE };
+}
+
+/** The barber's haircut (5.9): one of the others with equal chance, never the current one. */
+export function rollNewHaircut(s: RngHolder, current: HairStyle): HairStyle {
+  const others = HAIR_STYLES.filter((h) => h !== current);
+  return others[randomInt(s, 0, others.length - 1)]!;
 }
 
 /** Everything a new life starts with: starting stats, no timers, no bonuses, egg phase. */

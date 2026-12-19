@@ -13,13 +13,24 @@ import {
   startAction,
 } from '../../src/sim';
 import type { DebugField, GameState, PetType } from '../../src/sim';
-import { adult, begin, completedChanges, perform, petWithCakes, rollsAtCompletion } from '../helpers';
+import { rollNewHaircut } from '../../src/sim/lifecycle';
+import { HAIR_STYLES } from '../../src/sim/types';
+import {
+  adult,
+  begin,
+  completedChanges,
+  drawsBetween,
+  perform,
+  petWithCakes,
+  rigNextRoll,
+  rollsAtCompletion,
+} from '../helpers';
 
 /** An adult that can pay, with nothing full and nothing empty. */
 const guest = (type: PetType = 'regular', values: Partial<Record<DebugField, number>> = {}): GameState =>
   adult(type, { money: 20, happiness: 2, hunger: 2, energy: 3, health: 3, hygiene: 3, ...values });
 
-const OUTINGS = ['cinema'] as const;
+const OUTINGS = ['cinema', 'barber'] as const;
 
 describe('5.9 Outings: what they share', () => {
   it.each(OUTINGS)('%s is offered from the adult cake only', (id) => {
@@ -33,9 +44,9 @@ describe('5.9 Outings: what they share', () => {
   it.each(OUTINGS)('%s is not an activity: no type roll', (id) => {
     expect(isActivity(id)).toBe(false);
     for (const type of ['depressive', 'nerd'] as const) {
-      const regular = guest();
       const s = guest(type);
-      expect(rollsAtCompletion(s, s.lastSeenAt, id), type).toBe(rollsAtCompletion(regular, regular.lastSeenAt, id));
+      // The barber draws the haircut, nothing else.
+      expect(rollsAtCompletion(s, s.lastSeenAt, id), type).toBe(id === 'barber' ? 1 : 0);
     }
   });
 
@@ -156,5 +167,92 @@ describe('5.9 Cinema', () => {
     expect(events.map((e) => e.type)).toContain('collapsed');
     expect(s).toMatchObject({ inBed: true, queue: [], action: null });
     expect(s.stats.health).toBe(2);
+  });
+});
+
+describe('5.9 Barber', () => {
+  it('12 coins, +1 Happiness and another haircut, 24 h of cooldown from the completion', () => {
+    const s = guest();
+    const start = s.lastSeenAt;
+    const { hair, mustache } = s;
+    expect(completedChanges(perform(s, start, 'barber'))).toEqual({ money: -12, happiness: 1 });
+    expect(s.hair).not.toBe(hair);
+    expect(HAIR_STYLES).toContain(s.hair);
+    expect(s.mustache).toBe(mustache);
+    expect(s.cooldownUntil).toEqual({ barber: start + 10 * MINUTE_MS + 24 * HOUR_MS });
+  });
+
+  it('keeps the mustache', () => {
+    for (const mustache of [true, false]) {
+      const s = guest();
+      s.mustache = mustache;
+      perform(s, s.lastSeenAt, 'barber');
+      expect(s.mustache).toBe(mustache);
+    }
+  });
+
+  it('the haircut changes when the action ends, not before', () => {
+    const s = guest();
+    const { hair } = s;
+    const end = begin(s, s.lastSeenAt, 'barber');
+    advanceTo(s, end - 1);
+    expect(s.hair).toBe(hair);
+    advanceTo(s, end);
+    expect(s.hair).not.toBe(hair);
+  });
+
+  it.each(HAIR_STYLES)('from %s: one draw among the 12 others, never the same', (current) => {
+    const others = HAIR_STYLES.filter((h) => h !== current);
+    const s = guest();
+    // One roll in the middle of each twelfth gives each of the others once.
+    const drawn = others.map((_, i) => {
+      rigNextRoll(s, (i + 0.5) / others.length);
+      const before = s.rng;
+      const hair = rollNewHaircut(s, current);
+      expect(drawsBetween(before, s.rng)).toBe(1);
+      return hair;
+    });
+    expect(drawn).toEqual(others);
+    for (const roll of [0, 0.999]) {
+      rigNextRoll(s, roll);
+      expect(others).toContain(rollNewHaircut(s, current));
+    }
+  });
+
+  it('takes 10 min, 5 under the coffee haste', () => {
+    const s = guest();
+    expect(begin(s, s.lastSeenAt, 'barber') - s.lastSeenAt).toBe(10 * MINUTE_MS);
+    const wired = guest();
+    perform(wired, wired.lastSeenAt, 'coffee');
+    const start = wired.lastSeenAt;
+    expect(begin(wired, start, 'barber') - start).toBe(5 * MINUTE_MS);
+  });
+
+  it('goes past the depressive cap (3), not the hyperphagic one (4)', () => {
+    const depressive = guest('depressive', { happiness: 3 });
+    expect(completedChanges(perform(depressive, depressive.lastSeenAt, 'barber'))).toMatchObject({ happiness: 1 });
+    expect(depressive.stats.happiness).toBe(4);
+    const hyperphagic = guest('hyperphagic', { happiness: 4 });
+    expect(completedChanges(perform(hyperphagic, hyperphagic.lastSeenAt, 'barber'))).toEqual({ money: -12 });
+  });
+
+  it('cancelled: the same haircut, and no random number drawn', () => {
+    const s = guest();
+    const { hair, rng } = s;
+    const end = begin(s, s.lastSeenAt, 'barber');
+    cancelAction(s, end - 1);
+    expect(s.hair).toBe(hair);
+    expect(s.rng).toBe(rng);
+  });
+
+  it('live and offline give the same haircut', () => {
+    const live = guest();
+    const offline = structuredClone(live);
+    const end = begin(live, live.lastSeenAt, 'barber');
+    begin(offline, offline.lastSeenAt, 'barber');
+    for (let t = live.lastSeenAt; t < end + HOUR_MS; t += 7_000) advanceTo(live, t);
+    advanceTo(live, end + HOUR_MS);
+    advanceTo(offline, end + HOUR_MS);
+    expect(offline).toEqual(live);
   });
 });

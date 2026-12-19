@@ -230,6 +230,7 @@ export const OFFERED_FROM_STEP: Readonly<Partial<Record<ActionId, 1 | 2>>> = {
   vitamins: 1,
   hospital: 1,
   cinema: 1,
+  barber: 1,
   gardening: 2,
   meditation: 2,
 };
@@ -421,6 +422,8 @@ export const CINEMA = {
   hunger: 1,
   energy: -0.5,
 } as const;
+/** A new random haircut, never the current one (`rollNewHaircut`). */
+export const BARBER = { durationMs: 10 * MINUTE_MS, cost: 12, cooldownMs: 24 * HOUR_MS, happiness: 1 } as const;
 
 /**
  * Work (5.8). Every job costs `hygiene` at completion (4.4). Pay = basePay + floor(Intelligence) for the desk job.

@@ -46,6 +46,7 @@ const FALLBACKS: Record<string, string> = {
  */
 const NOT_DRAWN_YET: Record<string, string> = {
   'pose.cinema': 'milestone 9, part 2',
+  'pose.barber': 'milestone 9, part 2',
 };
 
 const NO_STATUS: VisualStatuses = {

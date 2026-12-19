@@ -1,7 +1,7 @@
 ## 8. Lifecycle
 
 ### 8.1 Egg phase
-- A new game, or a new generation, starts with a wobbling plastic bag of gnocchi pasta. No information or stats are shown. The pet's look (haircut and rare mustache, 7.3, `7-visuals.md`) is rolled now, even for the first pet.
+- A new game, or a new generation, starts with a wobbling plastic bag of gnocchi pasta. No information or stats are shown. The pet's look (haircut and rare mustache, 7.3, `7-visuals.md`) is rolled now, even for the first pet. Only the barber (5.9, `5-actions.md`) can change the haircut later.
 - **The bag:** clear plastic tied at the top, the gnocchi showing through it, a red label with a little gnocchi on it. It wobbles by squashing (wider, shorter) and stretching (narrower, taller) in place, its bottom on the ground: upright, squashed, upright, stretched (2 s loop). It stands on the pet's spot, where the departing pet put it down (8.2).
 - After 30 seconds the bag pops and the pet is born. Birth time = egg start + 30 seconds. All timers and aging start at birth.
 - **Hatching early:** the player can hatch the bag before its 30 seconds are up (9.1, `9-interface.md`). The pet is then born at that moment, and everything else is the same: the hatching animation, and all timers and aging from that birth time.

@@ -52,4 +52,4 @@ Age is in whole years: the pet reaches the adult step at 20 years and the old st
 
 - **Haircut:** every pet has one of 13 short haircuts, all with the same chance, whatever its type: crew cut, side part, short spikes, short curls, spring curl (one hair rolling up into a spiral), kiss curl (one hair curling on the forehead), flame tuft, bob with bangs, top bun, two buns, side part with a flower, long side sweep, side ponytail. Dark brown hair; the type traits (béret, headband, glasses) sit on it.
 - **Mustache:** a rare extra, 10% of pets, worn with any haircut.
-- Both are rolled when the egg appears (8.1, `8-lifecycle.md`), right after the type, and never change during the pet's life. They only show from its 20th birthday cake (8.5, `8-lifecycle.md`).
+- Both are rolled when the egg appears (8.1, `8-lifecycle.md`), right after the type. Only the barber (5.9, `5-actions.md`) changes the haircut; the mustache never changes. They only show from its 20th birthday cake (8.5, `8-lifecycle.md`).

@@ -513,6 +513,22 @@ export const ITEM_CINEMA = icon('icon.item.cinema', [
   '.kkkkkkkkkkk',
 ]);
 
+/** Barber: open scissors with blue handles. */
+export const ITEM_BARBER = icon('icon.item.barber', [
+  '..kk....kk..',
+  '..kwk..kwk..',
+  '..kwwkkwwk..',
+  '...kwwwwk...',
+  '...kwggwk...',
+  '....kGGk....',
+  '....kggk....',
+  '..kkukkukk..',
+  '.kuuukkuuuk.',
+  '.ku.ukku.uk.',
+  '.kuuukkuuuk.',
+  '..kkk..kkk..',
+]);
+
 export const MENU_ICON_SPRITES: readonly Sprite[] = [
   CATEGORY_FOOD,
   CATEGORY_SLEEPING,
@@ -545,4 +561,5 @@ export const MENU_ICON_SPRITES: readonly Sprite[] = [
   ITEM_MANUAL_LABOR,
   ITEM_BUSKING,
   ITEM_CINEMA,
+  ITEM_BARBER,
 ];

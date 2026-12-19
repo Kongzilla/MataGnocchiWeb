@@ -3,6 +3,7 @@ import {
   ACTIVE_CALM_MAX_ENERGY,
   ACTIVITY_PACE,
   ARTS,
+  BARBER,
   ARTS_ARTISTIC,
   BATH,
   BUSKING,
@@ -57,7 +58,7 @@ import {
   WORKOUT_ACTIVE,
 } from './constants';
 import type { BuskingPayRow, JobId } from './constants';
-import { birthdayPending, checkHealthDeath, updateFitnessBonus } from './lifecycle';
+import { birthdayPending, checkHealthDeath, rollNewHaircut, updateFitnessBonus } from './lifecycle';
 import { queueSlots, trimQueue } from './queue';
 import { randomFloat } from './rng';
 import { checkAwayBedtime, checkCollapse, enterBed } from './sleep';
@@ -99,7 +100,7 @@ export function isActivity(id: ActionId): boolean {
 }
 
 /** Outings (5.9): not activities, so no type roll, no Happiness pace and no refusal by type. */
-const OUTINGS: ReadonlySet<ActionId> = new Set<ActionId>(['cinema']);
+const OUTINGS: ReadonlySet<ActionId> = new Set<ActionId>(['cinema', 'barber']);
 
 // ---------- Durations, cooldowns, costs ----------
 
@@ -177,6 +178,8 @@ function baseDurationMs(s: GameState, id: ActionId): number {
       return BUSKING.durationMs;
     case 'cinema':
       return CINEMA.durationMs;
+    case 'barber':
+      return BARBER.durationMs;
   }
 }
 
@@ -224,6 +227,8 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
       return BUSKING.cooldownMs;
     case 'cinema':
       return CINEMA.cooldownMs;
+    case 'barber':
+      return BARBER.cooldownMs;
   }
 }
 
@@ -241,6 +246,7 @@ export function actionCost(s: GameState, id: ActionId): number {
   if (id === 'therapy') return THERAPY.cost;
   if (id === 'vitamins') return VITAMINS.cost;
   if (id === 'cinema') return CINEMA.cost;
+  if (id === 'barber') return BARBER.cost;
   return 0;
 }
 
@@ -622,10 +628,13 @@ function statChanges(before: Stats, after: Stats): Partial<Record<StatKey, numbe
 // ---------- Effects ----------
 
 /** Where a Happiness gain comes from: some sources are exempt from a type's cap (4.3, 6). */
-type HappinessSource = 'normal' | 'therapy' | 'walk' | 'meditation' | 'depressiveRoll' | 'hungerOverflow';
+type HappinessSource = 'normal' | 'therapy' | 'walk' | 'meditation' | 'barber' | 'depressiveRoll' | 'hungerOverflow';
 
 const HAPPINESS_CAPS: Partial<Record<PetType, { cap: number; exempt: ReadonlySet<HappinessSource> }>> = {
-  depressive: { cap: DEPRESSIVE_HAPPINESS_CAP, exempt: new Set(['therapy', 'walk', 'meditation', 'depressiveRoll']) },
+  depressive: {
+    cap: DEPRESSIVE_HAPPINESS_CAP,
+    exempt: new Set(['therapy', 'walk', 'meditation', 'barber', 'depressiveRoll']),
+  },
   hyperphagic: { cap: HYPERPHAGIC_HAPPINESS_CAP, exempt: new Set(['therapy', 'meditation', 'hungerOverflow']) },
 };
 
@@ -1030,6 +1039,11 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       gainHappiness(s, CINEMA.happiness);
       changeStat(s, 'hunger', CINEMA.hunger);
       changeStat(s, 'energy', CINEMA.energy);
+      return;
+    case 'barber':
+      pay(s, -actionCost(s, 'barber'));
+      gainHappiness(s, BARBER.happiness, 'barber');
+      s.hair = rollNewHaircut(s, s.hair);
       return;
   }
 }
