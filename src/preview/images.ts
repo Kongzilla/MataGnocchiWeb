@@ -19,7 +19,7 @@ import { sceneLayers } from '../ui/scene';
 import { type Deflate, encodePng, encodeSvg } from './encode';
 import { type Box, Raster } from './raster';
 
-// The link preview image (Open Graph, 1200×630) and the icons (favicon, Apple touch icon), drawn
+// The link preview image (Open Graph, 1200×630) and the icons (favicon, app icon), drawn
 // from the game's own sprites and scene code with made-up pets. Never imported by the game: only
 // scripts/make-images.mjs runs it (`npm run images`), and the files it writes go in public/.
 
@@ -39,8 +39,19 @@ export const PREVIEW = {
   petScale: 12,
 } as const;
 
-/** The icons: the middle pet's pixels, square; the Apple touch icon on the page's background. */
-export const ICONS = { appleTouchSize: 180, appleTouchPadding: 12 } as const;
+/**
+ * The app icon's pictures (9.6), by file: the size, and the part of it, from the center, that holds the
+ * whole pet. Android guarantees only 0.4 of a maskable icon.
+ */
+export const ICONS = {
+  appBackground: '#c8423a',
+  files: {
+    'apple-touch-icon.png': { size: 180, safeRadius: 0.46 },
+    'icon-192.png': { size: 192, safeRadius: 0.46 },
+    'icon-512.png': { size: 512, safeRadius: 0.46 },
+    'icon-maskable-512.png': { size: 512, safeRadius: 0.4 },
+  },
+} as const;
 
 /** A made-up pet for one picture: young without a haircut, else an adult (under the cane's age). */
 export interface PreviewPet {
@@ -178,15 +189,35 @@ export function iconRaster(): Raster {
   return new Raster(side, side).blit(pet, Math.floor((side - pet.width) / 2), Math.floor((side - pet.height) / 2));
 }
 
-/** The Apple touch icon: the middle pet, as big as fits at a whole scale, on the page's background. */
-export function appleTouchRaster(): Raster {
-  const { appleTouchSize: size, appleTouchPadding: padding } = ICONS;
+/** How far the raster's opaque pixels reach from the center of a `size` square when placed at (left, top). */
+function reachFromCenter(r: Raster, size: number, left: number, top: number): number {
+  const center = size / 2;
+  // To the farthest corner of the pixel at this position, along one axis.
+  const far = (at: number) => Math.max(center - at, at + 1 - center);
+  let reach = 0;
+  for (let y = 0; y < r.height; y++)
+    for (let x = 0; x < r.width; x++)
+      if (r.pixel(x, y)[3] > 0) reach = Math.max(reach, Math.hypot(far(left + x), far(top + y)));
+  return reach;
+}
+
+/**
+ * The app icon (9.6), `size` square: the whole middle pet, centered on plain tomato red, at the
+ * largest whole scale that keeps all of it within `safeRadius` × `size` of the center, so nothing is
+ * cut when a phone crops the icon round.
+ */
+export function appIconRaster(size: number, safeRadius: number): Raster {
   const pet = petRaster(MIDDLE_PET);
-  const scale = Math.floor((size - 2 * padding) / Math.max(pet.width, pet.height));
-  const big = pet.scaled(scale);
-  return new Raster(size, size)
-    .fill(PREVIEW.background)
-    .blit(big, Math.floor((size - big.width) / 2), Math.floor((size - big.height) / 2));
+  const place = (scale: number) => {
+    const picture = pet.scaled(scale);
+    const left = Math.floor((size - picture.width) / 2);
+    const top = Math.floor((size - picture.height) / 2);
+    return { picture, left, top, fits: reachFromCenter(picture, size, left, top) <= safeRadius * size };
+  };
+  let best = place(1);
+  if (!best.fits) throw new Error(`The pet doesn't fit in a ${size} px icon`);
+  for (let next = place(2), scale = 3; next.fits; next = place(scale++)) best = next;
+  return new Raster(size, size).fill(ICONS.appBackground).blit(best.picture, best.left, best.top);
 }
 
 /** Every file `npm run images` writes into public/, by name. */
@@ -194,6 +225,11 @@ export function previewFiles(deflate: Deflate): Record<string, Uint8Array | stri
   return {
     'og-image.png': encodePng(previewRaster(), deflate),
     'favicon.svg': encodeSvg(iconRaster()),
-    'apple-touch-icon.png': encodePng(appleTouchRaster(), deflate),
+    ...Object.fromEntries(
+      Object.entries(ICONS.files).map(([name, icon]) => [
+        name,
+        encodePng(appIconRaster(icon.size, icon.safeRadius), deflate),
+      ]),
+    ),
   };
 }

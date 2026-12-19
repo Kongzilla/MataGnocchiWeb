@@ -1,0 +1,17 @@
+{
+  "name": "MataGnocchi",
+  "short_name": "MataGnocchi",
+  "description": "A tiny virtual gnocchi that lives in your browser. Feed it, wash it, send it to work and keep it happy.",
+  "lang": "en",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4efe1",
+  "theme_color": "#f4efe1",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

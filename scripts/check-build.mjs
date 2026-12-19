@@ -1,6 +1,6 @@
 // Runs after `vite build`: the gallery and the debug tools must be in dist if and only if
 // VITE_GALLERY=1 (Netlify branch deploys and deploy previews). Production never has them. Every
-// build has the link preview image and its tags, and the icons.
+// build has the link preview image and its tags, the icons and the web app manifest.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -17,15 +17,20 @@ const found = {
   'debug clock': text.includes('matagnocchi.debugClock'),
 };
 
-// Every build, production or not, has the link preview (Open Graph: the image and its tags) and the icons.
+// Every build, production or not, has the link preview (Open Graph: the image and its tags), the icons and
+// the manifest (spec 9.7).
 const SITE = 'https://matagnocchiweb.netlify.app/';
 const page = readFileSync(join(dist, 'index.html'), 'utf8');
+const manifestFile = join(dist, 'manifest.webmanifest');
+const manifestIcons = existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, 'utf8')).icons : [];
 const always = {
   'link preview image (og-image.png)': existsSync(join(dist, 'og-image.png')),
   'og:image tag (absolute URL)': page.includes(`<meta property="og:image" content="${SITE}og-image.png" />`),
   'twitter:card tag': page.includes('<meta name="twitter:card" content="summary_large_image" />'),
   'favicon (favicon.svg)': existsSync(join(dist, 'favicon.svg')) && page.includes('href="/favicon.svg"'),
   'Apple touch icon': existsSync(join(dist, 'apple-touch-icon.png')) && page.includes('href="/apple-touch-icon.png"'),
+  'web app manifest': existsSync(manifestFile) && page.includes('<link rel="manifest" href="/manifest.webmanifest" />'),
+  "the manifest's icons": manifestIcons.length > 0 && manifestIcons.every((i) => existsSync(join(dist, i.src))),
 };
 
 const wrong = Object.entries(found).filter(([, present]) => present !== expected);
