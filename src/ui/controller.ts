@@ -130,8 +130,12 @@ export class GameController {
     const leftAt = this.state.lastSeenAt;
     this.command('Player left (long pause)', (s) => setAway(s, leftAt, true));
     this.command('Player returned', (s, now) => setAway(s, now, false));
-    // The player saw nothing during the pause: the hatching, the farewell and the birthday cake
-    // start over (8.1, 8.2, 8.5).
+    // The player saw nothing during the pause.
+    this.restartLifecycleAnimations();
+  }
+
+  /** The hatching, the farewell and the birthday cake start over once the player is back (8.1, 8.2, 8.5). */
+  private restartLifecycleAnimations(): void {
     this.effects.popStartedAt = null;
     this.effects.departureStartedAt = null;
     this.effects.birthdayStartedAt = null;
@@ -153,11 +157,8 @@ export class GameController {
     const real = this.deps.realNow();
     const fx = this.effects;
 
-    if (s.away) {
-      fx.popStartedAt = null;
-      fx.departureStartedAt = null;
-      fx.birthdayStartedAt = null;
-    } else {
+    if (s.away) this.restartLifecycleAnimations();
+    else {
       this.runHatchAndFarewell(real);
       this.runBirthday(real);
     }
@@ -244,6 +245,8 @@ export class GameController {
    */
   setAway(away: boolean): void {
     if (this.state.away === away) return;
+    // Here too, not only in update(): a hidden page doesn't update at all.
+    this.restartLifecycleAnimations();
     this.command(away ? 'Player left' : 'Player returned', (s, now) => setAway(s, now, away));
   }
 

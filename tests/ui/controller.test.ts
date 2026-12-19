@@ -62,7 +62,7 @@ describe('lifecycle hooks (8.1–8.3)', () => {
   });
 
   describe('the player away: the hatching and the farewell wait for them (8.1, 8.2)', () => {
-    /** A hidden tab: no frames, only the autosave interval's update every 30 s, for `ms`. */
+    /** Updates while away, every 30 s for `ms`: the debug panel's Player row (a hidden page has none). */
     const hiddenTicks = (h: ReturnType<typeof harness>, ms: number) => {
       for (let t = 0; t < ms; t += AUTOSAVE_MS) {
         h.advance(AUTOSAVE_MS);
@@ -114,6 +114,41 @@ describe('lifecycle hooks (8.1–8.3)', () => {
       h.controller.update();
       expect(h.controller.state.hatchAnimationPending).toBe(false);
     });
+
+    const hatched = () => {
+      const s = createGame(1, T0);
+      advanceTo(s, T0 + EGG_DURATION_MS);
+      return s;
+    };
+    const withCake = () => {
+      const s = pet('regular', { age: 25, energy: 5 });
+      s.birthdaysCelebrated = 0;
+      s.hatchAnimationPending = false;
+      return s;
+    };
+    it.each([
+      { name: 'the hatching', state: hatched, clock: 'popStartedAt', ms: HATCH_POP_MS },
+      { name: 'the farewell', state: departedPet, clock: 'departureStartedAt', ms: DEPARTURE_MS },
+      { name: 'the birthday cake', state: withCake, clock: 'birthdayStartedAt', ms: BIRTHDAY_MS },
+    ] as const)(
+      '$name, cut short by hiding the page (no update until the return): not counted as played, starts over',
+      (c) => {
+        const h = harness(c.state());
+        const commands: string[] = [];
+        h.controller.subscribe((n) => n.command && commands.push(n.command.label));
+        h.controller.update();
+        expect(h.controller.effects[c.clock]).toBe(h.real.t);
+        h.advance(c.ms / 2);
+        h.controller.update();
+        h.controller.setAway(true);
+        h.advance(MINUTE_MS);
+        h.controller.setAway(false);
+        h.controller.update();
+        expect(commands).toEqual(['Player left', 'Player returned']);
+        // At once, or for the cake, when the pet is back in the middle from its idle trip (8.5).
+        expect([h.real.t, null]).toContain(h.controller.effects[c.clock]);
+      },
+    );
 
     it('the computer sleeping during the farewell: it starts over after the pause', () => {
       const h = harness(departedPet());
