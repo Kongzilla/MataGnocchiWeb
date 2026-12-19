@@ -66,6 +66,14 @@ export function inCoffeeRush(s: GameState): boolean {
 }
 
 /**
+ * The vitamins' protection (4.1, 5.7) is on for the minute being simulated: same boundary as the
+ * coffee rush, a minute ending exactly on `protectedUntil` is no longer protected.
+ */
+export function isProtected(s: GameState): boolean {
+  return s.protectedUntil !== null && s.lastTickAt < s.protectedUntil;
+}
+
+/**
  * Going to bed (by the player) needs Energy below this (4.5): 3, or 1 during a coffee rush. The
  * same rush check as the energy decay, so the menu, the commands and the decay agree.
  */
@@ -80,10 +88,21 @@ export function napEnergyLimit(s: GameState): number {
 
 /**
  * A paused timer keeps its progress and gains none, unlike one whose condition is false (it resets).
- * Only the old pet's Intelligence loss is ever paused: it counts the time awake (4.7).
+ * The old pet's Intelligence loss counts the time awake (4.7), and the vitamins pause every passive
+ * Health loss (4.1).
  */
 export function isPaused(s: GameState, key: TimerKey): boolean {
-  return key === 'intelligenceDecay' && isAsleep(s);
+  switch (key) {
+    case 'intelligenceDecay':
+      return isAsleep(s);
+    case 'starving':
+    case 'filthy':
+    case 'miserable':
+    case 'lowEnergy':
+      return isProtected(s);
+    default:
+      return false;
+  }
 }
 
 /**

@@ -85,7 +85,6 @@ Each milestone gets its own branch, its own plan and its own pull request. Miles
 - **Drinks with friends:** an evening café terrace with string lights. The pet sits in the middle behind a small round table, a friend on each side: **two gnocchis**, one male, one female, with random haircuts and types, different each time. Each one has a random drink: soda, coffee, beer or wine. They chat, clink glasses, sip, then one tells a joke and they all laugh.
   - The friends keep the body color of their own type. The paler depressive pet may then be recognized beside them: the user accepts this, since it is meant to be a distinguishable trait. It is an exception to the "never a gnocchi" rule of the doctor and the passers-by (spec 5.7, 5.8), which stays for them.
 - **Barber:** the pet sits in a barber chair facing us. Sinks and shampoo bottles behind it, and a mirror elsewhere, **not right behind the pet**, drawn with a plain thick "glass" reflection (it never shows the pet). The hairdresser is a round ravioli standing behind the pet. Two sub-sequences: cutting, with bits of hair flying, then a blow dryer, the pet's eyes screwed shut (> <), its hair still.
-- **Vitamins** take the doctor's current icon, and the doctor gets a stethoscope.
 
 ### To confirm
 

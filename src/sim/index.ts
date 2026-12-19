@@ -58,6 +58,7 @@ export {
   healthRegenAmount,
   currentPeriod,
   inCoffeeRush,
+  isProtected,
   bedEnergyLimit,
   napEnergyLimit,
 } from './conditions';

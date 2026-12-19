@@ -43,6 +43,7 @@ import {
   STAT_STEP,
   THERAPY,
   THERAPY_DEPRESSIVE_HAPPINESS,
+  VITAMINS,
   VIDEO_GAMES,
   VIDEO_GAMES_NERD,
   WALK,
@@ -145,6 +146,8 @@ function baseDurationMs(s: GameState, id: ActionId): number {
       return DOCTOR.durationMs;
     case 'therapy':
       return THERAPY.durationMs;
+    case 'vitamins':
+      return VITAMINS.durationMs;
     case 'deskJob':
       return DESK_JOB.durationMs;
     case 'manualLabor':
@@ -182,6 +185,8 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
       return DOCTOR.cooldownMs;
     case 'therapy':
       return THERAPY.cooldownMs;
+    case 'vitamins':
+      return VITAMINS.cooldownMs;
     case 'deskJob':
       return DESK_JOB.cooldownMs;
     case 'manualLabor':
@@ -203,6 +208,7 @@ export function actionCost(s: GameState, id: ActionId): number {
   if (isFood(id)) return FOOD[id].costByAgeStep[s.birthdaysCelebrated]!;
   if (id === 'doctor') return DOCTOR.costByAgeStep[s.birthdaysCelebrated]!;
   if (id === 'therapy') return THERAPY.cost;
+  if (id === 'vitamins') return VITAMINS.cost;
   return 0;
 }
 
@@ -943,6 +949,11 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
     case 'therapy':
       pay(s, -actionCost(s, 'therapy'));
       gainHappiness(s, type === 'depressive' ? THERAPY_DEPRESSIVE_HAPPINESS : THERAPY.happiness, 'therapy');
+      return;
+    case 'vitamins':
+      pay(s, -actionCost(s, 'vitamins'));
+      changeStat(s, 'health', VITAMINS.health);
+      s.protectedUntil = at + VITAMINS.protectionMs;
       return;
     case 'deskJob':
       // The pay comes first: it uses the Intelligence from before any overdraft.

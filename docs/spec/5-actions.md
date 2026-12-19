@@ -170,8 +170,10 @@ All-or-nothing: cancelling has no effect.
 |---|---|---|---|---|
 | Doctor | 13 min | 6 (from the adult birthday cake: 7, from the old one: 9) | 4 h | +2.5 Health. Refused at Health 5 |
 | Therapy | 8 min | 7 | 4 h | +2 Happiness (depressive: +2.5). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
+| Vitamins | 5 s | 6 | 6 h | Only from the adult birthday cake (8.5, `8-lifecycle.md`): before it, the menu doesn't show them. +1 Health, then 6 h of protection (4.1, `4-passive.md`). Never refused, at Health 5 too |
 
 - **The doctor's price** goes up with the birthday cakes (8.5, `8-lifecycle.md`), not the age in years: 6 coins, 7 from the adult cake (20 years), 9 from the old one (50 years) to the end of its life. A pet that is 20 but whose cake is still waiting pays 6. A cake only plays when the pet is free, so the price checked at the start is the price charged at completion, even if the pet turns 20 or 50 during the visit.
+- **Vitamins' protection:** for 6 h from their completion, the passive Health losses are paused (4.1, `4-passive.md`). It lasts as long as the cooldown, so a player who takes them on time, for 24 coins a day, keeps the pet protected.
 
 **What they look like** (nothing covers the eyes or the mouth; the furniture and the other characters stay still in the head shake; the cane is put aside):
 - **Doctor** (8 s loop): the pet sits on the edge of a blue exam table with a paper sheet, its feet dangling in front of the pad, its hands resting on the table. An eye chart hangs on the wall. The doctor is a ravioli (a square of pasta with a crimped edge) with a head mirror on a grey band, a white coat with lapels and a pen in its pocket, and light-blue gloves, standing on a wooden step stool just in front of the table's right end. It is another character, never a gnocchi, so it can't give a pet's tint away.

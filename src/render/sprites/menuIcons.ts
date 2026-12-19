@@ -335,20 +335,20 @@ export const ITEM_WALK = icon('icon.item.walk', [
 
 // ---------- healing (5.7) ----------
 
-/** Doctor: a pill. */
+/** Doctor: a stethoscope. */
 export const ITEM_DOCTOR = icon('icon.item.doctor', [
-  '............',
-  '.......kkk..',
-  '......krrrk.',
-  '.....krrrrk.',
-  '....kkrrrk..',
-  '...kwwkrk...',
-  '..kwwwwk....',
-  '.kwwwwk.....',
-  '.kwwwk......',
-  '..kkk.......',
-  '............',
-  '............',
+  '.kk.....kk..',
+  'kggk...kggk.',
+  'kuk.....kuk.',
+  'kuk.....kuk.',
+  '.kuk...kuk..',
+  '..kuukuuk...',
+  '...kuuuk.kk.',
+  '....kuk.kggk',
+  '....kuk.kwgk',
+  '....kuukkggk',
+  '.....kuuukk.',
+  '......kkk...',
 ]);
 
 /** Therapy: a speech bubble with a heart. */
@@ -364,6 +364,22 @@ export const ITEM_THERAPY = icon('icon.item.therapy', [
   '.kkkwkkkkkk.',
   '..kwk.......',
   '..kk........',
+  '............',
+]);
+
+/** Vitamins: a pill. */
+export const ITEM_VITAMINS = icon('icon.item.vitamins', [
+  '............',
+  '.......kkk..',
+  '......krrrk.',
+  '.....krrrrk.',
+  '....kkrrrk..',
+  '...kwwkrk...',
+  '..kwwwwk....',
+  '.kwwwwk.....',
+  '.kwwwk......',
+  '..kkk.......',
+  '............',
   '............',
 ]);
 
@@ -440,6 +456,7 @@ export const MENU_ICON_SPRITES: readonly Sprite[] = [
   ITEM_WALK,
   ITEM_DOCTOR,
   ITEM_THERAPY,
+  ITEM_VITAMINS,
   ITEM_DESK_JOB,
   ITEM_MANUAL_LABOR,
   ITEM_BUSKING,

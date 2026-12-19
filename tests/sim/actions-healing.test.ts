@@ -1,0 +1,214 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ADULT_FROM_AGE,
+  HOUR_MS,
+  MINUTE_MS,
+  OLD_FROM_AGE,
+  TIMER_UNITS,
+  actionOffered,
+  actionStatus,
+  advanceTo,
+  cancelAction,
+  debugNewEgg,
+  isProtected,
+  startAction,
+  timerInfo,
+} from '../../src/sim';
+import type { DebugField, GameState } from '../../src/sim';
+import { unitsPerMinute } from '../../src/sim/timers';
+import {
+  adult,
+  begin,
+  completedChanges,
+  perform,
+  petWithCakes,
+  runTo,
+  setStats,
+  surviveTo,
+  wallMinute,
+} from '../helpers';
+
+/** An adult with 20 coins, well enough that no Health rule runs on its own (Hunger 2: no regen). */
+const patient = (values: Partial<Record<DebugField, number>> = {}): GameState =>
+  adult('regular', { money: 20, health: 3, hunger: 2, happiness: 3, hygiene: 3, energy: 3, ...values });
+
+describe('5.7 Vitamins', () => {
+  it('5 s, 6 coins, +1 Health, then 6 h of cooldown and of protection from the completion', () => {
+    const s = patient();
+    const start = s.lastSeenAt;
+    const events = perform(s, start, 'vitamins');
+    expect(completedChanges(events)).toEqual({ health: 1, money: -6 });
+    expect(events[0]).toMatchObject({ at: start + 5_000 });
+    expect(s.cooldownUntil).toEqual({ vitamins: start + 5_000 + 6 * HOUR_MS });
+    expect(s.protectedUntil).toBe(start + 5_000 + 6 * HOUR_MS);
+  });
+
+  it('cost the same from the old cake, and are greyed out without the money', () => {
+    const old = petWithCakes('regular', 2, { age: OLD_FROM_AGE, money: 6, health: 3 });
+    expect(completedChanges(perform(old, old.lastSeenAt, 'vitamins')).money).toBe(-6);
+    const broke = patient({ money: 5 });
+    expect(actionStatus(broke, broke.lastSeenAt, 'vitamins')).toEqual({ kind: 'unaffordable', cost: 6 });
+  });
+
+  it('are not offered before the adult cake', () => {
+    const s = petWithCakes('regular', 0, { age: ADULT_FROM_AGE, money: 20 });
+    expect(actionOffered(s, 'vitamins')).toBe(false);
+    expect(startAction(s, s.lastSeenAt, 'vitamins')).toMatchObject({ reason: 'too-young', headShake: false });
+    expect(actionOffered(adult(), 'vitamins')).toBe(true);
+  });
+
+  it('are never refused: full Health, sad, dirty or starving', () => {
+    for (const values of [{ health: 5 }, { happiness: 0 }, { hygiene: 0 }, { hunger: 0 }, { energy: 0.5 }]) {
+      const s = patient(values);
+      expect(actionStatus(s, s.lastSeenAt, 'vitamins'), JSON.stringify(values)).toEqual({ kind: 'available' });
+    }
+    const full = patient({ health: 5 });
+    expect(completedChanges(perform(full, full.lastSeenAt, 'vitamins'))).toEqual({ money: -6 });
+    expect(isProtected(full)).toBe(true);
+  });
+
+  it('cancelled: no Health, no price, no cooldown, no protection', () => {
+    const s = patient();
+    begin(s, s.lastSeenAt, 'vitamins');
+    cancelAction(s, s.lastSeenAt + 4_000);
+    expect(s.stats).toMatchObject({ health: 3, money: 20 });
+    expect(s.cooldownUntil).toEqual({});
+    expect(s.protectedUntil).toBeNull();
+  });
+
+  it('the coffee haste halves them', () => {
+    const s = patient();
+    perform(s, s.lastSeenAt, 'coffee');
+    const start = s.lastSeenAt;
+    expect(begin(s, start, 'vitamins') - start).toBe(2_500);
+  });
+
+  it('can’t wait in the queue behind themselves', () => {
+    const s = patient();
+    begin(s, s.lastSeenAt, 'vitamins');
+    expect(actionStatus(s, s.lastSeenAt, 'vitamins')).toEqual({ kind: 'unavailable', reason: 'already-queued' });
+    expect(actionStatus(s, s.lastSeenAt, 'doctor')).toEqual({ kind: 'available' });
+  });
+});
+
+describe('4.1 The vitamins’ protection', () => {
+  it('lasts as long as a minute ends before its end', () => {
+    const s = patient();
+    expect(isProtected(s)).toBe(false);
+    s.protectedUntil = s.lastTickAt + 1;
+    expect(isProtected(s)).toBe(true);
+    s.protectedUntil = s.lastTickAt;
+    expect(isProtected(s)).toBe(false);
+  });
+
+  const LOSSES = [
+    { timer: 'starving', values: { hunger: 0 }, period: 4 * 60 },
+    { timer: 'filthy', values: { hygiene: 0 }, period: 6 * 60 },
+    { timer: 'miserable', values: { happiness: 0 }, period: 9 * 60 },
+    { timer: 'lowEnergy', values: { energy: 1 }, period: 6 * 60 },
+  ] as const;
+
+  for (const { timer, values, period } of LOSSES) {
+    it(`pauses ${timer}, which then goes on from its progress`, () => {
+      const s = patient(values);
+      // Two minutes left before it costs Health.
+      const almost = TIMER_UNITS - 2 * unitsPerMinute(period);
+      s.timers[timer] = almost;
+      perform(s, s.lastSeenAt, 'vitamins');
+      const minute = wallMinute(s);
+      runTo(s, minute + 30);
+      expect(s.timers[timer]).toBe(almost);
+      expect(s.stats.health).toBe(4);
+      expect(timerInfo(s, timer)).toMatchObject({ periodMin: period, minutesUntilFire: null });
+
+      s.protectedUntil = s.lastTickAt;
+      expect(timerInfo(s, timer).minutesUntilFire).toBe(2);
+      runTo(s, minute + 31);
+      expect(s.stats.health).toBe(4);
+      runTo(s, minute + 32);
+      expect(s.stats.health).toBe(3.5);
+    });
+  }
+
+  it('stops no other timer: the decays and the regen go on', () => {
+    const s = patient({ hunger: 4 });
+    perform(s, s.lastSeenAt, 'vitamins');
+    const before = structuredClone(s.timers);
+    runTo(s, wallMinute(s) + 10);
+    for (const timer of [
+      'hungerDecay',
+      'hygieneDecay',
+      'fitnessDecay',
+      'happinessDecay',
+      'energyDecay',
+      'healthRegen',
+    ] as const)
+      expect(s.timers[timer], timer).toBeGreaterThan(before[timer]!);
+  });
+
+  const STARVED = { hunger: 0, happiness: 4, hygiene: 4, energy: 4 };
+
+  it('gives exactly 6 h: a starving pet loses its Health 6 h later than without', () => {
+    const s = patient(STARVED);
+    surviveTo(s, 100, STARVED);
+    perform(s, s.lastSeenAt, 'vitamins'); // 100 min of the 4 h done
+    surviveTo(s, 599, STARVED);
+    expect(s.stats.health).toBe(4);
+    surviveTo(s, 600, STARVED);
+    expect(s.stats.health).toBe(3.5);
+  });
+
+  it('a loss that begins under it starts from zero when it ends', () => {
+    const s = patient();
+    perform(s, s.lastSeenAt, 'vitamins');
+    runTo(s, 60);
+    setStats(s, STARVED);
+    expect(s.timers.starving).toBe(0);
+    surviveTo(s, 360, STARVED);
+    expect(s.timers.starving).toBe(0);
+    surviveTo(s, 599, STARVED);
+    expect(s.stats.health).toBe(4);
+    surviveTo(s, 600, STARVED);
+    expect(s.stats.health).toBe(3.5);
+  });
+
+  it('a loss whose cause goes away under it still resets', () => {
+    const s = patient({ hunger: 0 });
+    runTo(s, 30);
+    perform(s, s.lastSeenAt, 'vitamins');
+    setStats(s, { hunger: 2 });
+    expect(s.timers.starving).toBeNull();
+  });
+
+  it('doesn’t stop the overflow into Health nor the collapse', () => {
+    const empty = patient({ energy: 0, hygiene: 5 });
+    empty.protectedUntil = empty.lastTickAt + 6 * HOUR_MS;
+    expect(completedChanges(perform(empty, empty.lastSeenAt, 'deskJob')).health).toBe(-0.5);
+
+    const tired = patient({ energy: 0.5, hygiene: 5 });
+    tired.protectedUntil = tired.lastTickAt + 6 * HOUR_MS;
+    const events = perform(tired, tired.lastSeenAt, 'deskJob');
+    expect(events.some((e) => e.type === 'collapsed')).toBe(true);
+    expect(tired.stats.health).toBe(2);
+  });
+
+  it('gives the same result live and offline', () => {
+    const play = (step: number): GameState => {
+      const s = patient({ hunger: 0, hygiene: 0, energy: 1.5 });
+      runTo(s, 50);
+      begin(s, s.lastSeenAt + 12_345, 'vitamins');
+      const end = s.lastSeenAt + 11 * HOUR_MS;
+      for (let t = s.lastSeenAt; t < end; t += step) advanceTo(s, t);
+      advanceTo(s, end);
+      return s;
+    };
+    expect(play(7 * MINUTE_MS + 321)).toEqual(play(12 * HOUR_MS));
+  });
+
+  it('ends with the life', () => {
+    const s = patient();
+    perform(s, s.lastSeenAt, 'vitamins');
+    debugNewEgg(s, s.lastSeenAt);
+    expect(s.protectedUntil).toBeNull();
+  });
+});

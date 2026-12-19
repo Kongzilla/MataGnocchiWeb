@@ -31,7 +31,7 @@ export const CATEGORIES: readonly Category[] = [
     icon: 'icon.activities',
     items: ['reading', 'videoGames', 'workout', 'arts', 'walk'],
   },
-  { id: 'healing', label: 'Healing', icon: 'icon.healing', items: ['doctor', 'therapy'] },
+  { id: 'healing', label: 'Healing', icon: 'icon.healing', items: ['doctor', 'therapy', 'vitamins'] },
   { id: 'work', label: 'Work', icon: 'icon.coin', items: ['deskJob', 'manualLabor', 'busking'] },
 ];
 
@@ -57,6 +57,7 @@ export const ACTION_LABELS: Readonly<Record<ActionId, string>> = {
   walk: 'Go for a walk',
   doctor: 'Doctor',
   therapy: 'Therapy',
+  vitamins: 'Vitamins',
   deskJob: 'Desk job',
   manualLabor: 'Manual labor',
   busking: 'Busking',
@@ -81,6 +82,7 @@ export const ACTION_ICONS: Readonly<Record<ActionId, string>> = {
   walk: 'icon.item.walk',
   doctor: 'icon.item.doctor',
   therapy: 'icon.item.therapy',
+  vitamins: 'icon.item.vitamins',
   deskJob: 'icon.item.deskJob',
   manualLabor: 'icon.item.manualLabor',
   busking: 'icon.item.busking',

@@ -54,7 +54,7 @@ What the main screen shows in each phase:
 | Sleeping | zZz | Sleep in bed / Wake up, power nap |
 | Bathing | Sponge and foamy soap | Bath, wash hands |
 | Activities | Gamepad and tennis racket with ball | Reading, video games, working out, arts, go for a walk |
-| Healing | Green medkit | Doctor, therapy |
+| Healing | Green medkit | Doctor, therapy, vitamins |
 | Work | Coin | Desk job, manual labor, busking |
 
 - Two levels: the six category icons, then the items of the chosen category. Both are **tiles, three per row**, on every screen size.

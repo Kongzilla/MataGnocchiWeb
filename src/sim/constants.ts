@@ -224,7 +224,11 @@ export const COFFEE_HASTE = { windowMs: 90 * MINUTE_MS, durationFactor: 0.5 } as
  * (8.5), any other from birth. Before its cake, the menu leaves the action out, and starting it is
  * refused with no head shake (checked at the start only).
  */
-export const OFFERED_FROM_STEP: Readonly<Partial<Record<ActionId, 1 | 2>>> = { coffee: 1, potato: 1 };
+export const OFFERED_FROM_STEP: Readonly<Partial<Record<ActionId, 1 | 2>>> = {
+  coffee: 1,
+  potato: 1,
+  vitamins: 1,
+};
 export const KETCHUP_HAPPINESS = -0.5;
 /**
  * Burger and the workout (5.3): a burger takes this off the running workout cooldown (never ending it
@@ -378,6 +382,17 @@ export const QUEUE = { secondSlotIntelligence: 4 } as const;
 
 export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 7, cooldownMs: 4 * HOUR_MS, happiness: 2 } as const;
 export const THERAPY_DEPRESSIVE_HAPPINESS = 2.5;
+/**
+ * Vitamins (5.7): never refused. For `protectionMs` from their completion, the passive Health losses
+ * are paused (4.1).
+ */
+export const VITAMINS = {
+  durationMs: 5 * SECOND_MS,
+  cost: 6,
+  cooldownMs: 6 * HOUR_MS,
+  health: 1,
+  protectionMs: 6 * HOUR_MS,
+} as const;
 
 /**
  * Work (5.8). Every job costs `hygiene` at completion (4.4). Pay = basePay + floor(Intelligence) for the desk job.
