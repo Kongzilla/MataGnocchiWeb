@@ -51,8 +51,9 @@ export function spriteCanvas(sprite: Sprite, recolor: Recolor | null = null): HT
 }
 
 /**
- * A canvas showing a `width`×`height` logical screen at an integer scale. Its backing store is
- * the scaled size, with smoothing off and `image-rendering: pixelated`, so pixels stay square.
+ * A canvas showing a `width`×`height` logical screen at a whole number of canvas pixels per logical
+ * pixel (`scale`). Its backing store is the scaled size, with smoothing off and
+ * `image-rendering: pixelated`, so pixels stay square.
  */
 export class PixelScreen {
   readonly ctx: CanvasRenderingContext2D;
@@ -68,10 +69,22 @@ export class PixelScreen {
     this.setScale(1);
   }
 
-  setScale(scale: number): void {
-    this.scale = scale;
-    if (this.canvas.width !== this.width * scale) this.canvas.width = this.width * scale;
-    if (this.canvas.height !== this.height * scale) this.canvas.height = this.height * scale;
+  /**
+   * `scale`: CSS pixels per logical pixel. `dpr`: the display's pixels per CSS pixel. The canvas holds
+   * the display's own pixels, a whole number per logical pixel (`this.scale`), and its CSS size brings
+   * it back to `scale`. Without a ratio (1), the canvas is shown at its own size.
+   */
+  setScale(scale: number, dpr = 1): void {
+    this.scale = Math.round(scale * dpr);
+    const { canvas } = this;
+    const width = this.width * this.scale;
+    const height = this.height * this.scale;
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    // content-box: the size set here is the picture's, without the canvas's border.
+    canvas.style.boxSizing = dpr === 1 ? '' : 'content-box';
+    canvas.style.width = dpr === 1 ? '' : `${this.width * scale}px`;
+    canvas.style.height = dpr === 1 ? '' : `${this.height * scale}px`;
     this.ctx.imageSmoothingEnabled = false;
   }
 

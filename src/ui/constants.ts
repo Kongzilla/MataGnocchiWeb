@@ -140,3 +140,27 @@ export const CONTROLS_WIDTH_PX = 340;
 export const SCREEN_CHROME_PX = 56;
 /** Narrow layout: the screen takes at most this share of the window height. */
 export const NARROW_SCREEN_HEIGHT_SHARE = 0.55;
+
+/**
+ * The sizes of the page (9.0), in CSS pixels. The room kept for the controls is computed from them,
+ * not measured, so the screen keeps its size whatever is open. The page's CSS uses the same sizes.
+ */
+export const PAGE_PADDING = 8;
+/** Between the screen, the main buttons and the panel. */
+export const PAGE_GAP = 10;
+export const SCREEN_BORDER = 4;
+/** A row of buttons: 48 px and its 3 px shadow. */
+export const BUTTON_ROW = 51;
+/** The panel's border (3 px) and padding (8 px), top and bottom. */
+export const PANEL_CHROME = 22;
+/** Between the menu's title row and its tiles. */
+export const PANEL_GAP = 8;
+export const TILE_HEIGHT = 76;
+export const TILE_GAP = 6;
+/** The controls column beside the screen. */
+export const COLUMN_MIN = 288;
+export const COLUMN_MAX = 360;
+/** Below this scale, one row of tiles is enough room under the screen. */
+export const SMALL_SCREEN_SCALE = 1.5;
+/** The stats screen at its normal icon size: with less room, it is drawn one size smaller (9.2). */
+export const STATS_HEIGHT = 440;
