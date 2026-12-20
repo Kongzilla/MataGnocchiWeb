@@ -3,6 +3,7 @@ import { FRAME_MS, SCREEN_WIDTH } from '../render/constants';
 import { BIRTHDAY_POSE } from '../render/sprites/birthday';
 import { FAREWELL_POSE } from '../render/sprites/farewell';
 import { HATCH_POSE } from '../render/sprites/lifecycle';
+import { HAIRCUT_SPARKLES_1, HAIRCUT_SPARKLES_2 } from '../render/sprites/barber';
 
 // Every number of the main UI (spec 9 and the layout agreed for milestone 4). Sprite and pet
 // numbers of spec 7 stay in src/render/constants.ts. Positions are in game-screen pixels
@@ -64,6 +65,10 @@ const playedOnce = (pose: Animation) => pose.frames.length * FRAME_MS;
 
 /** Hatching (8.1): the bag jumps and pops (`pose.hatch`), then `ackHatchAnimation`. */
 export const HATCH_POP_MS = playedOnce(HATCH_POSE);
+
+/** The barber is done (5.9): stars around the new haircut, one sprite per frame (1 s). */
+export const HAIRCUT_SPARKLES = [HAIRCUT_SPARKLES_1.name, HAIRCUT_SPARKLES_2.name] as const;
+export const HAIRCUT_SPARKLE_MS = HAIRCUT_SPARKLES.length * FRAME_MS;
 
 /** Natural death (8.2): the farewell (`pose.farewell`, 17.5 s), then `finishDeparture`. */
 export const DEPARTURE_MS = playedOnce(FAREWELL_POSE);

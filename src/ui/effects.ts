@@ -3,6 +3,7 @@ import {
   BIRTHDAY_MS,
   EGG_TAPS,
   GHOST_RISE_OFFSETS,
+  HAIRCUT_SPARKLE_MS,
   HATCH_POP_MS,
   HEAD_SHAKE_MS,
   HEAD_SHAKE_OFFSETS,
@@ -23,6 +24,8 @@ export interface Effects {
   ghostRiseAt: number | null;
   /** The birthday cake (8.5), played before `celebrateBirthday`. */
   birthdayStartedAt: number | null;
+  /** When the barber was done (5.9): the new haircut sparkles for a moment. */
+  haircutAt: number | null;
   /** The recent taps on the waiting bag (8.1), oldest first: the last one squashes it for a frame. */
   eggTaps: number[];
   /** When the running action's pose started, in real time (9.5). */
@@ -38,6 +41,7 @@ export function noEffects(): Effects {
     departureStartedAt: null,
     ghostRiseAt: null,
     birthdayStartedAt: null,
+    haircutAt: null,
     eggTaps: [],
     actionClock: null,
     idleClock: null,
@@ -99,6 +103,11 @@ export function headShakeOffset(startedAt: number | null, realNow: number): numb
 /** Frame of the hatching pose (0: the bag jumps, 1: it pops), or null when not playing. */
 export function hatchPopFrame(startedAt: number | null, realNow: number): number | null {
   return effectFrame(startedAt, realNow, HATCH_POP_MS);
+}
+
+/** Frame of the sparkle around a new haircut (5.9), or null when not playing. */
+export function haircutSparkleFrame(startedAt: number | null, realNow: number): number | null {
+  return effectFrame(startedAt, realNow, HAIRCUT_SPARKLE_MS);
 }
 
 /**

@@ -7,6 +7,7 @@ import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
 import { IDLE } from '../../src/render/sprites/gnocchi';
 import { MINUTE_MS, createGame, goToBed, wakeUp } from '../../src/sim';
 import type { GameState } from '../../src/sim';
+import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
 import {
   BIRTHDAY_MS,
   DEPARTURE_MS,
@@ -44,6 +45,58 @@ describe('the head shake look (5.2)', () => {
       expect(at(t)).not.toContain('status.shake.cross');
       expect(at(t)).not.toContain('status.sulk.brows');
     }
+  });
+});
+
+describe('the sparkle of a new haircut (5.9)', () => {
+  const stars = (s: GameState, realNow: number, effects: Partial<Effects> = {}) =>
+    names(scene(s, { haircutAt: 1000, idleClock: 1000, ...effects }, realNow)).filter((n) => n.includes('sparkles'));
+
+  it('two frames of stars around the head of the standing pet, then nothing', () => {
+    const s = adult();
+    expect([999, 1000, 1500, 2000].map((t) => stars(s, t))).toEqual([
+      [],
+      ['prop.barber.sparkles.1'],
+      ['prop.barber.sparkles.2'],
+      [],
+    ]);
+  });
+
+  it('not over another action, in bed, with a birthday cake or in the head shake', () => {
+    const busy = adult('regular', { hunger: 2, happiness: 3 });
+    begin(busy, busy.lastTickAt, 'burger');
+    expect(stars(busy, 1000)).toEqual([]);
+    const asleep = adult('regular', { energy: 1 });
+    expect(goToBed(asleep, asleep.lastTickAt).ok).toBe(true);
+    expect(stars(asleep, 1000)).toEqual([]);
+    expect(stars(adult(), 1000, { birthdayStartedAt: 1000 })).toEqual([]);
+    expect(stars(adult(), 1000, { headShakeAt: 1000 })).toEqual([]);
+  });
+
+  it('the stars touch neither the pet nor the Health bar, for every haircut, type and age', () => {
+    const overlaps: string[] = [];
+    for (const type of PET_TYPES) {
+      for (const hair of HAIR_STYLES) {
+        for (const happiness of [4, 0.5]) {
+          for (const realNow of [1000, 1500]) {
+            const s = adult(type, { happiness });
+            s.hair = hair;
+            const cmds = scene(s, { haircutAt: 1000, idleClock: 1000 }, realNow);
+            const drawn = (c: ScreenCommand) =>
+              c.sprite.rows.flatMap((row, y) =>
+                [...row].flatMap((ch, x) => (ch === '.' ? [] : [`${c.x + x},${c.y + y}`])),
+              );
+            const mine = new Set(cmds.filter((c) => c.sprite.name.includes('sparkles')).flatMap(drawn));
+            expect(mine.size).toBeGreaterThan(0);
+            for (const c of cmds.filter((x) => !x.sprite.name.includes('sparkles'))) {
+              if (drawn(c).some((p) => mine.has(p)))
+                overlaps.push(`${type} ${hair} ${happiness} ${realNow} ${c.sprite.name}`);
+            }
+          }
+        }
+      }
+    }
+    expect(overlaps).toEqual([]);
   });
 });
 

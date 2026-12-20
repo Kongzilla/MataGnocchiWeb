@@ -1,5 +1,5 @@
 import { poseFrameAt, sceneryOf } from '../render/animation';
-import type { Animation, PoseFrame } from '../render/animation';
+import type { Animation, PoseFrame, PropPart } from '../render/animation';
 import { BIRTHDAY_STATUSES, appearanceFromState } from '../render/appearance';
 import type { Appearance } from '../render/appearance';
 import { composeAppearance, pickAnimation } from '../render/compose';
@@ -22,6 +22,7 @@ import {
   BAR_SEGMENT_STEP,
   EGG_TAPS,
   GHOST_HIT_MARGIN,
+  HAIRCUT_SPARKLES,
   FONT_SPACING,
   MAIN_BARS,
   MINUTES_RIGHT,
@@ -36,6 +37,7 @@ import {
   actionClock,
   birthdayFrame,
   ghostRiseOffset,
+  haircutSparkleFrame,
   hatchPopFrame,
   headShakeOffset,
   idleClock,
@@ -248,7 +250,10 @@ function drawnLayers(input: SceneInput): DrawnLayers {
   // The scenery of this frame (the farewell changes place from frame to frame).
   const sceneryName = sceneryOf(animation, frame);
   const scenery = sceneryName ? sceneries.get(sceneryName) : undefined;
-  const drawnPet = draw(frame, [shake, 0]);
+  // Free after the barber (5.9), and not shaking its head, the pet shows its new haircut among stars.
+  const free = s.phase === 'alive' && s.action === null && !s.inBed && !birthday && !a.shaking;
+  const sparkle = free ? haircutSparkleFrame(effects.haircutAt, realNow) : null;
+  const drawnPet = draw(sparkle === null ? frame : withSparkles(frame, sparkle), [shake, 0]);
   const world: ScreenCommand[] = [
     ...(scenery ? sceneryCommands(scenery, 'back', elapsedMs, library) : []),
     ...drawnPet,
@@ -279,6 +284,12 @@ function drawnLayers(input: SceneInput): DrawnLayers {
     overlay.push({ sprite: pieSprite(busy.fractionRemaining), x: PIE_POSITION[0], y: PIE_POSITION[1], recolor: null });
   }
   return { world, light, glow, overlay };
+}
+
+/** The frame with the stars of a new haircut around the head (5.9). */
+function withSparkles(frame: PoseFrame, i: number): PoseFrame {
+  const stars: PropPart = { layer: 'propFront', id: HAIRCUT_SPARKLES[i]!, anchor: 'headTop', offset: [0, -7] };
+  return { ...frame, props: [...(frame.props ?? []), stars] };
 }
 
 /** The egg's frame with the squashed bag (`egg.squash`), shown for a frame after a tap (9.1). */

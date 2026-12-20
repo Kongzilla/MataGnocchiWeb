@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { EGG_DURATION_MS, HATCH_ANIMATION_WINDOW_MS, HOUR_MS, MINUTE_MS, advanceTo, createGame } from '../../src/sim';
+import {
+  EGG_DURATION_MS,
+  HATCH_ANIMATION_WINDOW_MS,
+  HOUR_MS,
+  MINUTE_MS,
+  advanceTo,
+  createGame,
+  startAction,
+} from '../../src/sim';
 import {
   AUTOSAVE_MS,
   BIRTHDAY_MS,
@@ -10,7 +18,7 @@ import {
 } from '../../src/ui/constants';
 import { FRAME_MS, PET_SCREEN_ORIGIN } from '../../src/render/constants';
 import { cycleLength, tripCycle } from '../../src/render/sprites/idleTrip';
-import { T0, begin, pet } from '../helpers';
+import { T0, adult, begin, pet } from '../helpers';
 import type { ControllerNotice } from '../../src/ui/controller';
 import { deadPet, departedPet, harness } from './helpers';
 
@@ -580,6 +588,41 @@ describe('actions menu and head shake (5.1, 5.2)', () => {
     const n = h.saves.length;
     h.controller.press({ kind: 'item', id: 'ketchup' });
     expect(h.saves.length).toBe(n + 1);
+  });
+});
+
+describe('the new haircut (5.9)', () => {
+  const stars = (h: ReturnType<typeof harness>) =>
+    h.controller.scene().some((c) => c.sprite.name.startsWith('prop.barber.sparkles'));
+
+  it('sparkles for 1 s of real time when the barber is done', () => {
+    const s = adult('regular', { money: 20 });
+    s.hatchAnimationPending = false;
+    const h = harness(s);
+    const before = h.controller.state.hair;
+    h.controller.command('Barber', (s, now) => startAction(s, now, 'barber'));
+    expect(stars(h)).toBe(false);
+    h.advance(10 * MINUTE_MS, 5000);
+    h.controller.update();
+    expect(h.controller.state.hair).not.toBe(before);
+    expect(h.controller.effects.haircutAt).toBe(h.real.t);
+    expect(stars(h)).toBe(true);
+    h.advance(0, 999);
+    expect(stars(h)).toBe(true);
+    h.advance(0, 1);
+    expect(stars(h)).toBe(false);
+  });
+
+  it('no sparkle for a cancelled cut or another action', () => {
+    const h = harness(adult('regular', { money: 20, happiness: 3 }));
+    h.controller.command('Barber', (s, now) => startAction(s, now, 'barber'));
+    h.advance(5 * MINUTE_MS, 5000);
+    h.controller.press({ kind: 'cancel' });
+    h.controller.command('Cinema', (s, now) => startAction(s, now, 'cinema'));
+    h.advance(10 * MINUTE_MS, 5000);
+    h.controller.update();
+    expect(h.controller.state.action).toBeNull();
+    expect(h.controller.effects.haircutAt).toBeNull();
   });
 });
 

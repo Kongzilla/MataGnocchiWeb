@@ -5,6 +5,7 @@ import { defineSprite } from '../sprite';
 import type { Sprite } from '../sprite';
 import { LEGS, TRUNK } from './gnocchi';
 import { ARMS_SIT } from './healing';
+import { SPARKLES_1, SPARKLES_2 } from './vitamins';
 
 // Barber (spec 5.9, agreed with the user): the pet sits in a red barber chair, facing us. Behind it, the
 // hairdresser: a square ravioli with a slick side parting, a curled mustache, a white coat and a bow
@@ -594,7 +595,16 @@ export const DRYER_AIR_2 = defineSprite({
   ],
 });
 
+/** The stars of the vitamins, the right-hand ones 2 px further out, clear of the side ponytail. */
+const wider = (name: string, stars: Sprite): Sprite =>
+  defineSprite({ name, origin: stars.origin, rows: stars.rows.map((r) => `${r.slice(0, 30)}..${r.slice(30)}`) });
+/** Around the new haircut, once the barber is done. */
+export const HAIRCUT_SPARKLES_1 = wider('prop.barber.sparkles.1', SPARKLES_2);
+export const HAIRCUT_SPARKLES_2 = wider('prop.barber.sparkles.2', SPARKLES_1);
+
 export const BARBER_SPRITES = [
+  HAIRCUT_SPARKLES_1,
+  HAIRCUT_SPARKLES_2,
   SHOP_FLOOR,
   SHOP_SINK,
   SHOP_SHELF,
