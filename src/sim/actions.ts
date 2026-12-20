@@ -73,6 +73,7 @@ import type {
   ActionId,
   ActionStatus,
   ActiveAction,
+  EveningMood,
   GameState,
   PetType,
   RefusalReason,
@@ -620,7 +621,7 @@ function completeAction(s: GameState, at: number, events: SimEvent[]): void {
   if (!a) return;
   s.action = null;
   const before = { ...s.stats };
-  applyEffects(s, a, at, events);
+  const { evening } = applyEffects(s, a, at, events);
   const cooldown = actionCooldownMs(s, a.id);
   if (cooldown > 0) s.cooldownUntil[a.id] = at + cooldown;
   if (a.id === 'workout' && s.workoutCutStored) {
@@ -628,7 +629,8 @@ function completeAction(s: GameState, at: number, events: SimEvent[]): void {
     s.workoutCutStored = false;
     s.workoutCutCooldownEnd = s.cooldownUntil.workout ?? null;
   }
-  events.push({ type: 'actionCompleted', at, action: a.id, changes: statChanges(before, s.stats) });
+  const changes = statChanges(before, s.stats);
+  events.push({ type: 'actionCompleted', at, action: a.id, changes, ...(evening && { evening }) });
   afterActionEnds(s, at, events);
 }
 
@@ -718,6 +720,8 @@ interface Completion {
   overdrawn: boolean;
   /** The anorexic type's food is exempt. */
   exempt: boolean;
+  /** How an evening with friends went (5.9), for the event of its end. */
+  evening?: EveningMood;
 }
 
 /**
@@ -929,7 +933,7 @@ function dine(s: GameState, at: number, c: Completion): void {
 
 /** What one evening with friends costs and gives (5.9). */
 export interface Evening {
-  mood: (typeof DRINKS.evenings)[number]['mood'];
+  mood: EveningMood;
   coins: number;
   happiness: number;
   energy: number;
@@ -957,8 +961,9 @@ export function rollDrinks(h: RngHolder): Evening {
  * Drinks with friends (5.9). Not a meal, so never through `eat`, and what the pet drinks is only a picture: no
  * coffee is counted. The Happiness first: it raises the anorexic Hunger cap and a sad pet's Energy cap.
  */
-function goForDrinks(s: GameState): void {
+function goForDrinks(s: GameState, c: Completion): void {
   const evening = rollDrinks(s);
+  c.evening = evening.mood;
   pay(s, -evening.coins);
   gainHappiness(s, evening.happiness, 'drinks');
   changeStat(s, 'hunger', evening.hunger);
@@ -1038,15 +1043,16 @@ function restartIntelligenceDecay(s: GameState): void {
   if (s.timers.intelligenceDecay !== null) s.timers.intelligenceDecay = 0;
 }
 
-function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEvent[]): void {
+function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEvent[]): Completion {
   // The anorexic type's food never overdraws (4.3, 6).
   const c: Completion = { overdrawn: false, exempt: isMeal(a.id) && s.petType === 'anorexic' };
   if (isFood(a.id)) {
     eat(s, a.id, at, events, c);
-    return;
+    return c;
   }
   applyActionEffects(s, a, at, c);
   if (isActivity(a.id)) activityTypeRoll(s);
+  return c;
 }
 
 function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Completion): void {
@@ -1167,7 +1173,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       changeStat(s, 'hygiene', CINEMA.hygiene);
       return;
     case 'drinks':
-      goForDrinks(s);
+      goForDrinks(s, c);
       return;
     case 'barber':
       pay(s, -actionCost(s, 'barber'));

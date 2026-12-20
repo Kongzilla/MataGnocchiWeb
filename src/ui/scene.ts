@@ -249,7 +249,7 @@ function drawnLayers(input: SceneInput): DrawnLayers {
   // The scenery of this frame (the farewell changes place from frame to frame).
   const sceneryName = sceneryOf(animation, frame);
   const scenery = sceneryName ? sceneries.get(sceneryName) : undefined;
-  // Just back home (5.9), free and not shaking its head, the pet shows how it went: its new haircut among stars.
+  // Just back home (5.9), free and not shaking its head, the pet shows how it went: stars or a swirl.
   const free = s.phase === 'alive' && s.action === null && !s.inBed && !birthday && !a.shaking;
   const around = free ? backHomeSprite(effects.backHome, realNow) : null;
   const drawnPet = draw(around === null ? frame : withAround(frame, around), [shake, 0]);

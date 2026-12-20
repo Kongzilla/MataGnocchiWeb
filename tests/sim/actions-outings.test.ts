@@ -372,6 +372,21 @@ describe('5.9 Drinks with friends', () => {
     }
   });
 
+  it('its completion says how the evening went; no other action’s does', () => {
+    for (const mood of ['quiet', 'good', 'wild'] as const) {
+      const s = guest();
+      const end = begin(s, s.lastSeenAt, 'drinks');
+      advanceTo(s, end - 1);
+      rigEvening(s, (e) => e.mood === mood);
+      expect(advanceTo(s, end)).toContainEqual(
+        expect.objectContaining({ type: 'actionCompleted', action: 'drinks', evening: mood }),
+      );
+    }
+    const s = guest();
+    const done = perform(s, s.lastSeenAt, 'cinema').find((e) => e.type === 'actionCompleted');
+    expect(done).not.toHaveProperty('evening');
+  });
+
   it('needs 10 coins to go, and is priced 5 to 10', () => {
     const s = guest();
     expect(actionCost(s, 'drinks')).toBe(10);

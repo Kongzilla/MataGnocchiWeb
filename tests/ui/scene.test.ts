@@ -102,6 +102,30 @@ describe('the sparkle of a new haircut (5.9)', () => {
   });
 });
 
+describe('the swirl after a wild evening (5.9)', () => {
+  it('covers neither the eyes nor the mouth, nor the Health bar, for every haircut and type', () => {
+    const drawn = (c: ScreenCommand) =>
+      c.sprite.rows.flatMap((row, y) => [...row].flatMap((ch, x) => (ch === '.' ? [] : [`${c.x + x},${c.y + y}`])));
+    const covered: string[] = [];
+    for (const type of PET_TYPES) {
+      for (const hair of HAIR_STYLES) {
+        for (const realNow of [1000, 1500, 2000, 2500]) {
+          const s = adult(type, { happiness: 3 });
+          s.hair = hair;
+          const cmds = scene(s, { backHome: { look: 'swirl', at: 1000 }, idleClock: 1000 }, realNow);
+          const swirl = cmds.filter((c) => c.sprite.name.startsWith('prop.drinks.swirl'));
+          expect(swirl).toHaveLength(1);
+          const mine = new Set(swirl.flatMap(drawn));
+          for (const c of cmds.filter((x) => /^(eyes|mouth|trait\.mouth|bar|icon)\./.test(x.sprite.name))) {
+            if (drawn(c).some((p) => mine.has(p))) covered.push(`${type} ${hair} ${realNow} ${c.sprite.name}`);
+          }
+        }
+      }
+    }
+    expect(covered).toEqual([]);
+  });
+});
+
 describe('main screen (9.1)', () => {
   it('alive: the pet, then the Health bar alone (no Energy bar: it is on the stats screen)', () => {
     const cmds = scene(pet('regular', { health: 2.5, energy: 4 }));

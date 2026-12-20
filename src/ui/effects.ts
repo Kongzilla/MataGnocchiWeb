@@ -24,7 +24,7 @@ export interface Effects {
   ghostRiseAt: number | null;
   /** The birthday cake (8.5), played before `celebrateBirthday`. */
   birthdayStartedAt: number | null;
-  /** The end of an outing that shows on the pet for a moment (5.9): the stars of a new haircut. */
+  /** The end of an outing that shows on the pet for a moment (5.9): stars or a swirl. */
   backHome: BackHome | null;
   /** The recent taps on the waiting bag (8.1), oldest first: the last one squashes it for a frame. */
   eggTaps: number[];

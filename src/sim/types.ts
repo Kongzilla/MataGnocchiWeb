@@ -309,7 +309,14 @@ export type SimEvent =
   | { type: 'clockMovedBack'; at: number; byMs: number }
   | { type: 'actionStarted'; at: number; action: ActionId; endsAt: number }
   /** `changes`: how each stat changed through the action's own effects (before any collapse). */
-  | { type: 'actionCompleted'; at: number; action: ActionId; changes: Partial<Record<StatKey, number>> }
+  | {
+      type: 'actionCompleted';
+      at: number;
+      action: ActionId;
+      changes: Partial<Record<StatKey, number>>;
+      /** How an evening with friends went (5.9). Only the drinks have one. */
+      evening?: EveningMood;
+    }
   | { type: 'actionCancelled'; at: number; action: ActionId }
   | { type: 'actionInterrupted'; at: number; action: ActionId; cause: 'diedOfHealth' | 'departed' }
   | { type: 'actionQueued'; at: number; action: QueueItem }
@@ -319,6 +326,9 @@ export type SimEvent =
   | { type: 'bathStep'; at: number; step: number; hygiene: number }
   /** `fitnessLoss`: 0 for a free overeat (the first of a pair, 4.2). */
   | { type: 'overate'; at: number; fitnessLoss: number };
+
+/** How an evening with friends went (5.9): the roll at the end of the drinks picks one. */
+export type EveningMood = 'quiet' | 'good' | 'wild';
 
 export type RefusalReason =
   | 'not-alive'

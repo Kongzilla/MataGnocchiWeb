@@ -175,7 +175,7 @@ function describeEvent(e: SimEvent): string {
     case 'actionStarted':
       return `Started ${e.action} (ends ${fmtTime(e.endsAt)})`;
     case 'actionCompleted':
-      return `Completed ${e.action}: ${fmtChanges(e.changes)}`;
+      return `Completed ${e.action}${e.evening ? ` (a ${e.evening} evening)` : ''}: ${fmtChanges(e.changes)}`;
     case 'actionCancelled':
       return `Cancelled ${e.action}: no effect, no cooldown`;
     case 'actionInterrupted':

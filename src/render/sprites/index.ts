@@ -7,6 +7,7 @@ import { BARBERSHOP, BARBER_POSE, BARBER_SPRITES } from './barber';
 import { BATHING_ANIMATIONS, BATHING_SPRITES } from './bathing';
 import { BIRTHDAY_ANIMATIONS, BIRTHDAY_SPRITES } from './birthday';
 import { CINEMA, CINEMA_POSE, CINEMA_SPRITES } from './cinema';
+import { DRINKS_SPRITES } from './drinks';
 import { FAREWELL_ANIMATIONS, FAREWELL_SCENERIES, FAREWELL_SPRITES } from './farewell';
 import { FONT_SPRITES } from './font';
 import { FOOD_ANIMATIONS, FOOD_SPRITES } from './food';
@@ -52,6 +53,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...WORK_SPRITES,
   ...RESTAURANT_SPRITES,
   ...CINEMA_SPRITES,
+  ...DRINKS_SPRITES,
   ...BARBER_SPRITES,
   ...SPA_SPRITES,
   ...FAREWELL_SPRITES,
