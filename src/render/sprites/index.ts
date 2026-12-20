@@ -3,6 +3,7 @@ import type { Scenery } from '../scenery';
 import { buildLibrary } from '../sprite';
 import type { Sprite } from '../sprite';
 import { ACTIVITY_ANIMATIONS, ACTIVITY_SPRITES } from './activities';
+import { BARBERSHOP, BARBER_POSE, BARBER_SPRITES } from './barber';
 import { BATHING_ANIMATIONS, BATHING_SPRITES } from './bathing';
 import { BIRTHDAY_ANIMATIONS, BIRTHDAY_SPRITES } from './birthday';
 import { CINEMA, CINEMA_POSE, CINEMA_SPRITES } from './cinema';
@@ -49,6 +50,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...MEDITATION_SPRITES,
   ...WORK_SPRITES,
   ...CINEMA_SPRITES,
+  ...BARBER_SPRITES,
   ...SPA_SPRITES,
   ...FAREWELL_SPRITES,
   ...BIRTHDAY_SPRITES,
@@ -70,6 +72,7 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   MEDITATION_POSE,
   ...WORK_ANIMATIONS,
   CINEMA_POSE,
+  BARBER_POSE,
   SPA_POSE,
   ...LIFECYCLE_ANIMATIONS,
   ...FAREWELL_ANIMATIONS,
@@ -77,6 +80,6 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
 ];
 export const ANIMATIONS: ReadonlyMap<string, Animation> = new Map(ALL_ANIMATIONS.map((a) => [a.name, a]));
 
-/** Sceneries (park, garden, busking spot, cinema, the spa's three places, street, supermarket), named by `Animation.scenery` or `PoseFrame.scenery`. */
-export const ALL_SCENERIES: readonly Scenery[] = [PARK, GARDEN, BUSKING, CINEMA, ...SPA_SCENERIES, ...FAREWELL_SCENERIES];
+/** Sceneries (park, garden, busking spot, cinema, barbershop, the spa's three places, street, supermarket), named by `Animation.scenery` or `PoseFrame.scenery`. */
+export const ALL_SCENERIES: readonly Scenery[] = [PARK, GARDEN, BUSKING, CINEMA, BARBERSHOP, ...SPA_SCENERIES, ...FAREWELL_SCENERIES];
 export const SCENERIES: ReadonlyMap<string, Scenery> = new Map(ALL_SCENERIES.map((s) => [s.name, s]));

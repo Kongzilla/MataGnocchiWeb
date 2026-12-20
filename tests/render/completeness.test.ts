@@ -44,9 +44,7 @@ const FALLBACKS: Record<string, string> = {
  * Empty since 5f: every pose is drawn. Since 5g, the egg, the hatching, the grave, the ghost and
  * the farewell too: no placeholder is left.
  */
-const NOT_DRAWN_YET: Record<string, string> = {
-  'pose.barber': 'milestone 9, part 2',
-};
+const NOT_DRAWN_YET: Record<string, string> = {};
 
 const NO_STATUS: VisualStatuses = {
   depressed: false,

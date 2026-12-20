@@ -7,6 +7,7 @@ import type { DrawCommand } from '../../src/render/compose';
 import { FRAME_MS, PET_SCREEN_ORIGIN, SCREEN_HEIGHT, SCREEN_LIGHTS, SCREEN_WIDTH } from '../../src/render/constants';
 import { litEdges } from '../../src/render/light';
 import { ANIMATIONS, LIBRARY, SCENERIES } from '../../src/render/sprites';
+import { BARBERSHOP, BARBER_POSE } from '../../src/render/sprites/barber';
 import { CINEMA, CINEMA_LIT, CINEMA_POSE, CINEMA_ROOM } from '../../src/render/sprites/cinema';
 import { SPA_POSE, SPA_SCENERIES } from '../../src/render/sprites/spa';
 import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
@@ -122,6 +123,47 @@ describe('cinema (5.9)', () => {
   });
 
   it('the popcorn, the soda and the tear move with the pet in the head shake', () => {
+    expectOnlyThePetShakes(frames);
+  });
+});
+
+describe('barber (5.9)', () => {
+  const { frames } = BARBER_POSE;
+
+  it('10 s in the shop: the cut, hair flying, then the hair dryer with the eyes screwed shut', () => {
+    expect(ANIMATIONS.get('pose.barber')).toBe(BARBER_POSE);
+    expect(SCENERIES.get(BARBER_POSE.scenery!)).toBe(BARBERSHOP);
+    expect(frames.length * FRAME_MS).toBe(10_000);
+    const drying = frames.map((f) => has(draw(f), 'prop.barber.dryer'));
+    const from = drying.indexOf(true);
+    expect(drying).toEqual(frames.map((_, i) => i >= from));
+    frames.forEach((f, i) => {
+      expect(has(draw(f), 'prop.barber.scissors')).toBe(i < from);
+      expect(has(draw(f), 'prop.barber.hair.')).toBe(i < from);
+      expect(f.eyes === 'squint').toBe(i >= from);
+    });
+  });
+
+  it('puts the cane, the béret and the headband aside, and keeps the mustache and the haircut', () => {
+    for (const f of frames) {
+      for (const petType of ['artistic', 'active'] as const) {
+        const cmds = draw(f, { petType });
+        for (const gone of ['trait.cane', 'trait.beret', 'trait.headband']) expect(has(cmds, gone), gone).toBe(false);
+        expect(has(cmds, 'trait.mustache')).toBe(true);
+        expect(has(cmds, 'trait.hair.crew')).toBe(true);
+      }
+    }
+  });
+
+  it('the mirror is not behind the pet, whatever its haircut', () => {
+    const mirror = BARBERSHOP.layers[0]!.items.find((i) => i.id === 'scenery.barbershop.mirror')!;
+    for (const hair of HAIR_STYLES) {
+      const pet = draw(frames[0]!, { hair }).filter((c) => /^(gnocchi|trait)\./.test(c.sprite.name));
+      for (const c of pet) expect(c.x + c.sprite.width, hair).toBeLessThan(mirror.x);
+    }
+  });
+
+  it('the hairdresser, the chair and the tools stay still in the head shake', () => {
     expectOnlyThePetShakes(frames);
   });
 });
