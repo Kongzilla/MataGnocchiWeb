@@ -465,6 +465,7 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
     'busking',
     'gardening',
     'meditation',
+    'cinema',
   ] as const;
 
   /**
