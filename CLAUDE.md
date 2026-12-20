@@ -3,7 +3,7 @@
 Browser virtual pet (Tamagotchi-like). **The spec is the source of truth:** `docs/spec/`, one file per section group (`1-3-core.md`, `4-passive.md`, `5-actions.md`, `6-types.md`, `7-visuals.md`, `8-lifecycle.md`, `9-interface.md`, `10-milestones.md`), indexed in `docs/spec/README.md`. If code and spec disagree, or the spec is ambiguous, ask instead of guessing. When the user corrects a rule, update the spec, the code and the tests together.
 
 ## Status
-Milestones 1 to 8, part 1 of milestone 9 and balance updates 1 to 12 are done (the full history is in `docs/history.md`). Next: parts 2 and 3 of milestone 9, then milestones 10 to 13, agreed but not built (`docs/new-features.md`).
+Milestones 1 to 8, parts 1 and 2 of milestone 9 and balance updates 1 to 12 are done (the full history is in `docs/history.md`). Next: part 3 of milestone 9, then milestones 10 to 13, agreed but not built (`docs/new-features.md`).
 
 ## Stack
 Vite + TypeScript (strict) + Vitest + Biome (format and lint). No runtime dependencies. Plain HTML canvas (no game engine), no image files: every sprite is TypeScript data. The only images, in `public/`, are generated from it (`npm run images`).
@@ -42,7 +42,7 @@ One line per top-level entry; what every file holds is in `docs/layout.md`.
 - Time only moves forward through `advanceTo(state, now)`, used for both live play and offline catch-up. Commands catch up first, then apply. A test checks live and offline give identical results.
 - Every spec number lives in `src/sim/constants.ts` (visual numbers of spec 7 in `src/render/constants.ts`, UI numbers of spec 9 in `src/ui/constants.ts`).
 - `src/sim/` never imports from `src/render/`, `src/app/` or `src/gallery/`. In `src/render/`, only `canvas.ts` touches the DOM. In `src/ui/`, only `dom/` touches the DOM; the pure modules never import `dom/`, `render/canvas` or `src/app/`, and use the sim only through `src/sim/index.ts`. `src/sim` and `src/render` never import `src/ui`. Animation frames and countdowns come from a `now` argument (elapsed time), never from counting callbacks. Nothing imports `src/ui/dom/debug/panel.ts` statically: `main.ts` loads it behind `import.meta.env.DEV || import.meta.env.VITE_GALLERY === '1'`. Tests enforce all of this.
-- Changing the save format means bumping `SAVE_VERSION` in `src/sim/save.ts` and adding a migration from the previous version to `MIGRATIONS` there, with a test that loads an old save (see `V2_SAVE` in `tests/sim/offline-save.test.ts`). Versions with no migration path are rejected. Current: 27. The migrations so far and the old-save tests: `docs/save-versions.md`.
+- Changing the save format means bumping `SAVE_VERSION` in `src/sim/save.ts` and adding a migration from the previous version to `MIGRATIONS` there, with a test that loads an old save (see `V2_SAVE` in `tests/sim/offline-save.test.ts`). Versions with no migration path are rejected. Current: 28. The migrations so far and the old-save tests: `docs/save-versions.md`.
 
 ## Git
 - `main` is production (Netlify). Work on a branch (`milestone-N-name`, `fix-name`, `balance-N`, `chore/name` for tooling) and merge by pull request. Never commit or push to `main`. Never push unless the user asks. Never merge a pull request without asking the user to confirm that merge first, naming the pull request and how it will be merged; if either changes, ask again.
@@ -68,4 +68,4 @@ One line per top-level entry; what every file holds is in `docs/layout.md`.
 - `docs/mobile-app.md`: the phone layout, the installed app, the offline copy, updates, the off switch, and which copy of the game plays. Read before touching the page layout, the service worker, the tab lock or leaving and returning.
 - `docs/layout.md`: what every file holds, test files included. Read when looking for where something lives or which test covers it.
 - `docs/history.md`: what each milestone and balance update added. Read when you need to know when something came in.
-- `docs/new-features.md`: the agreed design and roadmap of the rest of milestone 9 and of milestones 10 to 13 (outings, illness, fame, minigames, notifications), not in the game yet. Read before planning one of them.
+- `docs/new-features.md`: the agreed design and roadmap of the rest of milestone 9 and of milestones 10 to 13 (restaurant, drinks with friends, illness, fame, minigames, notifications), not in the game yet. Read before planning one of them.

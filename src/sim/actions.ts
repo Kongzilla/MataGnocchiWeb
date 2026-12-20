@@ -3,6 +3,7 @@ import {
   ACTIVE_CALM_MAX_ENERGY,
   ACTIVITY_PACE,
   ARTS,
+  BARBER,
   ARTS_ARTISTIC,
   BATH,
   BUSKING,
@@ -10,6 +11,7 @@ import {
   BURGER_WORKOUT_CUT_MS,
   CAKE_HAPPINESS_BONUS,
   CAKE_OVERINDULGENCE,
+  CINEMA,
   COFFEE_ENERGY,
   COFFEE_HASTE,
   COFFEE_OVERDOSE,
@@ -44,6 +46,7 @@ import {
   SALAD_HEALTH_BONUS,
   STAT_MAX,
   STAT_STEP,
+  SPA,
   THERAPY,
   THERAPY_DEPRESSIVE_HAPPINESS,
   VITAMINS,
@@ -56,7 +59,7 @@ import {
   WORKOUT_ACTIVE,
 } from './constants';
 import type { BuskingPayRow, JobId } from './constants';
-import { birthdayPending, checkHealthDeath, updateFitnessBonus } from './lifecycle';
+import { birthdayPending, checkHealthDeath, rollNewHaircut, updateFitnessBonus } from './lifecycle';
 import { queueSlots, trimQueue } from './queue';
 import { randomFloat } from './rng';
 import { checkAwayBedtime, checkCollapse, enterBed } from './sleep';
@@ -96,6 +99,9 @@ const ACTIVITIES: ReadonlySet<ActionId> = new Set<ActionId>([
 export function isActivity(id: ActionId): boolean {
   return ACTIVITIES.has(id);
 }
+
+/** Outings (5.9): not activities, so no type roll, no Happiness pace and no refusal by type. */
+const OUTINGS: ReadonlySet<ActionId> = new Set<ActionId>(['cinema', 'barber', 'spa']);
 
 // ---------- Durations, cooldowns, costs ----------
 
@@ -171,6 +177,12 @@ function baseDurationMs(s: GameState, id: ActionId): number {
       return MANUAL_LABOR.durationMs;
     case 'busking':
       return BUSKING.durationMs;
+    case 'cinema':
+      return CINEMA.durationMs;
+    case 'barber':
+      return BARBER.durationMs;
+    case 'spa':
+      return SPA.durationMs;
   }
 }
 
@@ -216,6 +228,12 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
       return manualLaborCooldownMs(s.stats.fitness);
     case 'busking':
       return BUSKING.cooldownMs;
+    case 'cinema':
+      return CINEMA.cooldownMs;
+    case 'barber':
+      return BARBER.cooldownMs;
+    case 'spa':
+      return SPA.cooldownMs;
   }
 }
 
@@ -232,13 +250,16 @@ export function actionCost(s: GameState, id: ActionId): number {
   if (id === 'doctor') return DOCTOR.costByAgeStep[s.birthdaysCelebrated]!;
   if (id === 'therapy') return THERAPY.cost;
   if (id === 'vitamins') return VITAMINS.cost;
+  if (id === 'cinema') return CINEMA.cost;
+  if (id === 'barber') return BARBER.cost;
+  if (id === 'spa') return SPA.cost;
   return 0;
 }
 
 // ---------- Availability and refusals (5.2) ----------
 
-/** Activities (5.6) and work (5.8): refused at Hygiene 0, except the artistic type's arts and busking. */
-const DIRTY_REFUSED: ReadonlySet<ActionId> = new Set<ActionId>([...ACTIVITIES, 'deskJob', 'manualLabor', 'busking']);
+/** Activities (5.6), work (5.8) and outings (5.9): refused at Hygiene 0, except the artistic type's arts and busking. */
+const DIRTY_REFUSED: ReadonlySet<ActionId> = new Set<ActionId>([...ACTIVITIES, ...WORK, ...OUTINGS]);
 const DIRTY_ALLOWED_ARTISTIC: ReadonlySet<ActionId> = new Set<ActionId>(['arts', 'busking']);
 /** Active type: refused while Energy > ACTIVE_CALM_MAX_ENERGY (6). */
 const ACTIVE_TOO_ENERGETIC: ReadonlySet<ActionId> = new Set<ActionId>(['reading', 'videoGames', 'arts', 'meditation']);
@@ -613,10 +634,13 @@ function statChanges(before: Stats, after: Stats): Partial<Record<StatKey, numbe
 // ---------- Effects ----------
 
 /** Where a Happiness gain comes from: some sources are exempt from a type's cap (4.3, 6). */
-type HappinessSource = 'normal' | 'therapy' | 'walk' | 'meditation' | 'depressiveRoll' | 'hungerOverflow';
+type HappinessSource = 'normal' | 'therapy' | 'walk' | 'meditation' | 'barber' | 'depressiveRoll' | 'hungerOverflow';
 
 const HAPPINESS_CAPS: Partial<Record<PetType, { cap: number; exempt: ReadonlySet<HappinessSource> }>> = {
-  depressive: { cap: DEPRESSIVE_HAPPINESS_CAP, exempt: new Set(['therapy', 'walk', 'meditation', 'depressiveRoll']) },
+  depressive: {
+    cap: DEPRESSIVE_HAPPINESS_CAP,
+    exempt: new Set(['therapy', 'walk', 'meditation', 'barber', 'depressiveRoll']),
+  },
   hyperphagic: { cap: HYPERPHAGIC_HAPPINESS_CAP, exempt: new Set(['therapy', 'meditation', 'hungerOverflow']) },
 };
 
@@ -1013,6 +1037,26 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       pay(s, buskingPay(s.stats.art, randomFloat(s)));
       buskingEnergy(s, at);
       changeStat(s, 'hygiene', BUSKING.hygiene); // nothing at Hygiene 0 (artistic): no overflow (4.0)
+      return;
+    case 'cinema':
+      // The Happiness first: it raises the anorexic Hunger cap (4.2) before the popcorn. Not a meal,
+      // so it never goes through `eat`.
+      pay(s, -actionCost(s, 'cinema'));
+      gainHappiness(s, CINEMA.happiness);
+      changeStat(s, 'hunger', CINEMA.hunger);
+      changeStat(s, 'energy', CINEMA.energy);
+      return;
+    case 'barber':
+      pay(s, -actionCost(s, 'barber'));
+      gainHappiness(s, BARBER.happiness, 'barber');
+      s.hair = rollNewHaircut(s, s.hair);
+      return;
+    case 'spa':
+      // The Happiness first: it raises a sad pet's Energy cap (4.5) before the Energy.
+      pay(s, -actionCost(s, 'spa'));
+      gainHappiness(s, SPA.happiness);
+      changeStat(s, 'energy', SPA.energy);
+      changeStat(s, 'health', SPA.health);
       return;
   }
 }

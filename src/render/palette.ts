@@ -31,6 +31,10 @@ export const PALETTE = {
   N: { name: 'dark brown', hex: '#5c3a1a' },
   e: { name: 'beige', hex: '#e8d3a8' },
   m: { name: 'purple', hex: '#8e44ad' },
+  d: { name: 'red in the shadow', hex: '#6e2220' },
+  D: { name: 'red in the dark', hex: '#431a1e' },
+  x: { name: 'dark wall', hex: '#26232c' },
+  C: { name: 'light blue in the shadow', hex: '#48657f' },
 } as const satisfies Record<string, PaletteColor>;
 
 export type PaletteKey = keyof typeof PALETTE;

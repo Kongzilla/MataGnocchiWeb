@@ -37,7 +37,7 @@ import { MAIN, back, mainButtons, normalizeNav, openCategory, toggleMenu, toggle
 import type { CategoryId, Nav } from './nav';
 import { queueMoved, queuePlaces, showsQueue } from './queue';
 import type { QueuePlaces } from './queue';
-import { hitEgg, hitGhost, isIdleTrip, sceneLayers } from './scene';
+import { hitEgg, hitGhost, isIdleTrip, layersInOrder, sceneLayers } from './scene';
 import type { Scene, ScreenCommand } from './scene';
 import { controlsView } from './view';
 import type { ControlsView } from './view';
@@ -167,6 +167,10 @@ export class GameController {
       this.joined = { index: this.state.queue.length - 1, at: this.deps.realNow() };
     }
     if (events.some((e) => e.type === 'queueRefused' && e.headShake)) this.effects.headShakeAt = this.deps.realNow();
+    // The barber is done (5.9): the new haircut sparkles.
+    if (events.some((e) => e.type === 'actionCompleted' && e.action === 'barber')) {
+      this.effects.haircutAt = this.deps.realNow();
+    }
   }
 
   /**
@@ -427,7 +431,7 @@ export class GameController {
     fx.idleClock = idleClock(fx.idleClock, tripping, real);
   }
 
-  /** The game screen right now, layer by layer: background, world, night filter, overlay. */
+  /** The game screen right now, layer by layer: background, world, filter, glow, overlay. */
   sceneLayers(): Scene {
     this.syncClocks();
     return sceneLayers({
@@ -440,8 +444,7 @@ export class GameController {
 
   /** Every sprite on the game screen right now, back to front. */
   scene(): ScreenCommand[] {
-    const { world, overlay } = this.sceneLayers();
-    return [...world, ...overlay];
+    return layersInOrder(this.sceneLayers());
   }
 
   /**

@@ -107,15 +107,16 @@ describe('money in the title of a menu with priced items (9.3)', () => {
     return view.panel.balance;
   };
 
-  it('shown on the food and healing menus, hidden on the menus without a price', () => {
-    const s = pet('regular', { money: 12 });
+  it('shown on the food, healing and outings menus, hidden on the menus without a price', () => {
+    const s = adult('regular', { money: 12 });
     expect(balance(s, 'food')).toBe(12);
     expect(balance(s, 'healing')).toBe(12);
+    expect(balance(s, 'outings')).toBe(12);
     for (const id of ['sleeping', 'bathing', 'activities', 'work'] as const) expect(balance(s, id), id).toBeNull();
   });
 
   it('decided by the prices: every menu with a priced item shows it, every other one does not', () => {
-    const s = pet('regular', { money: 7 });
+    const s = adult('regular', { money: 7 });
     for (const c of CATEGORIES) {
       const priced = c.items.some((item) => item !== 'bed' && actionCost(s, item) > 0);
       expect(balance(s, c.id), c.id).toBe(priced ? 7 : null);

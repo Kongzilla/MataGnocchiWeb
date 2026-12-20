@@ -12,7 +12,7 @@
 - Refusal conditions (and money) are checked when the action starts. Money is charged when it completes.
 - If the pet dies (Health 0 or the natural death moment) during an action, the action is interrupted: no effect, no cost, no cooldown. A bath keeps the Hygiene already earned.
 - **Coffee haste:** an action started less than 1.5 h after a coffee completed (any coffee, 5.3) takes half its time. A later coffee restarts the 1.5 h; exactly 1.5 h after the last coffee, it is over.
-  - Every action but work (desk job, manual labor, busking): food (coffee included), activities (working out included), healing, the power nap, the bath and washing hands.
+  - Every action but work (desk job, manual labor, busking): food (coffee included), activities (working out included), healing, outings, the power nap, the bath and washing hands.
   - It is measured when the action starts (an action running past the 1.5 h stays halved), and applied last, after the type durations and the Happiness pace (5.6), to the exact millisecond (no rounding: a 23-min reading takes 11 min 30 s). Cooldowns and effects don't change (a halved bath still gives +5 Hygiene, in steps of 2.5 s, 5.5).
   - The animation fits: a pose as long as its action (the meals, the drinks, ketchup, washing hands) plays twice as fast by showing every other frame, still one frame per 500 ms (7.1, `7-visuals.md`), so the food is still finished and the crumbs still fall. The other poses loop as usual. The busy clock follows the halved time (9.4, `9-interface.md`).
 
@@ -43,7 +43,7 @@
 
 **Food is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ its cap (its Happiness, never below 2, 4.2, `4-passive.md`).
 
-**Other refusals (head shake):** power nap at Energy ≥ 4 (≥ 1 during a coffee rush, 4.5, `4-passive.md`), doctor and hospital at Health 5, therapy at Happiness 5, video games for the artistic type, working out at Hunger < 2 (every type, 4.6, `4-passive.md`), reading, video games, arts and meditation for the active type at Energy > 3 ("too energetic"), activities and work at Hygiene 0 (artistic: except arts and busking, see 4.4, `4-passive.md`), going to bed at Energy ≥ 3 (≥ 1 during a coffee rush), waking up (or cancelling a power nap) at Energy 0.
+**Other refusals (head shake):** power nap at Energy ≥ 4 (≥ 1 during a coffee rush, 4.5, `4-passive.md`), doctor and hospital at Health 5, therapy at Happiness 5, video games for the artistic type, working out at Hunger < 2 (every type, 4.6, `4-passive.md`), reading, video games, arts and meditation for the active type at Energy > 3 ("too energetic"), activities, work and outings at Hygiene 0 (artistic: except arts and busking, see 4.4, `4-passive.md`), going to bed at Energy ≥ 3 (≥ 1 during a coffee rush), waking up (or cancelling a power nap) at Energy 0.
 
 A cooldown is checked first, then the money, then these refusals: a button on cooldown is greyed out even if the action would also be refused, and so is a button the pet can't afford (a burger at Hunger 5 with no money is greyed out, not a head shake). Type refusals are checked before the Hygiene-0 refusal.
 
@@ -240,3 +240,23 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 - **Busking** (24 s loop): the guitar and the strumming of arts (5.6), eyes closed all along, the mouth open every other second. A black mic stand at the left, the mic just beside the face at mouth height; notes rise on both sides, some of them pink and gold from Art 3, with butterflies at Art 5, as in arts (5.6). An open guitar-shaped case lies at the right with coins in it: every 6 s a coin flies in and lands with a sparkle. The cane is put aside.
   - **Passers-by:** one at a time walks across the bottom of the screen, seen from behind (no faces), 16 px per frame, a new one every 6 s, in alternating directions: a ravioli, a penne with a red cap, a farfalle, a pasta shell with a béret. They are other pastas, never gnocchis: a normal-colored gnocchi beside a depressive pet would give its paler tint away.
   - **The busking spot** is still (no scrolling, nothing in front): a sandy square, a green bench at the left, a bush at the right, two plane trees, and far behind a row of trees with a very small Eiffel Tower.
+
+### 5.9 Outings
+Paid treats, only from the adult birthday cake (8.5, `8-lifecycle.md`): before it, the menu doesn't show the category. All-or-nothing: cancelling has no effect and charges nothing.
+
+| Outing | Duration | Cost | Cooldown | Effects |
+|---|---|---|---|---|
+| Cinema | 10 min | 4 | 6 h | +1.5 Happiness, then +1 Hunger, −0.5 Energy |
+| Barber | 10 min | 12 | 24 h | A new random haircut, +1 Happiness |
+| Spa | 20 min | 10 | 12 h | +1.5 Happiness, then +2.5 Energy, +1 Health |
+
+- **An outing is not an activity** (5.6): the Happiness pace, the nerd's 5 extra minutes and the type rolls don't apply, and no type refuses one (the active type goes out at any Energy). The coffee haste (5.1) does apply.
+- **Refused** only at Hygiene 0 (4.4, `4-passive.md`), by every type, the artistic one included. Allowed at full stats.
+- An old pet's Intelligence decay (4.7, `4-passive.md`) doesn't restart.
+- **The cinema's popcorn is not a meal:** a full or sad pet can go, and there is no Hygiene cost, no overeating and no hunger overflow (4.2, `4-passive.md`). The anorexic hard cap still holds: the Happiness comes first, so it makes room for the Hunger. The depressive and hyperphagic Happiness caps hold too (6, `6-types.md`).
+- **The barber's haircut** (7.3, `7-visuals.md`) is one of the 12 others with equal chance, never the one the pet has. It shows when the action ends: until then, and after a cancel, the pet keeps its own. The mustache never changes. The price is high on purpose, so that most pets keep their own haircut. The +1 Happiness goes past the depressive cap, not the hyperphagic one (6, `6-types.md`).
+- **The spa's Happiness comes first,** so it raises a sad pet's Energy cap (4.5, `4-passive.md`) before the Energy: from Happiness 0 and Energy 2, the pet leaves with 4.5 Energy. It goes past neither the depressive nor the hyperphagic Happiness cap; the Energy and the Health are gained all the same.
+- **Cinema look:** a dark room (7.1, `7-visuals.md`), the pet in the middle of the front row, two darker rows of empty red seats behind it. It eats popcorn from a striped box, then drinks a soda. The light and its face follow the film: white and pale blue, the eyes open; blue, with sad eyebrows, drooping eyes and a tear; yellow, laughing with the eyes screwed shut. The cane is put aside.
+- **Barber look:** the pet sits facing us in a red barber chair with orange highlights, the hairdresser behind it: a square ravioli with a side parting, a curled mustache, a white coat and a bow tie. First the scissors, bits of hair flying, then a red hair dryer, the pet's eyes screwed shut. A sink and shampoo bottles on one side, a mirror on the other: never behind the pet, and it never shows it. The cane, the béret and the headband are put aside; the mustache stays.
+- **The new haircut sparkles** for 1 s: yellow stars around the head of the standing pet, when the barber is done (real time, 9.5, `9-interface.md`). Not if another action, a birthday cake, the bed or a head shake comes first.
+- **Spa look:** three places in turn, 4.5 s each, the pet's eyes closed: a sauna (on a wooden bench, a towel on its lap and another on its head, beside a hot stove), an outdoor hot spring in the snow (in the water up to the chin, the towel on its head), and a hot-stone massage (lying on a table under a sheet, three warm stones on its back, a ravioli masseur beside it). The cane is put aside, and the béret and the headband where the towel goes.

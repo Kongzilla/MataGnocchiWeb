@@ -7,8 +7,17 @@ import type { AgeStage, Appearance, Look, VisualStatuses } from '../render/appea
 import { PixelScreen } from '../render/canvas';
 import { LAYERS, composeAppearance, petParts, pickAnimation, resolvePart } from '../render/compose';
 import type { LayerName } from '../render/compose';
-import { ART_POSES, FRAME_MS, PET_SCREEN_ORIGIN, PROP_MAX, SCREEN_HEIGHT, SCREEN_WIDTH } from '../render/constants';
+import {
+  ART_POSES,
+  FRAME_MS,
+  PET_SCREEN_ORIGIN,
+  PROP_MAX,
+  SCREEN_HEIGHT,
+  SCREEN_LIGHTS,
+  SCREEN_WIDTH,
+} from '../render/constants';
 import { fitScale } from '../render/layout';
+import { litEdges } from '../render/light';
 import { PALETTE, PALETTE_KEYS, RECOLORS } from '../render/palette';
 import type { RecolorName } from '../render/palette';
 import { sceneryCommands } from '../render/scenery';
@@ -292,8 +301,13 @@ function drawScene(
   const scenery: Scenery | undefined = name ? SCENERIES.get(name) : undefined;
   st.screen.clear();
   if (scenery) st.screen.draw(sceneryCommands(scenery, 'back', elapsedMs, LIBRARY));
-  st.screen.draw(composeAppearance(a, frame, LIBRARY, PET_SCREEN_ORIGIN, options));
+  const pet = composeAppearance(a, frame, LIBRARY, PET_SCREEN_ORIGIN, options);
+  st.screen.draw(pet);
   if (scenery) st.screen.draw(sceneryCommands(scenery, 'front', elapsedMs, LIBRARY));
+  if (frame.light) {
+    st.screen.multiply(SCREEN_LIGHTS[frame.light].filter);
+    st.screen.drawSprite(litEdges(pet, LIBRARY.get(scenery?.lit ?? '') ?? null, frame.light), 0, 0);
+  }
 }
 
 // ---------- sections ----------

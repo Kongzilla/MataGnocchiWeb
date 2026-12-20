@@ -75,6 +75,22 @@ export const CATEGORY_ACTIVITIES = icon('icon.activities', [
   '.kk......kk.',
 ]);
 
+/** Outings: the town at night, its windows lit. */
+export const CATEGORY_OUTINGS = icon('icon.outings', [
+  '............',
+  '..kkkk......',
+  '..kuuk.kkkk.',
+  '..kuyk.kmmk.',
+  'kkkuukkkymk.',
+  'kGkuykGkmmk.',
+  'kykuukykymk.',
+  'kGkyukGkmyk.',
+  'kykuukykmmk.',
+  'kGkuykGkymk.',
+  'kkkkkkkkkkk.',
+  '............',
+]);
+
 /** Healing: green medkit. */
 export const CATEGORY_HEALING = icon('icon.healing', [
   '............',
@@ -481,12 +497,61 @@ export const ITEM_BUSKING = icon('icon.item.busking', [
   '............',
 ]);
 
+/** Cinema: a clapperboard. */
+export const ITEM_CINEMA = icon('icon.item.cinema', [
+  '........kkk.',
+  '.....kkkwwk.',
+  '..kkkwwkkwk.',
+  '.kwwkkwwkkk.',
+  '.kkwwkkkk...',
+  '.kkkkkkkkkkk',
+  '.kwkkwwkkwwk',
+  '.kkkkkkkkkkk',
+  '.kGGGGGGGGGk',
+  '.kGwwwGwwGGk',
+  '.kGGGGGGGGGk',
+  '.kkkkkkkkkkk',
+]);
+
+/** Barber: open scissors with blue handles. */
+export const ITEM_BARBER = icon('icon.item.barber', [
+  '..kk....kk..',
+  '..kwk..kwk..',
+  '..kwwkkwwk..',
+  '...kwwwwk...',
+  '...kwggwk...',
+  '....kGGk....',
+  '....kggk....',
+  '..kkukkukk..',
+  '.kuuukkuuuk.',
+  '.ku.ukku.uk.',
+  '.kuuukkuuuk.',
+  '..kkk..kkk..',
+]);
+
+/** Spa: hot stones on top of each other, steaming. */
+export const ITEM_SPA = icon('icon.item.spa', [
+  '...c..c.....',
+  '....c..c....',
+  '...c..c.....',
+  '....kkkk....',
+  '...kgggGk...',
+  '...kkkkkk...',
+  '..kgggGGGk..',
+  '..kkkkkkkk..',
+  '.kggggGGGGk.',
+  '.kGGGGGGGGk.',
+  '..kkkkkkkk..',
+  '............',
+]);
+
 export const MENU_ICON_SPRITES: readonly Sprite[] = [
   CATEGORY_FOOD,
   CATEGORY_SLEEPING,
   CATEGORY_BATHING,
   CATEGORY_ACTIVITIES,
   CATEGORY_HEALING,
+  CATEGORY_OUTINGS,
   ITEM_CAKE,
   ITEM_POTATO,
   ITEM_SALAD,
@@ -511,4 +576,7 @@ export const MENU_ICON_SPRITES: readonly Sprite[] = [
   ITEM_DESK_JOB,
   ITEM_MANUAL_LABOR,
   ITEM_BUSKING,
+  ITEM_CINEMA,
+  ITEM_BARBER,
+  ITEM_SPA,
 ];

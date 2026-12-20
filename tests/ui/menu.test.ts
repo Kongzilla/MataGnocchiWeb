@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { LIBRARY } from '../../src/render/sprites';
 import { ACTION_IDS, HOUR_MS, actionCost, advanceTo, debugSetField } from '../../src/sim';
 import { STAT_ROWS } from '../../src/ui/bars';
+import { ICON_SIZE } from '../../src/ui/constants';
 import { ACTION_ICONS, BED_ICONS, CATEGORIES, categoryViews, infoParts, itemView, itemViews } from '../../src/ui/menu';
 import { begin, pet, petWithCakes } from '../helpers';
 import { deadPet } from './helpers';
 
+/** The categories of a pet that hasn't had its adult cake. */
+const YOUNG_CATEGORIES = ['food', 'sleeping', 'bathing', 'activities', 'healing', 'work'];
+
 describe('actions menu contents (9.3)', () => {
-  it('six categories in the order of the spec, with their icons', () => {
-    expect(CATEGORIES.map((c) => c.id)).toEqual(['food', 'sleeping', 'bathing', 'activities', 'healing', 'work']);
+  it('seven categories in the order of the spec, with their icons', () => {
+    expect(CATEGORIES.map((c) => c.id)).toEqual([...YOUNG_CATEGORIES, 'outings']);
     expect(CATEGORIES.find((c) => c.id === 'work')!.icon).toBe('icon.coin');
   });
 
@@ -33,6 +37,14 @@ describe('actions menu contents (9.3)', () => {
       'icon.protected',
     ];
     for (const id of ids) expect(LIBRARY.has(id), id).toBe(true);
+  });
+
+  it('every menu icon is a full 12×12', () => {
+    const ids = [...CATEGORIES.map((c) => c.icon), ...Object.values(ACTION_ICONS), ...Object.values(BED_ICONS)];
+    for (const id of ids) {
+      const { width, height } = LIBRARY.get(id)!;
+      expect([width, height], id).toEqual([ICON_SIZE, ICON_SIZE]);
+    }
   });
 });
 
@@ -87,6 +99,26 @@ describe('activities in the menu (5.6, 9.3)', () => {
     expect(items.slice(5)).toMatchObject([
       { label: 'Gardening', price: null },
       { label: 'Meditation', price: null },
+    ]);
+  });
+});
+
+describe('outings in the menu (5.9, 9.3)', () => {
+  it('the category is left out before the adult cake, then comes last', () => {
+    const young = petWithCakes('regular', 0, { age: 25 });
+    expect(categoryViews(young, young.lastSeenAt).map((c) => c.id)).toEqual(YOUNG_CATEGORIES);
+    const adult = petWithCakes('regular', 1, { age: 25 });
+    const views = categoryViews(adult, adult.lastSeenAt);
+    expect(views.map((c) => c.id)).toEqual([...YOUNG_CATEGORIES, 'outings']);
+    expect(views.at(-1)).toMatchObject({ label: 'Outings', icon: 'icon.outings', enabled: true });
+  });
+
+  it('holds the outings, with their prices', () => {
+    const s = petWithCakes('regular', 1, { age: 25 });
+    expect(itemViews(s, s.lastSeenAt, 'outings')).toMatchObject([
+      { id: 'cinema', label: 'Cinema', price: 4 },
+      { id: 'barber', label: 'Barber', price: 12 },
+      { id: 'spa', label: 'Spa', price: 10 },
     ]);
   });
 });

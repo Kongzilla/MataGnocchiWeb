@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { DEPARTURE_MS, GHOST_RISE_MS, GHOST_RISE_OFFSETS, HATCH_POP_MS } from '../../src/ui/constants';
+import {
+  DEPARTURE_MS,
+  GHOST_RISE_MS,
+  GHOST_RISE_OFFSETS,
+  HAIRCUT_SPARKLE_MS,
+  HATCH_POP_MS,
+} from '../../src/ui/constants';
 import {
   actionClock,
   ghostRiseOffset,
+  haircutSparkleFrame,
   hatchPopFrame,
   headShakeOffset,
   idleClock,
@@ -48,6 +55,12 @@ describe('cosmetic effects (real time, 500 ms frames)', () => {
     expect(HATCH_POP_MS).toBe(1000);
     expect([0, 500, 999, 1000].map((t) => hatchPopFrame(0, t))).toEqual([0, 1, 1, null]);
     expect(hatchPopFrame(null, 0)).toBeNull();
+  });
+
+  it('the sparkle of a new haircut (5.9): two frames, done after 1 s', () => {
+    expect(HAIRCUT_SPARKLE_MS).toBe(1000);
+    expect([-1, 0, 499, 500, 999, 1000].map((t) => haircutSparkleFrame(0, t))).toEqual([null, 0, 0, 1, 1, null]);
+    expect(haircutSparkleFrame(null, 0)).toBeNull();
   });
 
   it('the farewell (pose.farewell) lasts 17.5 s', () => {

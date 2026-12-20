@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Animation } from '../../src/render/animation';
-import { PET_SCREEN_ORIGIN, SCREEN_WIDTH } from '../../src/render/constants';
+import { PET_SCREEN_ORIGIN, SCREEN_HEIGHT, SCREEN_LIGHTS, SCREEN_WIDTH } from '../../src/render/constants';
 import type { Scenery } from '../../src/render/scenery';
 import { buildLibrary, defineSprite } from '../../src/render/sprite';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
 import { IDLE } from '../../src/render/sprites/gnocchi';
 import { MINUTE_MS, createGame, goToBed, wakeUp } from '../../src/sim';
 import type { GameState } from '../../src/sim';
+import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
 import {
   BIRTHDAY_MS,
   DEPARTURE_MS,
@@ -44,6 +45,58 @@ describe('the head shake look (5.2)', () => {
       expect(at(t)).not.toContain('status.shake.cross');
       expect(at(t)).not.toContain('status.sulk.brows');
     }
+  });
+});
+
+describe('the sparkle of a new haircut (5.9)', () => {
+  const stars = (s: GameState, realNow: number, effects: Partial<Effects> = {}) =>
+    names(scene(s, { haircutAt: 1000, idleClock: 1000, ...effects }, realNow)).filter((n) => n.includes('sparkles'));
+
+  it('two frames of stars around the head of the standing pet, then nothing', () => {
+    const s = adult();
+    expect([999, 1000, 1500, 2000].map((t) => stars(s, t))).toEqual([
+      [],
+      ['prop.barber.sparkles.1'],
+      ['prop.barber.sparkles.2'],
+      [],
+    ]);
+  });
+
+  it('not over another action, in bed, with a birthday cake or in the head shake', () => {
+    const busy = adult('regular', { hunger: 2, happiness: 3 });
+    begin(busy, busy.lastTickAt, 'burger');
+    expect(stars(busy, 1000)).toEqual([]);
+    const asleep = adult('regular', { energy: 1 });
+    expect(goToBed(asleep, asleep.lastTickAt).ok).toBe(true);
+    expect(stars(asleep, 1000)).toEqual([]);
+    expect(stars(adult(), 1000, { birthdayStartedAt: 1000 })).toEqual([]);
+    expect(stars(adult(), 1000, { headShakeAt: 1000 })).toEqual([]);
+  });
+
+  it('the stars touch neither the pet nor the Health bar, for every haircut, type and age', () => {
+    const overlaps: string[] = [];
+    for (const type of PET_TYPES) {
+      for (const hair of HAIR_STYLES) {
+        for (const happiness of [4, 0.5]) {
+          for (const realNow of [1000, 1500]) {
+            const s = adult(type, { happiness });
+            s.hair = hair;
+            const cmds = scene(s, { haircutAt: 1000, idleClock: 1000 }, realNow);
+            const drawn = (c: ScreenCommand) =>
+              c.sprite.rows.flatMap((row, y) =>
+                [...row].flatMap((ch, x) => (ch === '.' ? [] : [`${c.x + x},${c.y + y}`])),
+              );
+            const mine = new Set(cmds.filter((c) => c.sprite.name.includes('sparkles')).flatMap(drawn));
+            expect(mine.size).toBeGreaterThan(0);
+            for (const c of cmds.filter((x) => !x.sprite.name.includes('sparkles'))) {
+              if (drawn(c).some((p) => mine.has(p)))
+                overlaps.push(`${type} ${hair} ${happiness} ${realNow} ${c.sprite.name}`);
+            }
+          }
+        }
+      }
+    }
+    expect(overlaps).toEqual([]);
   });
 });
 
@@ -95,11 +148,86 @@ describe('main screen (9.1)', () => {
     expect(names(night.world)).toEqual(expect.arrayContaining(['gnocchi.trunk', 'prop.sleep.bed', 'prop.zzz.1']));
     expect(names(night.overlay)).toEqual(expect.arrayContaining(['icon.health', 'icon.moon']));
     expect(names(night.world).some((n) => n.startsWith('icon.') || n.startsWith('bar.'))).toBe(false);
+    expect(night.glow).toEqual([]);
     // sceneCommands is the same sprites in one list.
     expect(names(scene(s))).toEqual([...names(night.world), ...names(night.overlay)]);
 
     wakeUp(s, s.lastSeenAt);
     expect(layers().filter).toBeNull();
+  });
+
+  describe('a dark room lit by its screen (7.1), with made-up art', () => {
+    const fill = (name: string, c: string) =>
+      defineSprite({ name, origin: [0, 0], rows: Array.from({ length: SCREEN_HEIGHT }, () => c.repeat(SCREEN_WIDTH)) });
+    const library = buildLibrary([...LIBRARY.values(), fill('t.room', 'x'), fill('t.lit', 'w')]);
+    const film: Animation = {
+      name: 'pose.cinema',
+      scenery: 'testRoom',
+      frames: [
+        { ...IDLE.frames[0]!, light: 'white' },
+        { ...IDLE.frames[0]!, light: 'warm' },
+      ],
+    };
+    const room: Scenery = {
+      name: 'testRoom',
+      layers: [{ depth: 'back', items: [{ id: 't.room', x: 0, y: 0 }] }],
+      lit: 't.lit',
+    };
+    const assets = {
+      library,
+      animations: new Map([...ANIMATIONS, ['pose.cinema', film]]),
+      sceneries: new Map([['testRoom', room]]),
+    };
+    const watching = () => {
+      const s = adult('regular', { happiness: 3, hunger: 3, energy: 3, hygiene: 5, money: 100 });
+      begin(s, s.lastSeenAt, 'cinema');
+      return s;
+    };
+    const at = (s: GameState, frame = 0, effects: Partial<Effects> = {}) =>
+      sceneLayers({
+        state: s,
+        gameNow: s.lastSeenAt + frame * 500,
+        realNow: 0,
+        effects: { ...noEffects(), ...effects },
+        assets,
+      });
+
+    it('the room takes the color of each frame’s light, with no moon and no night', () => {
+      const s = watching();
+      expect(at(s).filter).toBe(SCREEN_LIGHTS.white.filter);
+      expect(at(s, 1).filter).toBe(SCREEN_LIGHTS.warm.filter);
+      expect(isNight(s)).toBe(false);
+      expect(names(at(s).overlay)).not.toContain('icon.moon');
+    });
+
+    it('the lit edges are drawn after the filter, the bars and the clock still last', () => {
+      const s = watching();
+      const { world, glow, overlay } = at(s);
+      expect(glow).toHaveLength(1);
+      expect(names(world)).not.toContain(glow[0]!.sprite.name);
+      expect(names(world)[0]).toBe('t.room');
+      expect(names(overlay)).toContain('icon.health');
+      expect(names(overlay).at(-1)).toMatch(/^ui\.pie\./);
+      const input = { state: s, gameNow: s.lastSeenAt, realNow: 0, effects: noEffects(), assets };
+      expect(sceneCommands(input)).toEqual([...world, ...glow, ...overlay]);
+    });
+
+    it('the lit edges follow the pet when it shakes its head', () => {
+      const s = watching();
+      expect(at(s, 0, { headShakeAt: 0 }).glow[0]!.sprite).not.toBe(at(s).glow[0]!.sprite);
+    });
+
+    it('the minutes left are white in the dark, black in every other pose', () => {
+      const minutes = (cmds: ScreenCommand[]) => cmds.filter((c) => c.sprite.name.startsWith('font.'));
+      const s = watching();
+      expect(minutes(at(s).overlay).length).toBeGreaterThan(0);
+      for (const c of minutes(at(s).overlay)) expect(c.recolor).toEqual({ k: 'w' });
+      const reader = pet();
+      begin(reader, reader.lastSeenAt, 'reading');
+      for (const c of minutes(at(reader).overlay)) expect(c.recolor).toBeNull();
+      expect(at(reader).glow).toEqual([]);
+      expect(at(reader).filter).toBeNull();
+    });
   });
 
   it('a power nap is a daytime nap: no night (5.4)', () => {

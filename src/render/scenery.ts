@@ -29,6 +29,11 @@ export interface Scenery {
   name: string;
   /** Drawn in order, within each depth. */
   layers: readonly SceneryLayer[];
+  /**
+   * The edges a screen's light catches (`PoseFrame.light`): a sprite as big as the game screen, drawn
+   * after the dark room's filter, in the light's colors (`ScreenLight.room`).
+   */
+  lit?: string;
 }
 
 /** A scenery sprite to draw, top-left corner in screen pixels. Never palette-swapped. */

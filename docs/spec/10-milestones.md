@@ -8,4 +8,4 @@
 6. **Mobile and PWA:** touch-friendly layout (upright and sideways, tiles in the menu), scaling, installable app, offline play, silent updates (9.0, 9.3, 9.6, 9.7).
 7. **Adult and old age rules:** harder passive rules from each birthday cake, a shorter therapy cooldown (4.1, 4.3, 4.5 to 4.7, 5.7).
 8. **The action queue:** actions and the bed can wait from the adult cake, in a frame under the main buttons; the pet wakes up on its own while the player is away too (4.5, 5.1, 5.2, 9.0, 9.1, 9.3).
-9. **Outings, healing, gardening and meditation,** in three parts. Part 1: vitamins and the hospital from the adult cake, gardening and meditation from the old one (4.1, 5.6, 5.7, 9.3). Parts 2 and 3, the outings, are not built yet.
+9. **Outings, healing, gardening and meditation,** in three parts. Part 1: vitamins and the hospital from the adult cake, gardening and meditation from the old one (4.1, 5.6, 5.7, 9.3). Part 2: the Outings category from the adult cake, with the cinema, the barber and the spa (5.9, 7.1, 9.3). Part 3, the restaurant and drinks with friends, is not built yet.

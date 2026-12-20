@@ -1,4 +1,5 @@
 import { FIT_THRESHOLD } from '../sim/constants';
+import type { PaletteKey, Recolor } from './palette';
 
 // Every visual number from docs/spec/7-visuals.md (and the screen layout agreed for milestone 3).
 
@@ -24,6 +25,23 @@ export const PROP_MAX = [64, 48] as const;
 
 /** The transparent pixel in sprite rows. */
 export const TRANSPARENT = '.';
+
+/** The light of a cinema screen (7.1), which changes with the film. */
+export interface ScreenLight {
+  /** The dark room is multiplied by this color, like the night (5.4). */
+  filter: string;
+  /** The edges of the pet that face the screen. */
+  edge: PaletteKey;
+  /** The room's own lit edges (`Scenery.lit`): the first row of seats `w`, the second `g`, the last `G`. */
+  room: Recolor;
+}
+export const SCREEN_LIGHTS = {
+  cold: { filter: '#bcc0e6', edge: 'c', room: { w: 'c', g: 'C', G: 'x' } },
+  white: { filter: '#c4ccea', edge: 'w', room: { w: 'w', g: 'C', G: 'x' } },
+  blue: { filter: '#a9b4ee', edge: 'u', room: { w: 'u', g: 'x', G: 'x' } },
+  warm: { filter: '#dcd0d2', edge: 'y', room: { w: 'y', g: 'n', G: 'N' } },
+} as const satisfies Record<string, ScreenLight>;
+export type ScreenLightName = keyof typeof SCREEN_LIGHTS;
 
 /** Visual statuses (7.2). */
 export const VISUAL_STATUS = {

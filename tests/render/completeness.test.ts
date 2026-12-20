@@ -129,6 +129,7 @@ function requestedIds(): Set<string> {
   for (const id of [...ids].filter((i) => i.startsWith('scenery:'))) {
     const scenery = SCENERIES.get(id.slice('scenery:'.length));
     for (const layer of scenery?.layers ?? []) for (const item of layer.items) ids.add(item.id);
+    if (scenery?.lit) ids.add(scenery.lit);
   }
   return ids;
 }
