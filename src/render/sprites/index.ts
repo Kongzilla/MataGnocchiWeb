@@ -19,6 +19,7 @@ import { IDLE_TRIP_ANIMATIONS } from './idleTrip';
 import { LIFECYCLE_ANIMATIONS, LIFECYCLE_SPRITES } from './lifecycle';
 import { MEDITATION_POSE, MEDITATION_SPRITES } from './meditation';
 import { MENU_ICON_SPRITES } from './menuIcons';
+import { RESTAURANT_ANIMATIONS, RESTAURANT_SCENERIES, RESTAURANT_SPRITES } from './restaurant';
 import { SIDE_SPRITES } from './side';
 import { SLEEP_ANIMATIONS, SLEEP_SPRITES } from './sleep';
 import { SPA_POSE, SPA_SCENERIES, SPA_SPRITES } from './spa';
@@ -49,6 +50,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...GARDENING_SPRITES,
   ...MEDITATION_SPRITES,
   ...WORK_SPRITES,
+  ...RESTAURANT_SPRITES,
   ...CINEMA_SPRITES,
   ...BARBER_SPRITES,
   ...SPA_SPRITES,
@@ -71,6 +73,7 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   GARDENING_POSE,
   MEDITATION_POSE,
   ...WORK_ANIMATIONS,
+  ...RESTAURANT_ANIMATIONS,
   CINEMA_POSE,
   BARBER_POSE,
   SPA_POSE,
@@ -80,6 +83,6 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
 ];
 export const ANIMATIONS: ReadonlyMap<string, Animation> = new Map(ALL_ANIMATIONS.map((a) => [a.name, a]));
 
-/** Sceneries (park, garden, busking spot, cinema, barbershop, the spa's three places, street, supermarket), named by `Animation.scenery` or `PoseFrame.scenery`. */
-export const ALL_SCENERIES: readonly Scenery[] = [PARK, GARDEN, BUSKING, CINEMA, BARBERSHOP, ...SPA_SCENERIES, ...FAREWELL_SCENERIES];
+/** Sceneries (park, garden, busking spot, the three restaurants, cinema, barbershop, the spa's three places, street, supermarket), named by `Animation.scenery` or `PoseFrame.scenery`. */
+export const ALL_SCENERIES: readonly Scenery[] = [PARK, GARDEN, BUSKING, ...RESTAURANT_SCENERIES, CINEMA, BARBERSHOP, ...SPA_SCENERIES, ...FAREWELL_SCENERIES];
 export const SCENERIES: ReadonlyMap<string, Scenery> = new Map(ALL_SCENERIES.map((s) => [s.name, s]));

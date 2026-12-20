@@ -5,6 +5,7 @@ import type { AgeStage, Look, Appearance, VisualStatuses } from '../../src/rende
 import { actionPoseNames, petParts, pickAnimation } from '../../src/render/compose';
 import { ART_POSES } from '../../src/render/constants';
 import { ANIMATIONS, LIBRARY, SCENERIES } from '../../src/render/sprites';
+import { RESTAURANT_MENUS, restaurantMenu } from '../../src/render/sprites/restaurant';
 import { ACTION_IDS, HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
 import type { ActionId, Phase, PetType } from '../../src/sim/types';
 
@@ -45,7 +46,6 @@ const FALLBACKS: Record<string, string> = {
  * the farewell too: no placeholder is left.
  */
 const NOT_DRAWN_YET: Record<string, string> = {
-  'pose.restaurant': 'milestone 9, part 3',
   'pose.drinks': 'milestone 9, part 3',
 };
 
@@ -63,8 +63,21 @@ const STATUS_PRESETS: VisualStatuses[] = [
   ...(Object.keys(NO_STATUS) as (keyof VisualStatuses)[]).map((k) => ({ ...NO_STATUS, [k]: true })),
   { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true, wired: true },
 ];
+/** A start for each restaurant. */
+const RESTAURANT_STARTS = RESTAURANT_MENUS.map((menu) => {
+  let startedAt = 0;
+  while (restaurantMenu(startedAt) !== menu) startedAt++;
+  return startedAt;
+});
 const AGE_STAGES: AgeStage[] = ['young', 'adult', 'old'];
-type Situation = { phase: Phase; action: ActionId | null; inBed: boolean; asleep: boolean; art?: number };
+type Situation = {
+  phase: Phase;
+  action: ActionId | null;
+  inBed: boolean;
+  asleep: boolean;
+  art?: number;
+  startedAt?: number;
+};
 const SITUATIONS: Situation[] = [
   { phase: 'egg', action: null, inBed: false, asleep: false },
   { phase: 'dead', action: null, inBed: false, asleep: false },
@@ -77,6 +90,14 @@ const SITUATIONS: Situation[] = [
   ...ART_POSES.actions.flatMap((action) =>
     ART_POSES.fromArt.map((art) => ({ phase: 'alive' as const, action, inBed: false, asleep: false, art })),
   ),
+  // The three restaurants (5.9), picked by the moment the meal starts.
+  ...RESTAURANT_STARTS.map((startedAt) => ({
+    phase: 'alive' as const,
+    action: 'restaurant' as const,
+    inBed: false,
+    asleep: false,
+    startedAt,
+  })),
 ];
 
 /** The looks to walk at each age: none shows before 20, then every haircut (with the mustache). */
@@ -100,7 +121,7 @@ function appearance(
     asleep: sit.asleep,
     inBed: sit.inBed,
     action: sit.action,
-    actionStartedAt: sit.action ? 0 : null,
+    actionStartedAt: sit.action ? (sit.startedAt ?? 0) : null,
     art: sit.art ?? 0,
     shaking: false,
   };
@@ -109,7 +130,8 @@ function appearance(
 /** Every id the game can ask for: best sprite candidates, poses, sceneries and their sprites. */
 function requestedIds(): Set<string> {
   const ids = new Set<string>();
-  for (const action of ACTION_IDS) for (const name of actionPoseNames(action, 5)) ids.add(name);
+  for (const action of ACTION_IDS) for (const name of actionPoseNames(action, 5, 0)) ids.add(name);
+  for (const menu of RESTAURANT_MENUS) ids.add(`pose.restaurant.${menu}`);
   for (const pose of ['pose.sleep', 'pose.egg', 'pose.hatch', 'pose.farewell', 'pose.ghost']) ids.add(pose);
   for (const frame of ANIMATIONS.get('pose.hatch')?.frames ?? []) for (const p of frame.props ?? []) ids.add(p.id);
   for (const type of PET_TYPES) {

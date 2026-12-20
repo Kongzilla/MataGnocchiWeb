@@ -72,12 +72,12 @@ describe('poses by Art', () => {
   });
 
   it('other actions ignore Art', () => {
-    expect(actionPoseNames('reading', 5)).toEqual(['pose.reading']);
+    expect(actionPoseNames('reading', 5, 0)).toEqual(['pose.reading']);
     expect(pickAnimation(look({ action: 'reading', art: 5 }), ANIMATIONS).animation.name).toBe('pose.reading');
   });
 
   it('a variant not drawn falls back to the next one, then to the plain pose, timed from the action start', () => {
-    expect(actionPoseNames('arts', 5)).toEqual(['pose.arts.art5', 'pose.arts.art3', 'pose.arts']);
+    expect(actionPoseNames('arts', 5, 0)).toEqual(['pose.arts.art5', 'pose.arts.art3', 'pose.arts']);
     const only = (...names: string[]) => new Map(names.map((n) => [n, anim(n)]));
     const a = look({ action: 'arts', art: 5, actionStartedAt: 7 });
     expect(pickAnimation(a, only('pose.idle', 'pose.arts', 'pose.arts.art3'))).toEqual({

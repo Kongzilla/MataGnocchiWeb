@@ -9,6 +9,7 @@ import { buildLibrary, defineSprite, mirrorAround, turnAround } from '../../src/
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
 import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
 import { IDLE } from '../../src/render/sprites/gnocchi';
+import { RESTAURANT_ANIMATIONS } from '../../src/render/sprites/restaurant';
 import { POWER_NAP, SLEEP } from '../../src/render/sprites/sleep';
 import { WALK_POSE } from '../../src/render/sprites/walk';
 
@@ -550,6 +551,14 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
               const anim = ANIMATIONS.get(`pose.${action}`)!;
               return { asleep: false, inBed: false, action, frames: anim.frames, pose: anim.name };
             }),
+            // The three restaurants (5.9).
+            ...RESTAURANT_ANIMATIONS.map((anim) => ({
+              asleep: false,
+              inBed: false,
+              action: 'restaurant' as const,
+              frames: anim.frames,
+              pose: anim.name,
+            })),
             // The Art variants (5.6, 5.8): the pink and gold notes, the butterflies.
             ...ART_POSES.actions.flatMap((action) =>
               ART_POSES.fromArt.map((art) => {

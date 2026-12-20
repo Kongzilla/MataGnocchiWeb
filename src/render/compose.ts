@@ -6,6 +6,7 @@ import { RECOLORS } from './palette';
 import type { Recolor } from './palette';
 import { mirrorAround, mirrorSprite, turnAround, turnSprite } from './sprite';
 import type { AnchorName, Point, Sprite, SpriteLibrary, Turn } from './sprite';
+import { restaurantMenu } from './sprites/restaurant';
 
 /**
  * Layers, in draw order (spec 7.1). Action props are split in two: propBack is drawn behind the
@@ -311,9 +312,13 @@ export function composeAppearance(
 /** The pose of each phase but `alive` (8.1-8.3): the egg's wobble, the farewell, the ghost. */
 const PHASE_POSES = { egg: 'pose.egg', departed: 'pose.farewell', dead: 'pose.ghost' } as const;
 
-/** The names an action's pose may have, best first: its Art variants the pet has reached, then the plain pose. */
-export function actionPoseNames(action: ActionId, art: number): string[] {
+/**
+ * The names an action's pose may have, best first: its Art variants the pet has reached, then the plain pose.
+ * The restaurant has only its three meals, picked by the moment it started (5.9).
+ */
+export function actionPoseNames(action: ActionId, art: number, startedAt: number): string[] {
   const base = `pose.${action}`;
+  if (action === 'restaurant') return [`${base}.${restaurantMenu(startedAt)}`];
   const byArt = (ART_POSES.actions as readonly ActionId[]).includes(action)
     ? ART_POSES.fromArt.filter((n) => art >= n).map((n) => `${base}.art${n}`)
     : [];
@@ -322,7 +327,7 @@ export function actionPoseNames(action: ActionId, art: number): string[] {
 
 /**
  * The animation for an appearance: the phase's pose (egg, farewell, ghost), else the action's pose
- * (in its Art variant, `actionPoseNames`), else the sleeping pose in bed, else idle: with side trips
+ * (in its Art variant or its menu, `actionPoseNames`), else the sleeping pose in bed, else idle: with side trips
  * (`pose.idle.trip`), or plain when depressed. Falls back to plain idle when a pose isn't drawn yet.
  * Returns the animation and when it started (the trip's start comes from the UI's idle clock).
  */
@@ -337,9 +342,10 @@ export function pickAnimation(
     if (anim) return { animation: anim, startedAt: 0 };
   }
   if (a.action) {
-    for (const name of actionPoseNames(a.action, a.art)) {
+    const startedAt = a.actionStartedAt ?? 0;
+    for (const name of actionPoseNames(a.action, a.art, startedAt)) {
       const anim = animations.get(name);
-      if (anim) return { animation: anim, startedAt: a.actionStartedAt ?? 0 };
+      if (anim) return { animation: anim, startedAt };
     }
   }
   if (a.inBed) {
