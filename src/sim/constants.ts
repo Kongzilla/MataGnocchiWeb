@@ -395,8 +395,8 @@ export const DOCTOR = {
 /** The action queue (5.1): one action can wait from the adult cake, a second from this Intelligence. */
 export const QUEUE = { secondSlotIntelligence: 4 } as const;
 
-export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 7, cooldownMs: 4 * HOUR_MS, happiness: 2 } as const;
-export const THERAPY_DEPRESSIVE_HAPPINESS = 2.5;
+export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 7, cooldownMs: 4 * HOUR_MS, happiness: 2.5 } as const;
+export const THERAPY_DEPRESSIVE_HAPPINESS = 3;
 /**
  * Vitamins (5.7): never refused. For `protectionMs` from their completion, the passive Health losses
  * are paused (4.1).

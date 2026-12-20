@@ -175,7 +175,7 @@ All-or-nothing: cancelling has no effect.
 | Action | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|
 | Doctor | 13 min | 6 (from the adult birthday cake: 7, from the old one: 9) | 4 h | +2.5 Health. Refused at Health 5 |
-| Therapy | 8 min | 7 | 4 h | +2 Happiness (depressive: +2.5). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
+| Therapy | 8 min | 7 | 4 h | +2.5 Happiness (depressive: +3). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
 | Vitamins | 5 s | 6 | 6 h | Only from the adult birthday cake (8.5, `8-lifecycle.md`): before it, the menu doesn't show them. +1 Health, then 6 h of protection (4.1, `4-passive.md`). Never refused, at Health 5 too |
 | Hospital | 40 min | None | 9 h | Only from the adult birthday cake, like the vitamins. +1 Health. Refused at Health 5 |
 
