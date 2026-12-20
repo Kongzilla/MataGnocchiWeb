@@ -41,7 +41,7 @@
 | Queue full, or an action already running or waiting that would come too soon after itself (5.1) | Button greyed out. Selecting it does nothing |
 | Any other reason (full, refused, not allowed by type) | Button still selectable. Selecting it plays a short "no" head shake with no other effect |
 
-**Food is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ its cap (its Happiness, never below 2, 4.2, `4-passive.md`).
+**Food (the restaurant included, 5.9) is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ its cap (its Happiness, never below 2, 4.2, `4-passive.md`).
 
 **Other refusals (head shake):** power nap at Energy ≥ 4 (≥ 1 during a coffee rush, 4.5, `4-passive.md`), doctor and hospital at Health 5, therapy at Happiness 5, video games for the artistic type, working out at Hunger < 2 (every type, 4.6, `4-passive.md`), reading, video games, arts and meditation for the active type at Energy > 3 ("too energetic"), activities, work and outings at Hygiene 0 (artistic: except arts and busking, see 4.4, `4-passive.md`), going to bed at Energy ≥ 3 (≥ 1 during a coffee rush), waking up (or cancelling a power nap) at Energy 0.
 
@@ -246,13 +246,18 @@ Paid treats, only from the adult birthday cake (8.5, `8-lifecycle.md`): before i
 
 | Outing | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|
+| Restaurant | 8 min | 6 | 3 h | +1 Happiness, then Hunger filled to 0.5 over its maximum, −0.5 Energy, the meal's Hygiene cost (−1, then −0.5 30 min later) |
 | Cinema | 10 min | 5 | 6 h | +1, +1.5 or +2 Happiness (one roll at completion, a third each), then +1 Hunger, −0.5 Energy, −1 Hygiene |
 | Barber | 10 min | 12 | 24 h | A new random haircut, +1 Happiness |
 | Spa | 20 min | 10 | 12 h | +1.5 Happiness, then +2.5 Energy, +1 Health |
 
 - **An outing is not an activity** (5.6): the Happiness pace, the nerd's 5 extra minutes and the type rolls don't apply, and no type refuses one (the active type goes out at any Energy). The coffee haste (5.1) does apply.
-- **Refused** only at Hygiene 0 (4.4, `4-passive.md`), by every type, the artistic one included. Allowed at full stats.
+- **Refused** at Hygiene 0 (4.4, `4-passive.md`), by every type, the artistic one included. The restaurant is also refused like a meal (below). Otherwise allowed at full stats.
 - An old pet's Intelligence decay (4.7, `4-passive.md`) doesn't restart.
+- **The restaurant is a meal** (4.2, `4-passive.md`): refused like one (5.2), at Hunger 5, at Happiness 1 or less (unless Hunger is below 1) and at the anorexic cap, and it costs the Hygiene of one (5.3). It is not a burger: the workout cooldown doesn't change (5.3).
+  - **It always goes 0.5 over the maximum:** never an overeat (that starts 1 point over), but always a hunger overflow: 0.5 more Happiness for the hyperphagic type, 0.5 less for the anorexic type.
+  - **The Happiness comes first,** so it raises the anorexic maximum, unlike a meal at home (4.2): from Happiness 3 and Hunger 2, the pet leaves with 3.5 of each (4 each, then the overflow's loss cuts both).
+  - Its +1 Happiness goes past the hyperphagic cap, not the depressive one (6, `6-types.md`).
 - **The cinema's popcorn is not a meal:** a full or sad pet can go, and there is no later Hygiene loss (4.4, `4-passive.md`), no overeating and no hunger overflow (4.2, `4-passive.md`). The anorexic hard cap still holds: the Happiness comes first, so it makes room for the Hunger. The depressive and hyperphagic Happiness caps hold too (6, `6-types.md`).
 - **The barber's haircut** (7.3, `7-visuals.md`) is one of the 12 others with equal chance, never the one the pet has. It shows when the action ends: until then, and after a cancel, the pet keeps its own. The mustache never changes. The price is high on purpose, so that most pets keep their own haircut. The +1 Happiness goes past the depressive cap, not the hyperphagic one (6, `6-types.md`).
 - **The spa's Happiness comes first,** so it raises a sad pet's Energy cap (4.5, `4-passive.md`) before the Energy: from Happiness 0 and Energy 2, the pet leaves with 4.5 Energy. It goes past neither the depressive nor the hyperphagic Happiness cap; the Energy and the Health are gained all the same.

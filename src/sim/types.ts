@@ -122,6 +122,7 @@ export const ACTION_IDS = [
   'deskJob',
   'manualLabor',
   'busking',
+  'restaurant',
   'cinema',
   'barber',
   'spa',

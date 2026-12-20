@@ -229,6 +229,7 @@ export const OFFERED_FROM_STEP: Readonly<Partial<Record<ActionId, 1 | 2>>> = {
   potato: 1,
   vitamins: 1,
   hospital: 1,
+  restaurant: 1,
   cinema: 1,
   barber: 1,
   spa: 1,
@@ -411,11 +412,23 @@ export const VITAMINS = {
 /** Hospital (5.7): the free way to heal, slow. */
 export const HOSPITAL = { durationMs: 40 * MINUTE_MS, cooldownMs: 9 * HOUR_MS, health: 1 } as const;
 
-/**
+/*
  * Outings (5.9): paid treats, from the adult cake. A pair is a random range: the lowest and the highest
- * value, every half point between them as likely. The cinema's popcorn is not a meal: none of the meal
- * rules apply to its Hunger.
+ * value, every half point between them as likely.
  */
+
+/**
+ * The restaurant (5.9) is a meal, out of `FOOD`. It has no Hunger gain: it always fills the pet to half a
+ * point over its maximum, so it overflows (4.2) but never overeats (a point over).
+ */
+export const RESTAURANT = {
+  durationMs: 8 * MINUTE_MS,
+  cost: 6,
+  cooldownMs: 3 * HOUR_MS,
+  happiness: 1,
+  energy: -0.5,
+} as const;
+/** The cinema's popcorn is not a meal: none of the meal rules apply to its Hunger. */
 export const CINEMA = {
   durationMs: 10 * MINUTE_MS,
   cost: 5,
@@ -524,7 +537,7 @@ export type JobId = keyof typeof JOB_SKILL;
 export const DEPRESSIVE_HAPPINESS_CAP = 3;
 /** Depressive type: extra roll after every completed activity, exempt from the cap (6). */
 export const DEPRESSIVE_ACTIVITY_ROLL = { chance: 0.15, happiness: 0.5 } as const;
-/** Hyperphagic type: no Happiness gain above this, except therapy, meditation and the hunger overflow (6). */
+/** Hyperphagic type: no Happiness gain above this, except therapy, meditation, the restaurant and the hunger overflow (6). */
 export const HYPERPHAGIC_HAPPINESS_CAP = 4;
 /** Active type: refuses reading, video games, arts and meditation while Energy is above this (6). */
 export const ACTIVE_CALM_MAX_ENERGY = 3;

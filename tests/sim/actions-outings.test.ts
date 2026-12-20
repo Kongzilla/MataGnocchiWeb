@@ -34,7 +34,9 @@ const guest = (type: PetType = 'regular', values: Partial<Record<DebugField, num
 /** A roll in the middle third: the cinema's +1.5 Happiness. */
 const MIDDLE = 0.5;
 
-const OUTINGS = ['cinema', 'barber', 'spa'] as const;
+const OUTINGS = ['restaurant', 'cinema', 'barber', 'spa'] as const;
+/** The outings that aren't meals: the pet can go whatever its Hunger and its Happiness. */
+const NOT_MEALS = ['cinema', 'barber', 'spa'] as const;
 
 describe('5.9 Outings: what they share', () => {
   it.each(OUTINGS)('%s is offered from the adult cake only', (id) => {
@@ -50,7 +52,7 @@ describe('5.9 Outings: what they share', () => {
     for (const type of ['depressive', 'nerd'] as const) {
       const s = guest(type);
       // The cinema draws its Happiness, the barber the haircut, nothing else.
-      expect(rollsAtCompletion(s, s.lastSeenAt, id), type).toBe(id === 'spa' ? 0 : 1);
+      expect(rollsAtCompletion(s, s.lastSeenAt, id), type).toBe(id === 'cinema' || id === 'barber' ? 1 : 0);
     }
   });
 
@@ -61,7 +63,7 @@ describe('5.9 Outings: what they share', () => {
     }
   });
 
-  it.each(OUTINGS)('%s is never refused for being full, sad, or by type', (id) => {
+  it.each(NOT_MEALS)('%s is never refused for being full, sad, or by type', (id) => {
     for (const values of [{ hunger: 5 }, { happiness: 5, energy: 5, health: 5 }, { happiness: 0 }, { energy: 0.5 }]) {
       const s = guest('regular', values);
       expect(actionStatus(s, s.lastSeenAt, id), JSON.stringify(values)).toEqual({ kind: 'available' });
@@ -99,6 +101,90 @@ describe('5.9 Outings: what they share', () => {
     expect(before).toBeGreaterThan(0);
     perform(s, s.lastSeenAt, id);
     expect(s.timers.intelligenceDecay).toBeGreaterThan(before);
+  });
+});
+
+describe('5.9 Restaurant', () => {
+  it('6 coins, +1 Happiness, Hunger filled, −0.5 Energy, a meal’s Hygiene, 3 h of cooldown from the completion', () => {
+    const s = guest();
+    const start = s.lastSeenAt;
+    expect(completedChanges(perform(s, start, 'restaurant'))).toEqual({
+      money: -6,
+      happiness: 1,
+      hunger: 3,
+      energy: -0.5,
+      hygiene: -1,
+    });
+    const end = start + 8 * MINUTE_MS;
+    expect(s.cooldownUntil).toEqual({ restaurant: end + 3 * HOUR_MS });
+    // The meal's later −0.5 Hygiene (4.4).
+    expect(s.mealHygieneDue).toEqual([end + 30 * MINUTE_MS]);
+  });
+
+  it('takes 8 min at every Happiness and for a nerd, 4 under the coffee haste', () => {
+    for (const s of [guest('regular', { happiness: 1.5 }), guest('regular', { happiness: 4.5 }), guest('nerd')]) {
+      expect(begin(s, s.lastSeenAt, 'restaurant') - s.lastSeenAt).toBe(8 * MINUTE_MS);
+    }
+    const wired = guest();
+    perform(wired, wired.lastSeenAt, 'coffee');
+    const start = wired.lastSeenAt;
+    expect(begin(wired, start, 'restaurant') - start).toBe(4 * MINUTE_MS);
+  });
+
+  it('is refused like a meal: full, or too sad unless starving', () => {
+    const refusal = (type: PetType, values: Partial<Record<DebugField, number>>) => {
+      const s = guest(type, values);
+      const st = actionStatus(s, s.lastSeenAt, 'restaurant');
+      return st.kind === 'refused' ? st.reason : st.kind;
+    };
+    expect(refusal('regular', { hunger: 5 })).toBe('hunger-full');
+    expect(refusal('regular', { hunger: 4.5 })).toBe('available');
+    expect(refusal('regular', { happiness: 1, hunger: 1 })).toBe('too-sad-to-eat');
+    expect(refusal('regular', { happiness: 1, hunger: 0.5 })).toBe('available');
+    expect(refusal('anorexic', { happiness: 3, hunger: 3 })).toBe('anorexic-hunger');
+    expect(refusal('anorexic', { happiness: 3, hunger: 2.5 })).toBe('available');
+    expect(refusal('active', { energy: 5 })).toBe('available');
+  });
+
+  it('never overeats: no event, no Fitness lost, and it doesn’t count for the next one', () => {
+    const s = guest('regular', { hunger: 4.5, fitness: 3 });
+    const before = s.lastSeenAt - HOUR_MS;
+    s.unpairedOvereatAt = before;
+    const events = perform(s, s.lastSeenAt, 'restaurant');
+    expect(events.some((e) => e.type === 'overate')).toBe(false);
+    expect(completedChanges(events)).toMatchObject({ hunger: 0.5 });
+    expect(completedChanges(events)).not.toHaveProperty('fitness');
+    expect(s.unpairedOvereatAt).toBe(before);
+  });
+
+  it('hyperphagic: the +1 and the hunger overflow’s +0.5 both go past the cap (4)', () => {
+    const s = guest('hyperphagic', { happiness: 3.5 });
+    expect(completedChanges(perform(s, s.lastSeenAt, 'restaurant'))).toMatchObject({ happiness: 1.5, hunger: 3 });
+    expect(s.stats.happiness).toBe(5);
+  });
+
+  it('depressive: stays under its cap (3)', () => {
+    const s = guest('depressive', { happiness: 2.5 });
+    expect(completedChanges(perform(s, s.lastSeenAt, 'restaurant'))).toMatchObject({ happiness: 0.5 });
+    const full = guest('depressive', { happiness: 3 });
+    expect(completedChanges(perform(full, full.lastSeenAt, 'restaurant'))).not.toHaveProperty('happiness');
+  });
+
+  it('anorexic: the +1 raises its Hunger cap first, then the overflow takes 0.5 Happiness', () => {
+    const s = guest('anorexic', { happiness: 3, hunger: 2 });
+    perform(s, s.lastSeenAt, 'restaurant');
+    // Filled to 4, then cut to the new Happiness.
+    expect(s.stats).toMatchObject({ happiness: 3.5, hunger: 3.5 });
+    // At the lowest cap (2): enough Hunger for the passive Health regen (4.1).
+    const low = guest('anorexic', { happiness: 2, hunger: 1 });
+    perform(low, low.lastSeenAt, 'restaurant');
+    expect(low.stats).toMatchObject({ happiness: 2.5, hunger: 2.5 });
+  });
+
+  it('is not a burger: the workout cooldown keeps its length (5.3)', () => {
+    const s = guest();
+    perform(s, s.lastSeenAt, 'restaurant');
+    expect(s.workoutCutStored).toBe(false);
   });
 });
 

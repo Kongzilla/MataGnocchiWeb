@@ -33,7 +33,7 @@ export const CATEGORIES: readonly Category[] = [
   },
   { id: 'healing', label: 'Healing', icon: 'icon.healing', items: ['doctor', 'therapy', 'vitamins', 'hospital'] },
   { id: 'work', label: 'Work', icon: 'icon.coin', items: ['deskJob', 'manualLabor', 'busking'] },
-  { id: 'outings', label: 'Outings', icon: 'icon.outings', items: ['cinema', 'barber', 'spa'] },
+  { id: 'outings', label: 'Outings', icon: 'icon.outings', items: ['restaurant', 'cinema', 'barber', 'spa'] },
 ];
 
 export function category(id: CategoryId): Category {
@@ -65,6 +65,7 @@ export const ACTION_LABELS: Readonly<Record<ActionId, string>> = {
   deskJob: 'Desk job',
   manualLabor: 'Manual labor',
   busking: 'Busking',
+  restaurant: 'Restaurant',
   cinema: 'Cinema',
   barber: 'Barber',
   spa: 'Spa',
@@ -96,6 +97,7 @@ export const ACTION_ICONS: Readonly<Record<ActionId, string>> = {
   deskJob: 'icon.item.deskJob',
   manualLabor: 'icon.item.manualLabor',
   busking: 'icon.item.busking',
+  restaurant: 'icon.item.restaurant',
   cinema: 'icon.item.cinema',
   barber: 'icon.item.barber',
   spa: 'icon.item.spa',

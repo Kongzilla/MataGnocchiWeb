@@ -497,6 +497,22 @@ export const ITEM_BUSKING = icon('icon.item.busking', [
   '............',
 ]);
 
+/** Restaurant: a plate of pasta, a fork standing behind it. */
+export const ITEM_RESTAURANT = icon('icon.item.restaurant', [
+  '.......k.k.k',
+  '...kk..kgkgk',
+  '..krrk.kgggk',
+  '.kkrrkk.kgk.',
+  '.kyrryykkgk.',
+  'kyoyyoyykgk.',
+  'kyyoyyoyykk.',
+  'kkkkkkkkkkkk',
+  'kwwwwwwwwwwk',
+  '.kwwwwwwwwk.',
+  '..kkkkkkkk..',
+  '............',
+]);
+
 /** Cinema: a clapperboard. */
 export const ITEM_CINEMA = icon('icon.item.cinema', [
   '........kkk.',
@@ -576,6 +592,7 @@ export const MENU_ICON_SPRITES: readonly Sprite[] = [
   ITEM_DESK_JOB,
   ITEM_MANUAL_LABOR,
   ITEM_BUSKING,
+  ITEM_RESTAURANT,
   ITEM_CINEMA,
   ITEM_BARBER,
   ITEM_SPA,

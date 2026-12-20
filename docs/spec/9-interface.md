@@ -57,7 +57,7 @@ What the main screen shows in each phase:
 | Activities | Gamepad and tennis racket with ball | Reading, video games, working out, arts, go for a walk, gardening, meditation (the last two from the old birthday cake, 5.6, `5-actions.md`) |
 | Healing | Green medkit | Doctor, therapy, vitamins, hospital (the last two from the adult birthday cake, 5.7, `5-actions.md`) |
 | Work | Coin | Desk job, manual labor, busking |
-| Outings | Buildings with lit windows | Cinema, barber, spa (the whole category from the adult birthday cake, 5.9, `5-actions.md`) |
+| Outings | Buildings with lit windows | Restaurant, cinema, barber, spa (the whole category from the adult birthday cake, 5.9, `5-actions.md`) |
 
 - Two levels: the category icons, then the items of the chosen category. A category with nothing for the pet yet (Outings before the adult cake) is left out. Both are **tiles**, on every screen size: **four per row** for the categories, so that all seven fit in two rows, and **three per row** for the items.
 - **Title row:** at the top of the menu, always in view. The items have **Back** at the left (a pixel-art U-turn arrow), then the category's icon and name; the categories have the title "Actions", 12 px in from the tiles' left edge, and no Back. **Close** (a pixel-art ×) is at the right. Both are at least 48 px tall.

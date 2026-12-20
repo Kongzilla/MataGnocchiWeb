@@ -41,6 +41,7 @@ import {
   NERD_WALK_BAD,
   OFFERED_FROM_STEP,
   OVEREAT,
+  RESTAURANT,
   POWER_NAP,
   READING,
   SALAD_HEALTH_BONUS,
@@ -85,9 +86,9 @@ function isFood(id: ActionId): id is FoodId {
   return id in FOOD;
 }
 
-/** Meals (4.2, 5.3): food that isn't a drink. They cost Hygiene, and can overeat and overflow. */
+/** Meals (4.2, 5.3): food that isn't a drink, and the restaurant (5.9). They cost Hygiene and can overflow. */
 function isMeal(id: ActionId): boolean {
-  return isFood(id) && !FOOD[id].drink;
+  return id === 'restaurant' || (isFood(id) && !FOOD[id].drink);
 }
 
 /** Activities (5.6): the actions the depressive and nerd types' extra rolls and the nerd's longer durations apply to. */
@@ -106,7 +107,7 @@ export function isActivity(id: ActionId): boolean {
 }
 
 /** Outings (5.9): not activities, so no type roll, no Happiness pace and no refusal by type. */
-const OUTINGS: ReadonlySet<ActionId> = new Set<ActionId>(['cinema', 'barber', 'spa']);
+const OUTINGS: ReadonlySet<ActionId> = new Set<ActionId>(['restaurant', 'cinema', 'barber', 'spa']);
 
 // ---------- Durations, cooldowns, costs ----------
 
@@ -182,6 +183,8 @@ function baseDurationMs(s: GameState, id: ActionId): number {
       return MANUAL_LABOR.durationMs;
     case 'busking':
       return BUSKING.durationMs;
+    case 'restaurant':
+      return RESTAURANT.durationMs;
     case 'cinema':
       return CINEMA.durationMs;
     case 'barber':
@@ -233,6 +236,8 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
       return manualLaborCooldownMs(s.stats.fitness);
     case 'busking':
       return BUSKING.cooldownMs;
+    case 'restaurant':
+      return RESTAURANT.cooldownMs;
     case 'cinema':
       return CINEMA.cooldownMs;
     case 'barber':
@@ -255,6 +260,7 @@ export function actionCost(s: GameState, id: ActionId): number {
   if (id === 'doctor') return DOCTOR.costByAgeStep[s.birthdaysCelebrated]!;
   if (id === 'therapy') return THERAPY.cost;
   if (id === 'vitamins') return VITAMINS.cost;
+  if (id === 'restaurant') return RESTAURANT.cost;
   if (id === 'cinema') return CINEMA.cost;
   if (id === 'barber') return BARBER.cost;
   if (id === 'spa') return SPA.cost;
@@ -290,7 +296,7 @@ function foodRefusal(s: GameState, meal: boolean): RefusalReason | null {
  */
 export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null {
   const { stats } = s;
-  if (isFood(id)) {
+  if (isFood(id) || isMeal(id)) {
     const refusal = foodRefusal(s, isMeal(id));
     if (refusal) return refusal;
   }
@@ -644,14 +650,25 @@ function statChanges(before: Stats, after: Stats): Partial<Record<StatKey, numbe
 // ---------- Effects ----------
 
 /** Where a Happiness gain comes from: some sources are exempt from a type's cap (4.3, 6). */
-type HappinessSource = 'normal' | 'therapy' | 'walk' | 'meditation' | 'barber' | 'depressiveRoll' | 'hungerOverflow';
+type HappinessSource =
+  | 'normal'
+  | 'therapy'
+  | 'walk'
+  | 'meditation'
+  | 'restaurant'
+  | 'barber'
+  | 'depressiveRoll'
+  | 'hungerOverflow';
 
 const HAPPINESS_CAPS: Partial<Record<PetType, { cap: number; exempt: ReadonlySet<HappinessSource> }>> = {
   depressive: {
     cap: DEPRESSIVE_HAPPINESS_CAP,
     exempt: new Set(['therapy', 'walk', 'meditation', 'barber', 'depressiveRoll']),
   },
-  hyperphagic: { cap: HYPERPHAGIC_HAPPINESS_CAP, exempt: new Set(['therapy', 'meditation', 'hungerOverflow']) },
+  hyperphagic: {
+    cap: HYPERPHAGIC_HAPPINESS_CAP,
+    exempt: new Set(['therapy', 'meditation', 'restaurant', 'hungerOverflow']),
+  },
 };
 
 /** The most a gain from `source` can raise Happiness to, for this pet type. */
@@ -872,6 +889,19 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
 }
 
 /**
+ * The restaurant (5.9): a meal that fills the pet to its maximum, and always goes half a point over it. The
+ * Happiness first: it raises the anorexic maximum, unlike a meal at home.
+ */
+function dine(s: GameState, at: number, c: Completion): void {
+  pay(s, -actionCost(s, 'restaurant'));
+  gainHappiness(s, RESTAURANT.happiness, 'restaurant');
+  changeStat(s, 'hunger', hungerMax(s) - s.stats.hunger);
+  changeStat(s, 'energy', RESTAURANT.energy);
+  mealHygiene(s, at);
+  hungerOverflow(s, c);
+}
+
+/**
  * Burger and the workout (5.3): a running workout cooldown that hasn't had a cut ends
  * BURGER_WORKOUT_CUT_MS earlier, never before `at` (the rest is lost). With none running, the cut is
  * stored for the next workout. Nothing while a cut is stored or once the running cooldown is cut.
@@ -944,7 +974,7 @@ function restartIntelligenceDecay(s: GameState): void {
 
 function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEvent[]): void {
   // The anorexic type's food never overdraws (4.3, 6).
-  const c: Completion = { overdrawn: false, exempt: isFood(a.id) && s.petType === 'anorexic' };
+  const c: Completion = { overdrawn: false, exempt: isMeal(a.id) && s.petType === 'anorexic' };
   if (isFood(a.id)) {
     eat(s, a.id, at, events, c);
     return;
@@ -1057,6 +1087,9 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       pay(s, buskingPay(s.stats.art, randomFloat(s)));
       buskingEnergy(s, at);
       changeStat(s, 'hygiene', BUSKING.hygiene); // nothing at Hygiene 0 (artistic): no overflow (4.0)
+      return;
+    case 'restaurant':
+      dine(s, at, c);
       return;
     case 'cinema':
       // The Happiness first: it raises the anorexic Hunger cap (4.2) before the popcorn. Not a meal,
