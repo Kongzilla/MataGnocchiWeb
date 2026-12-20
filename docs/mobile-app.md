@@ -14,7 +14,7 @@ Picked by the user, with what was left aside:
 
 | Question | Chosen | Left aside |
 |---|---|---|
-| A menu longer than the space | Tiles, three per row | Rows that scroll (3 or 4 items in view); shrinking the pet while the menu is open (the picture jumps) |
+| A menu longer than the space | Tiles, three per row (four for the categories since milestone 9, when the seventh came) | Rows that scroll (3 or 4 items in view); shrinking the pet while the menu is open (the picture jumps) |
 | Phone held sideways | Works both ways | Upright only: iPhone and browsers can't be locked |
 | New version | Silent, on coming back | A button (nags); at once (interrupts) |
 | App icon | Whole pet on tomato red | Cream (pale on light wallpapers), basil green, a close-up (arms cut off) |
