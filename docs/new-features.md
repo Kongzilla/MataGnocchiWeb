@@ -1,6 +1,6 @@
 # New features: agreed design and roadmap
 
-Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 8 and part 1 of milestone 9 are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
+Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 8 and parts 1 and 2 of milestone 9 are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
 
 **How to use this file**
 - `docs/spec/` stays the source of truth for what the game does. When a milestone below is built, its rules move into the spec, with the code and the tests, and its section here is deleted.
@@ -17,7 +17,7 @@ Agreed with the user on 2026-12-18, after a full review against the spec as of b
 | 7 (done) | Adult and old age rules, therapy (spec 4.1, 4.3, 4.5 to 4.7, 5.7) | Small changes to existing rules |
 | 8 (done) | The action queue (spec 4.5, 5.1, 9.0, 9.1, 9.3) | Changes the busy rules and the layout once, before many actions are added |
 | 9, part 1 (done) | Vitamins, hospital, gardening and meditation (spec 4.1, 5.6, 5.7, 9.3) | Existing menu categories, one new rule (the vitamins' protection) |
-| 9, part 2 | The Outings category, cinema, barber, spa | Ordinary timed actions: mostly art. A new light effect for the cinema |
+| 9, part 2 (done) | The Outings category, cinema, barber, spa (spec 5.9, 7.1, 9.3) | Ordinary timed actions: mostly art. A new light effect for the cinema |
 | 9, part 3 | Restaurant, drinks with friends | The most art, and the random looks |
 | 10 | Illness and fame | New systems. Illness needs the hospital and the vitamins |
 | 11 | Board games | First minigames: they pay for the shared minigame code. Start with rock paper scissors, which reuses the existing faces |
@@ -28,64 +28,50 @@ Each milestone, or part of one, gets its own branch, its own plan and its own pu
 
 ---
 
-## Milestone 9, parts 2 and 3: outings
+## Milestone 9, part 3: the restaurant and drinks with friends
 
-Part 1 (vitamins, hospital, gardening, meditation) is built: its rules and looks are in the spec (4.1, 5.6, 5.7, 9.3).
+Parts 1 (vitamins, hospital, gardening, meditation) and 2 (the Outings category, the cinema, the barber, the spa) are built: their rules and looks are in the spec (4.1, 5.6, 5.7, 5.9, 7.1, 9.3).
 
 ### Decided
 
-**Menu:** a new **Outings** category, shown from the adult cake: restaurant, cinema, drinks with friends, barber, spa.
+**Menu:** two more items in the **Outings** category, in this order: restaurant, cinema, drinks with friends, barber, spa.
 
 | Action | From | Duration | Cooldown | Price | Effects |
 |---|---|---|---|---|---|
 | Restaurant | Adult | 3 min | 3 h | 6 | Hunger filled to 0.5 over its maximum, +1 Happiness, −0.5 Energy, the meal's Hygiene cost (−1, then −0.5) |
-| Cinema | Adult | 10 min | 6 h | 4 | +1.5 Happiness, +1 Hunger, −0.5 Energy |
 | Drinks with friends | Adult | 16 min | 15 h | 5 to 10, random | +1 to +2 Happiness, −0.5 to +1.5 Energy, −1 to +2 Hunger (each random), −0.5 Health |
-| Barber | Adult | 10 min | 24 h | 12 | A new random haircut, +1 Happiness |
-| Spa | Adult | 20 min | 12 h | 10 | +2.5 Energy, +1.5 Happiness, +1 Health |
 
 **Happiness caps.** Each type has one reason that gets past its cap: *care and connection* for the depressive type, *indulgence* for the hyperphagic type.
 
 | Source | Past the depressive cap (3) | Past the hyperphagic cap (4) |
 |---|---|---|
-| Barber | Yes | No |
 | Restaurant (the +1 and the overflow's +0.5) | No | Yes |
 | Drinks with friends | No | Yes |
-| Cinema, spa | No | No |
 
-**Coffee haste** (spec 5.1) halves all of these. **The Happiness pace** (spec 5.6) doesn't apply to them.
+**The rules of every outing** (spec 5.9) hold: refused at Hygiene 0, no Happiness pace, no type rolls, halved by the coffee haste, all-or-nothing.
 
 **Restaurant**
 - It is a **meal**: refused at Hunger 5 and at Happiness ≤ 1 (unless Hunger < 1), and at the anorexic cap.
 - Going 0.5 over never costs Fitness (an overeat starts at 1 point), but it counts as an overflow. Hyperphagic: +0.5 Happiness more. Anorexic: −0.5, so +0.5 in total.
 
-**Cinema:** the popcorn is **not a meal**: a full or sad pet can go, and there is no Hygiene cost, overeating or overflow effect. The anorexic hard cap still holds.
-
 **Drinks with friends**
 - Needs at least 10 coins. The menu shows "5-10".
 - The Hunger is applied after the Happiness, because of the anorexic cap.
-
-**Barber**
-- The new haircut is random, and never the one the pet has. The high price is on purpose: most players should keep their pet's own haircut.
 
 ### What they look like
 - **Restaurant:** one of three loops, picked at random for the whole meal.
   - Italian: pasta, a glass of wine, ice cream.
   - Asian: tempura, ramen, a beer.
   - Mexican: nachos with two dips (guacamole and salsa), a taco, an agua fresca.
-- **Cinema:** dark (the night filter, without the moon), a few rows of empty red seats, the screen's light flashing on the pet. It eats from a theater popcorn box, then drinks a soda. Its eyes loop between normal, drooping and sad, and screwed shut with the mouth open. The flashing light is drawn after the filter, so it stays bright.
 - **Drinks with friends:** an evening café terrace with string lights. The pet sits in the middle behind a small round table, a friend on each side: **two gnocchis**, one male, one female, with random haircuts and types, different each time. Each one has a random drink: soda, coffee, beer or wine. They chat, clink glasses, sip, then one tells a joke and they all laugh.
   - The friends keep the body color of their own type. The paler depressive pet may then be recognized beside them: the user accepts this, since it is meant to be a distinguishable trait. It is an exception to the "never a gnocchi" rule of the doctor and the passers-by (spec 5.7, 5.8), which stays for them.
-- **Barber:** the pet sits in a barber chair facing us. Sinks and shampoo bottles behind it, and a mirror elsewhere, **not right behind the pet**, drawn with a plain thick "glass" reflection (it never shows the pet). The hairdresser is a round ravioli standing behind the pet. Two sub-sequences: cutting, with bits of hair flying, then a blow dryer, the pet's eyes screwed shut (> <), its hair still.
 
 ### Notes for building them
-- **Outings** is a seventh category, so the categories take a third row of tiles and a small window may scroll. Its place and its icon are still to decide.
-- **Cinema:** the pet's screen is drawn as world, night filter, overlay (`Scene` in `src/ui/scene.ts`). The flashing light needs one more layer after the filter.
 - **Drinks:** the price is random, so the check uses 10 and the charge is rolled at the end. The menu shows "5-10", but a price is a single number today (`actionCost`).
 - **Friends:** props may never use the gnocchi's body colors (tested, spec 7.1): the two friends need an agreed exception there.
 - **Random looks** (the restaurant's loop, the friends): suggested from a hash of the action's start time, like the idle trips (`idleTrip.ts`), so nothing goes in the save.
 - **Restaurant:** it is a meal but not in `FOOD`, so every check that uses `isFood` needs a look.
-- **Both parts raise `SAVE_VERSION`,** even if their migration changes nothing: an older copy of the game can't read a save with an action it doesn't know.
+- **It raises `SAVE_VERSION`,** even if the migration changes nothing: an older copy of the game can't read a save with an action it doesn't know.
 
 ### To confirm
 
@@ -93,9 +79,6 @@ Part 1 (vitamins, hospital, gardening, meditation) is built: its rules and looks
 |---|---|
 | Steps and odds of the random ranges (drinks) | Steps of 0.5 (1 coin for the price), all values as likely |
 | The drinks' Hunger roll and the meal rules | Like the popcorn: not a meal |
-| Too dirty (Hygiene 0) | Refuses the outings, like an activity |
-| When the cinema's Hunger is applied | After the Happiness, like the drinks |
-| Look of the spa | Draft with the user |
 | The friends' "male" and "female" looks | By haircut. Draft with the user |
 
 ---
