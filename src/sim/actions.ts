@@ -85,6 +85,11 @@ function isFood(id: ActionId): id is FoodId {
   return id in FOOD;
 }
 
+/** Meals (4.2, 5.3): food that isn't a drink. They cost Hygiene, and can overeat and overflow. */
+function isMeal(id: ActionId): boolean {
+  return isFood(id) && !FOOD[id].drink;
+}
+
 /** Activities (5.6): the actions the depressive and nerd types' extra rolls and the nerd's longer durations apply to. */
 const ACTIVITIES: ReadonlySet<ActionId> = new Set<ActionId>([
   'reading',
@@ -269,6 +274,16 @@ function refusedWhenDirty(s: GameState, id: ActionId): boolean {
   return !(s.petType === 'artistic' && DIRTY_ALLOWED_ARTISTIC.has(id));
 }
 
+/** Why the pet refuses to eat (5.2), or null. `meal` is false for a drink, allowed at full Hunger. */
+function foodRefusal(s: GameState, meal: boolean): RefusalReason | null {
+  const { hunger, happiness } = s.stats;
+  if (meal && hunger >= STAT_MAX) return 'hunger-full';
+  // Too sad to eat, unless starving (4.3).
+  if (happiness <= FOOD_REFUSAL_SAD.maxHappiness && hunger >= FOOD_REFUSAL_SAD.minHunger) return 'too-sad-to-eat';
+  if (s.petType === 'anorexic' && hunger >= hungerMax(s)) return 'anorexic-hunger';
+  return null;
+}
+
 /**
  * Why the pet refuses this action right now (head shake), or null. Ignores busy, asleep,
  * cooldowns and money (an action the pet can't afford is greyed out instead, see actionStatus).
@@ -276,13 +291,8 @@ function refusedWhenDirty(s: GameState, id: ActionId): boolean {
 export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null {
   const { stats } = s;
   if (isFood(id)) {
-    // Drinks (coffee, water) are allowed at full Hunger.
-    if (!FOOD[id].drink && stats.hunger >= STAT_MAX) return 'hunger-full';
-    // Too sad to eat, unless starving (4.3).
-    if (stats.happiness <= FOOD_REFUSAL_SAD.maxHappiness && stats.hunger >= FOOD_REFUSAL_SAD.minHunger) {
-      return 'too-sad-to-eat';
-    }
-    if (s.petType === 'anorexic' && stats.hunger >= hungerMax(s)) return 'anorexic-hunger';
+    const refusal = foodRefusal(s, isMeal(id));
+    if (refusal) return refusal;
   }
   switch (id) {
     case 'powerNap':
@@ -794,23 +804,32 @@ function bonusAvailable(lastAt: number | null, at: number, windowMs: number): bo
   return ready === null || at >= ready;
 }
 
+/** A meal's Hygiene (4.4): −1 now, −0.5 more 30 min later, applied by the minute step. */
+function mealHygiene(s: GameState, at: number): void {
+  changeStat(s, 'hygiene', -MEAL_HYGIENE.cost);
+  s.mealHygieneDue.push(at + MEAL_HYGIENE.delayMs);
+}
+
+/** Hunger overflow (4.2): what a meal going over the maximum by any amount does, after its own effects. */
+function hungerOverflow(s: GameState, c: Completion): void {
+  if (s.petType === 'hyperphagic') gainHappiness(s, HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC, 'hungerOverflow');
+  if (s.petType === 'anorexic') loseHappiness(s, HUNGER_OVERFLOW_HAPPINESS_ANOREXIC, c);
+}
+
 function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Completion): void {
   const food = FOOD[id];
+  const meal = isMeal(id);
   // The anorexic maximum is its cap before the meal's own effects. The hard cap still applies
   // afterwards: a Happiness loss below (ketchup, the overflow) cuts Hunger to the new cap.
   const max = hungerMax(s);
   pay(s, -actionCost(s, id));
-  if (!food.drink) {
-    // −1 now, −0.5 more 30 min later (applied by the minute step, 4.4).
-    changeStat(s, 'hygiene', -MEAL_HYGIENE.cost);
-    s.mealHygieneDue.push(at + MEAL_HYGIENE.delayMs);
-  }
+  if (meal) mealHygiene(s, at);
 
   const hunger = s.stats.hunger;
   const target = hunger + food.hunger;
   // Overeating only counts against a maximum of 5: below it, the anorexic cap just cuts the meal.
   // Meals only: a drink is allowed at Hunger 5 and never costs Fitness (4.2).
-  if (!food.drink && max === STAT_MAX && target >= max + OVEREAT.margin) {
+  if (meal && max === STAT_MAX && target >= max + OVEREAT.margin) {
     events.push({ type: 'overate', at, fitnessLoss: overeatFitnessLoss(s, at) });
   }
   changeStat(s, 'hunger', Math.max(hunger, Math.min(target, max)) - hunger);
@@ -844,11 +863,7 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
       break;
   }
 
-  // Hunger overflow (4.2): meals only, any amount over the maximum, after the meal's own effects.
-  if (!food.drink && target > max) {
-    if (s.petType === 'hyperphagic') gainHappiness(s, HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC, 'hungerOverflow');
-    if (s.petType === 'anorexic') loseHappiness(s, HUNGER_OVERFLOW_HAPPINESS_ANOREXIC, c);
-  }
+  if (meal && target > max) hungerOverflow(s, c);
 }
 
 /**
