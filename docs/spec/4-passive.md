@@ -79,7 +79,8 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - Eating a meal costs −1 Hygiene when it completes, then −0.5 more 30 min later. Drinks (coffee, water) don't count as meals. The later loss counts as a passive loss: it is applied in the minute step whose end reaches it (3.3, `1-3-core.md`), awake or asleep, one for each meal, and a reset clears the ones still waiting (8.4, `8-lifecycle.md`).
 - Working out costs −2 Hygiene, or −2.5 for the active type from Fitness 1 to 2.5 (4.6).
 - Work costs Hygiene, every type (5.8, `5-actions.md`): −1.5 for the desk job and busking, −2.5 for manual labor.
-- Hygiene doesn't overflow (4.0): at Hygiene 0, its decay, meal and work costs have no effect. The only Hygiene-0 damage is H4 (−0.5 Health every 6 h, awake or asleep).
+- So does the cinema (5.9, `5-actions.md`): −1.
+- Hygiene doesn't overflow (4.0): at Hygiene 0, its decay, meal, work and outing costs have no effect. The only Hygiene-0 damage is H4 (−0.5 Health every 6 h, awake or asleep).
 - Hygiene < 2 (1.5 and below), awake: the happiness decay is 1 h faster (4.3).
 - **Too dirty:** at Hygiene 0, the pet refuses all activities (5.6, `5-actions.md`), work (5.8, `5-actions.md`) and outings (5.9, `5-actions.md`) with a head shake. Exception: the artistic type can still do arts and busking. Food, sleeping, bathing and healing stay available. An action already running when Hygiene reaches 0 completes normally.
 

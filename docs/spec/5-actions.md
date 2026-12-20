@@ -246,14 +246,14 @@ Paid treats, only from the adult birthday cake (8.5, `8-lifecycle.md`): before i
 
 | Outing | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|
-| Cinema | 10 min | 4 | 6 h | +1.5 Happiness, then +1 Hunger, −0.5 Energy |
+| Cinema | 10 min | 5 | 6 h | +1, +1.5 or +2 Happiness (one roll at completion, a third each), then +1 Hunger, −0.5 Energy, −1 Hygiene |
 | Barber | 10 min | 12 | 24 h | A new random haircut, +1 Happiness |
 | Spa | 20 min | 10 | 12 h | +1.5 Happiness, then +2.5 Energy, +1 Health |
 
 - **An outing is not an activity** (5.6): the Happiness pace, the nerd's 5 extra minutes and the type rolls don't apply, and no type refuses one (the active type goes out at any Energy). The coffee haste (5.1) does apply.
 - **Refused** only at Hygiene 0 (4.4, `4-passive.md`), by every type, the artistic one included. Allowed at full stats.
 - An old pet's Intelligence decay (4.7, `4-passive.md`) doesn't restart.
-- **The cinema's popcorn is not a meal:** a full or sad pet can go, and there is no Hygiene cost, no overeating and no hunger overflow (4.2, `4-passive.md`). The anorexic hard cap still holds: the Happiness comes first, so it makes room for the Hunger. The depressive and hyperphagic Happiness caps hold too (6, `6-types.md`).
+- **The cinema's popcorn is not a meal:** a full or sad pet can go, and there is no later Hygiene loss (4.4, `4-passive.md`), no overeating and no hunger overflow (4.2, `4-passive.md`). The anorexic hard cap still holds: the Happiness comes first, so it makes room for the Hunger. The depressive and hyperphagic Happiness caps hold too (6, `6-types.md`).
 - **The barber's haircut** (7.3, `7-visuals.md`) is one of the 12 others with equal chance, never the one the pet has. It shows when the action ends: until then, and after a cancel, the pet keeps its own. The mustache never changes. The price is high on purpose, so that most pets keep their own haircut. The +1 Happiness goes past the depressive cap, not the hyperphagic one (6, `6-types.md`).
 - **The spa's Happiness comes first,** so it raises a sad pet's Energy cap (4.5, `4-passive.md`) before the Energy: from Happiness 0 and Energy 2, the pet leaves with 4.5 Energy. It goes past neither the depressive nor the hyperphagic Happiness cap; the Energy and the Health are gained all the same.
 - **Cinema look:** a dark room (7.1, `7-visuals.md`), the pet in the middle of the front row, two darker rows of empty red seats behind it. It eats popcorn from a striped box, then drinks a soda. The light and its face follow the film: white and pale blue, the eyes open; blue, with sad eyebrows, drooping eyes and a tear; yellow, laughing with the eyes screwed shut. The cane is put aside.

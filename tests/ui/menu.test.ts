@@ -116,7 +116,7 @@ describe('outings in the menu (5.9, 9.3)', () => {
   it('holds the outings, with their prices', () => {
     const s = petWithCakes('regular', 1, { age: 25 });
     expect(itemViews(s, s.lastSeenAt, 'outings')).toMatchObject([
-      { id: 'cinema', label: 'Cinema', price: 4 },
+      { id: 'cinema', label: 'Cinema', price: 5 },
       { id: 'barber', label: 'Barber', price: 12 },
       { id: 'spa', label: 'Spa', price: 10 },
     ]);

@@ -412,16 +412,18 @@ export const VITAMINS = {
 export const HOSPITAL = { durationMs: 40 * MINUTE_MS, cooldownMs: 9 * HOUR_MS, health: 1 } as const;
 
 /**
- * Outings (5.9): paid treats, from the adult cake. The cinema's popcorn is not a meal: none of the meal
+ * Outings (5.9): paid treats, from the adult cake. A pair is a random range: the lowest and the highest
+ * value, every half point between them as likely. The cinema's popcorn is not a meal: none of the meal
  * rules apply to its Hunger.
  */
 export const CINEMA = {
   durationMs: 10 * MINUTE_MS,
-  cost: 4,
+  cost: 5,
   cooldownMs: 6 * HOUR_MS,
-  happiness: 1.5,
+  happiness: [1, 2],
   hunger: 1,
   energy: -0.5,
+  hygiene: -1,
 } as const;
 /** A new random haircut, never the current one (`rollNewHaircut`). */
 export const BARBER = { durationMs: 10 * MINUTE_MS, cost: 12, cooldownMs: 24 * HOUR_MS, happiness: 1 } as const;

@@ -61,7 +61,7 @@ import {
 import type { BuskingPayRow, JobId } from './constants';
 import { birthdayPending, checkHealthDeath, rollNewHaircut, updateFitnessBonus } from './lifecycle';
 import { queueSlots, trimQueue } from './queue';
-import { randomFloat } from './rng';
+import { randomFloat, randomInt } from './rng';
 import { checkAwayBedtime, checkCollapse, enterBed } from './sleep';
 import { changeStat, hungerMax } from './stats';
 import { syncConditionalTimers } from './timers';
@@ -787,6 +787,11 @@ function overeatFitnessLoss(s: GameState, at: number): number {
   return 0;
 }
 
+/** One random number: a value from `min` to `max`, both included, every `step` as likely. */
+function rollRange(s: GameState, [min, max]: readonly [number, number], step = STAT_STEP): number {
+  return min + randomInt(s, 0, (max - min) / step) * step;
+}
+
 function pay(s: GameState, coins: number): void {
   s.stats.money = Math.max(0, s.stats.money + coins);
 }
@@ -1057,9 +1062,10 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       // The Happiness first: it raises the anorexic Hunger cap (4.2) before the popcorn. Not a meal,
       // so it never goes through `eat`.
       pay(s, -actionCost(s, 'cinema'));
-      gainHappiness(s, CINEMA.happiness);
+      gainHappiness(s, rollRange(s, CINEMA.happiness));
       changeStat(s, 'hunger', CINEMA.hunger);
       changeStat(s, 'energy', CINEMA.energy);
+      changeStat(s, 'hygiene', CINEMA.hygiene);
       return;
     case 'barber':
       pay(s, -actionCost(s, 'barber'));
