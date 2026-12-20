@@ -3,7 +3,10 @@ import type { Animation, PoseFrame } from '../render/animation';
 import { BIRTHDAY_STATUSES, appearanceFromState } from '../render/appearance';
 import type { Appearance } from '../render/appearance';
 import { composeAppearance, pickAnimation } from '../render/compose';
-import { PET_SCREEN_ORIGIN, TRANSPARENT } from '../render/constants';
+import type { DrawCommand } from '../render/compose';
+import { PET_SCREEN_ORIGIN, SCREEN_LIGHTS, TRANSPARENT } from '../render/constants';
+import type { ScreenLightName } from '../render/constants';
+import { litEdges } from '../render/light';
 import type { Recolor } from '../render/palette';
 import { sceneryCommands } from '../render/scenery';
 import type { Scenery } from '../render/scenery';
@@ -97,12 +100,12 @@ export function barCommands(stat: BarStat, value: number, x: number, y: number, 
 }
 
 /** A line of the pixel font (`font.<char>`), right-aligned: `right` is the first column after it. */
-export function textCommands(text: string, right: number, y: number): ScreenCommand[] {
+export function textCommands(text: string, right: number, y: number, recolor: Recolor | null = null): ScreenCommand[] {
   const glyphs = [...text].map((c) => uiSprite(`font.${c}`));
   const width = glyphs.reduce((w, g) => w + g.width, 0) + FONT_SPACING * (glyphs.length - 1);
   let x = right - width;
   return glyphs.map((sprite) => {
-    const cmd = { sprite, x, y, recolor: null };
+    const cmd = { sprite, x, y, recolor };
     x += sprite.width + FONT_SPACING;
     return cmd;
   });
@@ -144,14 +147,16 @@ export function isIdleTrip(animation: Animation): boolean {
   return animation.name === 'pose.idle.trip';
 }
 
-/** The game screen in drawing order: background, world, night filter, overlay. */
+/** The game screen in drawing order: background, world, filter, glow, overlay. */
 export interface Scene {
   /** The screen's background color: night blue while sleeping in bed (5.4), else the day color. */
   background: string;
   /** The scenery behind the pet, the pet with its props, the scenery in front of it. */
   world: ScreenCommand[];
-  /** At night, the background and the world are multiplied by this color; null by day. */
+  /** At night or in a dark room (7.1), the background and the world are multiplied by this color; else null. */
   filter: string | null;
+  /** Drawn after the filter, so it stays bright: the edges lit by a cinema screen (7.1). Empty in every other pose. */
+  glow: ScreenCommand[];
   /** Drawn last and never filtered: the Health bar, the moon, the busy clock. */
   overlay: ScreenCommand[];
 }
@@ -163,22 +168,29 @@ export function isNight(s: GameState): boolean {
 
 /**
  * Everything to draw on the game screen, back to front: the background, the scenery behind the
- * pet, the pet with its props, the scenery in front of it, the night filter, then the Health bar, moon
- * and busy clock on top.
+ * pet, the pet with its props, the scenery in front of it, the filter (the night, a dark room), the
+ * edges lit by a cinema screen, then the Health bar, moon and busy clock on top.
  */
 export function sceneLayers(input: SceneInput): Scene {
   const night = isNight(input.state);
+  const { world, overlay, light, glow = [] } = drawnLayers(input);
   return {
     background: night ? NIGHT_BG : SCREEN_BG,
-    filter: night ? NIGHT_FILTER : null,
-    ...worldAndOverlay(input),
+    world,
+    filter: night ? NIGHT_FILTER : light ? SCREEN_LIGHTS[light].filter : null,
+    glow,
+    overlay,
   };
 }
 
-/** The scene's sprites as one list, back to front (the world, then the overlay). */
+/** A scene's sprites as one list, back to front (the world, the glow, then the overlay). */
+export function layersInOrder({ world, glow, overlay }: Scene): ScreenCommand[] {
+  return [...world, ...glow, ...overlay];
+}
+
+/** The same, for the scene of this input. */
 export function sceneCommands(input: SceneInput): ScreenCommand[] {
-  const { world, overlay } = sceneLayers(input);
-  return [...world, ...overlay];
+  return layersInOrder(sceneLayers(input));
 }
 
 /**
@@ -193,7 +205,12 @@ function birthdayMoment(input: SceneInput, animations: ReadonlyMap<string, Anima
   return { animation: cake, frame: cake.frames[i]!, elapsedMs: realNow - effects.birthdayStartedAt! };
 }
 
-function worldAndOverlay(input: SceneInput): Pick<Scene, 'world' | 'overlay'> {
+/** The sprites of each layer, and the light of the screen in a dark room. */
+interface DrawnLayers extends Pick<Scene, 'world' | 'overlay'>, Partial<Pick<Scene, 'glow'>> {
+  light?: ScreenLightName;
+}
+
+function drawnLayers(input: SceneInput): DrawnLayers {
   const { state: s, realNow, effects } = input;
   const { library, animations, sceneries } = input.assets ?? GAME_ASSETS;
   const birthday = birthdayMoment(input, animations);
@@ -205,7 +222,7 @@ function worldAndOverlay(input: SceneInput): Pick<Scene, 'world' | 'overlay'> {
   const [ox, oy] = PET_SCREEN_ORIGIN;
   const { animation, frame, elapsedMs } = birthday ?? petMoment(a, input, animations);
   const origin: Point = [ox, oy];
-  const draw = (f: PoseFrame, shift: Point = [0, 0]): ScreenCommand[] =>
+  const draw = (f: PoseFrame, shift: Point = [0, 0]): DrawCommand[] =>
     composeAppearance(a, f, library, origin, { shift });
 
   // Egg (8.1): the wobbling bag, squashed for a frame by each tap (9.1). No bars, no information.
@@ -231,13 +248,20 @@ function worldAndOverlay(input: SceneInput): Pick<Scene, 'world' | 'overlay'> {
   // The scenery of this frame (the farewell changes place from frame to frame).
   const sceneryName = sceneryOf(animation, frame);
   const scenery = sceneryName ? sceneries.get(sceneryName) : undefined;
+  const drawnPet = draw(frame, [shake, 0]);
   const world: ScreenCommand[] = [
     ...(scenery ? sceneryCommands(scenery, 'back', elapsedMs, library) : []),
-    ...draw(frame, [shake, 0]),
+    ...drawnPet,
     ...(scenery ? sceneryCommands(scenery, 'front', elapsedMs, library) : []),
   ];
   // Natural death (8.2): the farewell, with no bars. The birthday cake keeps the Health bar (8.5).
   if (s.phase !== 'alive') return { world, overlay: [] };
+
+  // In a dark room (7.1), the edges lit by the screen, after the filter.
+  const { light } = frame;
+  const glow: ScreenCommand[] = light
+    ? [{ sprite: litEdges(drawnPet, library.get(scenery?.lit ?? '') ?? null, light), x: 0, y: 0, recolor: null }]
+    : [];
 
   const overlay: ScreenCommand[] = [];
   for (const bar of MAIN_BARS) {
@@ -250,10 +274,11 @@ function worldAndOverlay(input: SceneInput): Pick<Scene, 'world' | 'overlay'> {
   const busy = busyInfo(s, input.gameNow);
   if (busy) {
     const minutes = minutesLeft(busy.remainingMs);
-    if (minutes) overlay.push(...textCommands(minutes, MINUTES_RIGHT, MINUTES_Y));
+    // White in a dark room, where black wouldn't show.
+    if (minutes) overlay.push(...textCommands(minutes, MINUTES_RIGHT, MINUTES_Y, light ? { k: 'w' } : null));
     overlay.push({ sprite: pieSprite(busy.fractionRemaining), x: PIE_POSITION[0], y: PIE_POSITION[1], recolor: null });
   }
-  return { world, overlay };
+  return { world, light, glow, overlay };
 }
 
 /** The egg's frame with the squashed bag (`egg.squash`), shown for a frame after a tap (9.1). */

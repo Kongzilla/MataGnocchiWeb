@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Animation } from '../../src/render/animation';
-import { PET_SCREEN_ORIGIN, SCREEN_WIDTH } from '../../src/render/constants';
+import { PET_SCREEN_ORIGIN, SCREEN_HEIGHT, SCREEN_LIGHTS, SCREEN_WIDTH } from '../../src/render/constants';
 import type { Scenery } from '../../src/render/scenery';
 import { buildLibrary, defineSprite } from '../../src/render/sprite';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
@@ -95,11 +95,86 @@ describe('main screen (9.1)', () => {
     expect(names(night.world)).toEqual(expect.arrayContaining(['gnocchi.trunk', 'prop.sleep.bed', 'prop.zzz.1']));
     expect(names(night.overlay)).toEqual(expect.arrayContaining(['icon.health', 'icon.moon']));
     expect(names(night.world).some((n) => n.startsWith('icon.') || n.startsWith('bar.'))).toBe(false);
+    expect(night.glow).toEqual([]);
     // sceneCommands is the same sprites in one list.
     expect(names(scene(s))).toEqual([...names(night.world), ...names(night.overlay)]);
 
     wakeUp(s, s.lastSeenAt);
     expect(layers().filter).toBeNull();
+  });
+
+  describe('a dark room lit by its screen (7.1), with made-up art', () => {
+    const fill = (name: string, c: string) =>
+      defineSprite({ name, origin: [0, 0], rows: Array.from({ length: SCREEN_HEIGHT }, () => c.repeat(SCREEN_WIDTH)) });
+    const library = buildLibrary([...LIBRARY.values(), fill('t.room', 'x'), fill('t.lit', 'w')]);
+    const film: Animation = {
+      name: 'pose.cinema',
+      scenery: 'testRoom',
+      frames: [
+        { ...IDLE.frames[0]!, light: 'white' },
+        { ...IDLE.frames[0]!, light: 'warm' },
+      ],
+    };
+    const room: Scenery = {
+      name: 'testRoom',
+      layers: [{ depth: 'back', items: [{ id: 't.room', x: 0, y: 0 }] }],
+      lit: 't.lit',
+    };
+    const assets = {
+      library,
+      animations: new Map([...ANIMATIONS, ['pose.cinema', film]]),
+      sceneries: new Map([['testRoom', room]]),
+    };
+    const watching = () => {
+      const s = adult('regular', { happiness: 3, hunger: 3, energy: 3, hygiene: 5, money: 100 });
+      begin(s, s.lastSeenAt, 'cinema');
+      return s;
+    };
+    const at = (s: GameState, frame = 0, effects: Partial<Effects> = {}) =>
+      sceneLayers({
+        state: s,
+        gameNow: s.lastSeenAt + frame * 500,
+        realNow: 0,
+        effects: { ...noEffects(), ...effects },
+        assets,
+      });
+
+    it('the room takes the color of each frame’s light, with no moon and no night', () => {
+      const s = watching();
+      expect(at(s).filter).toBe(SCREEN_LIGHTS.white.filter);
+      expect(at(s, 1).filter).toBe(SCREEN_LIGHTS.warm.filter);
+      expect(isNight(s)).toBe(false);
+      expect(names(at(s).overlay)).not.toContain('icon.moon');
+    });
+
+    it('the lit edges are drawn after the filter, the bars and the clock still last', () => {
+      const s = watching();
+      const { world, glow, overlay } = at(s);
+      expect(glow).toHaveLength(1);
+      expect(names(world)).not.toContain(glow[0]!.sprite.name);
+      expect(names(world)[0]).toBe('t.room');
+      expect(names(overlay)).toContain('icon.health');
+      expect(names(overlay).at(-1)).toMatch(/^ui\.pie\./);
+      const input = { state: s, gameNow: s.lastSeenAt, realNow: 0, effects: noEffects(), assets };
+      expect(sceneCommands(input)).toEqual([...world, ...glow, ...overlay]);
+    });
+
+    it('the lit edges follow the pet when it shakes its head', () => {
+      const s = watching();
+      expect(at(s, 0, { headShakeAt: 0 }).glow[0]!.sprite).not.toBe(at(s).glow[0]!.sprite);
+    });
+
+    it('the minutes left are white in the dark, black in every other pose', () => {
+      const minutes = (cmds: ScreenCommand[]) => cmds.filter((c) => c.sprite.name.startsWith('font.'));
+      const s = watching();
+      expect(minutes(at(s).overlay).length).toBeGreaterThan(0);
+      for (const c of minutes(at(s).overlay)) expect(c.recolor).toEqual({ k: 'w' });
+      const reader = pet();
+      begin(reader, reader.lastSeenAt, 'reading');
+      for (const c of minutes(at(reader).overlay)) expect(c.recolor).toBeNull();
+      expect(at(reader).glow).toEqual([]);
+      expect(at(reader).filter).toBeNull();
+    });
   });
 
   it('a power nap is a daytime nap: no night (5.4)', () => {

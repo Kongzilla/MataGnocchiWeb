@@ -1,5 +1,6 @@
 import type { PetType } from '../sim/types';
 import { FRAME_MS } from './constants';
+import type { ScreenLightName } from './constants';
 import type { AnchorName, Point, Turn } from './sprite';
 
 /** One body part of a pose frame, attached to the pet origin. */
@@ -107,6 +108,11 @@ export interface PoseFrame {
    * place (the farewell: the street, the supermarket, then home with none). Same clock as the pose.
    */
   scenery?: string;
+  /**
+   * In a dark room, lit by a cinema screen (7.1): the whole scene is dimmed and tinted, like the night
+   * but with no moon, and the edges that face the screen shine (`litEdges`).
+   */
+  light?: ScreenLightName;
 }
 
 export interface Animation {

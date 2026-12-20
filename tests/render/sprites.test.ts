@@ -24,9 +24,9 @@ describe('palette', () => {
     expect(new Set(PALETTE_KEYS.map((k) => PALETTE[k].hex)).size).toBe(PALETTE_KEYS.length);
   });
 
-  it('has the 23 agreed colors: about 20 (7.1), plus a shade for wood and red and a beige', () => {
-    expect(PALETTE_KEYS).toHaveLength(23);
-    expect(PALETTE_KEYS).toEqual(expect.arrayContaining(['N', 'R', 'e']));
+  it('has the 27 agreed colors: about 20 (7.1), a shade for wood and red, a beige, and 4 for the dark cinema', () => {
+    expect(PALETTE_KEYS).toHaveLength(27);
+    expect(PALETTE_KEYS).toEqual(expect.arrayContaining(['N', 'R', 'e', 'd', 'D', 'x', 'C']));
   });
 
   it('palette swaps map palette keys to palette keys', () => {

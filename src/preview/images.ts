@@ -139,7 +139,7 @@ export function screenRaster(pet: PreviewPet): Raster {
   const scene = sceneLayers({ state, gameNow: now, realNow: now, effects: noEffects() });
   const screen = new Raster(SCREEN_WIDTH, SCREEN_HEIGHT).fill(scene.background).draw(scene.world);
   if (scene.filter) screen.multiply(scene.filter);
-  return screen.draw(scene.overlay);
+  return screen.draw(scene.glow).draw(scene.overlay);
 }
 
 /** The pet alone (first frame of the plain idle pose), cropped to its pixels, transparent around it. */
