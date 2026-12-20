@@ -68,7 +68,7 @@ describe('adult food in the menu (5.3, 9.3)', () => {
       'coffee',
       'water',
     ]);
-    expect(itemView(adult, adult.lastSeenAt, 'potato')).toMatchObject({ label: 'Potato', price: 1 });
+    expect(itemView(adult, adult.lastSeenAt, 'potato')).toMatchObject({ label: 'Potato', price: '1' });
   });
 });
 
@@ -83,7 +83,7 @@ describe('healing in the menu (5.7, 9.3)', () => {
       'vitamins',
       'hospital',
     ]);
-    expect(itemView(adult, adult.lastSeenAt, 'vitamins')).toMatchObject({ label: 'Vitamins', price: 6 });
+    expect(itemView(adult, adult.lastSeenAt, 'vitamins')).toMatchObject({ label: 'Vitamins', price: '6' });
     expect(itemView(adult, adult.lastSeenAt, 'hospital')).toMatchObject({ label: 'Hospital', price: null });
   });
 });
@@ -116,10 +116,11 @@ describe('outings in the menu (5.9, 9.3)', () => {
   it('holds the outings, with their prices', () => {
     const s = petWithCakes('regular', 1, { age: 25 });
     expect(itemViews(s, s.lastSeenAt, 'outings')).toMatchObject([
-      { id: 'restaurant', label: 'Restaurant', price: 6 },
-      { id: 'cinema', label: 'Cinema', price: 5 },
-      { id: 'barber', label: 'Barber', price: 12 },
-      { id: 'spa', label: 'Spa', price: 10 },
+      { id: 'restaurant', label: 'Restaurant', price: '6' },
+      { id: 'cinema', label: 'Cinema', price: '5' },
+      { id: 'drinks', label: 'Drinks with friends', price: '5-10' },
+      { id: 'barber', label: 'Barber', price: '12' },
+      { id: 'spa', label: 'Spa', price: '10' },
     ]);
   });
 });
@@ -133,7 +134,7 @@ describe('information line of a tile (9.3)', () => {
       { kind: 'level', text: 'Lv 2' },
       { kind: 'countdown', text: '2h 05m' },
     ]);
-    expect(infoParts({ ...base, level: null, price: 3, state: cooling })).toEqual([
+    expect(infoParts({ ...base, level: null, price: '3', state: cooling })).toEqual([
       { kind: 'price', text: '3' },
       { kind: 'countdown', text: '2h 05m' },
     ]);
@@ -145,11 +146,22 @@ describe('menu buttons follow actionStatus (5.2)', () => {
     const s = pet();
     expect(itemView(s, s.lastSeenAt, 'burger')).toMatchObject({
       label: 'Burger',
-      price: 3,
+      price: '3',
       state: { kind: 'enabled' },
     });
     expect(itemView(s, s.lastSeenAt, 'ketchup').price).toBeNull();
-    for (const id of ACTION_IDS) expect(itemView(s, s.lastSeenAt, id).price ?? 0).toBe(actionCost(s, id));
+    for (const id of ACTION_IDS) {
+      if (id === 'drinks') continue; // a range, below
+      const cost = actionCost(s, id);
+      expect(itemView(s, s.lastSeenAt, id).price, id).toBe(cost > 0 ? String(cost) : null);
+    }
+  });
+
+  it('a price that varies: the range, greyed out below its highest (5.9)', () => {
+    const s = petWithCakes('regular', 1, { age: 25, money: 9 });
+    expect(itemView(s, s.lastSeenAt, 'drinks')).toMatchObject({ price: '5-10', state: { kind: 'unaffordable' } });
+    const rich = petWithCakes('regular', 1, { age: 25, money: 10 });
+    expect(itemView(rich, rich.lastSeenAt, 'drinks')).toMatchObject({ price: '5-10', state: { kind: 'enabled' } });
   });
 
   it('refused: still enabled (selecting it plays the head shake)', () => {
@@ -159,7 +171,7 @@ describe('menu buttons follow actionStatus (5.2)', () => {
 
   it('not enough money: greyed out with its price, no countdown', () => {
     const s = pet('regular', { money: 2 });
-    expect(itemView(s, s.lastSeenAt, 'burger')).toMatchObject({ price: 3, state: { kind: 'unaffordable' } });
+    expect(itemView(s, s.lastSeenAt, 'burger')).toMatchObject({ price: '3', state: { kind: 'unaffordable' } });
     expect(itemView(s, s.lastSeenAt, 'cake').state).toEqual({ kind: 'enabled' });
     // The category is still offered.
     expect(categoryViews(s, s.lastSeenAt).find((c) => c.id === 'food')?.enabled).toBe(true);

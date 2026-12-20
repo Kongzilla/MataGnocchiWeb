@@ -26,6 +26,7 @@ export {
   actionCooldownMs,
   actionCost,
   actionOffered,
+  actionPriceRange,
   bonusReadyAt,
   busyInfo,
   happinessCap,

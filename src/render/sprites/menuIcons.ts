@@ -529,6 +529,22 @@ export const ITEM_CINEMA = icon('icon.item.cinema', [
   '.kkkkkkkkkkk',
 ]);
 
+/** Drinks with friends: a pint of beer and a glass of wine clinking. */
+export const ITEM_DRINKS = icon('icon.item.drinks', [
+  '......y.y...',
+  '.......y....',
+  '..kkkkk.....',
+  '..kwwwkkkkkk',
+  'kkkwwwkkwwwk',
+  'k.kyyykkrrrk',
+  'k.kyyokkrrRk',
+  'kkkyyok.kkk.',
+  '..kyyok.kck.',
+  '..kyyokkccck',
+  '..kkkkkkkkkk',
+  '............',
+]);
+
 /** Barber: open scissors with blue handles. */
 export const ITEM_BARBER = icon('icon.item.barber', [
   '..kk....kk..',
@@ -594,6 +610,7 @@ export const MENU_ICON_SPRITES: readonly Sprite[] = [
   ITEM_BUSKING,
   ITEM_RESTAURANT,
   ITEM_CINEMA,
+  ITEM_DRINKS,
   ITEM_BARBER,
   ITEM_SPA,
 ];

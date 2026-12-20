@@ -124,6 +124,7 @@ export const ACTION_IDS = [
   'busking',
   'restaurant',
   'cinema',
+  'drinks',
   'barber',
   'spa',
 ] as const;

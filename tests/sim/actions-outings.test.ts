@@ -6,6 +6,7 @@ import {
   OLD_FROM_AGE,
   actionCost,
   actionOffered,
+  actionPriceRange,
   actionStatus,
   advanceTo,
   cancelAction,
@@ -13,6 +14,8 @@ import {
   startAction,
 } from '../../src/sim';
 import type { DebugField, GameState, PetType } from '../../src/sim';
+import { rollDrinks } from '../../src/sim/actions';
+import { DRINKS } from '../../src/sim/constants';
 import { rollNewHaircut } from '../../src/sim/lifecycle';
 import { HAIR_STYLES } from '../../src/sim/types';
 import {
@@ -34,9 +37,11 @@ const guest = (type: PetType = 'regular', values: Partial<Record<DebugField, num
 /** A roll in the middle third: the cinema's +1.5 Happiness. */
 const MIDDLE = 0.5;
 
-const OUTINGS = ['restaurant', 'cinema', 'barber', 'spa'] as const;
+const OUTINGS = ['restaurant', 'cinema', 'drinks', 'barber', 'spa'] as const;
 /** The outings that aren't meals: the pet can go whatever its Hunger and its Happiness. */
-const NOT_MEALS = ['cinema', 'barber', 'spa'] as const;
+const NOT_MEALS = ['cinema', 'drinks', 'barber', 'spa'] as const;
+/** How many random numbers each one draws when it ends: the cinema its Happiness, the barber the haircut. */
+const DRAWS = { restaurant: 0, cinema: 1, drinks: 5, barber: 1, spa: 0 } as const;
 
 describe('5.9 Outings: what they share', () => {
   it.each(OUTINGS)('%s is offered from the adult cake only', (id) => {
@@ -51,8 +56,7 @@ describe('5.9 Outings: what they share', () => {
     expect(isActivity(id)).toBe(false);
     for (const type of ['depressive', 'nerd'] as const) {
       const s = guest(type);
-      // The cinema draws its Happiness, the barber the haircut, nothing else.
-      expect(rollsAtCompletion(s, s.lastSeenAt, id), type).toBe(id === 'cinema' || id === 'barber' ? 1 : 0);
+      expect(rollsAtCompletion(s, s.lastSeenAt, id), type).toBe(DRAWS[id]);
     }
   });
 
@@ -290,6 +294,201 @@ describe('5.9 Cinema', () => {
     expect(events.map((e) => e.type)).toContain('collapsed');
     expect(s).toMatchObject({ inBed: true, queue: [], action: null });
     expect(s.stats.health).toBe(2);
+  });
+});
+
+describe('5.9 Drinks with friends', () => {
+  /** The evening a pet gets if its outing ends now, without touching its RNG. */
+  const nextEvening = (s: GameState) => rollDrinks({ rng: s.rng });
+  /** Rigs the RNG so that the next evening passes `wanted`. */
+  const rigEvening = (s: GameState, wanted: (e: ReturnType<typeof rollDrinks>) => boolean): void => {
+    for (let rng = 0; rng < 100_000; rng++) {
+      if (!wanted(rollDrinks({ rng }))) continue;
+      s.rng = rng;
+      return;
+    }
+    throw new Error('no such evening');
+  };
+
+  it('one roll picks the evening: quiet 40%, good 35%, wild 25%', () => {
+    const moodAt = (roll: number) => {
+      const s = guest();
+      rigNextRoll(s, roll);
+      return rollDrinks(s).mood;
+    };
+    expect([0, 0.399, 0.4, 0.749, 0.75, 0.999].map(moodAt)).toEqual(['quiet', 'quiet', 'good', 'good', 'wild', 'wild']);
+    expect(DRINKS.evenings.map((e) => e.chance)).toEqual([40, 35, 25]);
+  });
+
+  it.each([
+    ['quiet', { coins: [5, 6], happiness: [1.5, 2], energy: [0, 0.5, 1], hunger: [-1, -0.5, 0] }],
+    ['good', { coins: [7, 8], happiness: [2, 2.5], energy: [-1, -0.5, 0], hunger: [0, 0.5, 1] }],
+    ['wild', { coins: [9, 10], happiness: [2.5, 3], energy: [-2, -1.5, -1], hunger: [1, 1.5, 2] }],
+  ] as const)('a %s evening: each of its values comes up, and no other, about as often', (mood, values) => {
+    const evenings = Array.from({ length: 20_000 }, (_, i) => rollDrinks({ rng: i * 7919 })).filter(
+      (e) => e.mood === mood,
+    );
+    for (const key of ['coins', 'happiness', 'energy', 'hunger'] as const) {
+      const seen = evenings.map((e) => e[key]);
+      expect(
+        [...new Set(seen)].sort((a, b) => a - b),
+        key,
+      ).toEqual([...values[key]]);
+      for (const v of values[key]) {
+        const share = seen.filter((x) => x === v).length / seen.length;
+        expect(Math.abs(share - 1 / values[key].length), `${key} ${v}`).toBeLessThan(0.03);
+      }
+    }
+  });
+
+  it('the same number of draws for every evening', () => {
+    for (let rng = 0; rng < 200; rng++) {
+      const h = { rng };
+      rollDrinks(h);
+      expect(drawsBetween(rng, h.rng)).toBe(5);
+    }
+  });
+
+  it('gives what the evening rolled, −0.5 Health and −1.5 Hygiene, 15 h of cooldown from the completion', () => {
+    for (const mood of ['quiet', 'good', 'wild'] as const) {
+      const s = guest();
+      const start = s.lastSeenAt;
+      const end = begin(s, start, 'drinks');
+      expect(end - start).toBe(16 * MINUTE_MS);
+      advanceTo(s, end - 1);
+      rigEvening(s, (e) => e.mood === mood && e.energy !== 0 && e.hunger !== 0);
+      const { coins, happiness, energy, hunger } = nextEvening(s);
+      const before = { ...s.stats };
+      expect(completedChanges(advanceTo(s, end)), mood).toEqual({
+        money: -coins,
+        happiness,
+        energy,
+        hunger,
+        health: -0.5,
+        hygiene: -1.5,
+      });
+      expect(s.stats.money).toBe(before.money - coins);
+      expect(s.cooldownUntil).toEqual({ drinks: end + 15 * HOUR_MS });
+    }
+  });
+
+  it('needs 10 coins to go, and is priced 5 to 10', () => {
+    const s = guest();
+    expect(actionCost(s, 'drinks')).toBe(10);
+    expect(actionPriceRange(s, 'drinks')).toEqual([5, 10]);
+    const prices = DRINKS.evenings.flatMap((e) => e.cost);
+    expect([Math.min(...prices), Math.max(...prices)]).toEqual([5, 10]);
+    expect(actionPriceRange(s, 'cinema')).toEqual([5, 5]);
+    expect(actionPriceRange(s, 'walk')).toEqual([0, 0]);
+  });
+
+  it('in the queue: greyed out with 9 coins, unless a job comes first', () => {
+    const behind = (id: 'walk' | 'deskJob') => {
+      const s = guest('regular', { money: 9 });
+      begin(s, s.lastSeenAt, id);
+      return actionStatus(s, s.lastSeenAt, 'drinks');
+    };
+    expect(behind('walk')).toEqual({ kind: 'unaffordable', cost: 10 });
+    expect(behind('deskJob')).toEqual({ kind: 'available' });
+  });
+
+  it('takes 16 min at every Happiness and for a nerd, 8 under the coffee haste', () => {
+    for (const s of [guest('regular', { happiness: 1 }), guest('regular', { happiness: 4.5 }), guest('nerd')]) {
+      expect(begin(s, s.lastSeenAt, 'drinks') - s.lastSeenAt).toBe(16 * MINUTE_MS);
+    }
+    const wired = guest();
+    perform(wired, wired.lastSeenAt, 'coffee');
+    const start = wired.lastSeenAt;
+    expect(begin(wired, start, 'drinks') - start).toBe(8 * MINUTE_MS);
+  });
+
+  /** Runs an outing whose evening passes `wanted`. Returns the events of its end, and the evening. */
+  const goOut = (s: GameState, wanted: (e: ReturnType<typeof rollDrinks>) => boolean) => {
+    const end = begin(s, s.lastSeenAt, 'drinks');
+    advanceTo(s, end - 1);
+    rigEvening(s, wanted);
+    const evening = nextEvening(s);
+    return { events: advanceTo(s, end), evening };
+  };
+
+  it('is not a meal, and a coffee there is not a coffee', () => {
+    const s = guest('hyperphagic', { hunger: 5, happiness: 2, fitness: 3 });
+    const { events, evening } = goOut(s, (e) => e.hunger === 2);
+    // Hunger stays at 5: no overeating, and no +0.5 Happiness for going over.
+    expect(events.some((e) => e.type === 'overate')).toBe(false);
+    expect(s.unpairedOvereatAt).toBeNull();
+    expect(completedChanges(events)).toMatchObject({ happiness: evening.happiness });
+    expect(s.mealHygieneDue).toEqual([]);
+    expect(s.coffeeLog).toEqual([]);
+    expect(s.coffeeRushUntil).toBeNull();
+  });
+
+  it('the Happiness comes first: it raises the anorexic Hunger cap and a sad pet’s Energy cap', () => {
+    const anorexic = guest('anorexic', { happiness: 2, hunger: 2 });
+    goOut(anorexic, (e) => e.hunger === 2 && e.happiness === 3);
+    expect(anorexic.stats).toMatchObject({ happiness: 5, hunger: 4 });
+    const capped = guest('anorexic', { happiness: 0, hunger: 2 });
+    goOut(capped, (e) => e.hunger === 2 && e.happiness === 2.5);
+    expect(capped.stats).toMatchObject({ happiness: 2.5, hunger: 2.5 });
+    const sad = guest('regular', { happiness: 0, energy: 2.5 });
+    goOut(sad, (e) => e.energy === 1 && e.happiness === 2);
+    expect(sad.stats.energy).toBe(3.5);
+  });
+
+  it('then the Hunger, before the Energy: what is missing overflows into it', () => {
+    const s = guest('regular', { hunger: 0.5, energy: 5, happiness: 3 });
+    goOut(s, (e) => e.hunger === -1 && e.energy === 1);
+    // Hunger −1 takes 0.5 from the Energy (4.5), then the +1 stops at 5.
+    expect(s.stats).toMatchObject({ hunger: 0, energy: 5 });
+  });
+
+  it('goes past the hyperphagic cap, and past the depressive one by 1 point only', () => {
+    const best = (e: ReturnType<typeof rollDrinks>) => e.happiness === 3;
+    const hyperphagic = guest('hyperphagic', { happiness: 3.5 });
+    goOut(hyperphagic, best);
+    expect(hyperphagic.stats.happiness).toBe(5);
+    const depressive = guest('depressive', { happiness: 2 });
+    goOut(depressive, best);
+    expect(depressive.stats.happiness).toBe(4);
+    const full = guest('depressive', { happiness: 4 });
+    expect(completedChanges(goOut(full, best).events)).not.toHaveProperty('happiness');
+  });
+
+  it('at Health 0.5 the pet can go, and dies of it', () => {
+    const s = guest('regular', { health: 0.5, energy: 4, hunger: 4 });
+    expect(actionStatus(s, s.lastSeenAt, 'drinks')).toEqual({ kind: 'available' });
+    const { events } = goOut(s, (e) => e.mood === 'quiet');
+    expect(completedChanges(events)).toMatchObject({ health: -0.5 });
+    expect(s.phase).toBe('dead');
+  });
+
+  it('a wild evening can end in a collapse, which clears the queue', () => {
+    const s = guest('regular', { energy: 1 });
+    const end = begin(s, s.lastSeenAt, 'drinks');
+    expect(startAction(s, s.lastSeenAt, 'walk').ok).toBe(true);
+    advanceTo(s, end - 1);
+    rigEvening(s, (e) => e.mood === 'wild');
+    expect(advanceTo(s, end).map((e) => e.type)).toContain('collapsed');
+    expect(s).toMatchObject({ inBed: true, queue: [], action: null });
+  });
+
+  it('cancelled: no random number drawn', () => {
+    const s = guest();
+    const { rng } = s;
+    const end = begin(s, s.lastSeenAt, 'drinks');
+    cancelAction(s, end - 1);
+    expect(s.rng).toBe(rng);
+  });
+
+  it('live and offline give the same evening', () => {
+    const live = guest();
+    const offline = structuredClone(live);
+    const end = begin(live, live.lastSeenAt, 'drinks');
+    begin(offline, offline.lastSeenAt, 'drinks');
+    for (let t = live.lastSeenAt; t < end + HOUR_MS; t += 7_000) advanceTo(live, t);
+    advanceTo(live, end + HOUR_MS);
+    advanceTo(offline, end + HOUR_MS);
+    expect(offline).toEqual(live);
   });
 });
 

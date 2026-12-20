@@ -231,6 +231,7 @@ export const OFFERED_FROM_STEP: Readonly<Partial<Record<ActionId, 1 | 2>>> = {
   hospital: 1,
   restaurant: 1,
   cinema: 1,
+  drinks: 1,
   barber: 1,
   spa: 1,
   gardening: 2,
@@ -438,6 +439,23 @@ export const CINEMA = {
   energy: -0.5,
   hygiene: -1,
 } as const;
+/**
+ * Drinks with friends (5.9). One roll picks the evening (`chance` in percent), then one roll each, inside it, for
+ * the price, the Happiness, the Energy and the Hunger (`rollDrinks`). `cost`: the lowest and the highest
+ * price of all the evenings; the pet needs the highest to go. Not a meal, like the popcorn.
+ */
+export const DRINKS = {
+  durationMs: 16 * MINUTE_MS,
+  cooldownMs: 15 * HOUR_MS,
+  cost: [5, 10],
+  health: -0.5,
+  hygiene: -1.5,
+  evenings: [
+    { mood: 'quiet', chance: 40, cost: [5, 6], happiness: [1.5, 2], energy: [0, 1], hunger: [-1, 0] },
+    { mood: 'good', chance: 35, cost: [7, 8], happiness: [2, 2.5], energy: [-1, 0], hunger: [0, 1] },
+    { mood: 'wild', chance: 25, cost: [9, 10], happiness: [2.5, 3], energy: [-2, -1], hunger: [1, 2] },
+  ],
+} as const;
 /** A new random haircut, never the current one (`rollNewHaircut`). */
 export const BARBER = { durationMs: 10 * MINUTE_MS, cost: 12, cooldownMs: 24 * HOUR_MS, happiness: 1 } as const;
 export const SPA = {
@@ -533,11 +551,13 @@ export const JOB_SKILL = {
 } as const satisfies Partial<Record<ActionId, StatKey>>;
 export type JobId = keyof typeof JOB_SKILL;
 
-/** Depressive type: no Happiness gain above this, except therapy, walks, meditation and its activity roll (6). */
+/** Depressive type: no Happiness gain above this, except therapy, walks, meditation, the barber and its activity roll (6). */
 export const DEPRESSIVE_HAPPINESS_CAP = 3;
+/** Depressive type: the drinks with friends go past its cap by 1 point only (5.9, 6). */
+export const DEPRESSIVE_DRINKS_HAPPINESS_CAP = 4;
 /** Depressive type: extra roll after every completed activity, exempt from the cap (6). */
 export const DEPRESSIVE_ACTIVITY_ROLL = { chance: 0.15, happiness: 0.5 } as const;
-/** Hyperphagic type: no Happiness gain above this, except therapy, meditation, the restaurant and the hunger overflow (6). */
+/** Hyperphagic type: no Happiness gain above this, except therapy, meditation, the restaurant, the drinks and the hunger overflow (6). */
 export const HYPERPHAGIC_HAPPINESS_CAP = 4;
 /** Active type: refuses reading, video games, arts and meditation while Energy is above this (6). */
 export const ACTIVE_CALM_MAX_ENERGY = 3;
