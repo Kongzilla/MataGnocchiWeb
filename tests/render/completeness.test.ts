@@ -45,9 +45,7 @@ const FALLBACKS: Record<string, string> = {
  * Empty since 5f: every pose is drawn. Since 5g, the egg, the hatching, the grave, the ghost and
  * the farewell too: no placeholder is left.
  */
-const NOT_DRAWN_YET: Record<string, string> = {
-  'pose.drinks': 'milestone 9, part 3',
-};
+const NOT_DRAWN_YET: Record<string, string> = {};
 
 const NO_STATUS: VisualStatuses = {
   depressed: false,
@@ -145,6 +143,7 @@ function requestedIds(): Set<string> {
               const scenery = sceneryOf(animation, frame);
               if (scenery) ids.add(`scenery:${scenery}`);
               for (const req of petParts(a, frame)) ids.add(req.ids[0]!);
+              for (const c of frame.companions ?? []) for (const req of petParts(c.look, c.frame)) ids.add(req.ids[0]!);
             }
           }
         }

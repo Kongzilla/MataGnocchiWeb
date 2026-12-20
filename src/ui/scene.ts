@@ -278,8 +278,9 @@ function drawnLayers(input: SceneInput): DrawnLayers {
   const busy = busyInfo(s, input.gameNow);
   if (busy) {
     const minutes = minutesLeft(busy.remainingMs);
-    // White in a dark room, where black wouldn't show.
-    if (minutes) overlay.push(...textCommands(minutes, MINUTES_RIGHT, MINUTES_Y, light ? { k: 'w' } : null));
+    // White in a dark room or on a night sky, where black wouldn't show.
+    if (minutes)
+      overlay.push(...textCommands(minutes, MINUTES_RIGHT, MINUTES_Y, light || scenery?.dark ? { k: 'w' } : null));
     overlay.push({ sprite: pieSprite(busy.fractionRemaining), x: PIE_POSITION[0], y: PIE_POSITION[1], recolor: null });
   }
   return { world, light, glow, overlay };

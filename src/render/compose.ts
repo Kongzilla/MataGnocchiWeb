@@ -6,6 +6,7 @@ import { RECOLORS } from './palette';
 import type { Recolor } from './palette';
 import { mirrorAround, mirrorSprite, turnAround, turnSprite } from './sprite';
 import type { AnchorName, Point, Sprite, SpriteLibrary, Turn } from './sprite';
+import { drinksPose } from './sprites/drinks';
 import { restaurantMenu } from './sprites/restaurant';
 
 /**
@@ -349,7 +350,9 @@ export function pickAnimation(
     const startedAt = a.actionStartedAt ?? 0;
     for (const name of actionPoseNames(a.action, a.art, startedAt)) {
       const anim = animations.get(name);
-      if (anim) return { animation: anim, startedAt };
+      if (!anim) continue;
+      // Every evening with friends is a pose of its own (5.9): the one listed is only a sample.
+      return { animation: a.action === 'drinks' ? drinksPose(startedAt, a.petType, a.hair) : anim, startedAt };
     }
   }
   if (a.inBed) {

@@ -102,6 +102,27 @@ describe('the sparkle of a new haircut (5.9)', () => {
   });
 });
 
+describe('the minutes left on a terrace (5.9, 9.4)', () => {
+  it('white on the night terrace, black on the two others', () => {
+    const seen = new Map<string, string>();
+    for (let i = 0; seen.size < 3 && i < 100; i++) {
+      const s = adult('regular', { money: 10, happiness: 3 });
+      begin(s, s.lastSeenAt, 'drinks');
+      s.action!.startedAt -= i;
+      const cmds = scene(s);
+      const terrace = names(cmds).find((n) => n.startsWith('scenery.terrace.'))!;
+      const glyphs = cmds.filter((c) => c.sprite.name.startsWith('font.'));
+      expect(glyphs.length).toBeGreaterThan(0);
+      seen.set(terrace, JSON.stringify(glyphs[0]!.recolor));
+    }
+    expect(Object.fromEntries(seen)).toEqual({
+      'scenery.terrace.dusk': 'null',
+      'scenery.terrace.cafe': 'null',
+      'scenery.terrace.night': '{"k":"w"}',
+    });
+  });
+});
+
 describe('the swirl after a wild evening (5.9)', () => {
   it('covers neither the eyes nor the mouth, nor the Health bar, for every haircut and type', () => {
     const drawn = (c: ScreenCommand) =>
