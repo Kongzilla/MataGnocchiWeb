@@ -291,7 +291,8 @@ export interface ComposeOptions {
 
 /**
  * Draw commands for an appearance at one frame, with the pet standing on `origin` (screen
- * pixels). The frame offset and `shift` move the pet; `ground` props stay on `origin`.
+ * pixels). The frame offset and `shift` move the pet; `ground` props stay on `origin`. The frame's other
+ * gnocchis (`companions`) come after it, each at its own place.
  */
 export function composeAppearance(
   a: Appearance,
@@ -306,7 +307,10 @@ export function composeAppearance(
     origin[1] + (frame.offset?.[1] ?? 0) + (shift?.[1] ?? 0),
   ];
   const recolor = a.recolor ? RECOLORS[a.recolor] : null;
-  return composePet(requests, library, o, recolor, origin, frame.turn ?? null, frame.flip ?? false);
+  return [
+    ...composePet(requests, library, o, recolor, origin, frame.turn ?? null, frame.flip ?? false),
+    ...(frame.companions ?? []).flatMap((c) => composeAppearance(c.look, c.frame, library, c.at, { hidden })),
+  ];
 }
 
 /** The pose of each phase but `alive` (8.1-8.3): the egg's wobble, the farewell, the ghost. */

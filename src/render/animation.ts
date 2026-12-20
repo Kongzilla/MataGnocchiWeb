@@ -1,4 +1,5 @@
 import type { PetType } from '../sim/types';
+import type { Appearance } from './appearance';
 import { FRAME_MS } from './constants';
 import type { ScreenLightName } from './constants';
 import type { AnchorName, Point, Turn } from './sprite';
@@ -101,6 +102,8 @@ export interface PoseFrame {
   sulkLines?: Point;
   /** This frame's props, so they can change from frame to frame (a page turning, steam). */
   props?: readonly PropPart[];
+  /** Other gnocchis in the picture (the friends, 5.9), drawn after the pet and its props. */
+  companions?: readonly Companion[];
   /** Parts this frame doesn't draw. */
   hides?: readonly Slot[];
   /**
@@ -113,6 +116,16 @@ export interface PoseFrame {
    * but with no moon, and the edges that face the screen shine (`litEdges`).
    */
   light?: ScreenLightName;
+}
+
+/**
+ * Another gnocchi in the pet's picture: a real one, with a look and a frame of its own. Its frame's `ground`
+ * is `at`, its place on the screen. It never moves in the pet's head shake.
+ */
+export interface Companion {
+  look: Appearance;
+  at: Point;
+  frame: PoseFrame;
 }
 
 export interface Animation {
