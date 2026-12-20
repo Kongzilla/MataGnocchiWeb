@@ -1,6 +1,6 @@
 # New features: agreed design and roadmap
 
-Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 8 and parts 1 and 2 of milestone 9 are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
+Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 9 are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
 
 **How to use this file**
 - `docs/spec/` stays the source of truth for what the game does. When a milestone below is built, its rules move into the spec, with the code and the tests, and its section here is deleted.
@@ -18,68 +18,13 @@ Agreed with the user on 2026-12-18, after a full review against the spec as of b
 | 8 (done) | The action queue (spec 4.5, 5.1, 9.0, 9.1, 9.3) | Changes the busy rules and the layout once, before many actions are added |
 | 9, part 1 (done) | Vitamins, hospital, gardening and meditation (spec 4.1, 5.6, 5.7, 9.3) | Existing menu categories, one new rule (the vitamins' protection) |
 | 9, part 2 (done) | The Outings category, cinema, barber, spa (spec 5.9, 7.1, 9.3) | Ordinary timed actions: mostly art. A new light effect for the cinema |
-| 9, part 3 | Restaurant, drinks with friends | The most art, and the random looks |
+| 9, part 3 (done) | Restaurant, drinks with friends (spec 5.9, 7.1, 9.3) | The most art, and the random looks |
 | 10 | Illness and fame | New systems. Illness needs the hospital and the vitamins |
 | 11 | Board games | First minigames: they pay for the shared minigame code. Start with rock paper scissors, which reuses the existing faces |
 | 12 | Cooking | The most new art |
 | 13 | Notifications | Needs the installed app (6) and a small server. Independent of 7 to 12, so it can move earlier |
 
 Each milestone, or part of one, gets its own branch, its own plan and its own pull request. Milestones 11 and 12 are big enough to split further.
-
----
-
-## Milestone 9, part 3: the restaurant and drinks with friends
-
-Parts 1 (vitamins, hospital, gardening, meditation) and 2 (the Outings category, the cinema, the barber, the spa) are built: their rules and looks are in the spec (4.1, 5.6, 5.7, 5.9, 7.1, 9.3).
-
-### Decided
-
-**Menu:** two more items in the **Outings** category, in this order: restaurant, cinema, drinks with friends, barber, spa.
-
-| Action | From | Duration | Cooldown | Price | Effects |
-|---|---|---|---|---|---|
-| Restaurant | Adult | 3 min | 3 h | 6 | Hunger filled to 0.5 over its maximum, +1 Happiness, −0.5 Energy, the meal's Hygiene cost (−1, then −0.5) |
-| Drinks with friends | Adult | 16 min | 15 h | 5 to 10, random | +1 to +2 Happiness, −0.5 to +1.5 Energy, −1 to +2 Hunger (each random), −0.5 Health |
-
-**Happiness caps.** Each type has one reason that gets past its cap: *care and connection* for the depressive type, *indulgence* for the hyperphagic type.
-
-| Source | Past the depressive cap (3) | Past the hyperphagic cap (4) |
-|---|---|---|
-| Restaurant (the +1 and the overflow's +0.5) | No | Yes |
-| Drinks with friends | No | Yes |
-
-**The rules of every outing** (spec 5.9) hold: refused at Hygiene 0, no Happiness pace, no type rolls, halved by the coffee haste, all-or-nothing.
-
-**Restaurant**
-- It is a **meal**: refused at Hunger 5 and at Happiness ≤ 1 (unless Hunger < 1), and at the anorexic cap.
-- Going 0.5 over never costs Fitness (an overeat starts at 1 point), but it counts as an overflow. Hyperphagic: +0.5 Happiness more. Anorexic: −0.5, so +0.5 in total.
-
-**Drinks with friends**
-- Needs at least 10 coins. The menu shows "5-10".
-- The Hunger is applied after the Happiness, because of the anorexic cap.
-
-### What they look like
-- **Restaurant:** one of three loops, picked at random for the whole meal.
-  - Italian: pasta, a glass of wine, ice cream.
-  - Asian: tempura, ramen, a beer.
-  - Mexican: nachos with two dips (guacamole and salsa), a taco, an agua fresca.
-- **Drinks with friends:** an evening café terrace with string lights. The pet sits in the middle behind a small round table, a friend on each side: **two gnocchis**, one male, one female, with random haircuts and types, different each time. Each one has a random drink: soda, coffee, beer or wine. They chat, clink glasses, sip, then one tells a joke and they all laugh.
-  - The friends keep the body color of their own type. The paler depressive pet may then be recognized beside them: the user accepts this, since it is meant to be a distinguishable trait. It is an exception to the "never a gnocchi" rule of the doctor and the passers-by (spec 5.7, 5.8), which stays for them.
-
-### Notes for building them
-- **Drinks:** the price is random, so the check uses 10 and the charge is rolled at the end. The menu shows "5-10", but a price is a single number today (`actionCost`).
-- **Friends:** props may never use the gnocchi's body colors (tested, spec 7.1): the two friends need an agreed exception there.
-- **Random looks** (the restaurant's loop, the friends): suggested from a hash of the action's start time, like the idle trips (`idleTrip.ts`), so nothing goes in the save.
-- **Restaurant:** it is a meal but not in `FOOD`, so every check that uses `isFood` needs a look.
-- **It raises `SAVE_VERSION`,** even if the migration changes nothing: an older copy of the game can't read a save with an action it doesn't know.
-
-### To confirm
-
-| Gap | Suggested default |
-|---|---|
-| Steps and odds of the random ranges (drinks) | Steps of 0.5 (1 coin for the price), all values as likely |
-| The drinks' Hunger roll and the meal rules | Like the popcorn: not a meal |
-| The friends' "male" and "female" looks | By haircut. Draft with the user |
 
 ---
 
