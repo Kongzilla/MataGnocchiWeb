@@ -8,6 +8,7 @@ import { FRAME_MS, PET_SCREEN_ORIGIN, SCREEN_HEIGHT, SCREEN_LIGHTS, SCREEN_WIDTH
 import { litEdges } from '../../src/render/light';
 import { ANIMATIONS, LIBRARY, SCENERIES } from '../../src/render/sprites';
 import { CINEMA, CINEMA_LIT, CINEMA_POSE, CINEMA_ROOM } from '../../src/render/sprites/cinema';
+import { SPA_POSE, SPA_SCENERIES } from '../../src/render/sprites/spa';
 import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
 
 // Milestone 9, part 2: the outings (5.9). The eye, mouth and sulk rules over every type, look and status
@@ -121,6 +122,53 @@ describe('cinema (5.9)', () => {
   });
 
   it('the popcorn, the soda and the tear move with the pet in the head shake', () => {
+    expectOnlyThePetShakes(frames);
+  });
+});
+
+describe('spa (5.9)', () => {
+  const { frames } = SPA_POSE;
+
+  it('the sauna, the hot spring and the hot stones in turn, 4.5 s each, the eyes closed', () => {
+    expect(ANIMATIONS.get('pose.spa')).toBe(SPA_POSE);
+    const places = ['sauna', 'hotSpring', 'massage'];
+    expect(SPA_SCENERIES.map((s) => s.name)).toEqual(places);
+    expect(frames.map((f) => f.scenery)).toEqual(places.flatMap((p) => Array<string>(9).fill(p)));
+    for (const f of frames) {
+      expect(SCENERIES.has(f.scenery!)).toBe(true);
+      expect(f.eyes).toBe('closed');
+      expect(has(draw(f), 'trait.cane')).toBe(false);
+    }
+  });
+
+  it('a towel on the head in the sauna and the hot spring, in place of the béret and the headband', () => {
+    for (const f of frames) {
+      const bathing = f.scenery !== 'massage';
+      expect(has(draw(f), 'prop.bath.towel')).toBe(bathing);
+      expect(has(draw(f, { petType: 'artistic' }), 'trait.beret')).toBe(!bathing);
+      expect(has(draw(f, { petType: 'active' }), 'trait.headband')).toBe(!bathing);
+    }
+  });
+
+  it('the pet lies down for the stones, which rest on its sheet, one on top of another', () => {
+    for (const f of frames.filter((x) => x.scenery === 'massage')) {
+      expect(f.turn).toBe('cw');
+      const cmds = draw(f);
+      const sheet = new Set(pixels(cmds.find((c) => c.sprite.name === 'prop.spa.sheet')!));
+      const stones = cmds.filter((c) => c.sprite.name.startsWith('prop.spa.stone'));
+      expect(stones).toHaveLength(3);
+      const below = (c: DrawCommand) =>
+        pixels(c)
+          .map((p) => p.split(',').map(Number))
+          .map(([x, y]) => `${x},${y! + 1}`);
+      for (const stone of stones) {
+        const others = stones.filter((s) => s !== stone).flatMap(pixels);
+        expect(below(stone).some((p) => sheet.has(p) || others.includes(p))).toBe(true);
+      }
+    }
+  });
+
+  it('only the pet moves in the head shake: not the stove, the snow, the sheet or the masseur', () => {
     expectOnlyThePetShakes(frames);
   });
 });

@@ -20,6 +20,7 @@ import { MEDITATION_POSE, MEDITATION_SPRITES } from './meditation';
 import { MENU_ICON_SPRITES } from './menuIcons';
 import { SIDE_SPRITES } from './side';
 import { SLEEP_ANIMATIONS, SLEEP_SPRITES } from './sleep';
+import { SPA_POSE, SPA_SCENERIES, SPA_SPRITES } from './spa';
 import { TRAIT_SPRITES } from './traits';
 import { VITAMINS_POSE, VITAMINS_SPRITES } from './vitamins';
 import { PARK, PARK_SPRITES, WALK_ANIMATIONS } from './walk';
@@ -48,6 +49,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...MEDITATION_SPRITES,
   ...WORK_SPRITES,
   ...CINEMA_SPRITES,
+  ...SPA_SPRITES,
   ...FAREWELL_SPRITES,
   ...BIRTHDAY_SPRITES,
 ];
@@ -68,12 +70,13 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   MEDITATION_POSE,
   ...WORK_ANIMATIONS,
   CINEMA_POSE,
+  SPA_POSE,
   ...LIFECYCLE_ANIMATIONS,
   ...FAREWELL_ANIMATIONS,
   ...BIRTHDAY_ANIMATIONS,
 ];
 export const ANIMATIONS: ReadonlyMap<string, Animation> = new Map(ALL_ANIMATIONS.map((a) => [a.name, a]));
 
-/** Sceneries (park, garden, busking spot, cinema, street, supermarket), named by `Animation.scenery` or `PoseFrame.scenery`. */
-export const ALL_SCENERIES: readonly Scenery[] = [PARK, GARDEN, BUSKING, CINEMA, ...FAREWELL_SCENERIES];
+/** Sceneries (park, garden, busking spot, cinema, the spa's three places, street, supermarket), named by `Animation.scenery` or `PoseFrame.scenery`. */
+export const ALL_SCENERIES: readonly Scenery[] = [PARK, GARDEN, BUSKING, CINEMA, ...SPA_SCENERIES, ...FAREWELL_SCENERIES];
 export const SCENERIES: ReadonlyMap<string, Scenery> = new Map(ALL_SCENERIES.map((s) => [s.name, s]));
