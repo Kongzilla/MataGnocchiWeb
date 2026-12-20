@@ -41,7 +41,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - **The anorexic cap is a hard cap,** like the Energy cap (4.5): no meal or drink takes Hunger above it, and the excess is lost. When Happiness drops (the decay, ketchup, any cause), Hunger above the new cap is cut down to it at that moment, and lost; Hunger at or below it is untouched, and nothing comes back when Happiness rises. The cap is at least 2, so the cut never empties Hunger.
 - **Overeating:** a meal (never a drink) that would push Hunger at least 1 point above a maximum of 5 is an overeat (every type, hyperphagic included, and the anorexic type at Happiness 5, when its cap is 5). Hunger is then clamped to the maximum. While the anorexic cap is below 5, a meal that overshoots it is just cut to the cap, and is not an overeat.
 - **Overeating costs Fitness in pairs:** an overeat is free unless it happens less than 6 h after the last free overeat that isn't paired yet. Then it costs 0.5 Fitness and pairs with it; otherwise it is free and becomes the unpaired one. So 2 overeats within 6 h cost 0.5 Fitness, 4 cost 1, and one every 6 h costs nothing. An overeat exactly 6 h later counts as free. It is the meal's completion that counts (a cancelled meal is no overeat), and a reset clears the unpaired one (8.4, `8-lifecycle.md`).
-- For a meal, the anorexic maximum is its cap **before** the meal's own effects (a cake's +0.5 Happiness doesn't raise it). The hard cap still applies afterwards: ketchup's −0.5 Happiness, and the overflow loss below, cut Hunger to the new cap.
+- For a meal, the anorexic maximum is its cap **before** the meal's own effects (a cake's +0.5 Happiness doesn't raise it), except at the restaurant, whose Happiness comes first (5.9, `5-actions.md`). The hard cap still applies afterwards: ketchup's −0.5 Happiness, and the overflow loss below, cut Hunger to the new cap.
 - **Hunger overflow (types):** when a **meal** would push Hunger above the maximum by any amount (more than 0), the hyperphagic type gains +0.5 Happiness (exempt from its Happiness cap), and the anorexic type loses 0.5 Happiness. Drinks never trigger it. This is applied after the meal's own effects (so a cake's capped +0.5 comes first), and it is measured against the maximum from before the meal. Then the anorexic hard cap applies to the result. The Fitness penalty above is separate (at least 1 point over a maximum of 5).
 
 ### 4.3 Happiness
@@ -69,17 +69,18 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
   - Actions only (food, activities, work): ketchup (−0.5), the nerd's bad walk (−0.5, which in practice can't overdraw: the walk always succeeds at Happiness 0, and at 0.5 the loss lands on 0), the artistic type's desk job and manual labor (−1), the nerd's manual labor (−0.5). Not the tired wake (4.5) nor any passive decay.
   - The anorexic type's food is exempt (ketchup and its own hunger-overflow loss), not its activities or work.
   - The desk job's pay is computed before its costs, so it uses the Intelligence from before the loss.
-- **Type caps (6, `6-types.md`):** the depressive type's Happiness gains are capped at 3, the hyperphagic type's at 4. A gain that would cross the cap is clamped to it, and a gain while at or above the cap has no effect. Losses are not affected. Each type has its own cap-exempt sources (see 6, `6-types.md`).
+- **Type caps (6, `6-types.md`):** the depressive type's Happiness gains are capped at 3, the hyperphagic type's at 4. A gain that would cross the cap is clamped to it, and a gain while at or above the cap has no effect. Losses are not affected. Each type has its own cap-exempt sources, and the drinks with friends raise the depressive cap to 4 (see 6, `6-types.md`).
 
 ### 4.4 Hygiene
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
 | Decay | Always (awake and asleep) | −0.5 | 90 min |
 
-- Eating a meal costs −1 Hygiene when it completes, then −0.5 more 30 min later. Drinks (coffee, water) don't count as meals. The later loss counts as a passive loss: it is applied in the minute step whose end reaches it (3.3, `1-3-core.md`), awake or asleep, one for each meal, and a reset clears the ones still waiting (8.4, `8-lifecycle.md`).
+- Eating a meal (the restaurant included, 5.9, `5-actions.md`) costs −1 Hygiene when it completes, then −0.5 more 30 min later. Drinks (coffee, water) don't count as meals. The later loss counts as a passive loss: it is applied in the minute step whose end reaches it (3.3, `1-3-core.md`), awake or asleep, one for each meal, and a reset clears the ones still waiting (8.4, `8-lifecycle.md`).
 - Working out costs −2 Hygiene, or −2.5 for the active type from Fitness 1 to 2.5 (4.6).
 - Work costs Hygiene, every type (5.8, `5-actions.md`): −1.5 for the desk job and busking, −2.5 for manual labor.
-- Hygiene doesn't overflow (4.0): at Hygiene 0, its decay, meal and work costs have no effect. The only Hygiene-0 damage is H4 (−0.5 Health every 6 h, awake or asleep).
+- So do two outings (5.9, `5-actions.md`): −1 for the cinema, −1.5 for the drinks with friends.
+- Hygiene doesn't overflow (4.0): at Hygiene 0, its decay, meal, work and outing costs have no effect. The only Hygiene-0 damage is H4 (−0.5 Health every 6 h, awake or asleep).
 - Hygiene < 2 (1.5 and below), awake: the happiness decay is 1 h faster (4.3).
 - **Too dirty:** at Hygiene 0, the pet refuses all activities (5.6, `5-actions.md`), work (5.8, `5-actions.md`) and outings (5.9, `5-actions.md`) with a head shake. Exception: the artistic type can still do arts and busking. Food, sleeping, bathing and healing stay available. An action already running when Hygiene reaches 0 completes normally.
 

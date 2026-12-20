@@ -50,7 +50,9 @@ describe('the head shake look (5.2)', () => {
 
 describe('the sparkle of a new haircut (5.9)', () => {
   const stars = (s: GameState, realNow: number, effects: Partial<Effects> = {}) =>
-    names(scene(s, { haircutAt: 1000, idleClock: 1000, ...effects }, realNow)).filter((n) => n.includes('sparkles'));
+    names(scene(s, { backHome: { look: 'stars', at: 1000 }, idleClock: 1000, ...effects }, realNow)).filter((n) =>
+      n.includes('sparkles'),
+    );
 
   it('two frames of stars around the head of the standing pet, then nothing', () => {
     const s = adult();
@@ -81,7 +83,7 @@ describe('the sparkle of a new haircut (5.9)', () => {
           for (const realNow of [1000, 1500]) {
             const s = adult(type, { happiness });
             s.hair = hair;
-            const cmds = scene(s, { haircutAt: 1000, idleClock: 1000 }, realNow);
+            const cmds = scene(s, { backHome: { look: 'stars', at: 1000 }, idleClock: 1000 }, realNow);
             const drawn = (c: ScreenCommand) =>
               c.sprite.rows.flatMap((row, y) =>
                 [...row].flatMap((ch, x) => (ch === '.' ? [] : [`${c.x + x},${c.y + y}`])),
@@ -97,6 +99,51 @@ describe('the sparkle of a new haircut (5.9)', () => {
       }
     }
     expect(overlaps).toEqual([]);
+  });
+});
+
+describe('the minutes left on a terrace (5.9, 9.4)', () => {
+  it('white on the night terrace, black on the two others', () => {
+    const seen = new Map<string, string>();
+    for (let i = 0; seen.size < 3 && i < 100; i++) {
+      const s = adult('regular', { money: 10, happiness: 3 });
+      begin(s, s.lastSeenAt, 'drinks');
+      s.action!.startedAt -= i;
+      const cmds = scene(s);
+      const terrace = names(cmds).find((n) => n.startsWith('scenery.terrace.'))!;
+      const glyphs = cmds.filter((c) => c.sprite.name.startsWith('font.'));
+      expect(glyphs.length).toBeGreaterThan(0);
+      seen.set(terrace, JSON.stringify(glyphs[0]!.recolor));
+    }
+    expect(Object.fromEntries(seen)).toEqual({
+      'scenery.terrace.dusk': 'null',
+      'scenery.terrace.cafe': 'null',
+      'scenery.terrace.night': '{"k":"w"}',
+    });
+  });
+});
+
+describe('the swirl after a wild evening (5.9)', () => {
+  it('covers neither the eyes nor the mouth, nor the Health bar, for every haircut and type', () => {
+    const drawn = (c: ScreenCommand) =>
+      c.sprite.rows.flatMap((row, y) => [...row].flatMap((ch, x) => (ch === '.' ? [] : [`${c.x + x},${c.y + y}`])));
+    const covered: string[] = [];
+    for (const type of PET_TYPES) {
+      for (const hair of HAIR_STYLES) {
+        for (const realNow of [1000, 1500, 2000, 2500]) {
+          const s = adult(type, { happiness: 3 });
+          s.hair = hair;
+          const cmds = scene(s, { backHome: { look: 'swirl', at: 1000 }, idleClock: 1000 }, realNow);
+          const swirl = cmds.filter((c) => c.sprite.name.startsWith('prop.drinks.swirl'));
+          expect(swirl).toHaveLength(1);
+          const mine = new Set(swirl.flatMap(drawn));
+          for (const c of cmds.filter((x) => /^(eyes|mouth|trait\.mouth|bar|icon)\./.test(x.sprite.name))) {
+            if (drawn(c).some((p) => mine.has(p))) covered.push(`${type} ${hair} ${realNow} ${c.sprite.name}`);
+          }
+        }
+      }
+    }
+    expect(covered).toEqual([]);
   });
 });
 

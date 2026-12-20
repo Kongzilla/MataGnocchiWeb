@@ -167,9 +167,12 @@ export class GameController {
       this.joined = { index: this.state.queue.length - 1, at: this.deps.realNow() };
     }
     if (events.some((e) => e.type === 'queueRefused' && e.headShake)) this.effects.headShakeAt = this.deps.realNow();
-    // The barber is done (5.9): the new haircut sparkles.
-    if (events.some((e) => e.type === 'actionCompleted' && e.action === 'barber')) {
-      this.effects.haircutAt = this.deps.realNow();
+    // Back home (5.9): the new haircut sparkles, and an evening with friends shows how it went.
+    for (const e of events) {
+      if (e.type !== 'actionCompleted') continue;
+      if (e.action === 'barber' || e.evening === 'good') {
+        this.effects.backHome = { look: 'stars', at: this.deps.realNow() };
+      } else if (e.evening === 'wild') this.effects.backHome = { look: 'swirl', at: this.deps.realNow() };
     }
   }
 

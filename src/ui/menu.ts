@@ -1,10 +1,10 @@
-import { actionCost, actionOffered, actionStatus, bedStatus, isBusy, jobLevel, queueSlots } from '../sim';
+import { actionOffered, actionPriceRange, actionStatus, bedStatus, isBusy, jobLevel, queueSlots } from '../sim';
 import type { ActionId, GameState } from '../sim';
 import { formatCountdown, formatJobLevel } from './format';
 import type { CategoryId } from './nav';
 
 // The actions menu (9.3): categories, their items, and what each button shows. Every state
-// comes from the simulation (actionStatus, bedStatus, actionCost, jobLevel, isBusy, inBed): no rule is decided here.
+// comes from the simulation (actionStatus, bedStatus, actionPriceRange, jobLevel, isBusy, inBed): no rule is decided here.
 
 /** A menu item: an action, or the bed (Sleep in bed / Wake up, see goToBed and wakeUp). */
 export type MenuItemId = ActionId | 'bed';
@@ -33,7 +33,7 @@ export const CATEGORIES: readonly Category[] = [
   },
   { id: 'healing', label: 'Healing', icon: 'icon.healing', items: ['doctor', 'therapy', 'vitamins', 'hospital'] },
   { id: 'work', label: 'Work', icon: 'icon.coin', items: ['deskJob', 'manualLabor', 'busking'] },
-  { id: 'outings', label: 'Outings', icon: 'icon.outings', items: ['cinema', 'barber', 'spa'] },
+  { id: 'outings', label: 'Outings', icon: 'icon.outings', items: ['restaurant', 'cinema', 'drinks', 'barber', 'spa'] },
 ];
 
 export function category(id: CategoryId): Category {
@@ -65,7 +65,9 @@ export const ACTION_LABELS: Readonly<Record<ActionId, string>> = {
   deskJob: 'Desk job',
   manualLabor: 'Manual labor',
   busking: 'Busking',
+  restaurant: 'Restaurant',
   cinema: 'Cinema',
+  drinks: 'Drinks with friends',
   barber: 'Barber',
   spa: 'Spa',
 };
@@ -96,7 +98,9 @@ export const ACTION_ICONS: Readonly<Record<ActionId, string>> = {
   deskJob: 'icon.item.deskJob',
   manualLabor: 'icon.item.manualLabor',
   busking: 'icon.item.busking',
+  restaurant: 'icon.item.restaurant',
   cinema: 'icon.item.cinema',
+  drinks: 'icon.item.drinks',
   barber: 'icon.item.barber',
   spa: 'icon.item.spa',
 };
@@ -121,8 +125,8 @@ export interface MenuItemView {
   id: MenuItemId;
   label: string;
   icon: string;
-  /** Coins charged at completion, or null when free. */
-  price: number | null;
+  /** Coins charged at completion, "5-10" when it varies (5.9), or null when free. */
+  price: string | null;
   /** A job's level (5.8, display only), or null for everything else. */
   level: number | null;
   state: ItemState;
@@ -151,15 +155,20 @@ export function itemView(s: GameState, now: number, id: MenuItemId): MenuItemVie
         : st.kind === 'unavailable'
           ? { kind: 'disabled' }
           : { kind: 'enabled' }; // available, or refused: still selectable (head shake)
-  const cost = actionCost(s, id);
   return {
     id,
     label: ACTION_LABELS[id],
     icon: ACTION_ICONS[id],
-    price: cost > 0 ? cost : null,
+    price: priceText(actionPriceRange(s, id)),
     level: jobLevel(s, id),
     state,
   };
+}
+
+/** A price on a tile (9.3): "4", "5-10" for a range, or null when free. */
+function priceText([min, max]: readonly [number, number]): string | null {
+  if (max === 0) return null;
+  return min === max ? String(max) : `${min}-${max}`;
 }
 
 /** One piece of a tile's information line (9.3). */
@@ -172,7 +181,7 @@ export interface InfoPart {
 export function infoParts(item: MenuItemView): InfoPart[] {
   const parts: InfoPart[] = [];
   if (item.level !== null) parts.push({ kind: 'level', text: formatJobLevel(item.level) });
-  if (item.price !== null) parts.push({ kind: 'price', text: String(item.price) });
+  if (item.price !== null) parts.push({ kind: 'price', text: item.price });
   if (item.state.kind === 'cooldown') parts.push({ kind: 'countdown', text: item.state.countdown });
   return parts;
 }

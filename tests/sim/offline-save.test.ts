@@ -464,7 +464,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(28);
+    expect(SAVE_VERSION).toBe(29);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -1007,7 +1007,16 @@ describe('Save / load', () => {
     const file = JSON.parse(serialize(old));
     const s = deserialize(JSON.stringify({ ...file, version: 27 }))!;
     expect(s).toEqual(old);
-    expect(JSON.parse(serialize(s)).version).toBe(28);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('migrates a version 28 save (before the restaurant and the drinks): nothing changes, the pet plays on', () => {
+    const old = adult('regular', { hunger: 4, happiness: 3, energy: 3, hygiene: 3, money: 20 });
+    startAction(old, old.lastSeenAt, 'cinema');
+    const file = JSON.parse(serialize(old));
+    const s = deserialize(JSON.stringify({ ...file, version: 28 }))!;
+    expect(s).toEqual(old);
+    expect(JSON.parse(serialize(s)).version).toBe(29);
   });
 
   it('rejects a protection time that is not a number or null', () => {

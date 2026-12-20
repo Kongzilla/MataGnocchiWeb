@@ -24,9 +24,9 @@ describe('palette', () => {
     expect(new Set(PALETTE_KEYS.map((k) => PALETTE[k].hex)).size).toBe(PALETTE_KEYS.length);
   });
 
-  it('has the 27 agreed colors: about 20 (7.1), a shade for wood and red, a beige, and 4 for the dark cinema', () => {
-    expect(PALETTE_KEYS).toHaveLength(27);
-    expect(PALETTE_KEYS).toEqual(expect.arrayContaining(['N', 'R', 'e', 'd', 'D', 'x', 'C']));
+  it('has the 30 agreed colors: about 20 (7.1), a shade for wood and red, a beige, 4 for the dark cinema, 3 for the evening sky', () => {
+    expect(PALETTE_KEYS).toHaveLength(30);
+    expect(PALETTE_KEYS).toEqual(expect.arrayContaining(['N', 'R', 'e', 'd', 'D', 'x', 'C', 'v', 'q', 'z']));
   });
 
   it('palette swaps map palette keys to palette keys', () => {
@@ -139,7 +139,7 @@ describe('sprite validation', () => {
 
   it('rejects rows of different widths, unknown colors, and points outside the sprite', () => {
     expect(validateSprite({ ...ok, rows: ['kk', 'k'] })).toEqual(['row 1 is 1 wide, expected 2']);
-    expect(validateSprite({ ...ok, rows: ['kz', 'kk'] })).toEqual(["unknown color 'z' at 1,0"]);
+    expect(validateSprite({ ...ok, rows: ['kZ', 'kk'] })).toEqual(["unknown color 'Z' at 1,0"]);
     expect(validateSprite({ ...ok, origin: [2, 0] })).toHaveLength(1);
     expect(validateSprite({ ...ok, anchors: { eyes: [0, 2] } })).toHaveLength(1);
     expect(

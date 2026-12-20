@@ -229,7 +229,9 @@ export const OFFERED_FROM_STEP: Readonly<Partial<Record<ActionId, 1 | 2>>> = {
   potato: 1,
   vitamins: 1,
   hospital: 1,
+  restaurant: 1,
   cinema: 1,
+  drinks: 1,
   barber: 1,
   spa: 1,
   gardening: 2,
@@ -395,8 +397,8 @@ export const DOCTOR = {
 /** The action queue (5.1): one action can wait from the adult cake, a second from this Intelligence. */
 export const QUEUE = { secondSlotIntelligence: 4 } as const;
 
-export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 7, cooldownMs: 4 * HOUR_MS, happiness: 2 } as const;
-export const THERAPY_DEPRESSIVE_HAPPINESS = 2.5;
+export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 7, cooldownMs: 4 * HOUR_MS, happiness: 2.5 } as const;
+export const THERAPY_DEPRESSIVE_HAPPINESS = 3;
 /**
  * Vitamins (5.7): never refused. For `protectionMs` from their completion, the passive Health losses
  * are paused (4.1).
@@ -411,17 +413,48 @@ export const VITAMINS = {
 /** Hospital (5.7): the free way to heal, slow. */
 export const HOSPITAL = { durationMs: 40 * MINUTE_MS, cooldownMs: 9 * HOUR_MS, health: 1 } as const;
 
-/**
- * Outings (5.9): paid treats, from the adult cake. The cinema's popcorn is not a meal: none of the meal
- * rules apply to its Hunger.
+/*
+ * Outings (5.9): paid treats, from the adult cake. A pair is a random range: the lowest and the highest
+ * value, every half point between them as likely.
  */
+
+/**
+ * The restaurant (5.9) is a meal, out of `FOOD`. It has no Hunger gain: it always fills the pet to half a
+ * point over its maximum, so it overflows (4.2) but never overeats (a point over).
+ */
+export const RESTAURANT = {
+  durationMs: 8 * MINUTE_MS,
+  cost: 6,
+  cooldownMs: 3 * HOUR_MS,
+  happiness: 1,
+  energy: -0.5,
+} as const;
+/** The cinema's popcorn is not a meal: none of the meal rules apply to its Hunger. */
 export const CINEMA = {
   durationMs: 10 * MINUTE_MS,
-  cost: 4,
+  cost: 5,
   cooldownMs: 6 * HOUR_MS,
-  happiness: 1.5,
+  happiness: [1, 2],
   hunger: 1,
   energy: -0.5,
+  hygiene: -1,
+} as const;
+/**
+ * Drinks with friends (5.9). One roll picks the evening (`chance` in percent), then one roll each, inside it, for
+ * the price, the Happiness, the Energy and the Hunger (`rollDrinks`). `cost`: the lowest and the highest
+ * price of all the evenings; the pet needs the highest to go. Not a meal, like the popcorn.
+ */
+export const DRINKS = {
+  durationMs: 16 * MINUTE_MS,
+  cooldownMs: 15 * HOUR_MS,
+  cost: [5, 10],
+  health: -0.5,
+  hygiene: -1.5,
+  evenings: [
+    { mood: 'quiet', chance: 40, cost: [5, 6], happiness: [1.5, 2], energy: [0, 1], hunger: [-1, 0] },
+    { mood: 'good', chance: 35, cost: [7, 8], happiness: [2, 2.5], energy: [-1, 0], hunger: [0, 1] },
+    { mood: 'wild', chance: 25, cost: [9, 10], happiness: [2.5, 3], energy: [-2, -1], hunger: [1, 2] },
+  ],
 } as const;
 /** A new random haircut, never the current one (`rollNewHaircut`). */
 export const BARBER = { durationMs: 10 * MINUTE_MS, cost: 12, cooldownMs: 24 * HOUR_MS, happiness: 1 } as const;
@@ -518,11 +551,13 @@ export const JOB_SKILL = {
 } as const satisfies Partial<Record<ActionId, StatKey>>;
 export type JobId = keyof typeof JOB_SKILL;
 
-/** Depressive type: no Happiness gain above this, except therapy, walks, meditation and its activity roll (6). */
+/** Depressive type: no Happiness gain above this, except therapy, walks, meditation, the barber and its activity roll (6). */
 export const DEPRESSIVE_HAPPINESS_CAP = 3;
+/** Depressive type: the drinks with friends go past its cap by 1 point only (5.9, 6). */
+export const DEPRESSIVE_DRINKS_HAPPINESS_CAP = 4;
 /** Depressive type: extra roll after every completed activity, exempt from the cap (6). */
 export const DEPRESSIVE_ACTIVITY_ROLL = { chance: 0.15, happiness: 0.5 } as const;
-/** Hyperphagic type: no Happiness gain above this, except therapy, meditation and the hunger overflow (6). */
+/** Hyperphagic type: no Happiness gain above this, except therapy, meditation, the restaurant, the drinks and the hunger overflow (6). */
 export const HYPERPHAGIC_HAPPINESS_CAP = 4;
 /** Active type: refuses reading, video games, arts and meditation while Energy is above this (6). */
 export const ACTIVE_CALM_MAX_ENERGY = 3;

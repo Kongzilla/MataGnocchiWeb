@@ -1,5 +1,6 @@
 import { FRAME_MS, IDLE_TRIP } from '../constants';
 import type { Animation, PoseFrame } from '../animation';
+import { hash2, pick } from '../hash';
 import { IDLE } from './gnocchi';
 import { walkStep } from './walk';
 
@@ -18,19 +19,6 @@ export interface TripCycle {
   steps: number;
   /** Frames idling at the far end. */
   stayFrames: number;
-}
-
-/** A 32-bit hash of two numbers (their whole parts), well mixed (murmur3's finalizer). */
-function hash2(a: number, b: number): number {
-  let h = (Math.floor(a) % 4294967296 >>> 0) ^ Math.imul(Math.floor(b) >>> 0, 0x9e3779b1);
-  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return (h ^ (h >>> 16)) >>> 0;
-}
-
-/** A whole number in [min, max], from its own hash of the cycle's hash. */
-function pick(cycleHash: number, field: number, [min, max]: readonly [number, number]): number {
-  return min + (hash2(cycleHash, field) % (max - min + 1));
 }
 
 /**

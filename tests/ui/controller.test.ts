@@ -19,6 +19,7 @@ import {
 import { FRAME_MS, PET_SCREEN_ORIGIN } from '../../src/render/constants';
 import { cycleLength, tripCycle } from '../../src/render/sprites/idleTrip';
 import { T0, adult, begin, pet } from '../helpers';
+import type { SimEvent } from '../../src/sim';
 import type { ControllerNotice } from '../../src/ui/controller';
 import { deadPet, departedPet, harness } from './helpers';
 
@@ -605,7 +606,7 @@ describe('the new haircut (5.9)', () => {
     h.advance(10 * MINUTE_MS, 5000);
     h.controller.update();
     expect(h.controller.state.hair).not.toBe(before);
-    expect(h.controller.effects.haircutAt).toBe(h.real.t);
+    expect(h.controller.effects.backHome).toEqual({ look: 'stars', at: h.real.t });
     expect(stars(h)).toBe(true);
     h.advance(0, 999);
     expect(stars(h)).toBe(true);
@@ -622,7 +623,54 @@ describe('the new haircut (5.9)', () => {
     h.advance(10 * MINUTE_MS, 5000);
     h.controller.update();
     expect(h.controller.state.action).toBeNull();
-    expect(h.controller.effects.haircutAt).toBeNull();
+    expect(h.controller.effects.backHome).toBeNull();
+  });
+});
+
+describe('back from the drinks (5.9)', () => {
+  /** Goes out with `energy`, to the first evening of that mood. Returns the harness, just after its end. */
+  const goOut = (mood: 'quiet' | 'good' | 'wild', energy = 4) => {
+    for (let rng = 0; rng < 1000; rng++) {
+      const s = adult('regular', { money: 20, happiness: 3, energy });
+      s.hatchAnimationPending = false;
+      s.rng = rng;
+      const h = harness(s);
+      const events: SimEvent[] = [];
+      h.controller.subscribe((n) => events.push(...n.events));
+      h.controller.command('Drinks', (s, now) => startAction(s, now, 'drinks'));
+      h.advance(16 * MINUTE_MS, 5000);
+      h.controller.update();
+      if (events.some((e) => e.type === 'actionCompleted' && e.evening === mood)) return h;
+    }
+    throw new Error('no such evening');
+  };
+  const around = (h: ReturnType<typeof harness>) =>
+    h.controller
+      .scene()
+      .map((c) => c.sprite.name)
+      .filter((n) => n.startsWith('prop.barber.sparkles') || n.startsWith('prop.drinks.swirl'));
+
+  it('nothing after a quiet evening, stars for 1 s after a good one, a swirl for 2 s after a wild one', () => {
+    const quiet = goOut('quiet');
+    expect(quiet.controller.effects.backHome).toBeNull();
+    const good = goOut('good');
+    expect(around(good)).toEqual(['prop.barber.sparkles.1']);
+    good.advance(0, 1000);
+    expect(around(good)).toEqual([]);
+    const wild = goOut('wild');
+    const seen: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      seen.push(...around(wild));
+      wild.advance(0, 500);
+    }
+    expect(seen).toEqual([1, 2, 3, 4].map((n) => `prop.drinks.swirl.${n}`));
+    expect(around(wild)).toEqual([]);
+  });
+
+  it('nothing for a pet that collapses into bed', () => {
+    const h = goOut('wild', 1);
+    expect(h.controller.state.inBed).toBe(true);
+    expect(around(h)).toEqual([]);
   });
 });
 

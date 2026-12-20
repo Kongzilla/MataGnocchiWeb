@@ -34,6 +34,8 @@ export interface Scenery {
    * after the dark room's filter, in the light's colors (`ScreenLight.room`).
    */
   lit?: string;
+  /** Dark at the top (a night sky): the minutes beside the busy clock are white (9.4). */
+  dark?: boolean;
 }
 
 /** A scenery sprite to draw, top-left corner in screen pixels. Never palette-swapped. */

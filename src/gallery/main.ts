@@ -24,6 +24,8 @@ import { sceneryCommands } from '../render/scenery';
 import type { Scenery } from '../render/scenery';
 import type { Point, Sprite } from '../render/sprite';
 import { ALL_ANIMATIONS, ALL_SCENERIES, ALL_SPRITES, ANIMATIONS, LIBRARY, SCENERIES } from '../render/sprites';
+import { TERRACES, drinksParty } from '../render/friends';
+import { RESTAURANT_MENUS, restaurantMenu } from '../render/sprites/restaurant';
 import { headShakeOffset, isHeadShaking } from '../ui/effects';
 import { pieSprite } from '../ui/pie';
 import type { BarCaps } from '../ui/bars';
@@ -98,11 +100,15 @@ function playerTime(now: number): number {
 interface PoseChoice {
   name: string;
   label: string;
+  /** The pose it plays, when `name` isn't its name (the evenings with friends, 5.9). */
+  pose?: string;
   phase: Phase;
   action: ActionId | null;
   inBed: boolean;
   /** The pet's Art, for the poses that change with it (`ART_POSES`). */
   art?: number;
+  /** When its action started, for the poses that moment picks (the restaurant, 5.9). */
+  startedAt?: number;
   /** Played as it is, whatever the state would pick (the hatching, from an effect; plain idle). */
   direct?: boolean;
 }
@@ -119,15 +125,42 @@ function artVariants(id: ActionId): PoseChoice[] {
   }));
 }
 
+/** The three restaurants (5.9), each with a start that picks it. */
+const RESTAURANT_CHOICES: PoseChoice[] = RESTAURANT_MENUS.map((menu) => {
+  let startedAt = 0;
+  while (restaurantMenu(startedAt) !== menu) startedAt++;
+  const label = `restaurant (${menu})`;
+  return { name: `pose.restaurant.${menu}`, label, phase: 'alive', action: 'restaurant', inBed: false, startedAt };
+});
+
+/** The evenings with friends (5.9): two on each terrace, with other friends and drinks. */
+const DRINKS_CHOICES: PoseChoice[] = TERRACES.flatMap((terrace) => {
+  const starts: number[] = [];
+  // The terrace doesn't depend on the pet, only who comes does.
+  for (let at = 0; starts.length < 2; at++) if (drinksParty(at, 'regular', null).terrace === terrace) starts.push(at);
+  return starts.map((startedAt, i) => ({
+    name: `pose.drinks.${terrace}.${i + 1}`,
+    label: `drinks (${terrace}, evening ${i + 1})`,
+    pose: 'pose.drinks',
+    phase: 'alive' as const,
+    action: 'drinks' as const,
+    inBed: false,
+    startedAt,
+  }));
+});
+
 const POSE_CHOICES: PoseChoice[] = [
   // Plain idle as it is (a depressed pet's); the trips as the game plays them from an idle start at 0.
   { name: 'pose.idle', label: 'idle', phase: 'alive', action: null, inBed: false, direct: true },
   { name: 'pose.idle.trip', label: 'idle with side trips (7.1)', phase: 'alive', action: null, inBed: false },
   { name: 'pose.sleep', label: 'asleep in bed', phase: 'alive', action: null, inBed: true },
-  ...ACTION_IDS.flatMap((id) => [
-    { name: `pose.${id}`, label: id, phase: 'alive' as const, action: id, inBed: false },
-    ...artVariants(id),
-  ]),
+  ...ACTION_IDS.flatMap((id) =>
+    id === 'restaurant'
+      ? RESTAURANT_CHOICES
+      : id === 'drinks'
+        ? DRINKS_CHOICES
+        : [{ name: `pose.${id}`, label: id, phase: 'alive' as const, action: id, inBed: false }, ...artVariants(id)],
+  ),
   { name: 'pose.egg', label: 'egg (8.1)', phase: 'egg', action: null, inBed: false },
   { name: 'pose.hatch', label: 'hatching (8.1)', phase: 'alive', action: null, inBed: false, direct: true },
   // Played by the UI when a birthday is waiting (8.5), with only the smile and the blush.
@@ -147,7 +180,7 @@ function situation(
   return {
     phase,
     action,
-    actionStartedAt: action ? 0 : null,
+    actionStartedAt: action ? (choice?.startedAt ?? 0) : null,
     inBed,
     asleep: inBed || action === 'powerNap',
     art: choice?.art ?? 0,
@@ -523,7 +556,7 @@ function playerControls(onChange: () => void): { box: HTMLElement; tick: (now: n
   shake.onclick = () => (player.shakeAt = Date.now());
 
   const picker = select<string>(
-    POSE_CHOICES.map((c) => [c.name, `${c.label}${ANIMATIONS.has(c.name) ? '' : ' (not drawn yet)'}`]),
+    POSE_CHOICES.map((c) => [c.name, `${c.label}${ANIMATIONS.has(c.pose ?? c.name) ? '' : ' (not drawn yet)'}`]),
     player.pose,
     (v) => {
       player.pose = v;
@@ -539,8 +572,8 @@ function playerControls(onChange: () => void): { box: HTMLElement; tick: (now: n
     scrub.max = String(cycle - FRAME_MS);
     scrub.value = String(Math.max(0, t) % cycle);
     time.textContent = `${(t / 1000).toFixed(1)} s · frame ${frameIndex(anim.frames.length, t)} / ${anim.frames.length}`;
-    note.textContent =
-      anim.name === player.pose ? '' : `${player.pose} isn't drawn yet: showing ${anim.name} (as the game does).`;
+    const pose = POSE_CHOICES.find((c) => c.name === player.pose)?.pose ?? player.pose;
+    note.textContent = anim.name === pose ? '' : `${pose} isn't drawn yet: showing ${anim.name} (as the game does).`;
   };
   const box = el('fieldset', {}, [
     el('legend', { textContent: 'Pose player (time from the pose start, ×1)' }),

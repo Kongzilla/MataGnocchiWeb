@@ -41,7 +41,7 @@
 | Queue full, or an action already running or waiting that would come too soon after itself (5.1) | Button greyed out. Selecting it does nothing |
 | Any other reason (full, refused, not allowed by type) | Button still selectable. Selecting it plays a short "no" head shake with no other effect |
 
-**Food is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ its cap (its Happiness, never below 2, 4.2, `4-passive.md`).
+**Food (the restaurant included, 5.9) is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ its cap (its Happiness, never below 2, 4.2, `4-passive.md`).
 
 **Other refusals (head shake):** power nap at Energy ≥ 4 (≥ 1 during a coffee rush, 4.5, `4-passive.md`), doctor and hospital at Health 5, therapy at Happiness 5, video games for the artistic type, working out at Hunger < 2 (every type, 4.6, `4-passive.md`), reading, video games, arts and meditation for the active type at Energy > 3 ("too energetic"), activities, work and outings at Hygiene 0 (artistic: except arts and busking, see 4.4, `4-passive.md`), going to bed at Energy ≥ 3 (≥ 1 during a coffee rush), waking up (or cancelling a power nap) at Energy 0.
 
@@ -175,7 +175,7 @@ All-or-nothing: cancelling has no effect.
 | Action | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|
 | Doctor | 13 min | 6 (from the adult birthday cake: 7, from the old one: 9) | 4 h | +2.5 Health. Refused at Health 5 |
-| Therapy | 8 min | 7 | 4 h | +2 Happiness (depressive: +2.5). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
+| Therapy | 8 min | 7 | 4 h | +2.5 Happiness (depressive: +3). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
 | Vitamins | 5 s | 6 | 6 h | Only from the adult birthday cake (8.5, `8-lifecycle.md`): before it, the menu doesn't show them. +1 Health, then 6 h of protection (4.1, `4-passive.md`). Never refused, at Health 5 too |
 | Hospital | 40 min | None | 9 h | Only from the adult birthday cake, like the vitamins. +1 Health. Refused at Health 5 |
 
@@ -246,17 +246,45 @@ Paid treats, only from the adult birthday cake (8.5, `8-lifecycle.md`): before i
 
 | Outing | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|
-| Cinema | 10 min | 4 | 6 h | +1.5 Happiness, then +1 Hunger, −0.5 Energy |
+| Restaurant | 8 min | 6 | 3 h | +1 Happiness, then Hunger filled to 0.5 over its maximum, −0.5 Energy, the meal's Hygiene cost (−1, then −0.5 30 min later) |
+| Cinema | 10 min | 5 | 6 h | +1, +1.5 or +2 Happiness (one roll at completion, a third each), then +1 Hunger, −0.5 Energy, −1 Hygiene |
+| Drinks with friends | 16 min | 5 to 10 | 15 h | Random, from the evening (below): Happiness, then Hunger and Energy. Always −0.5 Health, −1.5 Hygiene |
 | Barber | 10 min | 12 | 24 h | A new random haircut, +1 Happiness |
 | Spa | 20 min | 10 | 12 h | +1.5 Happiness, then +2.5 Energy, +1 Health |
 
 - **An outing is not an activity** (5.6): the Happiness pace, the nerd's 5 extra minutes and the type rolls don't apply, and no type refuses one (the active type goes out at any Energy). The coffee haste (5.1) does apply.
-- **Refused** only at Hygiene 0 (4.4, `4-passive.md`), by every type, the artistic one included. Allowed at full stats.
+- **Refused** at Hygiene 0 (4.4, `4-passive.md`), by every type, the artistic one included. The restaurant is also refused like a meal (below). Otherwise allowed at full stats.
 - An old pet's Intelligence decay (4.7, `4-passive.md`) doesn't restart.
-- **The cinema's popcorn is not a meal:** a full or sad pet can go, and there is no Hygiene cost, no overeating and no hunger overflow (4.2, `4-passive.md`). The anorexic hard cap still holds: the Happiness comes first, so it makes room for the Hunger. The depressive and hyperphagic Happiness caps hold too (6, `6-types.md`).
+- **The restaurant is a meal** (4.2, `4-passive.md`): refused like one (5.2), at Hunger 5, at Happiness 1 or less (unless Hunger is below 1) and at the anorexic cap, and it costs the Hygiene of one (5.3). It is not a burger: the workout cooldown doesn't change (5.3).
+  - **It always goes 0.5 over the maximum:** never an overeat (that starts 1 point over), but always a hunger overflow: 0.5 more Happiness for the hyperphagic type, 0.5 less for the anorexic type.
+  - **The Happiness comes first,** so it raises the anorexic maximum, unlike a meal at home (4.2): from Happiness 3 and Hunger 2, the pet leaves with 3.5 of each (4 each, then the overflow's loss cuts both).
+  - Its +1 Happiness goes past the hyperphagic cap, not the depressive one (6, `6-types.md`).
+- **The cinema's popcorn is not a meal:** a full or sad pet can go, and there is no later Hygiene loss (4.4, `4-passive.md`), no overeating and no hunger overflow (4.2, `4-passive.md`). The anorexic hard cap still holds: the Happiness comes first, so it makes room for the Hunger. The depressive and hyperphagic Happiness caps hold too (6, `6-types.md`).
+- **Drinks with friends:** one roll at completion picks the evening, then one roll each picks its price, Happiness, Energy and Hunger among the values below, each as likely:
+
+| Evening | Chance | Price | Happiness | Energy | Hunger |
+|---|---|---|---|---|---|
+| Quiet | 40% | 5 or 6 | +1.5 or +2 | 0, +0.5 or +1 | −1, −0.5 or 0 |
+| Good | 35% | 7 or 8 | +2 or +2.5 | −1, −0.5 or 0 | 0, +0.5 or +1 |
+| Wild | 25% | 9 or 10 | +2.5 or +3 | −2, −1.5 or −1 | +1, +1.5 or +2 |
+
+  - **The pet needs 10 coins to go,** the most it can cost: with less, the outing is greyed out (5.2). The menu shows "5-10" (9.3, `9-interface.md`).
+  - **Effects, in this order:** the price, Happiness (it raises the anorexic Hunger cap and a sad pet's Energy cap), Hunger, Energy, −0.5 Health, −1.5 Hygiene. Losses overflow as usual (4.0, `4-passive.md`).
+  - **At Health 0.5 the pet can go, and dies of it,** like the 5th coffee (5.3).
+  - **Not a meal,** like the popcorn: a full or sad pet can go, with no later Hygiene loss, no overeating and no hunger overflow. The anorexic hard cap still holds. A coffee drunk there is only a picture: no haste, and it doesn't count toward too much coffee (5.3).
+  - Its Happiness goes past the hyperphagic cap, and past the depressive one by 1 point only, up to 4 (6, `6-types.md`).
+  - **How it went shows when the pet is back home** (real time, 9.5, `9-interface.md`): nothing after a quiet evening, the stars of a new haircut (below) for 1 s after a good one, three small purple spirals circling its head for 2 s after a wild one. Not if another action, a birthday cake, the bed (a collapse) or a head shake comes first.
 - **The barber's haircut** (7.3, `7-visuals.md`) is one of the 12 others with equal chance, never the one the pet has. It shows when the action ends: until then, and after a cancel, the pet keeps its own. The mustache never changes. The price is high on purpose, so that most pets keep their own haircut. The +1 Happiness goes past the depressive cap, not the hyperphagic one (6, `6-types.md`).
 - **The spa's Happiness comes first,** so it raises a sad pet's Energy cap (4.5, `4-passive.md`) before the Energy: from Happiness 0 and Energy 2, the pet leaves with 4.5 Energy. It goes past neither the depressive nor the hyperphagic Happiness cap; the Energy and the Health are gained all the same.
+- **Restaurant look:** one of three restaurants, each as likely, for the whole meal. The pet sits facing us behind a table, its glass beside its plate, and has three courses in turn, 4 s each. The cane is put aside.
+  - **Italian:** pasta, a sip of red wine, ice cream. Red brick, a window on the sea and a volcano, a checkered tablecloth.
+  - **Asian:** fried shrimp, steaming ramen, a sip of beer. Paper walls, blue curtains, red lanterns, a wooden counter; chopsticks.
+  - **Mexican:** nachos with guacamole and salsa, a taco held in both hands, a sip of agua fresca through a straw. A pink and blue wall, paper flags, a cactus, a sombrero, a striped tablecloth.
 - **Cinema look:** a dark room (7.1, `7-visuals.md`), the pet in the middle of the front row, two darker rows of empty red seats behind it. It eats popcorn from a striped box, then drinks a soda. The light and its face follow the film: white and pale blue, the eyes open; blue, with sad eyebrows, drooping eyes and a tear; yellow, laughing with the eyes screwed shut. The cane is put aside.
+- **Drinks look:** an evening on a café terrace under string lights, one of three, each as likely: above the roofs at sunset, in front of the lit café under its awning, or above the roofs on a starry night. The pet sits behind a small round table, facing us, between two friends seen from the side on red chairs. They chat, clink their glasses, sip, then one of the three, picked at random, tells a joke and they all laugh. 12 s, looping. The cane is put aside.
+  - **The friends** are gnocchis, one male and one female, on either side. They are told apart by their haircut: crew cut, side part, short spikes, short curls, spring curl, kiss curl and flame tuft for the male one; bob, top bun, two buns, side part with a flower, side sweep and side ponytail for the female one. Their types are random too, in the colors and with the traits of the type. A friend never has the pet's type nor its haircut. They blush and show no other status, and one male friend in ten has the mustache.
+  - **Everyone has a drink,** random: a soda, a coffee, a beer or a glass of wine. It is only a picture.
+  - Nothing is saved: the whole evening comes from the moment it starts, so a reload shows the same one.
 - **Barber look:** the pet sits facing us in a red barber chair with orange highlights, the hairdresser behind it: a square ravioli with a side parting, a curled mustache, a white coat and a bow tie. First the scissors, bits of hair flying, then a red hair dryer, the pet's eyes screwed shut. A sink and shampoo bottles on one side, a mirror on the other: never behind the pet, and it never shows it. The cane, the béret and the headband are put aside; the mustache stays.
 - **The new haircut sparkles** for 1 s: yellow stars around the head of the standing pet, when the barber is done (real time, 9.5, `9-interface.md`). Not if another action, a birthday cake, the bed or a head shake comes first.
 - **Spa look:** three places in turn, 4.5 s each, the pet's eyes closed: a sauna (on a wooden bench, a towel on its lap and another on its head, beside a hot stove), an outdoor hot spring in the snow (in the water up to the chin, the towel on its head), and a hot-stone massage (lying on a table under a sheet, three warm stones on its back, a ravioli masseur beside it). The cane is put aside, and the béret and the headband where the towel goes.

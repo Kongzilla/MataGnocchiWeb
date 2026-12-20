@@ -71,9 +71,9 @@ describe('6 Depressive: Happiness capped at 3, except therapy, walks and the 15%
     expect(s.stats.happiness).toBe(3);
   });
 
-  it('therapy gives +2.5 and can go up to 5; above 3 other gains have no effect', () => {
-    const s = pet('depressive', { happiness: 2, money: 20 });
-    expect(completedChanges(perform(s, at(s, 1), 'therapy'))).toEqual({ happiness: 2.5, money: -7 });
+  it('therapy gives +3 and can go up to 5; above 3 other gains have no effect', () => {
+    const s = pet('depressive', { happiness: 1.5, money: 20 });
+    expect(completedChanges(perform(s, at(s, 1), 'therapy'))).toEqual({ happiness: 3, money: -7 });
     expect(s.stats.happiness).toBe(4.5);
     performWithRoll(s, at(s, 10), 'videoGames', [0, FAIL]);
     expect(s.stats.happiness).toBe(4.5);
@@ -161,8 +161,8 @@ describe('6 Hyperphagic: Happiness capped at 4, except therapy and the hunger ov
   it('therapy is exempt', () => {
     const s = pet('hyperphagic', { happiness: 4, money: 20 });
     expect(completedChanges(perform(s, at(s, 1), 'therapy'))).toEqual({ happiness: 1, money: -7 });
-    const t = pet('hyperphagic', { happiness: 3, money: 20 });
-    expect(completedChanges(perform(t, at(t, 1), 'therapy'))).toEqual({ happiness: 2, money: -7 });
+    const t = pet('hyperphagic', { happiness: 2.5, money: 20 });
+    expect(completedChanges(perform(t, at(t, 1), 'therapy'))).toEqual({ happiness: 2.5, money: -7 });
   });
 
   it('a meal pushing Hunger above 5 by any amount gives +0.5 Happiness, exempt from the cap', () => {

@@ -648,8 +648,8 @@ describe('5.7 Healing', () => {
     expect(s.stats.money).toBe(4);
   });
 
-  it('therapy: 8 min, 7 coins, 4 h cooldown, +2 Happiness', () => {
-    check(pet('regular', { money: 7 }), 'therapy', 8, 4, { happiness: 2, money: -7 });
+  it('therapy: 8 min, 7 coins, 4 h cooldown, +2.5 Happiness', () => {
+    check(pet('regular', { money: 7 }), 'therapy', 8, 4, { happiness: 2.5, money: -7 });
   });
 
   it('doctor is refused at Health 5, therapy at Happiness 5 (head shake)', () => {

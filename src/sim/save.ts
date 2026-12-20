@@ -7,7 +7,7 @@ import type { GameState } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 28;
+export const SAVE_VERSION = 29;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -197,6 +197,8 @@ const MIGRATIONS: Record<number, Migration> = {
   // v27 → v28 (milestone 9): the outings. Nothing to change: the new version makes an older copy of the
   // game leave alone a save that may hold an action it doesn't know.
   27: () => {},
+  // v28 → v29 (milestone 9): the restaurant and the drinks with friends. Nothing to change, for the same reason.
+  28: () => {},
 };
 
 interface SaveFile {

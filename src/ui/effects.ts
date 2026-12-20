@@ -1,9 +1,9 @@
 import { FRAME_MS } from '../render/constants';
 import {
+  BACK_HOME,
   BIRTHDAY_MS,
   EGG_TAPS,
   GHOST_RISE_OFFSETS,
-  HAIRCUT_SPARKLE_MS,
   HATCH_POP_MS,
   HEAD_SHAKE_MS,
   HEAD_SHAKE_OFFSETS,
@@ -24,8 +24,8 @@ export interface Effects {
   ghostRiseAt: number | null;
   /** The birthday cake (8.5), played before `celebrateBirthday`. */
   birthdayStartedAt: number | null;
-  /** When the barber was done (5.9): the new haircut sparkles for a moment. */
-  haircutAt: number | null;
+  /** The end of an outing that shows on the pet for a moment (5.9): stars or a swirl. */
+  backHome: BackHome | null;
   /** The recent taps on the waiting bag (8.1), oldest first: the last one squashes it for a frame. */
   eggTaps: number[];
   /** When the running action's pose started, in real time (9.5). */
@@ -41,11 +41,17 @@ export function noEffects(): Effects {
     departureStartedAt: null,
     ghostRiseAt: null,
     birthdayStartedAt: null,
-    haircutAt: null,
+    backHome: null,
     eggTaps: [],
     actionClock: null,
     idleClock: null,
   };
+}
+
+/** What shows around the head of the pet just back home (5.9), and since when, in real time. */
+export interface BackHome {
+  look: keyof typeof BACK_HOME;
+  at: number;
 }
 
 /** The real-time start of an action's pose, for the action that started at `actionStartedAt`. */
@@ -105,9 +111,12 @@ export function hatchPopFrame(startedAt: number | null, realNow: number): number
   return effectFrame(startedAt, realNow, HATCH_POP_MS);
 }
 
-/** Frame of the sparkle around a new haircut (5.9), or null when not playing. */
-export function haircutSparkleFrame(startedAt: number | null, realNow: number): number | null {
-  return effectFrame(startedAt, realNow, HAIRCUT_SPARKLE_MS);
+/** The sprite around the head of a pet just back home (5.9), or null when nothing plays. */
+export function backHomeSprite(backHome: BackHome | null, realNow: number): string | null {
+  if (!backHome) return null;
+  const sprites = BACK_HOME[backHome.look];
+  const i = effectFrame(backHome.at, realNow, sprites.length * FRAME_MS);
+  return i === null ? null : sprites[i]!;
 }
 
 /**
