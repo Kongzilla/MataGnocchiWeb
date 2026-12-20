@@ -605,7 +605,7 @@ describe('the new haircut (5.9)', () => {
     h.advance(10 * MINUTE_MS, 5000);
     h.controller.update();
     expect(h.controller.state.hair).not.toBe(before);
-    expect(h.controller.effects.haircutAt).toBe(h.real.t);
+    expect(h.controller.effects.backHome).toEqual({ look: 'stars', at: h.real.t });
     expect(stars(h)).toBe(true);
     h.advance(0, 999);
     expect(stars(h)).toBe(true);
@@ -622,7 +622,7 @@ describe('the new haircut (5.9)', () => {
     h.advance(10 * MINUTE_MS, 5000);
     h.controller.update();
     expect(h.controller.state.action).toBeNull();
-    expect(h.controller.effects.haircutAt).toBeNull();
+    expect(h.controller.effects.backHome).toBeNull();
   });
 });
 

@@ -22,7 +22,6 @@ import {
   BAR_SEGMENT_STEP,
   EGG_TAPS,
   GHOST_HIT_MARGIN,
-  HAIRCUT_SPARKLES,
   FONT_SPACING,
   MAIN_BARS,
   MINUTES_RIGHT,
@@ -35,9 +34,9 @@ import {
 } from './constants';
 import {
   actionClock,
+  backHomeSprite,
   birthdayFrame,
   ghostRiseOffset,
-  haircutSparkleFrame,
   hatchPopFrame,
   headShakeOffset,
   idleClock,
@@ -250,10 +249,10 @@ function drawnLayers(input: SceneInput): DrawnLayers {
   // The scenery of this frame (the farewell changes place from frame to frame).
   const sceneryName = sceneryOf(animation, frame);
   const scenery = sceneryName ? sceneries.get(sceneryName) : undefined;
-  // Free after the barber (5.9), and not shaking its head, the pet shows its new haircut among stars.
+  // Just back home (5.9), free and not shaking its head, the pet shows how it went: its new haircut among stars.
   const free = s.phase === 'alive' && s.action === null && !s.inBed && !birthday && !a.shaking;
-  const sparkle = free ? haircutSparkleFrame(effects.haircutAt, realNow) : null;
-  const drawnPet = draw(sparkle === null ? frame : withSparkles(frame, sparkle), [shake, 0]);
+  const around = free ? backHomeSprite(effects.backHome, realNow) : null;
+  const drawnPet = draw(around === null ? frame : withAround(frame, around), [shake, 0]);
   const world: ScreenCommand[] = [
     ...(scenery ? sceneryCommands(scenery, 'back', elapsedMs, library) : []),
     ...drawnPet,
@@ -286,10 +285,10 @@ function drawnLayers(input: SceneInput): DrawnLayers {
   return { world, light, glow, overlay };
 }
 
-/** The frame with the stars of a new haircut around the head (5.9). */
-function withSparkles(frame: PoseFrame, i: number): PoseFrame {
-  const stars: PropPart = { layer: 'propFront', id: HAIRCUT_SPARKLES[i]!, anchor: 'headTop', offset: [0, -7] };
-  return { ...frame, props: [...(frame.props ?? []), stars] };
+/** The frame with a sprite around the head of the pet just back home (5.9). */
+function withAround(frame: PoseFrame, id: string): PoseFrame {
+  const around: PropPart = { layer: 'propFront', id, anchor: 'headTop', offset: [0, -7] };
+  return { ...frame, props: [...(frame.props ?? []), around] };
 }
 
 /** The egg's frame with the squashed bag (`egg.squash`), shown for a frame after a tap (9.1). */

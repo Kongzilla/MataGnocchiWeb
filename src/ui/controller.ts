@@ -169,7 +169,7 @@ export class GameController {
     if (events.some((e) => e.type === 'queueRefused' && e.headShake)) this.effects.headShakeAt = this.deps.realNow();
     // The barber is done (5.9): the new haircut sparkles.
     if (events.some((e) => e.type === 'actionCompleted' && e.action === 'barber')) {
-      this.effects.haircutAt = this.deps.realNow();
+      this.effects.backHome = { look: 'stars', at: this.deps.realNow() };
     }
   }
 

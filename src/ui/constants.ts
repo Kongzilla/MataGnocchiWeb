@@ -66,9 +66,10 @@ const playedOnce = (pose: Animation) => pose.frames.length * FRAME_MS;
 /** Hatching (8.1): the bag jumps and pops (`pose.hatch`), then `ackHatchAnimation`. */
 export const HATCH_POP_MS = playedOnce(HATCH_POSE);
 
-/** The barber is done (5.9): stars around the new haircut, one sprite per frame (1 s). */
-export const HAIRCUT_SPARKLES = [HAIRCUT_SPARKLES_1.name, HAIRCUT_SPARKLES_2.name] as const;
-export const HAIRCUT_SPARKLE_MS = HAIRCUT_SPARKLES.length * FRAME_MS;
+/** Back home from an outing (5.9): what plays once around the pet's head, one sprite per frame. */
+export const BACK_HOME = {
+  stars: [HAIRCUT_SPARKLES_1.name, HAIRCUT_SPARKLES_2.name],
+} as const;
 
 /** Natural death (8.2): the farewell (`pose.farewell`, 17.5 s), then `finishDeparture`. */
 export const DEPARTURE_MS = playedOnce(FAREWELL_POSE);

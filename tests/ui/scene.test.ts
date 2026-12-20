@@ -50,7 +50,9 @@ describe('the head shake look (5.2)', () => {
 
 describe('the sparkle of a new haircut (5.9)', () => {
   const stars = (s: GameState, realNow: number, effects: Partial<Effects> = {}) =>
-    names(scene(s, { haircutAt: 1000, idleClock: 1000, ...effects }, realNow)).filter((n) => n.includes('sparkles'));
+    names(scene(s, { backHome: { look: 'stars', at: 1000 }, idleClock: 1000, ...effects }, realNow)).filter((n) =>
+      n.includes('sparkles'),
+    );
 
   it('two frames of stars around the head of the standing pet, then nothing', () => {
     const s = adult();
@@ -81,7 +83,7 @@ describe('the sparkle of a new haircut (5.9)', () => {
           for (const realNow of [1000, 1500]) {
             const s = adult(type, { happiness });
             s.hair = hair;
-            const cmds = scene(s, { haircutAt: 1000, idleClock: 1000 }, realNow);
+            const cmds = scene(s, { backHome: { look: 'stars', at: 1000 }, idleClock: 1000 }, realNow);
             const drawn = (c: ScreenCommand) =>
               c.sprite.rows.flatMap((row, y) =>
                 [...row].flatMap((ch, x) => (ch === '.' ? [] : [`${c.x + x},${c.y + y}`])),
