@@ -326,6 +326,9 @@ export type SimEvent =
   | { type: 'collapsed'; at: number }
   | { type: 'fellAsleep'; at: number; cause: SleepCause }
   | { type: 'wokeUp'; at: number; cause: WakeCause }
+  /** The pet has caught an illness (4.10): it sneezes until it strikes, or until it is stopped. */
+  | { type: 'sneezing'; at: number }
+  | { type: 'sneezingStopped'; at: number; by: 'doctor' | 'vitamins' }
   /** The illness strikes (4.10): the main stat, capped until the cure, and the two others it took a little of. */
   | { type: 'fellIll'; at: number; stat: IllnessStat; others: IllnessStat[] }
   | { type: 'cured'; at: number; by: 'doctor' | 'hospital' }

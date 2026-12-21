@@ -319,7 +319,8 @@ describe('3.1 Offline catch-up', () => {
   });
 
   it('gives the same result as live simulation across both birthday cakes (8.5)', () => {
-    for (const seed of [1, 2, 3]) {
+    // Seeds whose pet is still alive at the end; it falls ill in two of the three (4.10).
+    for (const seed of [1, 2, 4]) {
       const offline = runOffline(seed, CAKE_COMMANDS, CAKE_END);
       // The scenario really celebrates both steps, sleeps and wakes between them, and stays alive.
       const stages = offline.events.flatMap((e) => (e.type === 'birthdayCelebrated' ? [e.stage] : []));
@@ -985,7 +986,7 @@ describe('Save / load', () => {
     expect(deserialize(JSON.stringify(file))).toBeNull(); // required in the current version
     const s = deserialize(JSON.stringify({ ...file, version: 25 }))!;
     expect(s.queue).toEqual([]);
-    expect(s).toEqual(old);
+    expect(s).toEqual(beforeIllness(old));
     expect(startAction(s, s.lastSeenAt, 'walk').ok).toBe(true);
     expect(s.queue).toEqual(['walk']);
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
@@ -999,7 +1000,7 @@ describe('Save / load', () => {
     expect(deserialize(JSON.stringify(file))).toBeNull(); // required in the current version
     const s = deserialize(JSON.stringify({ ...file, version: 26 }))!;
     expect(s.protectedUntil).toBeNull();
-    expect(s).toEqual(old);
+    expect(s).toEqual(beforeIllness(old));
     const progress = s.timers.starving!;
     advanceTo(s, s.lastTickAt + MINUTE_MS);
     expect(s.timers.starving).toBeGreaterThan(progress);
@@ -1011,7 +1012,7 @@ describe('Save / load', () => {
     startAction(old, old.lastSeenAt, 'reading');
     const file = JSON.parse(serialize(old));
     const s = deserialize(JSON.stringify({ ...file, version: 27 }))!;
-    expect(s).toEqual(old);
+    expect(s).toEqual(beforeIllness(old));
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
 
@@ -1020,7 +1021,7 @@ describe('Save / load', () => {
     startAction(old, old.lastSeenAt, 'cinema');
     const file = JSON.parse(serialize(old));
     const s = deserialize(JSON.stringify({ ...file, version: 28 }))!;
-    expect(s).toEqual(old);
+    expect(s).toEqual(beforeIllness(old));
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
 
@@ -1460,6 +1461,11 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
     immuneUntil: null, // v29 → v30: never cured
     sneezing: null, // v29 → v30: not catching anything
   };
+}
+
+/** v29 → v30: the count toward an illness, already running in the current pet, starts over. */
+function beforeIllness(s: GameState): GameState {
+  return { ...s, timers: { ...s.timers, illnessCount: null } };
 }
 
 /** What the v20 → v21 migration does to a running action: workoutGivesFitness is gone. */

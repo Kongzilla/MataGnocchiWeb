@@ -1,6 +1,7 @@
 import { startNextQueued } from './actions';
 import { healthRegenAmount } from './conditions';
 import { DECAY_STEP, MEAL_HYGIENE, MINUTE_MS } from './constants';
+import { checkIllness } from './illness';
 import { checkHealthDeath, checkNaturalDeath } from './lifecycle';
 import { trimQueue } from './queue';
 import { checkAutoWake, checkAwayBedtime, checkCollapse, checkRandomSleep } from './sleep';
@@ -41,7 +42,8 @@ export function tick(s: GameState, events: SimEvent[]): void {
   if (stepTimer(s, 'energyRegen')) changeStat(s, 'energy', DECAY_STEP);
   if (stepTimer(s, 'healthRegen')) changeStat(s, 'health', healthRegenAmount(s)); // H1 / H1b / H2
 
-  // 4. State checks: energy collapse, away bedtime, auto-wake, random sleep, health death, natural death.
+  // 4. State checks: illness, energy collapse, away bedtime, auto-wake, random sleep, health death, natural death.
+  checkIllness(s, at, events);
   checkCollapse(s, at, events);
   checkAwayBedtime(s, at, events);
   checkAutoWake(s, at, events);

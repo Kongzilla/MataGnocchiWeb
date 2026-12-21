@@ -1,6 +1,6 @@
 import { startNextQueued } from './actions';
 import { MINUTES_PER_YEAR } from './constants';
-import { strike } from './illness';
+import { startSneezing, strike } from './illness';
 import { ageStepsReached, startNextGeneration, updateFitnessBonus } from './lifecycle';
 import { trimQueue } from './queue';
 import { advanceTo } from './simulate';
@@ -53,6 +53,15 @@ export function debugFallIll(s: GameState, now: number, stat: IllnessStat): SimE
   const events = advanceTo(s, now);
   if (s.phase !== 'alive') return events;
   strike(s, now, events, stat);
+  syncConditionalTimers(s);
+  return events;
+}
+
+/** Make a living, healthy pet catch an illness now (4.10): it sneezes, then falls ill 1 h to 2 h later. */
+export function debugSneeze(s: GameState, now: number): SimEvent[] {
+  const events = advanceTo(s, now);
+  if (s.phase !== 'alive' || s.ill !== null) return events;
+  startSneezing(s, now, events);
   syncConditionalTimers(s);
   return events;
 }

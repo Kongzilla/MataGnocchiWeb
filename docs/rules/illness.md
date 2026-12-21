@@ -2,6 +2,13 @@
 
 Milestone 10, part 1 (spec 4.10, 5.7; `src/sim/illness.ts`, `ILLNESS` in `constants.ts`). Agreed with the user on 2026-12-21.
 
+## Catching it
+- **The count** is the conditional `illnessCount` timer. "Not well enough" is in `isPaused` (`illnessQualifies`), never in `currentPeriod`: there it would reset the count, and bot players showed that almost nobody but a non-stop player would then ever see an illness. `currentPeriod` is null (a reset) before the adult cake and while the pet sneezes, is ill or is immune.
+- **It follows the adult cake,** not the age; the chance follows the age in years (`illnessChance`).
+- `checkIllness` is the first state check of the minute: the strike if its moment has come, else the count and its roll. One number is drawn on a miss, a second (the moment, 60 to 120 min) only on a hit, and nothing while the count runs. So any adult that is well for 6 h draws a number of its own: a test that needs a fixed sequence of random numbers keeps a stat at 3, or sets them again.
+- **Away** (`Sneezing.seen`): an illness that nobody saw coming never strikes. The first return sets `seen` and moves `strikesAt` to an hour later at the soonest (`seeSneezing`, in `setAway`, after the catch-up). Only the first one: with every return, short and frequent visits would keep the pet safe for ever.
+- **Stopping it** (`stopSneezing`): vitamins at their completion, or a completed doctor's visit, which also gives the immunity. The doctor lets a sneezing pet in at Health 5, so a player can use it as a test for the sneezing at exactly Health 5 (known, left as it is).
+
 ## The strike and the cap
 - **The strike** (`strike`): Health, then the two others, then the main stat, then the caps. The order only matters when a Happiness loss lowers another cap (the anorexic Hunger, a sad pet's Energy): the small losses come first, so they are not taken from an already cut stat. It draws the main stat, then which of the three others is spared; when the Happiness is protected there are only two others, so nothing is drawn for them.
 - **It never kills, collapses or ends a life:** each loss stops at its floor (`lose`: Health 0.5, Energy 0.5, the others 0), so nothing overflows, and `happinessKeepsAlive` spares an old pet's Happiness.

@@ -11,15 +11,28 @@ import {
   debugFallIll,
   debugNewEgg,
   debugSetField,
+  debugSneeze,
   lifespanYears,
+  setAway,
   startAction,
   timerInfo,
+  TIMER_UNITS,
   wakeUp,
 } from '../../src/sim';
 import type { ActionId, DebugField, GameState, IllnessStat, PetType, SimEvent } from '../../src/sim';
-import { happinessKeepsAlive, strike } from '../../src/sim/illness';
+import { happinessKeepsAlive, illnessChance, strike } from '../../src/sim/illness';
 import { syncConditionalTimers } from '../../src/sim/timers';
-import { adult, begin, completedChanges, drawsBetween, perform, pet, petWithCakes, setStats } from '../helpers';
+import {
+  adult,
+  begin,
+  completedChanges,
+  drawsBetween,
+  perform,
+  pet,
+  petWithCakes,
+  rigNextRoll,
+  setStats,
+} from '../helpers';
 
 type Values = Partial<Record<DebugField, number>>;
 
@@ -400,5 +413,299 @@ describe('Debug tools', () => {
     debugNewEgg(s, s.lastSeenAt);
     expect(debugFallIll(s, s.lastSeenAt, 'hygiene')).toEqual([]);
     expect(s.ill).toBeNull();
+  });
+});
+
+const WELL: Values = { health: 5, happiness: 5, hunger: 5, hygiene: 5, energy: 5 };
+
+/** Run `minutes`, putting these stats back every 10 min, so that they never drift. */
+function hold(s: GameState, minutes: number, values: Values = WELL): SimEvent[] {
+  const events: SimEvent[] = [];
+  const end = s.lastSeenAt + minutes * MINUTE_MS;
+  while (s.lastSeenAt < end && s.phase === 'alive') {
+    setStats(s, values);
+    events.push(...advanceTo(s, Math.min(end, s.lastSeenAt + 10 * MINUTE_MS)));
+  }
+  if (s.phase === 'alive') setStats(s, values);
+  return events;
+}
+/** A well-kept adult, its count at zero. */
+const well = (values: Values = {}): GameState => adult('regular', { ...WELL, money: 50, ...values });
+/** One that sneezes from now on: it strikes in `minutes`. */
+function sneezing(minutes = 90, seen = true): GameState {
+  const s = well();
+  s.sneezing = { strikesAt: s.lastSeenAt + minutes * MINUTE_MS, seen };
+  syncConditionalTimers(s);
+  return s;
+}
+const counted = (s: GameState) => (s.timers.illnessCount! / TIMER_UNITS) * 360;
+
+describe('4.10 Catching it: the count', () => {
+  it('draws nothing before 6 h, one number on a miss, two on a hit', () => {
+    const s = well();
+    const before = s.rng;
+    hold(s, 359);
+    expect(s.rng).toBe(before);
+    const miss = structuredClone(s);
+    rigNextRoll(miss, 0.5);
+    const missFrom = miss.rng;
+    hold(miss, 1);
+    expect(drawsBetween(missFrom, miss.rng)).toBe(1);
+    expect(miss.sneezing).toBeNull();
+    expect(counted(miss)).toBe(0);
+    rigNextRoll(s, 0.05);
+    const hitFrom = s.rng;
+    expect(hold(s, 1)).toContainEqual({ type: 'sneezing', at: s.lastTickAt });
+    expect(drawsBetween(hitFrom, s.rng)).toBe(2);
+    expect(s.sneezing).not.toBeNull();
+    expect(s.timers.illnessCount).toBeNull();
+  });
+
+  it('at 20 years: 10%', () => {
+    for (const [roll, hit] of [
+      [0.098, true],
+      [0.1, false],
+    ] as const) {
+      const s = well();
+      hold(s, 359);
+      setStats(s, { age: 20 });
+      rigNextRoll(s, roll);
+      hold(s, 1);
+      expect(s.sneezing !== null, String(roll)).toBe(hit);
+    }
+  });
+
+  it('the chance grows by 1% every 2 years', () => {
+    const chances = { 20: 0.1, 21: 0.1, 22: 0.11, 50: 0.25, 72: 0.36, 96: 0.48 };
+    for (const [age, chance] of Object.entries(chances)) expect(illnessChance(Number(age))).toBeCloseTo(chance, 10);
+  });
+
+  it('is a total: time not well enough pauses it, and never starts it again', () => {
+    for (const pause of [{ hunger: 3, energy: 3, hygiene: 3 }, { health: 3 }]) {
+      const s = well();
+      hold(s, 180);
+      const before = s.rng;
+      // Exactly 3 is not above 3. No regen: it would lift the Health above it for a minute.
+      for (let i = 0; i < 300; i++) {
+        setStats(s, { ...WELL, ...pause });
+        s.timers.healthRegen = 0;
+        advanceTo(s, s.lastSeenAt + MINUTE_MS);
+      }
+      expect(counted(s)).toBe(180);
+      hold(s, 179);
+      expect(s.rng).toBe(before);
+      hold(s, 1);
+      expect(drawsBetween(before, s.rng)).toBeGreaterThan(0);
+    }
+  });
+
+  it('needs Health and any 3 others above 3: they can change on the way', () => {
+    const s = well();
+    hold(s, 60, { ...WELL, hunger: 3 });
+    expect(counted(s)).toBe(60);
+    hold(s, 60, { ...WELL, hygiene: 3 });
+    expect(counted(s)).toBe(120);
+    hold(s, 60, { ...WELL, hygiene: 3, hunger: 3 });
+    expect(counted(s)).toBe(120);
+  });
+
+  it('never before the adult cake, even past 20 with the cake waiting', () => {
+    const s = petWithCakes('regular', 0, { age: ADULT_FROM_AGE, ...WELL });
+    const before = s.rng;
+    hold(s, 800);
+    expect(s.timers.illnessCount).toBeNull();
+    expect(s.rng).toBe(before);
+  });
+
+  it('the vitamins’ protection pauses it: 3 h in, it ends 6 h later than it would have', () => {
+    const s = well();
+    hold(s, 180);
+    perform(s, s.lastSeenAt, 'vitamins');
+    const before = s.rng;
+    hold(s, 360);
+    expect(counted(s)).toBeCloseTo(180, 5);
+    hold(s, 179);
+    expect(s.rng).toBe(before);
+    hold(s, 1);
+    expect(s.rng).not.toBe(before);
+  });
+
+  it('is off while immune, and starts from zero after it', () => {
+    const s = well();
+    hold(s, 180);
+    s.ill = 'hunger';
+    s.stats.health = 4;
+    syncConditionalTimers(s);
+    perform(s, s.lastSeenAt, 'doctor');
+    expect(s.immuneUntil).toBe(s.lastSeenAt + 6 * HOUR_MS);
+    hold(s, 359);
+    expect(s.timers.illnessCount).toBeNull();
+    hold(s, 1);
+    expect(counted(s)).toBe(0);
+  });
+});
+
+describe('4.10 Sneezing, then ill', () => {
+  it('strikes 1 h to 2 h later, both ends included', () => {
+    const delays = new Set<number>();
+    const ready = well();
+    hold(ready, 359);
+    for (let seed = 1; seed <= 6000; seed++) {
+      const s = structuredClone(ready);
+      s.rng = seed * 7919;
+      advanceTo(s, s.lastSeenAt + MINUTE_MS);
+      if (s.sneezing) delays.add((s.sneezing.strikesAt - s.lastTickAt) / MINUTE_MS);
+    }
+    expect(Math.min(...delays)).toBe(60);
+    expect(Math.max(...delays)).toBe(120);
+  });
+
+  it('strikes at its moment, whatever the stats have become', () => {
+    const s = sneezing(90);
+    hold(s, 89, { health: 3, happiness: 3, hunger: 3, hygiene: 3, energy: 3 });
+    expect(s.ill).toBeNull();
+    const events = hold(s, 1, { health: 3, happiness: 3, hunger: 3, hygiene: 3, energy: 3 });
+    expect(fell(events)).toMatchObject({ at: s.lastTickAt });
+    expect(s.ill).not.toBeNull();
+    expect(s.sneezing).toBeNull();
+  });
+
+  it('vitamins a minute before prevent it, and leave no immunity', () => {
+    const s = sneezing(90);
+    hold(s, 89);
+    const events = perform(s, s.lastSeenAt, 'vitamins');
+    expect(events).toContainEqual({ type: 'sneezingStopped', at: s.lastSeenAt, by: 'vitamins' });
+    expect(s).toMatchObject({ sneezing: null, immuneUntil: null });
+    expect(counted(s)).toBe(0);
+    hold(s, 60);
+    expect(s.ill).toBeNull();
+  });
+
+  it('a completed doctor’s visit stops it, even at Health 5, with 6 h of immunity', () => {
+    const s = sneezing(90);
+    const events = perform(s, s.lastSeenAt, 'doctor');
+    expect(s).toMatchObject({ sneezing: null, ill: null, immuneUntil: s.lastSeenAt + 6 * HOUR_MS });
+    expect(events).toContainEqual({ type: 'sneezingStopped', at: s.lastSeenAt, by: 'doctor' });
+    expect(events.some((e) => e.type === 'cured')).toBe(false);
+  });
+
+  it('a cancelled visit doesn’t', () => {
+    const s = sneezing(90);
+    begin(s, s.lastSeenAt, 'doctor');
+    cancelAction(s, s.lastSeenAt + MINUTE_MS);
+    expect(s.sneezing).not.toBeNull();
+    expect(s.immuneUntil).toBeNull();
+  });
+
+  it('the hospital doesn’t either, and refuses a sneezing pet at Health 5', () => {
+    const s = sneezing(90);
+    expect(actionStatus(s, s.lastSeenAt, 'hospital')).toEqual({ kind: 'refused', reason: 'health-full' });
+    setStats(s, { health: 4 });
+    perform(s, s.lastSeenAt, 'hospital');
+    expect(s.sneezing).not.toBeNull();
+    expect(s.immuneUntil).toBeNull();
+  });
+
+  it.each(['doctor', 'hospital'] as const)('striking during a visit, it is cured at its end: %s', (id) => {
+    const s = sneezing(5);
+    setStats(s, { health: 3 });
+    const events = perform(s, s.lastSeenAt, id);
+    expect(fell(events)).toBeDefined();
+    expect(events.some((e) => e.type === 'cured')).toBe(true);
+    expect(s.ill).toBeNull();
+  });
+});
+
+describe('4.10 Sneezing while the player is away', () => {
+  it('waits for the first return, and leaves an hour from it', () => {
+    const s = well();
+    hold(s, 359);
+    setAway(s, s.lastSeenAt, true);
+    rigNextRoll(s, 0.05);
+    advanceTo(s, s.lastSeenAt + MINUTE_MS);
+    expect(s.sneezing).toMatchObject({ seen: false });
+    advanceTo(s, s.lastSeenAt + 20 * HOUR_MS);
+    expect(s.phase).toBe('alive');
+    expect(s.ill).toBeNull();
+    setAway(s, s.lastSeenAt, false);
+    const back = s.lastSeenAt;
+    expect(s.sneezing).toEqual({ strikesAt: back + HOUR_MS, seen: true });
+    hold(s, 59);
+    expect(s.ill).toBeNull();
+    hold(s, 1);
+    expect(s.ill).not.toBeNull();
+  });
+
+  it('a return early in the sneezing keeps its moment', () => {
+    const s = sneezing(120, false);
+    s.away = true;
+    const { strikesAt } = s.sneezing!;
+    setAway(s, s.lastSeenAt + 10 * MINUTE_MS, false);
+    expect(s.sneezing).toEqual({ strikesAt, seen: true });
+  });
+
+  it('once seen, it strikes at its time even if the player has left', () => {
+    const s = sneezing(90);
+    setAway(s, s.lastSeenAt + MINUTE_MS, true);
+    advanceTo(s, s.lastSeenAt + 90 * MINUTE_MS);
+    expect(s.ill).not.toBeNull();
+  });
+
+  it('short, frequent visits don’t hold it back', () => {
+    const s = sneezing(90, false);
+    s.away = true;
+    for (let i = 0; i < 4 && s.ill === null; i++) {
+      advanceTo(s, s.lastSeenAt + 42 * MINUTE_MS);
+      setAway(s, s.lastSeenAt, false);
+      setStats(s, WELL);
+      setAway(s, s.lastSeenAt + 3 * MINUTE_MS, true);
+    }
+    expect(s.ill).not.toBeNull();
+  });
+
+  it('a second return doesn’t push it back', () => {
+    const s = sneezing(61);
+    const { strikesAt } = s.sneezing!;
+    setAway(s, s.lastSeenAt + 50 * MINUTE_MS, true);
+    setAway(s, s.lastSeenAt + 5 * MINUTE_MS, false);
+    expect(s.sneezing!.strikesAt).toBe(strikesAt);
+  });
+});
+
+describe('4.10 Live and offline', () => {
+  it.each([false, true])('give the same illness (the player leaving: %s)', (leaves) => {
+    let fellIll = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const start = well({ age: 60 });
+      start.rng = seed * 7919;
+      // 1 min short of the roll, so the sneezing, the strike and the losses all fall in the run.
+      start.timers.illnessCount = TIMER_UNITS - TIMER_UNITS / 360;
+      if (leaves) setAway(start, start.lastSeenAt, true);
+      const live = structuredClone(start);
+      const offline = structuredClone(start);
+      const half = start.lastSeenAt + 3 * HOUR_MS;
+      const end = start.lastSeenAt + 9 * HOUR_MS;
+      for (let t = start.lastSeenAt; t < half; t += 7_000) advanceTo(live, t);
+      for (const s of [live, offline]) setAway(s, half, false);
+      for (let t = half; t < end; t += 7_000) advanceTo(live, t);
+      advanceTo(live, end);
+      advanceTo(offline, end);
+      expect(live).toEqual(offline);
+      if (live.ill !== null) fellIll++;
+    }
+    expect(fellIll).toBeGreaterThan(0);
+  });
+});
+
+describe('Debug tools: sneezing', () => {
+  it('make a living pet sneeze now, seen when the player is there', () => {
+    const s = well();
+    expect(debugSneeze(s, s.lastSeenAt)).toEqual([{ type: 'sneezing', at: s.lastSeenAt }]);
+    expect(s.sneezing).toMatchObject({ seen: true });
+    const delay = (s.sneezing!.strikesAt - s.lastSeenAt) / MINUTE_MS;
+    expect(delay).toBeGreaterThanOrEqual(60);
+    expect(delay).toBeLessThanOrEqual(120);
+    debugCure(s, s.lastSeenAt);
+    expect(s.sneezing).toBeNull();
   });
 });

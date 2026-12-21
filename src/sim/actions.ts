@@ -63,7 +63,7 @@ import {
 } from './constants';
 import type { BuskingPayRow, JobId } from './constants';
 import { birthdayPending, checkHealthDeath, rollNewHaircut, updateFitnessBonus } from './lifecycle';
-import { cureIllness } from './illness';
+import { cureIllness, stopSneezing } from './illness';
 import { queueSlots, trimQueue } from './queue';
 import { randomFloat, randomInt } from './rng';
 import type { RngHolder } from './rng';
@@ -332,8 +332,8 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
       break;
     case 'doctor':
     case 'hospital':
-      // An ill pet is let in at any Health: it is there for the cure.
-      if (stats.health >= STAT_MAX && s.ill === null) return 'health-full';
+      // A pet they can cure is let in at any Health (5.7): an ill one, and by the doctor a sneezing one.
+      if (stats.health >= STAT_MAX && s.ill === null && !(id === 'doctor' && s.sneezing)) return 'health-full';
       break;
     case 'therapy':
       if (stats.happiness >= STAT_MAX) return 'happiness-full';
@@ -1140,6 +1140,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, events: S
       pay(s, -actionCost(s, 'vitamins'));
       changeStat(s, 'health', VITAMINS.health);
       s.protectedUntil = at + VITAMINS.protectionMs;
+      stopSneezing(s, 'vitamins', at, events);
       return;
     case 'hospital':
       cureIllness(s, 'hospital', at, events);

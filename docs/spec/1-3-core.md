@@ -55,7 +55,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 ### 3.2 Timer rules
 - **Unconditional periodic rules** (for example hunger loss) start their timer at birth (the moment the egg hatches).
 - **Conditional rules** (for example health loss while hunger is 0) start their timer at the moment the condition becomes true. The timer resets when the condition becomes false.
-- A **paused** timer keeps its progress and gains none until it goes on. The old pet's Intelligence loss pauses while the pet sleeps (4.7, `4-passive.md`), and the Health losses H3, H4, H6 and H7 pause under the vitamins' protection (4.1).
+- A **paused** timer keeps its progress and gains none until it goes on. The old pet's Intelligence loss pauses while the pet sleeps (4.7, `4-passive.md`), and the Health losses H3, H4, H6 and H7 pause under the vitamins' protection (4.1), and the count toward an illness pauses while the pet isn't well enough to catch one (4.10).
 - A rule's **first effect** happens one full period after its timer starts.
 - When a rule's **rate changes** (for example hunger loss is slower while asleep), progress is kept as a fraction of the period. Each minute adds `1 / period` of progress, and the effect fires each time the progress reaches 1.
 
@@ -63,6 +63,6 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 1. Complete any action whose timer has ended.
 2. Apply passive **losses** (the meals' delayed Hygiene loss included, 4.4, `4-passive.md`).
 3. Apply passive **gains** (the Happiness sleep regen before the Energy one, 4.3, `4-passive.md`).
-4. Check states, in this order: energy collapse, away bedtime (4.5, `4-passive.md`), auto-wake, random sleep, health death, natural death.
+4. Check states, in this order: illness (the strike, or the count and its roll, 4.10), energy collapse, away bedtime (4.5, `4-passive.md`), auto-wake, random sleep, health death, natural death.
 
 Actions are timed to the exact millisecond, not rounded to minutes (a 5-second coffee takes 5 seconds). The simulation processes minute steps and action events (completions, bath steps) in time order, so an action always completes before the passive rules of the following minute (step 1). An action event that falls exactly on a minute boundary is processed right after that minute's step, the same as a player command at that moment.

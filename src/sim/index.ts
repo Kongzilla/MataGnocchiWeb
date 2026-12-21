@@ -72,6 +72,7 @@ export {
   debugSetPetType,
   debugSetLook,
   debugFallIll,
+  debugSneeze,
   debugCure,
   debugNewEgg,
   type DebugField,

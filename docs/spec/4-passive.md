@@ -174,6 +174,19 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 ### 4.10 Illness
 A well-kept adult can fall ill. It costs Health until the doctor or the hospital cures it (5.7, `5-actions.md`).
 
+**Catching it:**
+
+| Step | Rule |
+|---|---|
+| Who | From the adult cake (8.5, `8-lifecycle.md`). The pet is well enough to catch it while Health **and** any 3 of Happiness, Energy, Hunger and Hygiene are above 3 |
+| Count | 6 h of being well enough, **in total**: the count pauses while the pet isn't, or while the vitamins protect it (4.1), and never starts again for that. The three stats can change on the way |
+| Roll | After the 6 h: 10%, +1% per 2 years over 20 (25% at 50 years, 36% at 72, 48% at 96). Then the count starts again from zero |
+| Sneezing | On a hit, the pet sneezes, and the illness strikes at a random moment 1 h to 2 h later (whole minutes, equally likely), even if its stats drop meanwhile |
+
+- The count is off while the pet sneezes, is ill or is immune (below), and starts from zero afterwards.
+- **Sneezing while the player is away** (4.5): the strike waits for the first return after the sneezing starts, and leaves at least 1 h from then. After that it strikes at its time, even if the player leaves again.
+- **Stopping it:** vitamins, or a completed doctor's visit (5.7, `5-actions.md`), before it strikes. Not the hospital.
+
 **The strike,** the moment the illness starts:
 
 | Hit | Rule |
@@ -194,4 +207,4 @@ A well-kept adult can fall ill. It costs Health until the doctor or the hospital
   - **Energy:** the auto-wake (4.5) counts from the cap.
   - **Hygiene:** a bath stops at 3.
 
-**Immunity:** for 6 h after a cure, the pet can't catch another illness.
+**Immunity:** for 6 h after a cure (5.7, `5-actions.md`), the pet can't catch another illness.

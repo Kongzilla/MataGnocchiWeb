@@ -35,6 +35,7 @@ import {
   createGame,
   debugCure,
   debugFallIll,
+  debugSneeze,
   debugNewEgg,
   debugSetField,
   debugSetLook,
@@ -179,6 +180,10 @@ function describeEvent(e: SimEvent): string {
       return `Woke up (${e.cause})`;
     case 'fellIll':
       return `Fell ill: ${e.stat} struck and capped, a little less ${e.others.join(' and ')}`;
+    case 'sneezing':
+      return 'Caught an illness: sneezing';
+    case 'sneezingStopped':
+      return `Sneezing stopped by the ${e.by}`;
     case 'cured':
       return `Cured by the ${e.by}`;
     case 'naturalDeathScheduled':
@@ -314,6 +319,10 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
       L.push(`  vitamins: passive Health losses paused for ${fmtMs(s.protectedUntil - now)}`);
     }
     if (s.ill !== null) L.push(`  ill: ${s.ill} struck, at most ${illnessCap(s, s.ill)}`);
+    if (s.sneezing) {
+      const when = s.sneezing.seen ? '' : ', an hour after the player returns at the soonest';
+      L.push(`  sneezing: ill in ${fmtMs(Math.max(0, s.sneezing.strikesAt - now))}${when}`);
+    }
     if (s.immuneUntil !== null && now < s.immuneUntil) L.push(`  immune for ${fmtMs(s.immuneUntil - now)}`);
   }
 
@@ -504,6 +513,7 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     const stat = illnessSelect.value as IllnessStat;
     debugChange(`ill on ${stat}`, (s, now) => debugFallIll(s, now, stat));
   });
+  const sneezeButton = button('Sneeze', () => debugChange('sneezing', debugSneeze));
   const healthyButton = button('Healthy again', () => debugChange('healthy again', debugCure));
 
   // Away (4.5) without leaving the tab, to watch it at a high speed. Hiding and showing the page
@@ -550,7 +560,7 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     row('Set stat', fieldSelect, fieldInput, setFieldButton),
     row('Pet type', typeSelect, setTypeButton, newEggButton),
     row(`Look (${AGE_STEP_YEARS[0]}+)`, hairSelect, el('label', {}, [mustacheInput, 'mustache']), setLookButton),
-    row('Illness', illnessSelect, fallIllButton, healthyButton),
+    row('Illness', illnessSelect, fallIllButton, sneezeButton, healthyButton),
     row('Player', awayButton),
     row('Theme', themeSelect),
     row('Save', wipeButton),
