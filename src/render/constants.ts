@@ -1,4 +1,5 @@
 import { FIT_THRESHOLD } from '../sim/constants';
+import type { IllnessStat } from '../sim/types';
 import type { PaletteKey, Recolor } from './palette';
 
 // Every visual number from docs/spec/7-visuals.md (and the screen layout agreed for milestone 3).
@@ -88,6 +89,21 @@ export const SHAKE_CROSS_BESIDE_SULK_LINES = {
   /** Turned counterclockwise (the bench press): the head end is on the left. */
   ccw: [-32, -1],
 } as const;
+
+/** How an ill pet looks (7.2), by the stat the illness struck (4.10): green, or flushed with fever. */
+export type IllLook = 'green' | 'fever';
+export const ILL_LOOKS: Readonly<Record<IllnessStat, IllLook>> = {
+  hunger: 'green',
+  hygiene: 'green',
+  energy: 'fever',
+  happiness: 'fever',
+};
+
+/**
+ * The ill pet's skull (7.2) at the upper left of the head, from its usual place at the upper right,
+ * in the poses where something else is already there (the Zzz of the nap, a thought, notes, a board).
+ */
+export const SKULL_ON_THE_LEFT = [-31, 0] as const;
 
 /**
  * Poses that change with the pet's Art (5.6, 5.8): `pose.<action>.art<n>` from Art n, the highest

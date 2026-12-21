@@ -696,6 +696,7 @@ const inChair = (eyes: PoseFrame['eyes'], props: readonly PropPart[]): PoseFrame
   body: [{ id: LEGS.name }, { id: TRUNK.name }, { id: ARMS_SIT.name }],
   eyes,
   offset: [0, -14],
+  skull: [15, 5], // right of the hand with the scissors, then the dryer; the flying hair goes behind it
   // No dark circles under screwed-shut eyes.
   hides: ['cane', 'beret', 'headband', ...(eyes === 'squint' ? (['darkCircles'] as const) : [])],
   props,

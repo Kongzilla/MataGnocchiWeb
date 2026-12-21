@@ -571,6 +571,15 @@ describe('a birthday cake (8.5)', () => {
     expect(trunk(shaken).x).toBe(trunk(still).x);
   });
 
+  it('an ill pet has its usual look and colors for its cake (7.2, 8.5)', () => {
+    const ill = (at: number | null) => scene({ ...waiting(), ill: 'hunger' }, { birthdayStartedAt: at }, 1000);
+    expect(names(ill(null))).toContain('status.illness.skull');
+    expect(trunk(ill(null)).recolor).not.toBeNull();
+    expect(names(ill(1000))).toEqual(expect.arrayContaining(['mouth.smile', 'cheeks.blush']));
+    expect(names(ill(1000))).not.toContain('status.illness.skull');
+    expect(trunk(ill(1000)).recolor).toBeNull();
+  });
+
   it('never over a pet that died or left', () => {
     for (const s of [deadPet(), departedPet()]) {
       expect(names(scene(s, { birthdayStartedAt: 1000 }, 1000))).not.toContain('prop.birthday.cake');

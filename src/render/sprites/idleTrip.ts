@@ -8,7 +8,7 @@ import { walkStep } from './walk';
 // of the screen for 2 to 8 s, walks to one side (side view, flipped to face left), stays there 2 to
 // 8 s in front view (the idle bob and blink), walks back to the middle, and the next cycle starts.
 // Each cycle comes from a hash of the idle clock's start and the cycle number: no Math.random,
-// nothing in the save. A depressed pet plays plain `pose.idle` instead (`pickAnimation`).
+// nothing in the save. A depressed or ill pet plays plain `pose.idle` instead (`pickAnimation`).
 
 /** One cycle: the wait in the middle, where to, how far, and the stay there. */
 export interface TripCycle {

@@ -1,5 +1,6 @@
 import type { Animation, BodyPart, PoseFrame, PropPart } from '../animation';
 import { sequence } from '../animation';
+import { SKULL_ON_THE_LEFT } from '../constants';
 import { defineSprite } from '../sprite';
 import type { PaletteKey } from '../palette';
 import type { Point, Sprite } from '../sprite';
@@ -893,6 +894,7 @@ const reading = (i: number): PoseFrame => {
     // Seated in the power nap's armchair, as in the nap; the book on its lap.
     offset: SEATED_OFFSET,
     hides: ['cane'],
+    skull: SKULL_ON_THE_LEFT, // the thought rises on the right
     props: [
       { layer: 'propBack', id: ARMCHAIR.name, anchor: 'ground' },
       ...(page ? [{ layer: 'propFront' as const, id: page.name, anchor: 'origin' as const }] : []),
@@ -1264,6 +1266,7 @@ const gaming = (frame: number): PoseFrame => {
     eyes: frame === 7 ? 'closed' : 'open',
     offset: [SEATED[0] + lean, SEATED[1]],
     hides: ['cane'],
+    skull: [2, 0], // clear of the chair's back
     props: [
       { layer: 'propBack', id: CHAIR.name, anchor: 'ground' },
       { layer: 'propBack', id: TV.name, anchor: 'ground', offset: TV_OFFSET },
@@ -1846,11 +1849,15 @@ export const BELT_2 = defineSprite({
 const PULL_UP = { down: -5, mid: -14, up: -22 } as const;
 const PULL_UP_ARMS = { down: ARMS_HANG, mid: ARMS_HANG_MID, up: ARMS_HANG_UP } as const;
 
+/** The ill pet's skull stays still beside the frame while the pet goes up and down. From its usual place on a standing pet. */
+const PULL_UP_SKULL: Point = [17, -14];
+
 const pullUp = (at: keyof typeof PULL_UP): PoseFrame => ({
   body: front(PULL_UP_ARMS[at], [], true),
   eyes: at === 'up' ? 'squint' : 'open',
   offset: [0, PULL_UP[at]],
   hides: at === 'up' ? ['cane', 'darkCircles', 'mouth'] : ['cane'],
+  skull: [PULL_UP_SKULL[0], PULL_UP_SKULL[1] - PULL_UP[at]],
   props: [{ layer: 'propFront', id: PULL_UP_BAR.name, anchor: 'ground' }],
 });
 export const PULL_UPS: PoseFrame[] = [pullUp('down'), pullUp('mid'), pullUp('up'), pullUp('mid')];
@@ -1889,6 +1896,7 @@ const BELT_OFFSET: Point = [0, -6];
 const treadmill = (step: number): PoseFrame => ({
   ...walkStep(step),
   offset: ON_THE_TREADMILL,
+  skull: SKULL_ON_THE_LEFT, // the console is on the right
   props: [
     { layer: 'propBack', id: TREADMILL.name, anchor: 'ground' },
     { layer: 'propBack', id: (step % 2 ? BELT_2 : BELT_1).name, anchor: 'ground', offset: BELT_OFFSET },
@@ -2868,6 +2876,7 @@ const guitar = (frame: number, art: ArtLevel): PoseFrame => {
     eyes: frame % 6 === 5 ? 'closed' : 'open',
     ...(frame % 4 < 2 ? { mouth: 'open' as const } : {}),
     hides: ['cane'],
+    skull: SKULL_ON_THE_LEFT, // the notes rise on the right
     props: [
       ...notes.map(({ note, step }): PropPart => ({ layer: 'propFront', id: note.name, anchor: 'headTop', offset: NOTE_PATH[step] })),
       ...(art === 5 ? butterflies(frame) : []),
@@ -2924,6 +2933,7 @@ const painting = (frame: number, art: ArtLevel): PoseFrame => {
     body: front(frame % 2 ? ARMS_PAINT_DAB : ARMS_PAINT),
     eyes: 'open',
     hides: ['cane'],
+    skull: SKULL_ON_THE_LEFT, // the easel is on the right
     props: [
       { layer: 'propBack', id: easel.name, anchor: 'ground', offset },
       ...(stand

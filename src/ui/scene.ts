@@ -1,6 +1,6 @@
 import { poseFrameAt, sceneryOf } from '../render/animation';
 import type { Animation, PoseFrame, PropPart } from '../render/animation';
-import { BIRTHDAY_STATUSES, appearanceFromState } from '../render/appearance';
+import { birthdayAppearance, appearanceFromState } from '../render/appearance';
 import type { Appearance } from '../render/appearance';
 import { composeAppearance, pickAnimation } from '../render/compose';
 import type { DrawCommand } from '../render/compose';
@@ -218,7 +218,7 @@ function drawnLayers(input: SceneInput): DrawnLayers {
   // Shaking its head (5.2), the pet also shuts its eyes, frowns and shows a red cross. Blowing out
   // its candles (8.5), it only smiles and blushes, and never shakes its head.
   const a: Appearance = birthday
-    ? { ...appearanceFromState(s), statuses: BIRTHDAY_STATUSES, shaking: false }
+    ? birthdayAppearance(appearanceFromState(s))
     : { ...appearanceFromState(s), shaking: isHeadShaking(effects.headShakeAt, realNow) };
   const [ox, oy] = PET_SCREEN_ORIGIN;
   const { animation, frame, elapsedMs } = birthday ?? petMoment(a, input, animations);

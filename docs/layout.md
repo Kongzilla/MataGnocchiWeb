@@ -74,7 +74,7 @@ Sprites and drawing (spec 7). Reads sim state, never imported by `src/sim/`.
 - `palette.ts`: `PALETTE`, 27 colors, `RECOLORS`, `resolveColor`
 - `sprite.ts`: `defineSprite`, `validateSprite`, anchors, `buildLibrary`, `turnSprite`, `mirrorSprite`
 - `animation.ts`: `PoseFrame` with props, view, turn, flip, hides, eyes `open | closed | squint`, mouth `open`, scenery; `BodyPart.front`; `PropPart`, `SLOTS`, `frameIndex` / `frameAt` from elapsed time, `timedToAction` poses fitted to a shorter action (`fittedFrameIndex`, `poseFrameAt`: every other frame at half length), `sequence` for looping sub-sequences, `sceneryOf` (the frame's scenery, else the animation's)
-- `appearance.ts`: `appearanceFromState`: type, recolor, age stage (from the birthdays celebrated), haircut/mustache/cane, visual statuses, asleep, action, its real length (`actionLengthMs`), Art, `shaking` (set by the scene); a departed pet is awake and only blushes (`FAREWELL_STATUSES`), `shownStatuses`
+- `appearance.ts`: `appearanceFromState`: type, recolor, age stage (from the birthdays celebrated), haircut/mustache/cane, visual statuses, asleep, action, its real length (`actionLengthMs`), Art, `shaking` (set by the scene); a departed pet is awake and only blushes (`FAREWELL_STATUSES`), `shownStatuses`, `birthdayAppearance` (the usual look, for the cake)
 - `compose.ts`: `LAYERS`, `petParts`, `composePet`, `composeAppearance` with `hidden` / `shift`, `pickAnimation`: the phase's pose, else the action's (its Art variant first, or the restaurant's menu, `actionPoseNames`), the bed's, or idle (with side trips unless depressed)
 - `scenery.ts`: `Scenery` layers, `scrollShift`, `sceneryCommands`
 - `light.ts`: `litEdges`: the edges a cinema screen lights, on the pet and the room
@@ -87,7 +87,7 @@ Sprites and drawing (spec 7). Reads sim state, never imported by `src/sim/`.
 The art.
 
 - `gnocchi.ts`: trunk, arms and fit arms, legs, eyes (open, closed, squint), mouth (neutral, open), cheeks (the blush), idle animation
-- `traits.ts`: smile, sulk, the head shake's cross, dust, dark circles, puffed (with and without blush) and hollow cheeks, glasses, headband, béret, eyebrow ring, the 13 haircuts, mustache, cane
+- `traits.ts`: smile, sulk, the head shake's cross, the ill pet's skull, dust, dark circles, puffed (with and without blush) and hollow cheeks, glasses, headband, béret, eyebrow ring, the 13 haircuts, mustache, cane
 - `icons.ts`: bar segments (and the capped bars' half-wide end and grey segments), stat icons (Age included), coin, chart, the menu's Back and Close, moon
 - `menuIcons.ts`: category and item icons
 - `font.ts`: the 3×5 pixel font (`font.<char>`: digits and `m`)
@@ -151,6 +151,7 @@ Vitest.
   - `food-bathing.test.ts` covers the 5d poses (durations, the poses timed to their action and a halved meal on screen, bites, cane, head shake, towel, ketchup arms)
   - `activities.test.ts` covers the 5e indoor poses (furniture in the head shake, cane, page turn, pull-ups, bench press, treadmill, sub-sequence timing, canvas stages) and reading's thought (timeline, pictures inside the bubble, never touching the pet or the bars)
   - `art-poses.test.ts` covers the Art variants (choice by Art, fallbacks, colored notes and butterflies clear of everything, the paintings)
+  - `ill-pet.test.ts` covers the ill pet: green or fever, its face, and the skull and the fever in every pose
   - `idle-trip.test.ts` covers the idle trips (cycle shape, even spread, hash, playing order, the farthest trip clear of the screen edges and the bars, the middle where the birthday cake waits)
   - `walk.test.ts` covers the side view (anchors, every side part), the walk (steps, bob, blink, cane) and the park (layers, seamless scrolling, the front layer below the feet)
   - `healing-work.test.ts` covers the 5f poses (furniture, characters and passers-by still in the head shake, the cane, sub-sequence timing, the hard hat, busking's eyes, coin and passers-by, the still busking spot, the sulk lines of a lying pet)

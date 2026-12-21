@@ -1,5 +1,6 @@
 import type { Animation, BodyPart, PoseFrame, PropPart } from '../animation';
 import { sequence } from '../animation';
+import { SKULL_ON_THE_LEFT } from '../constants';
 import type { Scenery } from '../scenery';
 import { defineSprite } from '../sprite';
 import type { Point, Sprite } from '../sprite';
@@ -1229,6 +1230,7 @@ const whiteboard = (i: number): PoseFrame => {
     body: front(drawing ? DRAWING_ARMS[i]! : ARMS),
     eyes: i === 6 ? 'closed' : 'open',
     hides: drawing ? ['cane'] : [],
+    skull: SKULL_ON_THE_LEFT, // the board is on the right
     props: [
       onGround('propBack', board, WHITEBOARD_OFFSET),
       ...(drawing ? [{ layer: 'propFront', id: MARKER.name, anchor: 'handR', offset: MARKER_OFFSET } as PropPart] : []),
@@ -2179,6 +2181,7 @@ const mining = (f: number): PoseFrame => {
       : [{ id: SIDE_LEGS.name }, { id: SIDE_TRUNK.name }, { id: arms.name, front: true }],
     eyes: hit ? 'closed' : 'open',
     hides: HARD_HAT_HIDES,
+    skull: [0, -7], // over the hard hat's peak and clear of the cliff
     props: [
       ...tiles(DIRT),
       onGround('propBack', MINE_CART, CART_OFFSET),

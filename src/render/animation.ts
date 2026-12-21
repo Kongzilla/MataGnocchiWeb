@@ -100,6 +100,8 @@ export interface PoseFrame {
    * the upper corner on the head's side) while the sad eyebrows turn with the face.
    */
   sulkLines?: Point;
+  /** Moves the ill pet's skull (7.2) from its usual place, where something it shouldn't hide is there. */
+  skull?: Point;
   /** This frame's props, so they can change from frame to frame (a page turning, steam). */
   props?: readonly PropPart[];
   /** Other gnocchis in the picture (the friends, 5.9), drawn after the pet and its props. */

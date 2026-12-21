@@ -1053,6 +1053,7 @@ const working = (
   eyes: blink ? 'closed' : 'open',
   offset: stands,
   hides: ['cane', 'beret', 'headband'],
+  skull: [2, -1], // clear of the straw hat's brim
   props: [{ layer: 'front', id: STRAW_HAT.name, anchor: 'headTop' }, ...POTS, ...props],
 });
 

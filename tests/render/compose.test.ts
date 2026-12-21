@@ -25,7 +25,16 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
     hair: null,
     mustache: false,
     cane: false,
-    statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false, wired: false },
+    statuses: {
+      depressed: false,
+      happy: false,
+      blush: false,
+      fit: false,
+      dirty: false,
+      tired: false,
+      wired: false,
+      ill: null,
+    },
     asleep: false,
     inBed: false,
     action: null,
@@ -196,7 +205,16 @@ describe('petParts: what each appearance asks for', () => {
 
   it('a frame can open the mouth (biting, sipping), over the smile, and screw the eyes shut', () => {
     const happy = look({
-      statuses: { depressed: false, happy: true, blush: true, fit: false, dirty: false, tired: false, wired: false },
+      statuses: {
+        depressed: false,
+        happy: true,
+        blush: true,
+        fit: false,
+        dirty: false,
+        tired: false,
+        wired: false,
+        ill: null,
+      },
     });
     expect(ids(happy, { ...UP, mouth: 'open' })).toContain('mouth:mouth.open@mouth');
     expect(ids(happy, { ...UP, mouth: 'open' }).filter((i) => i.startsWith('mouth:'))).toHaveLength(1);
@@ -208,7 +226,16 @@ describe('petParts: what each appearance asks for', () => {
 
   it('statuses (7.2): sulk lines, dust, dark circles, smile, fit body variants', () => {
     const all = look({
-      statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true, wired: false },
+      statuses: {
+        depressed: true,
+        happy: true,
+        blush: true,
+        fit: true,
+        dirty: true,
+        tired: true,
+        wired: false,
+        ill: null,
+      },
     });
     expect(ids(all)).toEqual(
       expect.arrayContaining([
@@ -277,7 +304,16 @@ describe('petParts: what each appearance asks for', () => {
       petType: 'active',
       mustache: true,
       cane: true,
-      statuses: { depressed: true, happy: false, blush: false, fit: false, dirty: true, tired: true, wired: false },
+      statuses: {
+        depressed: true,
+        happy: false,
+        blush: false,
+        fit: false,
+        dirty: true,
+        tired: true,
+        wired: false,
+        ill: null,
+      },
     });
     const all = petParts(everything, UP);
     expect(all.filter((r) => r.layer !== 'body').every((r) => r.slot !== undefined)).toBe(true);
@@ -295,7 +331,16 @@ describe('petParts: what each appearance asks for', () => {
       petType: 'hyperphagic',
       mustache: true,
       cane: true,
-      statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true, wired: false },
+      statuses: {
+        depressed: true,
+        happy: true,
+        blush: true,
+        fit: true,
+        dirty: true,
+        tired: true,
+        wired: false,
+        ill: null,
+      },
     });
     const side: PoseFrame = { ...UP, body: [{ id: 'gnocchi.side.trunk' }], view: 'side' };
     expect(ids(everything, side)).toEqual([
@@ -315,7 +360,16 @@ describe('petParts: what each appearance asks for', () => {
 
   it('a frame with no body parts asks only for its props (the egg, the grave and ghost)', () => {
     const egg: PoseFrame = { body: [], eyes: 'open', props: [{ layer: 'propFront', id: 'egg', anchor: 'origin' }] };
-    const all = { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true, wired: false };
+    const all = {
+      depressed: true,
+      happy: true,
+      blush: true,
+      fit: true,
+      dirty: true,
+      tired: true,
+      wired: false,
+      ill: null,
+    };
     expect(ids(look({ phase: 'egg', statuses: all, cane: true, hair: 'bob' }), egg)).toEqual(['propFront:egg@origin']);
   });
 
@@ -367,7 +421,16 @@ describe('composeAppearance with the real sprites', () => {
       petType: 'nerd',
       mustache: true,
       cane: true,
-      statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true, wired: false },
+      statuses: {
+        depressed: true,
+        happy: true,
+        blush: true,
+        fit: true,
+        dirty: true,
+        tired: true,
+        wired: false,
+        ill: null,
+      },
     });
     // Fit: only the arms have a fit variant (7.2), the trunk and legs fall back to their own.
     expect(composeAppearance(everything, UP, LIBRARY, [0, 0]).map((c) => c.sprite.name)).toEqual([
@@ -426,10 +489,43 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
 
   const presets: Partial<Appearance>[] = [
     {},
-    { statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true, wired: false } },
+    {
+      statuses: {
+        depressed: true,
+        happy: true,
+        blush: true,
+        fit: true,
+        dirty: true,
+        tired: true,
+        wired: false,
+        ill: null,
+      },
+    },
     // Wired (the coffee rush): the taller eyes, the dark circles beside them, the nerd's taller lenses.
-    { statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true, wired: true } },
-    { statuses: { depressed: true, happy: false, blush: false, fit: false, dirty: true, tired: true, wired: false } },
+    {
+      statuses: {
+        depressed: true,
+        happy: true,
+        blush: true,
+        fit: true,
+        dirty: true,
+        tired: true,
+        wired: true,
+        ill: null,
+      },
+    },
+    {
+      statuses: {
+        depressed: true,
+        happy: false,
+        blush: false,
+        fit: false,
+        dirty: true,
+        tired: true,
+        wired: false,
+        ill: null,
+      },
+    },
   ];
   // Young, then every haircut from 20 on, without and with the rare mustache and the cane.
   const ages: Partial<Appearance>[] = [
@@ -636,7 +732,7 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
 
   it('wired (the coffee rush): the open eyes reach up to row 14, the dark circles stay under them', () => {
     const wired = (petType: Appearance['petType']) =>
-      look({ petType, statuses: { ...look().statuses, depressed: true, tired: true, wired: true } });
+      look({ petType, statuses: { ...look().statuses, depressed: true, tired: true, wired: true, ill: null } });
     for (const petType of ['regular', 'nerd', 'artistic'] as const) {
       const top = topmost(composeAppearance(wired(petType), UP, LIBRARY, [16, 31])); // pet cell coordinates
       for (const x of [11, 20]) {
@@ -674,7 +770,7 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
 
 describe('petParts: wired (the coffee rush, 7.2)', () => {
   const wired = (petType: Appearance['petType'] = 'regular', more: Partial<Appearance> = {}) =>
-    look({ petType, statuses: { ...look().statuses, tired: true, wired: true }, ...more });
+    look({ petType, statuses: { ...look().statuses, tired: true, wired: true, ill: null }, ...more });
   const side: PoseFrame = { ...UP, body: [{ id: 'gnocchi.side.trunk' }], view: 'side' };
 
   it('asks for the taller open eyes, front and side; the dark circles don’t change', () => {
@@ -777,7 +873,16 @@ describe('lying down: a quarter turn (7.1)', () => {
     petType: 'artistic',
     hair: 'sidePonytail',
     mustache: true,
-    statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true, wired: false },
+    statuses: {
+      depressed: true,
+      happy: true,
+      blush: true,
+      fit: true,
+      dirty: true,
+      tired: true,
+      wired: false,
+      ill: null,
+    },
   });
   const props: PoseFrame['props'] = [
     { layer: 'propBack', id: 'test.bed', anchor: 'ground', offset: [-3, 1] },
@@ -837,7 +942,16 @@ describe('facing left: a mirror (7.1)', () => {
     hair: 'sidePonytail',
     mustache: true,
     cane: true,
-    statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true, wired: false },
+    statuses: {
+      depressed: true,
+      happy: true,
+      blush: true,
+      fit: true,
+      dirty: true,
+      tired: true,
+      wired: false,
+      ill: null,
+    },
   });
   const props: PoseFrame['props'] = [
     { layer: 'propBack', id: 'test.bed', anchor: 'ground', offset: [-3, 1] },
@@ -935,67 +1049,98 @@ describe('the head shake look (5.2)', () => {
       petType,
       hair,
       mustache: true,
-      statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true, wired: false },
+      statuses: {
+        depressed: true,
+        happy: true,
+        blush: true,
+        fit: true,
+        dirty: true,
+        tired: true,
+        wired: false,
+        ill: null,
+      },
     });
 
-  it('floats at the upper right, clear of the pet and everything on it, front and side, every type and haircut', () => {
-    const frames = [...IDLE.frames, ...WALK_POSE.frames];
-    const overlaps: string[] = [];
-    for (const petType of PET_TYPES) {
-      for (const hair of [null, ...HAIR_STYLES]) {
-        for (const frame of frames) {
-          const cmds = composeAppearance(sulkyShaking(petType, hair), frame, LIBRARY, [16, 31]); // cell coordinates
-          const x = cmds.find((c) => c.sprite.name === 'status.shake.cross')!;
-          const mine = pixelSet(x);
-          const b = bounds(mine);
-          // Columns 26-34, rows 1-9 of the cell, moved with the bob.
-          expect([b.x0, b.x1], `${petType} ${hair}`).toEqual([26, 34]);
-          expect(b.y1 - b.y0).toBe(8);
-          for (const c of cmds.filter((other) => other !== x)) {
-            for (const p of pixelSet(c)) if (mine.has(p)) overlaps.push(`${petType} ${hair} ${c.sprite.name} ${p}`);
-          }
-        }
-      }
-    }
-    expect(overlaps.slice(0, 10)).toEqual([]);
-  });
+  /** The cross, and the ill pet's skull (7.2) that sits in its place when the head doesn't shake. */
+  const FLOATING = [
+    { sprite: 'status.shake.cross', look: {} },
+    { sprite: 'status.illness.skull', look: { shaking: false } },
+  ];
+  const floatingLook = (petType: Appearance['petType'], hair: Appearance['hair'], over: Partial<Appearance>) => {
+    const a = { ...sulkyShaking(petType, hair), ...over };
+    return a.shaking ? a : { ...a, statuses: { ...a.statuses, ill: 'fever' as const } };
+  };
 
-  it('lying down, it stays upright beside the sulk lines on the head-end side, clear of everything', () => {
-    // Each distinct lying frame once (the workout repeats its loops).
-    const lying = [...ANIMATIONS.values()].flatMap((anim) => [
-      ...new Map(anim.frames.filter((f) => f.turn).map((f) => [JSON.stringify(f), { anim, f }] as const)).values(),
-    ]);
-    expect(new Set(lying.map(({ anim }) => anim.name))).toEqual(
-      new Set(['pose.sleep', 'pose.therapy', 'pose.hospital', 'pose.workout', 'pose.spa']),
-    );
-    const upright = LIBRARY.get('status.shake.cross')!.rows;
-    const overlaps: string[] = [];
-    for (const petType of PET_TYPES) {
-      for (const hair of [null, 'sidePonytail', 'topBun'] as const) {
-        for (const { anim, f } of lying) {
-          const inBed = anim.name === 'pose.sleep';
-          const action = inBed ? null : anim.name === 'pose.therapy' ? 'therapy' : 'workout';
-          const a = { ...sulkyShaking(petType, hair), asleep: inBed, inBed, action, actionStartedAt: 0 } as const;
-          const cmds = composeAppearance(a, f, LIBRARY, [80, 120]);
-          const x = cmds.find((c) => c.sprite.name === 'status.shake.cross')!;
-          expect(x.sprite.rows).toEqual(upright);
-          const mine = pixelSet(x);
-          const lines = bounds(pixelSet(cmds.find((c) => c.sprite.name === 'status.sulk.lines')!));
-          const b = bounds(mine);
-          // Beside the lines, 2 px away, on the head-end side; its bottom 2 px above theirs, on screen.
-          if (f.turn === 'cw') expect(b.x0 - lines.x1, anim.name).toBe(3);
-          else expect(lines.x0 - b.x1, anim.name).toBe(3);
-          expect(lines.y1 - b.y1, anim.name).toBe(2);
-          expect(b.y0, anim.name).toBeGreaterThanOrEqual(0);
-          for (const c of cmds.filter((other) => other !== x)) {
-            for (const p of pixelSet(c))
-              if (mine.has(p)) overlaps.push(`${anim.name} ${petType} ${c.sprite.name} ${p}`);
+  it.each(FLOATING)(
+    '$sprite floats at the upper right, clear of the pet and everything on it, front and side, every type and haircut',
+    ({ sprite, look: over }) => {
+      const frames = [...IDLE.frames, ...WALK_POSE.frames];
+      const overlaps: string[] = [];
+      for (const petType of PET_TYPES) {
+        for (const hair of [null, ...HAIR_STYLES]) {
+          for (const frame of frames) {
+            const cmds = composeAppearance(floatingLook(petType, hair, over), frame, LIBRARY, [16, 31]); // cell coordinates
+            const x = cmds.find((c) => c.sprite.name === sprite)!;
+            const mine = pixelSet(x);
+            const b = bounds(mine);
+            // Columns 26-34, rows 1-9 of the cell, moved with the bob.
+            expect([b.x0, b.x1], `${petType} ${hair}`).toEqual([26, 34]);
+            expect(b.y1 - b.y0).toBe(8);
+            for (const c of cmds.filter((other) => other !== x)) {
+              for (const p of pixelSet(c)) if (mine.has(p)) overlaps.push(`${petType} ${hair} ${c.sprite.name} ${p}`);
+            }
           }
         }
       }
-    }
-    expect(overlaps.slice(0, 10)).toEqual([]);
-  });
+      expect(overlaps.slice(0, 10)).toEqual([]);
+    },
+  );
+
+  it.each(FLOATING)(
+    '$sprite, lying down, stays upright beside the sulk lines on the head-end side, clear of everything',
+    ({ sprite, look: over }) => {
+      // Each distinct lying frame once (the workout repeats its loops).
+      const lying = [...ANIMATIONS.values()].flatMap((anim) => [
+        ...new Map(anim.frames.filter((f) => f.turn).map((f) => [JSON.stringify(f), { anim, f }] as const)).values(),
+      ]);
+      expect(new Set(lying.map(({ anim }) => anim.name))).toEqual(
+        new Set(['pose.sleep', 'pose.therapy', 'pose.hospital', 'pose.workout', 'pose.spa']),
+      );
+      const upright = LIBRARY.get(sprite)!.rows;
+      const overlaps: string[] = [];
+      for (const petType of PET_TYPES) {
+        for (const hair of [null, 'sidePonytail', 'topBun'] as const) {
+          for (const { anim, f } of lying) {
+            const inBed = anim.name === 'pose.sleep';
+            const action = inBed ? null : anim.name === 'pose.therapy' ? 'therapy' : 'workout';
+            const a = {
+              ...floatingLook(petType, hair, over),
+              asleep: inBed,
+              inBed,
+              action,
+              actionStartedAt: 0,
+            } as const;
+            const cmds = composeAppearance(a, f, LIBRARY, [80, 120]);
+            const x = cmds.find((c) => c.sprite.name === sprite)!;
+            expect(x.sprite.rows).toEqual(upright);
+            const mine = pixelSet(x);
+            const lines = bounds(pixelSet(cmds.find((c) => c.sprite.name === 'status.sulk.lines')!));
+            const b = bounds(mine);
+            // Beside the lines, 2 px away, on the head-end side; its bottom 2 px above theirs, on screen.
+            if (f.turn === 'cw') expect(b.x0 - lines.x1, anim.name).toBe(3);
+            else expect(lines.x0 - b.x1, anim.name).toBe(3);
+            expect(lines.y1 - b.y1, anim.name).toBe(2);
+            expect(b.y0, anim.name).toBeGreaterThanOrEqual(0);
+            for (const c of cmds.filter((other) => other !== x)) {
+              for (const p of pixelSet(c))
+                if (mine.has(p)) overlaps.push(`${anim.name} ${petType} ${c.sprite.name} ${p}`);
+            }
+          }
+        }
+      }
+      expect(overlaps.slice(0, 10)).toEqual([]);
+    },
+  );
 
   it('a prop in front covers it, like the rest of the pet', () => {
     const front = defineSprite({ name: 'test.front', origin: [0, 0], rows: ['r'] });

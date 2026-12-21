@@ -650,6 +650,17 @@ export const CHEEKS_BLUSH_SIDE = defineSprite({
   ],
 });
 
+/** Ill with a fever: the flush reaches the front edge, with the slanted lines on the cheek. */
+export const CHEEKS_FEVER_SIDE = defineSprite({
+  name: 'cheeks.fever.side',
+  origin: [3, 1],
+  rows: [
+    'ffFffFff',
+    'fFffFf..',
+    'FffFf...',
+  ],
+});
+
 /** Hyperphagic: the blush and the puffed cheek, from the side. */
 export const CHEEKS_ROUND_SIDE = defineSprite({
   name: 'cheeks.round.side',
@@ -1045,6 +1056,7 @@ export const SIDE_SPRITES = [
   MOUTH_NEUTRAL_SIDE,
   MOUTH_SMILE_SIDE,
   CHEEKS_BLUSH_SIDE,
+  CHEEKS_FEVER_SIDE,
   CHEEKS_ROUND_SIDE,
   CHEEKS_ROUND_PLAIN_SIDE,
   CHEEKS_HOLLOW_SIDE,
