@@ -60,7 +60,7 @@ One line per top-level entry; what every file holds is in `docs/layout.md`.
 
 ## Docs index
 - `docs/spec/`: the game specification, the source of truth, one file per section group; `README.md` says which file holds which sections. Read the sections a task touches before changing a rule, a number or a look.
-- `docs/rules.md`: rule interpretations agreed with the user (sim rules the spec leaves open). Read before changing anything in `src/sim/`.
+- `docs/rules/`: rule interpretations agreed with the user (sim rules the spec leaves open), one file per topic: `passive.md` (decays, regens, caps, overflow, sleep, away), `food.md` (meals, drinks, coffee, overeating, washing hands), `actions.md` (rolls, refusals, the queue, work, activities, healing, outings), `life.md` (ages, birthdays, look, egg, death, types, debug tools). Read the topics a task touches before changing anything in `src/sim/`.
 - `docs/sim.md`: the state shape, the timers (progress units, conditional starts, sync) and how actions are timed, ordered, rolled and tested. Read before working in `src/sim/` or `tests/sim/`.
 - `docs/save-versions.md`: every save migration so far and the old-save tests. Read before changing the save format.
 - `docs/sprites.md`: sprite format, anchors, layers, slots, views, and every pose's agreed conventions. Read before touching `src/render/` or drawing art.
