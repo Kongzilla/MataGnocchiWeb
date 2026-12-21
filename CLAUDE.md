@@ -59,11 +59,13 @@ One line per top-level entry; what every file holds is in `docs/layout.md`.
 - Line endings: `.gitattributes` stores text files with LF.
 
 ## Docs index
+When adding to these docs, put each entry under its topic's heading (a new heading for a new topic), never at the end by default, and keep every line under 800 characters. In `layout.md`, one line per file. A notes file that passes about 12 KB is split by topic.
+
 - `docs/spec/`: the game specification, the source of truth, one file per section group; `README.md` says which file holds which sections. Read the sections a task touches before changing a rule, a number or a look.
-- `docs/rules.md`: rule interpretations agreed with the user (sim rules the spec leaves open). Read before changing anything in `src/sim/`.
+- `docs/rules/`: rule interpretations agreed with the user (sim rules the spec leaves open), one file per topic: `passive.md` (decays, regens, caps, overflow, sleep, away), `food.md` (meals, drinks, coffee, overeating, washing hands), `actions.md` (rolls, refusals, the queue, work, activities, healing, outings), `life.md` (ages, birthdays, look, egg, death, types, debug tools). Read the topics a task touches before changing anything in `src/sim/`.
 - `docs/sim.md`: the state shape, the timers (progress units, conditional starts, sync) and how actions are timed, ordered, rolled and tested. Read before working in `src/sim/` or `tests/sim/`.
 - `docs/save-versions.md`: every save migration so far and the old-save tests. Read before changing the save format.
-- `docs/sprites.md`: sprite format, anchors, layers, slots, views, and every pose's agreed conventions. Read before touching `src/render/` or drawing art.
+- `docs/sprites/`: the agreed conventions of the art, one file per topic: `format.md` (sprite format, anchors, layers, slots, views, sequences, scenery, adding a sprite), `pet.md` (the base gnocchi, statuses, traits, haircuts), `actions.md` (the poses of food, bath, sleep, activities, healing, work), `outings.md`, `lifecycle.md` (egg, farewell, birthday, idle trips). Read `format.md` and the topics a task touches before touching `src/render/` or drawing art.
 - `docs/ui.md`: the main UI's agreed conventions (layout, menu, commands, head shake, draw order, night, phases, clocks, busy pie, capped bars, saving, debug panel). Read before touching `src/ui/`.
 - `docs/mobile-app.md`: the phone layout, the installed app, the offline copy, updates, the off switch, and which copy of the game plays. Read before touching the page layout, the service worker, the tab lock or leaving and returning.
 - `docs/layout.md`: what every file holds, test files included. Read when looking for where something lives or which test covers it.
