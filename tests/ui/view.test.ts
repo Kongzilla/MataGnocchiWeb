@@ -37,25 +37,25 @@ describe('stats screen (9.2)', () => {
 });
 
 describe('the pill by the Health bar (4.1, 9.2)', () => {
-  const badges = (s: GameState) => statsView(s).rows.map((r) => r.badge);
+  const badges = (s: GameState) => statsView(s).rows.map((r) => r.badges);
 
   it('shows on the Health row alone, for the 6 h of the vitamins’ protection', () => {
     const s = adult('regular', { money: 20, health: 3 });
-    expect(badges(s)).toEqual(BAR_STATS.map(() => null));
+    expect(badges(s)).toEqual(BAR_STATS.map(() => []));
     perform(s, s.lastSeenAt, 'vitamins');
     const until = s.protectedUntil!;
     const pill = { icon: 'icon.protected', label: 'Protected by the vitamins' };
-    expect(badges(s)).toEqual(BAR_STATS.map((stat) => (stat === 'health' ? pill : null)));
+    expect(badges(s)).toEqual(BAR_STATS.map((stat) => (stat === 'health' ? [pill] : [])));
     advanceTo(s, until - MINUTE_MS);
-    expect(badges(s)[0]).toEqual(pill);
+    expect(badges(s)[0]).toEqual([pill]);
     advanceTo(s, until + MINUTE_MS);
-    expect(badges(s)[0]).toBeNull();
+    expect(badges(s)[0]).toEqual([]);
   });
 
   it('is gone from a dead pet’s stats', () => {
     const s = deadPet();
     s.protectedUntil = s.lastTickAt + HOUR_MS;
-    expect(badges(s)[0]).toBeNull();
+    expect(badges(s)[0]).toEqual([]);
   });
 });
 

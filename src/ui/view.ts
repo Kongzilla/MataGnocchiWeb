@@ -18,8 +18,8 @@ export interface StatRowView {
   label: string;
   icon: string;
   segments: Segment[];
-  /** A small icon beside the bar, for an effect on this stat that is running (9.2), or null. */
-  badge: StatBadge | null;
+  /** Small icons beside the bar, for the effects on this stat that are running (9.2), in their order. */
+  badges: readonly StatBadge[];
 }
 
 export interface StatBadge {
@@ -97,18 +97,19 @@ export function statsView(s: GameState): StatsView {
       label,
       icon,
       segments: barSegments(s.stats[stat], barCaps(s, stat)),
-      badge: statBadge(s, stat),
+      badges: statBadges(s, stat),
     })),
     counts: [moneyRow(s.stats.money), ageRow(ageYears(s), birthdayProgress(s))],
   };
 }
 
 /** The pill by the Health bar while the vitamins protect a living pet (4.1, 9.2). */
-function statBadge(s: GameState, stat: BarStat): StatBadge | null {
+function statBadges(s: GameState, stat: BarStat): StatBadge[] {
+  const badges: StatBadge[] = [];
   if (stat === 'health' && s.phase === 'alive' && isProtected(s)) {
-    return { icon: 'icon.protected', label: 'Protected by the vitamins' };
+    badges.push({ icon: 'icon.protected', label: 'Protected by the vitamins' });
   }
-  return null;
+  return badges;
 }
 
 function ageRow(years: number, birthday: number | null): CountRowView {

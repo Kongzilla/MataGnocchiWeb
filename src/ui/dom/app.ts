@@ -189,11 +189,11 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     for (const r of stats.rows) {
       const bar = barCanvas(r.segments, barRecolor(r.stat), scale);
       const label: Node[] = [el('span', { textContent: r.label })];
-      if (r.badge) {
-        const badge = iconCanvas(r.badge.icon, scale);
-        badge.title = r.badge.label;
+      for (const b of r.badges) {
+        const badge = iconCanvas(b.icon, scale);
+        badge.title = b.label;
         badge.setAttribute('role', 'img');
-        badge.setAttribute('aria-label', r.badge.label);
+        badge.setAttribute('aria-label', b.label);
         label.push(badge);
       }
       cells.push(iconCanvas(r.icon, scale), el('div', { className: 'label' }, label), bar);
