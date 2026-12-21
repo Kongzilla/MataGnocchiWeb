@@ -59,6 +59,8 @@ One line per top-level entry; what every file holds is in `docs/layout.md`.
 - Line endings: `.gitattributes` stores text files with LF.
 
 ## Docs index
+When adding to these docs, put each entry under its topic's heading (a new heading for a new topic), never at the end by default, and keep every line under 800 characters. In `layout.md`, one line per file. A notes file that passes about 12 KB is split by topic.
+
 - `docs/spec/`: the game specification, the source of truth, one file per section group; `README.md` says which file holds which sections. Read the sections a task touches before changing a rule, a number or a look.
 - `docs/rules/`: rule interpretations agreed with the user (sim rules the spec leaves open), one file per topic: `passive.md` (decays, regens, caps, overflow, sleep, away), `food.md` (meals, drinks, coffee, overeating, washing hands), `actions.md` (rolls, refusals, the queue, work, activities, healing, outings), `life.md` (ages, birthdays, look, egg, death, types, debug tools). Read the topics a task touches before changing anything in `src/sim/`.
 - `docs/sim.md`: the state shape, the timers (progress units, conditional starts, sync) and how actions are timed, ordered, rolled and tested. Read before working in `src/sim/` or `tests/sim/`.
