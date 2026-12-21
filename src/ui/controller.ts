@@ -37,7 +37,7 @@ import { MAIN, back, mainButtons, normalizeNav, openCategory, toggleMenu, toggle
 import type { CategoryId, Nav } from './nav';
 import { queueMoved, queuePlaces, showsQueue } from './queue';
 import type { QueuePlaces } from './queue';
-import { hitEgg, hitGhost, isIdleTrip, layersInOrder, sceneLayers } from './scene';
+import { hitEgg, hitGhost, isIdleTrip, isSneezing, layersInOrder, sceneLayers } from './scene';
 import type { Scene, ScreenCommand } from './scene';
 import { controlsView } from './view';
 import type { ControlsView } from './view';
@@ -191,11 +191,17 @@ export class GameController {
     this.restartLifecycleAnimations();
   }
 
-  /** The hatching, the farewell and the birthday cake start over once the player is back (8.1, 8.2, 8.5). */
+  /**
+   * The hatching, the farewell and the birthday cake start over once the player is back (8.1, 8.2,
+   * 8.5). So does a sneezing pet's pose, which begins with a sneeze (7.1).
+   */
   private restartLifecycleAnimations(): void {
     this.effects.popStartedAt = null;
     this.effects.departureStartedAt = null;
     this.effects.birthdayStartedAt = null;
+    this.effects.sneezeClock = null;
+    // Its trips start again from the middle, where it sneezes first.
+    if (this.state.sneezing !== null) this.effects.idleClock = null;
   }
 
   /** True while a birthday cake plays (8.5): Actions is greyed out and the menu closes. */
@@ -420,8 +426,8 @@ export class GameController {
   }
 
   /**
-   * Start, keep or drop the clocks of the running action's pose and of the idle pose with side trips
-   * (9.5). Run right after every command, so a pose started by the player begins on its first
+   * Start, keep or drop the clocks of the running action's pose, of the idle pose with side trips and
+   * of the sneezing (9.5). Run right after every command, so a pose started by the player begins on its first
    * frame, and before every draw, so the idle trip restarts in the middle whenever it begins. A
    * birthday cake replaces the idle pose, so the trip starts again from the middle after it (8.5).
    */
@@ -429,9 +435,10 @@ export class GameController {
     const fx = this.effects;
     const real = this.deps.realNow();
     fx.actionClock = actionClock(fx.actionClock, this.state.action?.startedAt ?? null, this.now(), real);
-    const tripping =
-      !this.birthdayPlaying() && isIdleTrip(pickAnimation(appearanceFromState(this.state), ANIMATIONS).animation);
-    fx.idleClock = idleClock(fx.idleClock, tripping, real);
+    const pose = pickAnimation(appearanceFromState(this.state), ANIMATIONS).animation;
+    const cake = this.birthdayPlaying();
+    fx.idleClock = idleClock(fx.idleClock, !cake && isIdleTrip(pose), real);
+    fx.sneezeClock = idleClock(fx.sneezeClock, !cake && isSneezing(pose), real);
   }
 
   /** The game screen right now, layer by layer: background, world, filter, glow, overlay. */

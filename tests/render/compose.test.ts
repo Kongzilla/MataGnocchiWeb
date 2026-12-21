@@ -41,6 +41,7 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
     actionStartedAt: null,
     art: 0,
     shaking: false,
+    sneezing: false,
     ...overrides,
   };
 }
@@ -220,7 +221,9 @@ describe('petParts: what each appearance asks for', () => {
     expect(ids(happy, { ...UP, mouth: 'open' }).filter((i) => i.startsWith('mouth:'))).toHaveLength(1);
     expect(ids(happy)).toContain('mouth:mouth.smile|mouth.neutral@mouth');
     expect(ids(look(), { ...UP, eyes: 'squint' })).toContain('eyes:eyes.squint@eyes');
-    expect(ids(look({ asleep: true }), { ...UP, eyes: 'squint' })).toContain('eyes:eyes.closed@eyes');
+    // Asleep, open eyes are closed, but a sneeze in bed still screws them shut (7.1).
+    expect(ids(look({ asleep: true }))).toContain('eyes:eyes.closed@eyes');
+    expect(ids(look({ asleep: true }), { ...UP, eyes: 'squint' })).toContain('eyes:eyes.squint@eyes');
     expect(ids(look({ mustache: true }), { ...UP, mouth: 'open' })).toContain('ageTrait:trait.mustache@mouth');
   });
 
@@ -1104,14 +1107,14 @@ describe('the head shake look (5.2)', () => {
         ...new Map(anim.frames.filter((f) => f.turn).map((f) => [JSON.stringify(f), { anim, f }] as const)).values(),
       ]);
       expect(new Set(lying.map(({ anim }) => anim.name))).toEqual(
-        new Set(['pose.sleep', 'pose.therapy', 'pose.hospital', 'pose.workout', 'pose.spa']),
+        new Set(['pose.sleep', 'pose.sleep.sneeze', 'pose.therapy', 'pose.hospital', 'pose.workout', 'pose.spa']),
       );
       const upright = LIBRARY.get(sprite)!.rows;
       const overlaps: string[] = [];
       for (const petType of PET_TYPES) {
         for (const hair of [null, 'sidePonytail', 'topBun'] as const) {
           for (const { anim, f } of lying) {
-            const inBed = anim.name === 'pose.sleep';
+            const inBed = anim.name.startsWith('pose.sleep');
             const action = inBed ? null : anim.name === 'pose.therapy' ? 'therapy' : 'workout';
             const a = {
               ...floatingLook(petType, hair, over),

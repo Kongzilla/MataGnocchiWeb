@@ -41,6 +41,7 @@ function ill(
     actionStartedAt: null,
     art: 0,
     shaking: false,
+    sneezing: false,
     ...o,
   };
 }
@@ -158,9 +159,9 @@ function distinct(anim: Animation): [number, PoseFrame][] {
     return !seen.has(key) && seen.add(key);
   });
 }
-/** The poses an ill pet can be seen in: not the egg, the end of its life or a birthday (its usual look). */
+/** The poses an ill pet can be seen in: not the egg, the end of its life, a birthday (its usual look) or a sneeze. */
 const POSES = [...ANIMATIONS.values()].filter(
-  (a) => !/^pose\.(egg|hatch|farewell|ghost|birthday|idle\.trip)$/.test(a.name),
+  (a) => !/^pose\.(egg|hatch|farewell|ghost|birthday|idle\.trip|idle\.sneeze|sleep\.sneeze)$/.test(a.name),
 );
 
 describe('the fever on the face', () => {

@@ -36,6 +36,7 @@ function cake(overrides: Partial<Appearance> = {}): Appearance {
     actionStartedAt: null,
     art: 0,
     shaking: false,
+    sneezing: false,
     ...overrides,
   };
 }

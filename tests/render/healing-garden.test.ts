@@ -32,6 +32,7 @@ const OLD: Appearance = {
   actionStartedAt: 0,
   art: 0,
   shaking: false,
+  sneezing: false,
 };
 const draw = (f: PoseFrame, shift?: readonly [number, number]) =>
   composeAppearance(OLD, f, LIBRARY, PET_SCREEN_ORIGIN, shift ? { shift } : {});

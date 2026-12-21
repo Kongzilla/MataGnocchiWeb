@@ -72,7 +72,7 @@ export type Slot = (typeof SLOTS)[number];
  */
 export interface PoseFrame {
   body: readonly BodyPart[];
-  /** Asleep, the eyes are always closed. `squint`: screwed shut (`eyes.squint`, a grimace). */
+  /** Asleep, open eyes are drawn closed. `squint`: screwed shut (`eyes.squint`, a grimace or a sneeze). */
   eyes: 'open' | 'closed' | 'squint';
   /**
    * Overrides the mouth (`mouth.open` while biting or sipping, `mouth.blow` blowing out the

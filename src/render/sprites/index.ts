@@ -23,6 +23,7 @@ import { MENU_ICON_SPRITES } from './menuIcons';
 import { RESTAURANT_ANIMATIONS, RESTAURANT_SCENERIES, RESTAURANT_SPRITES } from './restaurant';
 import { SIDE_SPRITES } from './side';
 import { SLEEP_ANIMATIONS, SLEEP_SPRITES } from './sleep';
+import { SNEEZE_ANIMATIONS, SNEEZE_DROPS } from './sneeze';
 import { SPA_POSE, SPA_SCENERIES, SPA_SPRITES } from './spa';
 import { TRAIT_SPRITES } from './traits';
 import { VITAMINS_POSE, VITAMINS_SPRITES } from './vitamins';
@@ -40,6 +41,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...FONT_SPRITES,
   ...LIFECYCLE_SPRITES,
   ...SLEEP_SPRITES,
+  SNEEZE_DROPS,
   ...FOOD_SPRITES,
   ...BATHING_SPRITES,
   ...SIDE_SPRITES,
@@ -65,6 +67,7 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   ...GNOCCHI_ANIMATIONS,
   ...IDLE_TRIP_ANIMATIONS,
   ...SLEEP_ANIMATIONS,
+  ...SNEEZE_ANIMATIONS,
   ...FOOD_ANIMATIONS,
   ...BATHING_ANIMATIONS,
   ...WALK_ANIMATIONS,

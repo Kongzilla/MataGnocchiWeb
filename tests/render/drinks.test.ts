@@ -32,6 +32,7 @@ const EVENINGS = Array.from({ length: 13 * 7 * 3 }, (_, i): Appearance => {
     actionStartedAt: Date.UTC(2026, 0, 1) + i * 60_000,
     art: 0,
     shaking: false,
+    sneezing: false,
   };
 });
 const party = (a: Appearance) => drinksParty(a.actionStartedAt!, a.petType, a.hair);

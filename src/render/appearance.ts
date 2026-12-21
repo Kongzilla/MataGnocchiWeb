@@ -67,6 +67,8 @@ export interface Appearance {
    * scene from the UI's head-shake effect; never from the game state.
    */
   shaking: boolean;
+  /** About to fall ill (4.10): it sneezes while it is free or in bed (7.1). */
+  sneezing: boolean;
 }
 
 /** The look rolled when the egg appeared (7.3). */
@@ -109,9 +111,9 @@ export const FAREWELL_STATUSES: VisualStatuses = { ...NO_VISUAL_STATUS, blush: t
 /** The birthday cake's statuses (8.5): smiling and blushing, nothing else. */
 export const BIRTHDAY_STATUSES: VisualStatuses = { ...NO_VISUAL_STATUS, happy: true, blush: true };
 
-/** This pet blowing out its candles (8.5): its birthday statuses and its usual colors, even ill. */
+/** This pet blowing out its candles (8.5): its birthday statuses and its usual colors, even ill or sneezing. */
 export function birthdayAppearance(a: Appearance): Appearance {
-  return { ...a, statuses: BIRTHDAY_STATUSES, recolor: petRecolor(a.petType), shaking: false };
+  return { ...a, statuses: BIRTHDAY_STATUSES, recolor: petRecolor(a.petType), shaking: false, sneezing: false };
 }
 
 /** The statuses drawn: all of them, except in the farewell, which shows only the blush (8.2). */
@@ -144,5 +146,6 @@ export function appearanceFromState(s: GameState): Appearance {
     ...(s.action ? { actionLengthMs: s.action.endsAt - s.action.startedAt } : {}),
     art: s.stats.art,
     shaking: false,
+    sneezing: s.phase === 'alive' && s.sneezing !== null,
   };
 }

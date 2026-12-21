@@ -65,6 +65,7 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
     actionStartedAt: 0,
     art: 0,
     shaking: false,
+    sneezing: false,
     ...overrides,
   };
 }

@@ -19,7 +19,7 @@ import {
 import { FRAME_MS, PET_SCREEN_ORIGIN } from '../../src/render/constants';
 import { cycleLength, tripCycle } from '../../src/render/sprites/idleTrip';
 import { T0, adult, begin, pet } from '../helpers';
-import type { SimEvent } from '../../src/sim';
+import type { GameState, SimEvent } from '../../src/sim';
 import type { ControllerNotice } from '../../src/ui/controller';
 import { deadPet, departedPet, harness } from './helpers';
 
@@ -567,6 +567,77 @@ describe('actions menu and head shake (5.1, 5.2)', () => {
     expect(trunk.x).toBe(PET_SCREEN_ORIGIN[0] - 16); // back in the middle, front view
   });
 
+  /** A pet that sneezes for the next two hours (4.10). */
+  const sneezing = (values: Parameters<typeof pet>[1] = { happiness: 3 }) => {
+    const s = pet('regular', { age: 30, ...values });
+    s.sneezing = { strikesAt: s.lastSeenAt + 120 * MINUTE_MS, seen: true };
+    return s;
+  };
+  const sneezes = (h: ReturnType<typeof harness>) =>
+    h.controller.scene().some((c) => c.sprite.name === 'prop.sneeze.drops');
+
+  it('a sneezing pet on its trips starts again from the middle when the player returns, first sneeze within 2 s (4.10, 7.1)', () => {
+    const h = harness(sneezing());
+    h.controller.scene();
+    const start = h.real.t;
+    expect(h.controller.effects.idleClock).toBe(start);
+    /** How long until the next sneeze, in real ms. */
+    const next = () => {
+      const from = h.real.t;
+      while (!sneezes(h)) {
+        h.advance(0, 100);
+        if (h.real.t - from > 11_000) throw new Error('no sneeze');
+      }
+      return h.real.t - from;
+    };
+    expect(next()).toBeLessThanOrEqual(2000);
+    h.advance(0, 1000);
+    expect(next()).toBeGreaterThan(1500); // the next stop
+    h.advance(0, 1000);
+    h.controller.setAway(true);
+    h.advance(5 * MINUTE_MS, 3000);
+    h.controller.setAway(false);
+    expect(h.controller.effects.idleClock).toBe(h.real.t);
+    expect(next()).toBeLessThanOrEqual(2000);
+    // After an action too.
+    h.controller.press({ kind: 'item', id: 'walk' });
+    expect(h.controller.effects.idleClock).toBeNull();
+    h.advance(20 * MINUTE_MS, 20_000);
+    h.controller.update();
+    expect(next()).toBeLessThanOrEqual(2000);
+    // And after the computer slept.
+    h.advance(0, 1000);
+    h.suspend(SUSPEND_GAP_MS + 1000);
+    h.controller.update();
+    expect(next()).toBeLessThanOrEqual(2000);
+  });
+
+  it('depressed, it stays put and sneezes on its own clock, which the player’s return starts again', () => {
+    const h = harness(sneezing({ happiness: 1 }));
+    h.controller.scene();
+    expect([h.controller.effects.sneezeClock, h.controller.effects.idleClock]).toEqual([h.real.t, null]);
+    h.advance(0, 5000);
+    h.controller.setAway(true);
+    h.advance(MINUTE_MS, 1000);
+    h.controller.setAway(false);
+    expect(h.controller.effects.sneezeClock).toBe(h.real.t);
+    h.controller.state.sneezing = null;
+    h.controller.scene();
+    expect(h.controller.effects.sneezeClock).toBeNull();
+  });
+
+  it('a healthy pet keeps its trip when the player returns', () => {
+    const h = harness(pet('regular', { energy: 4, happiness: 3 }));
+    h.controller.scene();
+    const start = h.real.t;
+    h.advance(0, 5000);
+    h.controller.setAway(true);
+    h.advance(MINUTE_MS, 1000);
+    h.controller.setAway(false);
+    h.controller.scene();
+    expect(h.controller.effects.idleClock).toBe(start);
+  });
+
   it('a depressed pet stays put: plain idle, no idle clock', () => {
     const h = harness(pet('regular', { happiness: 1.5 }));
     h.controller.scene();
@@ -755,6 +826,40 @@ describe('birthdays (8.5)', () => {
     sad.advance(0, tripCycle(sad.real.t, 0).waitFrames * FRAME_MS);
     sad.controller.update();
     expect(sad.controller.effects.birthdayStartedAt).toBe(sad.real.t);
+  });
+
+  it('an ill pet, which stays put, gets its cake at once (4.10)', () => {
+    const sick: Partial<GameState>[] = [{ ill: 'hunger' }, { ill: 'energy' }];
+    for (const state of sick) {
+      const h = harness({ ...waiting(), ...state });
+      h.controller.scene();
+      h.advance(0, 5000);
+      h.controller.update();
+      expect(h.controller.effects.birthdayStartedAt, JSON.stringify(state)).toBe(h.real.t);
+      expect(h.controller.scene().map((c) => c.sprite.name)).toContain('prop.birthday.cake');
+    }
+  });
+
+  it('a sneezing pet gets its cake too: back in the middle from its trip, at once when depressed (4.10)', () => {
+    const sneezing = (values: Parameters<typeof pet>[1] = {}) => {
+      const s = waiting(20, values);
+      s.sneezing = { strikesAt: s.lastSeenAt + 2 * HOUR_MS, seen: true };
+      return s;
+    };
+    const h = harness(sneezing());
+    const c = tripCycle(h.real.t, 0);
+    h.controller.effects.idleClock = h.real.t;
+    h.advance(0, c.waitFrames * FRAME_MS);
+    h.controller.update();
+    expect(h.controller.effects.birthdayStartedAt).toBeNull();
+    h.advance(0, (cycleLength(c) - c.waitFrames) * FRAME_MS);
+    h.controller.update();
+    expect(h.controller.effects.birthdayStartedAt).toBe(h.real.t);
+
+    const sad = harness(sneezing({ happiness: 1 }));
+    sad.controller.update();
+    expect(sad.controller.effects.birthdayStartedAt).toBe(sad.real.t);
+    expect(sad.controller.scene().map((c) => c.sprite.name)).toContain('prop.birthday.cake');
   });
 
   it('one cut short starts over: the player leaving, the computer sleeping, the pet falling asleep', () => {

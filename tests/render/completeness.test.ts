@@ -123,6 +123,7 @@ function appearance(
     actionStartedAt: sit.action ? (sit.startedAt ?? 0) : null,
     art: sit.art ?? 0,
     shaking: false,
+    sneezing: false,
   };
 }
 

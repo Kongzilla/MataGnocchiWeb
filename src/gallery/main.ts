@@ -156,7 +156,16 @@ const POSE_CHOICES: PoseChoice[] = [
   // Plain idle as it is (a depressed pet's); the trips as the game plays them from an idle start at 0.
   { name: 'pose.idle', label: 'idle', phase: 'alive', action: null, inBed: false, direct: true },
   { name: 'pose.idle.trip', label: 'idle with side trips (7.1)', phase: 'alive', action: null, inBed: false },
+  {
+    name: 'pose.idle.sneeze',
+    label: 'sneezing, depressed (4.10; on the trips it sneezes at each stop)',
+    phase: 'alive',
+    action: null,
+    inBed: false,
+    direct: true,
+  },
   { name: 'pose.sleep', label: 'asleep in bed', phase: 'alive', action: null, inBed: true },
+  { name: 'pose.sleep.sneeze', label: 'sneezing in bed', phase: 'alive', action: null, inBed: true, direct: true },
   ...ACTION_IDS.flatMap((id) =>
     id === 'restaurant'
       ? RESTAURANT_CHOICES
@@ -282,6 +291,7 @@ function baseAppearance(): Appearance {
     actionStartedAt: null,
     art: 0,
     shaking: false,
+    sneezing: false,
   };
 }
 

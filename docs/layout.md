@@ -58,7 +58,7 @@ The main UI (spec 9). Pure modules (no DOM, no clock), type-checked by `tsconfig
 - `view.ts`: `controlsView`: buttons, the open panel and the install card as plain data; `itemsPanel`: a category's items, and the money in its title when one has a price
 - `layout.ts`: `pageLayout`: where the controls go and the screen's scale, from the window's size and the display's pixel ratio
 - `effects.ts`: head shake, the taps on the egg (`tapEgg`, `isEggSquashed`), hatching, the birthday cake (`birthdayFrame`), the ghost's rise, the action clock, the idle clock, all on real time
-- `scene.ts`: `sceneCommands`: everything drawn in the 160×144 screen; `textCommands` (the pixel font), `isIdleTrip`, `hitEgg`, `hitGhost`
+- `scene.ts`: `sceneCommands`: everything drawn in the 160×144 screen; `textCommands` (the pixel font), `isIdleTrip`, `isSneezing`, `hitEgg`, `hitGhost`
 - `controller.ts`: `GameController`: owns the state, nav and effects; `update()`, `press()`, `clickScreen()` (the taps on the egg, the ghost), the save policy, `setAway` (the player leaving and returning, 4.5, and a long pause of a visible page counted as away), the lifecycle hooks (the hatching and the farewell wait while the player is away); `subscribe` / `mutate` / `replaceState` for the debug panel
 - `dom/`: the DOM glue:
   - `app.ts`: canvas, HTML controls, loop (start, suspend, resume, stop), layout
@@ -74,7 +74,7 @@ Sprites and drawing (spec 7). Reads sim state, never imported by `src/sim/`.
 - `palette.ts`: `PALETTE`, 27 colors, `RECOLORS`, `resolveColor`
 - `sprite.ts`: `defineSprite`, `validateSprite`, anchors, `buildLibrary`, `turnSprite`, `mirrorSprite`
 - `animation.ts`: `PoseFrame` with props, view, turn, flip, hides, eyes `open | closed | squint`, mouth `open`, scenery; `BodyPart.front`; `PropPart`, `SLOTS`, `frameIndex` / `frameAt` from elapsed time, `timedToAction` poses fitted to a shorter action (`fittedFrameIndex`, `poseFrameAt`: every other frame at half length), `sequence` for looping sub-sequences, `sceneryOf` (the frame's scenery, else the animation's)
-- `appearance.ts`: `appearanceFromState`: type, recolor, age stage (from the birthdays celebrated), haircut/mustache/cane, visual statuses, asleep, action, its real length (`actionLengthMs`), Art, `shaking` (set by the scene); a departed pet is awake and only blushes (`FAREWELL_STATUSES`), `shownStatuses`, `birthdayAppearance` (the usual look, for the cake)
+- `appearance.ts`: `appearanceFromState`: type, recolor, age stage (from the birthdays celebrated), haircut/mustache/cane, visual statuses, asleep, action, its real length (`actionLengthMs`), Art, `sneezing`, `shaking` (set by the scene); a departed pet is awake and only blushes (`FAREWELL_STATUSES`), `shownStatuses`, `birthdayAppearance` (the usual look, for the cake)
 - `compose.ts`: `LAYERS`, `petParts`, `composePet`, `composeAppearance` with `hidden` / `shift`, `pickAnimation`: the phase's pose, else the action's (its Art variant first, or the restaurant's menu, `actionPoseNames`), the bed's, or idle (with side trips unless depressed)
 - `scenery.ts`: `Scenery` layers, `scrollShift`, `sceneryCommands`
 - `light.ts`: `litEdges`: the edges a cinema screen lights, on the pet and the room
@@ -95,6 +95,7 @@ The art.
 - `farewell.ts`: the carrying arm, the street and supermarket sceneries, the doors and coin, `pose.farewell`
 - `birthday.ts`: the blowing mouth, the table, the cake, the candles, the smoke, the balloons, `pose.birthday`
 - `sleep.ts`: bed, blanket, Zzz, armchair, `pose.sleep` and `pose.powerNap`
+- `sneeze.ts`: the drops, the breath and the sneeze (put into the trips' stops by `idleTrip.ts`), `pose.idle.sneeze` (depressed) and `pose.sleep.sneeze`
 - `food.ts`: the holding, raised, fork, sip and overhead arms, the food, glass, mug, ketchup and the seven food poses
 - `bathing.ts`: the pot, fire, bubbles, steam, towel, sink, tap, the washing arms, `pose.bath` and `pose.washHands`
 - `side.ts`: the side view: trunk, standing and walking legs, walking arms, and the `.side` version of every face part, trait, status and haircut
@@ -152,6 +153,7 @@ Vitest.
   - `activities.test.ts` covers the 5e indoor poses (furniture in the head shake, cane, page turn, pull-ups, bench press, treadmill, sub-sequence timing, canvas stages) and reading's thought (timeline, pictures inside the bubble, never touching the pet or the bars)
   - `art-poses.test.ts` covers the Art variants (choice by Art, fallbacks, colored notes and butterflies clear of everything, the paintings)
   - `ill-pet.test.ts` covers the ill pet: green or fever, its face, and the skull and the fever in every pose
+  - `sneeze.test.ts` covers the sneeze: which pose, the sneezes at the trips' stops, timing, how little it moves, the drops, the bed
   - `idle-trip.test.ts` covers the idle trips (cycle shape, even spread, hash, playing order, the farthest trip clear of the screen edges and the bars, the middle where the birthday cake waits)
   - `walk.test.ts` covers the side view (anchors, every side part), the walk (steps, bob, blink, cane) and the park (layers, seamless scrolling, the front layer below the feet)
   - `healing-work.test.ts` covers the 5f poses (furniture, characters and passers-by still in the head shake, the cane, sub-sequence timing, the hard hat, busking's eyes, coin and passers-by, the still busking spot, the sulk lines of a lying pet)

@@ -112,8 +112,9 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   const ill = st.ill !== null;
   if (st.ill === 'fever') slot('cheeks', 'eyes', 'cheeks.fever', 'cheeks');
 
-  // Face. Shaking its head, the pet shuts its eyes (a squint stays a squint).
-  const closed = a.asleep || frame.eyes === 'closed' || (a.shaking && frame.eyes === 'open');
+  // Face. Shaking its head, the pet shuts its eyes; asleep too. A squint stays a squint (a sneeze in bed).
+  const closed =
+    (a.asleep && frame.eyes !== 'squint') || frame.eyes === 'closed' || (a.shaking && frame.eyes === 'open');
   // Wired (the coffee rush), the open eyes are 1 px taller (7.2).
   const wide = st.wired && !closed && frame.eyes === 'open';
   slot('eyes', 'eyes', closed ? 'eyes.closed' : wide ? 'eyes.open.wide' : `eyes.${frame.eyes}`, 'eyes');
@@ -355,8 +356,10 @@ export function actionPoseNames(action: ActionId, art: number, startedAt: number
 /**
  * The animation for an appearance: the phase's pose (egg, farewell, ghost), else the action's pose
  * (in its Art variant or its menu, `actionPoseNames`), else the sleeping pose in bed, else idle: with side trips
- * (`pose.idle.trip`), or plain when depressed or ill. Falls back to plain idle when a pose isn't drawn yet.
- * Returns the animation and when it started (the trip's start comes from the UI's idle clock).
+ * (`pose.idle.trip`), or plain when depressed or ill. A sneezing pet
+ * (4.10) sneezes at the trips' stops (the UI asks `idleTripFrame` for them), in bed
+ * (`pose.sleep.sneeze`), and depressed where it stays (`pose.idle.sneeze`). Falls back to plain idle when a pose isn't drawn yet.
+ * Returns the animation and when it started (the trip's and the sneezes' starts come from the UI's clocks).
  */
 export function pickAnimation(
   a: Appearance,
@@ -378,9 +381,12 @@ export function pickAnimation(
     }
   }
   if (a.inBed) {
-    const anim = animations.get('pose.sleep');
+    const anim = (a.sneezing && animations.get('pose.sleep.sneeze')) || animations.get('pose.sleep');
     if (anim) return { animation: anim, startedAt: 0 };
   }
-  const trip = a.statuses.depressed || a.statuses.ill ? undefined : animations.get('pose.idle.trip');
-  return { animation: trip ?? idle, startedAt: 0 };
+  if (a.statuses.depressed || a.statuses.ill) {
+    const still = (a.sneezing && animations.get('pose.idle.sneeze')) || idle;
+    return { animation: still, startedAt: 0 };
+  }
+  return { animation: animations.get('pose.idle.trip') ?? idle, startedAt: 0 };
 }

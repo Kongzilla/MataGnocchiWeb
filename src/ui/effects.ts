@@ -32,6 +32,8 @@ export interface Effects {
   actionClock: ActionClock | null;
   /** When the idle pose with side trips started, in real time (7.1, 9.5). */
   idleClock: number | null;
+  /** When the sneezing pose started, in real time (4.10, 7.1): each time it begins, and when the player returns. */
+  sneezeClock: number | null;
 }
 
 export function noEffects(): Effects {
@@ -45,6 +47,7 @@ export function noEffects(): Effects {
     eggTaps: [],
     actionClock: null,
     idleClock: null,
+    sneezeClock: null,
   };
 }
 
@@ -80,7 +83,8 @@ export function actionClock(
 
 /**
  * The clock of the idle pose with side trips (7.1): started when that pose begins, so the pet always
- * starts in the middle, kept while it plays, dropped (null) while another pose plays.
+ * starts in the middle, kept while it plays, dropped (null) while another pose plays. The sneezing
+ * pose's clock works the same way, so its loop starts with a sneeze.
  */
 export function idleClock(current: number | null, playing: boolean, realNow: number): number | null {
   if (!playing) return null;

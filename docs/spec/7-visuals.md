@@ -28,6 +28,12 @@
 - Short single-line arms ending in small round white hands, and short single-line legs ending in flat white oval feet with the toes pointing out.
 - **Idle animation:** 8 frames (4 s loop). The body sinks by 1 px on every other frame while the feet stay on the ground, and the pet blinks once per loop.
 - **Side trips:** unless depressed (Happiness < 2) or ill (4.10, `4-passive.md`), when it stays put with the plain idle animation, the idle pet keeps wandering, one trip after the other. Each trip: it idles in the middle of the screen for 2 to 8 s, walks to the left or the right (side view, facing the way it goes, the walk's steps at 4 px per frame) for 2 to 14 steps (8 to 56 px: the farthest it goes, the widest look stays clear of both screen edges, even while shaking its head), stays there 2 to 8 s in front view (the idle bob and blink), then walks back to the middle, and the next trip starts. Waits and stays are whole frames (500 ms); every value, side and number of steps is equally likely. The choice is purely visual: it comes from the time the idle animation started and the trip's number (no game randomness, nothing saved). The idle animation restarts in the middle whenever the pet becomes idle (after an action, on waking, on loading the game, when it stops being depressed or ill).
+- **Sneezing** (4.10, `4-passive.md`): a pet about to fall ill sneezes about every 10 s, quickly and discreetly, so the player has to pay attention. Nothing else tells of it.
+  - The sneeze: a breath, its eyes closed and its mouth open, then its eyes screw shut, its head sinks 2 px and four tiny drops fly under its mouth. 1 s in all.
+  - Free, it keeps its side trips and sneezes once at each stop, facing the player, right after it stops: in the middle and at the far end. Depressed, it stays in the middle and sneezes every 10 s.
+  - In bed, it sleeps on: its mouth opens, then its eyes screw shut and it sinks 1 px, with no drops. The Zzz waits for the sneeze to be over.
+  - The first sneeze comes within 2 s, whenever the pet becomes free or goes to bed, and again when the player returns: its trips then start over from the middle.
+  - Busy, it keeps its action's animation and doesn't sneeze.
 
 ### 7.2 Visual statuses
 These can combine. They also show while asleep (in bed or during a power nap), with the dark circles under the closed eyes.
