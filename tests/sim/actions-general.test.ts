@@ -269,6 +269,7 @@ describe('3.1 Clock moved backward during an action', () => {
     s.unpairedOvereatAt = at(s, 0) + 1;
     s.coffeeRushUntil = at(s, 300);
     s.protectedUntil = at(s, 200);
+    s.sneezing = { strikesAt: at(s, 100), seen: true };
     s.walkConsolationAt = at(s, 0) + 2;
     perform(s, at(s, 1), 'cake');
     perform(s, at(s, 1) + 20_000, 'coffee');
@@ -293,6 +294,7 @@ describe('3.1 Clock moved backward during an action', () => {
     expect(s.unpairedOvereatAt).toBe(before.unpairedOvereatAt! - HOUR_MS);
     expect(s.coffeeRushUntil).toBe(before.coffeeRushUntil! - HOUR_MS);
     expect(s.protectedUntil).toBe(before.protectedUntil! - HOUR_MS);
+    expect(s.sneezing).toEqual({ strikesAt: before.sneezing!.strikesAt - HOUR_MS, seen: true });
     // The remaining time is unchanged.
     expect(busyInfo(s, rewoundNow)!.remainingMs).toBe(10 * MINUTE_MS);
   });
@@ -316,7 +318,7 @@ describe('3.1 Clock moved backward during an action', () => {
   });
 
   it('classifies every field of the state: a new one fails here until it says whether it holds a time', () => {
-    const special = ['action', 'cooldownUntil', 'lastSeenAt'];
+    const special = ['action', 'cooldownUntil', 'lastSeenAt', 'sneezing'];
     const notTimes = [
       'rng',
       'generation',
@@ -337,6 +339,7 @@ describe('3.1 Clock moved backward during an action', () => {
       'workoutCutStored',
       'queue',
       'away',
+      'ill',
     ];
     const classified = [...WALL_CLOCK_FIELDS, ...special, ...notTimes].sort();
     expect(new Set(classified).size).toBe(classified.length);

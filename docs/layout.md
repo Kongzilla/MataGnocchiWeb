@@ -10,12 +10,13 @@ Simulation core, pure TypeScript.
 - `types.ts`: state and event types
 - `constants.ts`: every spec number
 - `rng.ts`: seeded mulberry32
-- `stats.ts`: clamp, the Energy and anorexic Hunger caps, `changeStat` with the Hunger → Energy → Health overflow, `setStat` for debug without overflow
+- `stats.ts`: clamp, the Energy, anorexic Hunger and illness caps, `changeStat` with the Hunger → Energy → Health overflow, `setStat` for debug without overflow
 - `conditions.ts`: awake/asleep/busy, adult/old, current period of each timer, paused timers, health regen amount
 - `timers.ts`: timer stepping and sync
 - `tick.ts`: one simulated minute, spec 3.3 order
 - `sleep.ts`: collapse, away bedtime, auto-wake, random sleep
 - `lifecycle.ts`: age, the age steps and birthdays, lifespan bonuses, egg, hatch, deaths, reset, the next type by the age at death
+- `illness.ts`: the illness: what its strike takes, the old pet's spared Happiness, the cure
 - `queue.ts`: the action queue: its slots, what cuts or clears it
 - `actions.ts`: section 5 actions: durations, cooldowns, refusals, effects, type modifiers, busy info
 - `simulate.ts`: `advanceTo`
@@ -64,7 +65,7 @@ The main UI (spec 9). Pure modules (no DOM, no clock), type-checked by `tsconfig
   - `icons.ts`: icon, bar and birthday bar canvases
   - `theme.ts`: the page's light or dark theme: `currentTheme`, and `forceTheme` for the debug panel
   - `notice.ts`: the one-line notice shown instead of the game
-  - `debug/panel.ts`: the debug tools: speed, skip hours, set stat/money/age, type, new egg, the player away, the theme, wipe, state dump, event and stat log, gallery link
+  - `debug/panel.ts`: the debug tools: speed, skip hours, set stat/money/age, type, new egg, an illness, the player away, the theme, wipe, state dump, event and stat log, gallery link
 
 ## `src/render/`
 Sprites and drawing (spec 7). Reads sim state, never imported by `src/sim/`.

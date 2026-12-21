@@ -42,9 +42,11 @@ export type HealthRegenRule = 'h2' | 'h1' | 'h1b';
  *     Happiness 0.5 to 1.5 is H1)
  * H1b: the same as H1 below Energy 2 (+0.5 every 2 h; Hunger 5 and Happiness ≥ 2 too), for a young
  *     pet only: from the adult cake there is none, and H7 (`lowEnergy`) takes Health instead
+ * None at all while the pet is ill (4.10).
  */
 export function healthRegenRule(s: GameState): HealthRegenRule | null {
   const { hunger, happiness, energy } = s.stats;
+  if (s.ill !== null) return null;
   if (hunger < HEALTH_REGEN.h1MinHunger || happiness < HEALTH_REGEN.h1MinHappiness) return null;
   if (energy < HEALTH_REGEN.minEnergy) return isAdult(s) ? null : 'h1b';
   return hunger === STAT_MAX && happiness >= HEALTH_REGEN.h2MinHappiness ? 'h2' : 'h1';
@@ -154,6 +156,10 @@ export function currentPeriod(s: GameState, key: TimerKey): number | null {
       // H7: whatever the Hunger and the Happiness, awake or asleep. The old cake is a rate change.
       if (!isAdult(s) || stats.energy >= HEALTH_REGEN.minEnergy) return null;
       return isOld(s) ? PERIOD_MIN.lowEnergyOld : PERIOD_MIN.lowEnergyAdult;
+    case 'illnessCount':
+      return null; // nothing to catch yet
+    case 'illnessLoss':
+      return s.ill !== null ? PERIOD_MIN.illnessLoss : null;
     case 'energyRegen':
       if (!asleep) return null;
       return stats.happiness >= 2 ? PERIOD_MIN.energyRegen : PERIOD_MIN.energyRegenSad;

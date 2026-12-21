@@ -1,11 +1,12 @@
 import { startNextQueued } from './actions';
 import { MINUTES_PER_YEAR } from './constants';
+import { strike } from './illness';
 import { ageStepsReached, startNextGeneration, updateFitnessBonus } from './lifecycle';
 import { trimQueue } from './queue';
 import { advanceTo } from './simulate';
 import { cutToCaps, setStat } from './stats';
 import { syncConditionalTimers } from './timers';
-import type { BarStat, GameState, HairStyle, PetType, SimEvent } from './types';
+import type { BarStat, GameState, HairStyle, IllnessStat, PetType, SimEvent } from './types';
 
 // Debug tools (spec 1: "a way to set stats and force a pet type"). Development builds only.
 
@@ -44,6 +45,25 @@ export function debugSetLook(s: GameState, now: number, hair: HairStyle, mustach
   const events = advanceTo(s, now);
   s.hair = hair;
   s.mustache = mustache;
+  return events;
+}
+
+/** Make a living pet fall ill now, on this stat (4.10). An ill one is struck again, on the new stat. */
+export function debugFallIll(s: GameState, now: number, stat: IllnessStat): SimEvent[] {
+  const events = advanceTo(s, now);
+  if (s.phase !== 'alive') return events;
+  strike(s, now, events, stat);
+  syncConditionalTimers(s);
+  return events;
+}
+
+/** Make the pet healthy again, as if it had never caught anything: no immunity either. */
+export function debugCure(s: GameState, now: number): SimEvent[] {
+  const events = advanceTo(s, now);
+  s.ill = null;
+  s.sneezing = null;
+  s.immuneUntil = null;
+  if (s.phase === 'alive') syncConditionalTimers(s);
   return events;
 }
 

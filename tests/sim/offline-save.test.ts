@@ -464,7 +464,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(29);
+    expect(SAVE_VERSION).toBe(30);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -610,6 +610,8 @@ describe('Save / load', () => {
       happinessRegen: null,
       lowEnergy: null,
       intelligenceDecay: null,
+      illnessCount: null,
+      illnessLoss: null,
     });
     // And v11 → v12 (no coffee rush), v12 → v13 (Energy 4 cut to 3, the cap at Happiness 0).
     expect({ ...s, timers: null }).toEqual({
@@ -626,6 +628,9 @@ describe('Save / load', () => {
       workoutCutCooldownEnd: null,
       queue: [],
       protectedUntil: null,
+      ill: null,
+      immuneUntil: null,
+      sneezing: null,
     });
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
@@ -1016,7 +1021,48 @@ describe('Save / load', () => {
     const file = JSON.parse(serialize(old));
     const s = deserialize(JSON.stringify({ ...file, version: 28 }))!;
     expect(s).toEqual(old);
-    expect(JSON.parse(serialize(s)).version).toBe(29);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('migrates a version 29 save (before the illness): the pet is healthy, and nothing else changes', () => {
+    const old = adult('regular', { hunger: 4, happiness: 3, energy: 3, hygiene: 3 });
+    const file = JSON.parse(serialize(old));
+    for (const field of ['ill', 'immuneUntil', 'sneezing']) delete file.state[field];
+    delete file.state.timers.illnessCount;
+    delete file.state.timers.illnessLoss;
+    expect(deserialize(JSON.stringify(file))).toBeNull(); // required in the current version
+    const s = deserialize(JSON.stringify({ ...file, version: 29 }))!;
+    expect(s).toMatchObject({ ill: null, immuneUntil: null, sneezing: null });
+    expect(s.timers).toMatchObject({ illnessCount: null, illnessLoss: null });
+    expect({ ...s, timers: null }).toEqual({ ...old, timers: null });
+    expect(JSON.parse(serialize(s)).version).toBe(30);
+  });
+
+  it('keeps an illness, an immunity and a sneezing', () => {
+    const s = adult();
+    s.ill = 'hygiene';
+    s.immuneUntil = T0;
+    s.sneezing = { strikesAt: T0 + H, seen: false };
+    expect(deserialize(serialize(s))).toEqual(s);
+  });
+
+  it('rejects a malformed illness, immunity or sneezing', () => {
+    const bad: [string, unknown][] = [
+      ['ill', 'health'],
+      ['ill', true],
+      ['ill', undefined],
+      ['immuneUntil', 'soon'],
+      ['immuneUntil', undefined],
+      ['sneezing', true],
+      ['sneezing', undefined],
+      ['sneezing', { strikesAt: null, seen: true }],
+      ['sneezing', { strikesAt: T0 }],
+    ];
+    for (const [field, value] of bad) {
+      const file = JSON.parse(serialize(newborn()));
+      file.state[field] = value;
+      expect(deserialize(JSON.stringify(file)), `${field} ${JSON.stringify(value)}`).toBeNull();
+    }
   });
 
   it('rejects a protection time that is not a number or null', () => {
@@ -1302,6 +1348,8 @@ function fromV6Timers(timers: Record<string, number | null> | null): Record<stri
     happinessRegen: null, // v15 → v16: the Happiness sleep regen
     lowEnergy: null, // v23 → v24: the low-Energy Health loss (H7)
     intelligenceDecay: null, // v24 → v25: the old pet's Intelligence loss
+    illnessCount: null, // v29 → v30: the illness
+    illnessLoss: null,
   });
 }
 
@@ -1389,6 +1437,9 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
   workoutCutCooldownEnd: null;
   queue: never[];
   protectedUntil: null;
+  ill: null;
+  immuneUntil: null;
+  sneezing: null;
 } {
   return {
     ...state,
@@ -1405,6 +1456,9 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
     workoutCutCooldownEnd: null, // v22 → v23: no workout cooldown cut yet
     queue: [], // v25 → v26: nothing waiting
     protectedUntil: null, // v26 → v27: no vitamins taken yet
+    ill: null, // v29 → v30: healthy
+    immuneUntil: null, // v29 → v30: never cured
+    sneezing: null, // v29 → v30: not catching anything
   };
 }
 

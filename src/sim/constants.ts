@@ -52,6 +52,8 @@ export const PERIOD_MIN = {
   /** From the old cake (4.7, 8.5), counting only the time awake (the timer is paused asleep). */
   intelligenceDecay: 12 * 60,
   randomSleep: 60,
+  /** The illness's Health loss (4.10), awake or asleep. */
+  illnessLoss: 4 * 60,
 } as const;
 
 /**
@@ -409,6 +411,21 @@ export const VITAMINS = {
   cooldownMs: 6 * HOUR_MS,
   health: 1,
   protectionMs: 6 * HOUR_MS,
+} as const;
+/**
+ * The illness (4.10, 5.7). The strike takes `health` (never below `healthFloor`), `main` from one stat, at random
+ * among those above `above`, and `others.loss` from `others.count` more, never taking Energy below `energyFloor`.
+ * Until the cure, the main stat's maximum is `capLoss` lower. A cure gives `immuneMs` without illness.
+ */
+export const ILLNESS = {
+  above: 3,
+  health: 1,
+  healthFloor: 0.5,
+  main: 2,
+  others: { count: 2, loss: 0.5 },
+  energyFloor: 0.5,
+  capLoss: 2,
+  immuneMs: 6 * HOUR_MS,
 } as const;
 /** Hospital (5.7): the free way to heal, slow. */
 export const HOSPITAL = { durationMs: 40 * MINUTE_MS, cooldownMs: 9 * HOUR_MS, health: 1 } as const;
