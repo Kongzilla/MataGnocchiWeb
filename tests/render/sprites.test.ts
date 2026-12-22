@@ -24,10 +24,10 @@ describe('palette', () => {
     expect(new Set(PALETTE_KEYS.map((k) => PALETTE[k].hex)).size).toBe(PALETTE_KEYS.length);
   });
 
-  it('has the 39 agreed colors: about 20 (7.1), a shade for wood and red, a beige, 4 for the dark cinema, 3 for the evening sky, 8 for the ill pet, the gold of fame', () => {
-    expect(PALETTE_KEYS).toHaveLength(39);
+  it('has the 40 agreed colors: about 20 (7.1), a shade for wood and red, a beige, 4 for the dark cinema, 3 for the evening sky, 8 for the ill pet, the gold of fame, the mint of the LED panels', () => {
+    expect(PALETTE_KEYS).toHaveLength(40);
     expect(PALETTE_KEYS).toEqual(expect.arrayContaining(['N', 'R', 'e', 'd', 'D', 'x', 'C', 'v', 'q', 'z']));
-    expect(PALETTE_KEYS).toEqual(expect.arrayContaining(['a', 'A', 'E', 'i', 'I', 'J', 'f', 'F', 't']));
+    expect(PALETTE_KEYS).toEqual(expect.arrayContaining(['a', 'A', 'E', 'i', 'I', 'J', 'f', 'F', 't', 'M']));
   });
 
   it('fame has its icons: a gold star for the stat, a camera recording for the influencer', () => {

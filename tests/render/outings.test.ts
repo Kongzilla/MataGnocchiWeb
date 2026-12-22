@@ -82,7 +82,10 @@ describe('cinema (5.9)', () => {
       expect(brows(f)).toBe(f.light === 'blue');
       expect(f.eyes === 'squint' && f.mouth === 'open').toBe(f.light === 'warm');
     }
-    expect(new Set(frames.map((f) => f.light))).toEqual(new Set(Object.keys(SCREEN_LIGHTS)));
+    // Every screen light but the influencer's ring light.
+    expect(new Set(frames.map((f) => f.light))).toEqual(
+      new Set(Object.keys(SCREEN_LIGHTS).filter((l) => l !== 'ring')),
+    );
     // Calm: no light lasts less than a second.
     const runs: number[] = [];
     frames.forEach((f, i) => {

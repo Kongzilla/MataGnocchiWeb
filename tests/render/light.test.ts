@@ -16,6 +16,9 @@ const at = (name: string, rows: string[], x: number, y: number): DrawCommand => 
 });
 /** The part of the lit sprite from (10, 10), `w`×`h`. */
 const crop = (s: Sprite, w: number, h: number) => s.rows.slice(10, 10 + h).map((r) => r.slice(10, 10 + w));
+/** The part of the lit sprite from (x, y), `w`×`h`. */
+const cropAt = (s: Sprite, x: number, y: number, w: number, h: number) =>
+  s.rows.slice(y, y + h).map((r) => r.slice(x, x + w));
 
 const BODY = ['..kkk..', '.kbbbk.', 'kbbbbbk', 'kbbbbbk', '.kkkkk.'];
 const { edge } = SCREEN_LIGHTS.white;
@@ -42,6 +45,34 @@ describe('lit edges (7.1)', () => {
     expect(covered.rows[11]!.slice(10, 17)).toBe('....e..'.replaceAll('e', edge));
     const others = litEdges([at('gnocchi.legs', BODY, 10, 10), at('prop.box', BODY, 30, 10)], null, 'white');
     expect(others.rows.every((r) => /^\.+$/.test(r))).toBe(true);
+  });
+
+  it('a light from the left (the influencer’s ring light) lights the edges facing left and up', () => {
+    const [x, y] = SCREEN_LIGHTS.ring.at;
+    const lit = litEdges([at('gnocchi.trunk', BODY, x, y)], null, 'ring');
+    expect(cropAt(lit, x, y, 7, 5)).toEqual(
+      ['.......', '..eee..', '.ee..e.', '.e.....', '.......'].map((r) => r.replaceAll('e', SCREEN_LIGHTS.ring.edge)),
+    );
+  });
+
+  it('a light’s own props catch it too, each from its side (the desk from above, the mic like the pet), no other prop', () => {
+    const [x, y] = SCREEN_LIGHTS.ring.at;
+    const lit = (name: string) => cropAt(litEdges([at(name, BODY, x, y)], null, 'ring'), x, y, 7, 5);
+    expect(lit('prop.influencer.mic')).toEqual(lit('gnocchi.trunk'));
+    // The desk only on its top, from straight above: its sides stay dark.
+    expect(lit('prop.influencer.desk')).toEqual(
+      ['.......', '..eee..', '.e...e.', '.......', '.......'].map((r) => r.replaceAll('e', SCREEN_LIGHTS.ring.edge)),
+    );
+    const cinema = litEdges([at('prop.influencer.desk', BODY, x, y)], null, 'white');
+    expect(cinema.rows.every((r) => /^\.+$/.test(r))).toBe(true);
+  });
+
+  it('the ring light falls off: no lit edge farther than its reach from where it stands', () => {
+    const { at: source, reach } = SCREEN_LIGHTS.ring;
+    const near = litEdges([at('gnocchi.trunk', BODY, source[0] + 4, source[1])], null, 'ring');
+    expect(near.rows.join('')).toContain(SCREEN_LIGHTS.ring.edge);
+    const away = litEdges([at('gnocchi.trunk', BODY, source[0] + reach + 5, source[1])], null, 'ring');
+    expect(away.rows.every((r) => /^\.+$/.test(r))).toBe(true);
   });
 
   it('light the room in the light’s colors, behind the pet and its props', () => {
