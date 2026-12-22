@@ -7,7 +7,7 @@ import type { GameState } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 30;
+export const SAVE_VERSION = 31;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -208,6 +208,11 @@ const MIGRATIONS: Record<number, Migration> = {
       state.timers.illnessCount = null;
       state.timers.illnessLoss = null;
     }
+  },
+  // v30 → v31 (milestone 10): fame. None yet, and an adult's count starts at the first simulated minute.
+  30: (state) => {
+    if (isRecord(state.stats)) state.stats.fame = 0;
+    if (isRecord(state.timers)) state.timers.fameDecay = null;
   },
 };
 

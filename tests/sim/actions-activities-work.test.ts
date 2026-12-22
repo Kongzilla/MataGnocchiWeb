@@ -454,6 +454,7 @@ describe('5.6 Go for a walk', () => {
       fitness: 0,
       intelligence: 0,
       art: 0,
+      fame: 0,
       money: 0,
     };
     expect(walkChance(base)).toBe(30);
@@ -485,6 +486,7 @@ describe('5.6 Go for a walk', () => {
       fitness: 0,
       intelligence: 0,
       art: 0,
+      fame: 0,
       money: 0,
     };
     expect(walkChance({ ...base, happiness: 0 })).toBe(100); // always succeeds

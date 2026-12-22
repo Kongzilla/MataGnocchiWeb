@@ -1,5 +1,18 @@
-import { ANOREXIC_HUNGER_CAP, ENERGY_CAP, ILLNESS, STAT_MAX, STAT_MIN, STAT_STEP } from './constants';
+import {
+  ANOREXIC_HUNGER_CAP,
+  ENERGY_CAP,
+  ILLNESS,
+  STAT_MAX,
+  STAT_MIN,
+  STAT_SHOWN_FROM_STEP,
+  STAT_STEP,
+} from './constants';
 import type { BarStat, GameState, PetType } from './types';
+
+/** Whether the stats screen shows this stat (2, 9.2): Fame from the adult cake (a dead adult keeps it), the rest always. */
+export function statShown(s: GameState, stat: BarStat): boolean {
+  return s.birthdaysCelebrated >= (STAT_SHOWN_FROM_STEP[stat] ?? 0);
+}
 
 /** Clamp to 0–5 and snap to the 0.5 grid. */
 export function clampStat(value: number): number {

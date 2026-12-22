@@ -1,4 +1,4 @@
-import type { ActionId, PetType, StatKey, Stats } from './types';
+import type { ActionId, BarStat, PetType, StatKey, Stats } from './types';
 
 // Every number here comes from the spec (docs/spec/).
 
@@ -51,6 +51,8 @@ export const PERIOD_MIN = {
   fitnessDecayOld: 12 * 60,
   /** From the old cake (4.7, 8.5), counting only the time awake (the timer is paused asleep). */
   intelligenceDecay: 12 * 60,
+  /** From the adult cake (4.11), awake or asleep; only a completed stream starts it over. */
+  fameDecay: 12 * 60,
   randomSleep: 60,
   /** The time spent well enough to catch an illness (4.10), in total: it pauses, and doesn't start again. */
   illnessCount: 6 * 60,
@@ -157,13 +159,19 @@ export const NEXT_PET_TYPE = {
  * each of `stats` that was at least `from` in the previous pet, `fullBonus` if it was `fullFrom`.
  */
 export const INHERITANCE = {
-  stats: ['intelligence', 'art', 'fitness'],
+  stats: ['intelligence', 'art', 'fitness', 'fame'],
   from: 4,
   bonus: 0.5,
   fullFrom: 5,
   fullBonus: 1,
 } as const;
 export type InheritedStat = (typeof INHERITANCE.stats)[number];
+
+/**
+ * The stats shown only from an age step (2, 9.2): the number of birthday cakes played (8.5). Fame
+ * from the adult cake. The others are always shown.
+ */
+export const STAT_SHOWN_FROM_STEP: Readonly<Partial<Record<BarStat, 1 | 2>>> = { fame: 1 };
 
 /** Chance that a new pet gets the rare mustache (7.3), rolled when its egg appears. */
 export const MUSTACHE_CHANCE = 0.1;
@@ -179,6 +187,7 @@ export function startingStats(type: PetType): Stats {
     fitness: 0,
     intelligence: 0,
     art: 0,
+    fame: 0,
     money: 8,
   };
 }

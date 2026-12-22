@@ -1,0 +1,12 @@
+# Fame rule notes
+
+Milestone 10, part 2 (spec 2, 4.11, 8.4, 9.2; `stats.fame`, `timers.fameDecay`). Agreed with the user on 2026-12-22.
+
+## The stat and its row
+- **Fame** is a ninth bar stat, 0 to 5 in steps of 0.5, starting at 0. The stats screen shows its row only from the adult cake (`statShown`, `STAT_SHOWN_FROM_STEP` in `constants.ts`: the number of cakes played, not the age), after Art and before Money. A dead adult keeps the row; a debug age back under 20 hides it again, and leaves the fame as it is.
+- **Inherited** like Intelligence, Art and Fitness (`INHERITANCE.stats`): +0.5 from 4 or 4.5, +1 at 5. A young pet keeps an inherited fame until its adult cake: nothing lowers it before.
+
+## The decay
+- **The count** is the conditional `fameDecay` timer: on from the adult cake (`isAdult`, in `currentPeriod`), never in `isPaused`, so it runs asleep too. 12 h a step, −0.5 Fame, stopping at 0 (Fame has no overflow).
+- **Only a completed stream** resets it to 0. Busking, even when it raises the fame, doesn't.
+- **Old saves** (v30 → v31): Fame 0 and the count null, so an adult's count starts at its first simulated minute.

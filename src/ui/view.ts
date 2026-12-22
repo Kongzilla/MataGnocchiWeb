@@ -1,4 +1,4 @@
-import { ageYears, birthdayProgress, isProtected } from '../sim';
+import { ageYears, birthdayProgress, isProtected, statShown } from '../sim';
 import type { BarStat, GameState } from '../sim';
 import { STAT_ROWS, barCaps, barSegments } from './bars';
 import type { Segment } from './bars';
@@ -95,7 +95,7 @@ export interface ControlsView {
 export function statsView(s: GameState): StatsView {
   return {
     kind: 'stats',
-    rows: STAT_ROWS.map(({ stat, label, icon }) => ({
+    rows: STAT_ROWS.filter(({ stat }) => statShown(s, stat)).map(({ stat, label, icon }) => ({
       stat,
       label,
       icon,

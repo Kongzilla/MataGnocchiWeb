@@ -25,7 +25,8 @@ export const ILLNESS_STATS = ['happiness', 'energy', 'hunger', 'hygiene'] as con
 export type IllnessStat = (typeof ILLNESS_STATS)[number];
 
 /** Stats shown as 0–5 bars, in steps of 0.5. */
-export type BarStat = 'health' | 'hunger' | 'happiness' | 'hygiene' | 'energy' | 'fitness' | 'intelligence' | 'art';
+export type BarStat =
+  'health' | 'hunger' | 'happiness' | 'hygiene' | 'energy' | 'fitness' | 'intelligence' | 'art' | 'fame';
 
 export const BAR_STATS: readonly BarStat[] = [
   'health',
@@ -36,6 +37,7 @@ export const BAR_STATS: readonly BarStat[] = [
   'fitness',
   'intelligence',
   'art',
+  'fame',
 ];
 
 export interface Stats {
@@ -49,6 +51,8 @@ export interface Stats {
   intelligence: number;
   /** Never decreases. Raised by arts. */
   art: number;
+  /** Raised by streaming and busking from the adult cake, lowered by its decay (4.11). */
+  fame: number;
   /** Whole coins, no maximum. */
   money: number;
 }
@@ -81,6 +85,8 @@ export interface Timers {
   illnessLoss: number | null;
   /** From the old cake (4.7): time awake since the last reading, video games or lucky nerd roll. Paused asleep. */
   intelligenceDecay: number | null;
+  /** From the adult cake (4.11): the time since the last completed stream, asleep too. */
+  fameDecay: number | null;
   energyRegen: number | null;
   /** Asleep with Happiness < 2: +0.5 Happiness (4.3). */
   happinessRegen: number | null;
@@ -318,7 +324,7 @@ export type SimEvent =
       at: number;
       generation: number;
       petType: PetType;
-      inherited: Partial<Record<'intelligence' | 'art' | 'fitness', number>>;
+      inherited: Partial<Record<'intelligence' | 'art' | 'fitness' | 'fame', number>>;
     }
   | { type: 'hatched'; at: number }
   /** `stage`: the stage the pet's look moves to (8.5). */

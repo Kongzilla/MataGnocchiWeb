@@ -208,3 +208,11 @@ A well-kept adult can fall ill. It costs Health until the doctor or the hospital
   - **Hygiene:** a bath stops at 3.
 
 **Immunity:** for 6 h after a cure (5.7, `5-actions.md`), the pet can't catch another illness.
+
+### 4.11 Fame
+| Rule | Condition | Effect | Period |
+|---|---|---|---|
+| Fame decay | From the adult cake (8.5, `8-lifecycle.md`), no completed stream in the period | −0.5 Fame | 12 h, awake or asleep |
+
+- **The count** starts from zero at the adult cake and never pauses: it runs asleep too. Only a completed stream (the influencer, 5.8, `5-actions.md`) starts it over; busking doesn't. It stops at Fame 0.
+- A young pet doesn't lose an inherited Fame (8.4, `8-lifecycle.md`): its count starts at its adult cake.

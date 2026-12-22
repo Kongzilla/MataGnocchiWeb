@@ -10,7 +10,7 @@ Simulation core, pure TypeScript.
 - `types.ts`: state and event types
 - `constants.ts`: every spec number
 - `rng.ts`: seeded mulberry32
-- `stats.ts`: clamp, the Energy, anorexic Hunger and illness caps, `changeStat` with the Hunger → Energy → Health overflow, `setStat` for debug without overflow
+- `stats.ts`: clamp, the Energy, anorexic Hunger and illness caps, `changeStat` with the Hunger → Energy → Health overflow, `setStat` for debug without overflow, `statShown` (Fame's row from the adult cake)
 - `conditions.ts`: awake/asleep/busy, adult/old, current period of each timer, paused timers, health regen amount
 - `timers.ts`: timer stepping and sync
 - `tick.ts`: one simulated minute, spec 3.3 order

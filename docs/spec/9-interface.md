@@ -38,7 +38,7 @@ What the main screen shows in each phase:
 - While an adult is busy or in bed, the actions menu opens as usual, every category included. The actions that can't wait are greyed out (5.1 and 5.2, `5-actions.md`), all of them once the queue is full.
 
 ### 9.2 Stats screen
-- Bars for all 0–5 stats, then Money as a coin count, then Age as a number.
+- Bars for all 0–5 stats, then Money as a coin count, then Age as a number. Fame's bar, after Art, shows from the adult cake (8.5, `8-lifecycle.md`), and stays on a dead adult's stats.
 - **Birthday bar:** under the Age number, a thin line exactly as wide as the stat bars, with a small upright tick at its right end, and a dot on the line showing how far the pet has come toward its next age step (8.5, `8-lifecycle.md`): from birth to 20 years (40 h) while young, from 20 to 50 years (60 h) once adult. The dot follows the exact time since the last step, not whole years, moving one pixel at a time. While a birthday cake is waiting, the dot stays on the tick; it starts again from the left once the cake has played. After the old step's cake there is no bar. A dead pet's bar is frozen, like its stats.
 - **Caps on the bars,** half points included:
   - **Hard caps** (the stat can't go above them: the Energy cap by Happiness, 4.5, `4-passive.md`, the anorexic Hunger cap, 4.2, `4-passive.md`, and the illness's cap of 3 on the stat it struck, 4.10, `4-passive.md`, which comes on top of a conditional cap): the segments above the cap are not drawn at all. A cap at x.5 ends the bar with the left half of a segment (filled when the stat is at the cap), open on the right: only a whole segment has a right outline. Energy at Happiness 0.5 shows three segments and a half one.
