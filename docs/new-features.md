@@ -1,6 +1,6 @@
 # New features: agreed design and roadmap
 
-Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 9 and part 1 of milestone 10 (illness) are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
+Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 10 are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
 
 **How to use this file**
 - `docs/spec/` stays the source of truth for what the game does. When a milestone below is built, its rules move into the spec, with the code and the tests, and its section here is deleted.
@@ -20,62 +20,12 @@ Agreed with the user on 2026-12-18, after a full review against the spec as of b
 | 9, part 2 (done) | The Outings category, cinema, barber, spa (spec 5.9, 7.1, 9.3) | Ordinary timed actions: mostly art. A new light effect for the cinema |
 | 9, part 3 (done) | Restaurant, drinks with friends (spec 5.9, 7.1, 9.3) | The most art, and the random looks |
 | 10, part 1 (done) | Illness (spec 4.1, 4.10, 5.2, 5.7, 7.1, 7.2, 9.2, 9.3) | A new system. It needs the hospital and the vitamins |
-| 10, part 2 | Fame | A new stat and a new job |
+| 10, part 2 (done) | Fame (spec 2, 4.11, 5.8, 5.9, 8.4, 9.2, 9.3) | A new stat and a new job |
 | 11 | Board games | First minigames: they pay for the shared minigame code. Start with rock paper scissors, which reuses the existing faces |
 | 12 | Cooking | The most new art |
 | 13 | Notifications | Needs the installed app (6) and a small server. Independent of 7 to 12, so it can move earlier |
 
 Each milestone, or part of one, gets its own branch, its own plan and its own pull request. Milestones 11 and 12 are big enough to split further.
-
----
-
-## Milestone 10, part 2: fame
-
-### Fame: decided
-- **Fame** is a new stat from 0 to 5, starting at 0, shown on the stats screen only from the adult cake.
-- **Influencer**, a new job from the adult cake: 8 min, 1 h cooldown. It costs −0.5 Hygiene and −0.5 Hunger, no Energy.
-- **Pay:** 1 coin per full point of fame, counted before the roll. Below fame 1 a stream pays nothing, on purpose: the path is thankless at first, and very rewarding later (high risk, high maintenance, high reward). The first stream gets no guaranteed climb.
-- **One roll per stream,** one result at most:
-
-| Fame | Viral (+1) | Climb (+0.5) | Bad buzz (−0.5) |
-|---|---|---|---|
-| 0 | 5% | 15% | – |
-| 1 | 7% | 19% | 10% |
-| 2 | 9% | 23% | 10% |
-| 3 | 11% | 27% | 10% |
-| 4 | 13% | 31% | 10% |
-| 5 | 15% | 35% | 10% |
-
-  Viral gains 1% and the climb 2% per 0.5 fame. Bad buzz is a flat 10%, only from fame 1.
-- **Burnout:** at fame 5, each stream also costs 0.5 Happiness.
-- **Busking** can raise fame too, only from the adult cake: 5%, +2% per 0.5 **Art** (25% at Art 5), for +0.5. A talented busker gets noticed.
-- **Decay:** −0.5 for every 12 h without a stream. The count starts at the adult cake and runs asleep too. Only streaming resets it.
-- A sick pet (4.10) can stream, like the other jobs.
-- **Job level** (spec 5.8): fame × 2.
-- **Inherited** like the other trained stats: +0.5 from fame 4 or 4.5, +1 at 5.
-- Coffee haste doesn't apply (it is work). At Hygiene 0 every type refuses, the artistic type included.
-- The median pet reaches fame 5 in 29 streams (17 for the luckiest 10%, 49 for the unluckiest), without busking.
-
-### How long it takes (simulated 2026-12-22)
-A regular pet doing arts whenever it can from birth, busking and streaming from the adult cake. Each check-in queues every action that is ready; check-ins drift by up to 20 min and 1 in 10 is skipped. By the adult cake such a pet has Art 4 (median; 20% have Art 5, 93% of artistic pets). Times count from the adult cake. The goal: reachable well before age 80, and fast only for someone who plays all day.
-
-| Player | Fame 5 (median) | Pet's age then | Reached by age 60 |
-|---|---|---|---|
-| Perfect: back the minute each action is ready | 1.0 day | 32 | almost all |
-| No job, every hour, 15 h awake | 2.1 days | 45 | 91% |
-| Office job: every hour before and after it, 4 times during it | 2.7 days | 53 | 71% |
-| Every 2 h, 14 h awake | 2.6 days | 51 | 75% |
-| 5 times a day | 4.1 days | 69 | 29% |
-
-The 1 h cooldown starts when the 8 min stream ends, so a player who comes every hour often finds it not ready yet: only one who comes back at the exact minute gets the 1-day pace. With busking at +1% per 0.5 Art instead, the 5-times-a-day player's median rose to age 79, too close to 80. The pet's own needs (meals, baths, its sleep) slow every row a little more.
-
-### Looks: decided
-- **The influencer** (a long loop, two parts): one desk scene, the pet seated behind a desk facing the player, the gaming chair's headrest behind it. A keyboard and a mouse low on the desk, under the mouth; a desktop monitor turned to the side so it never covers the face; a ring light, a studio microphone, and a webcam or a DSLR-looking camera. It loops between typing and using the mouse while talking, and playing a video game on the computer while talking. Distinct from the video games activity (chair facing the player, a controller, the TV beside it, no desk).
-- **The stream's result** shows when the pet is back home, like the cure (spec 5.7): a climb gives blue thumbs up and small blue "subscriber +" icons (a minimal person with a plus); viral gives stars and more blue "subscriber +"; bad buzz gives red thumbs down and red "subscriber −". Nothing shows when nothing happened.
-- **Fame shows outside the job** (look only, no rule): from fame 3 the busking passers-by turn around or raise a phone; at fame 5 the pet wears sunglasses on outings.
-
-### To confirm
-Nothing yet. Left out: a passer-by asking for an autograph on an idle side trip (too much).
 
 ---
 

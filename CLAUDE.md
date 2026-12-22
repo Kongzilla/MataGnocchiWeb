@@ -3,7 +3,7 @@
 Browser virtual pet (Tamagotchi-like). **The spec is the source of truth:** `docs/spec/`, one file per section group (`1-3-core.md`, `4-passive.md`, `5-actions.md`, `6-types.md`, `7-visuals.md`, `8-lifecycle.md`, `9-interface.md`, `10-milestones.md`), indexed in `docs/spec/README.md`. If code and spec disagree, or the spec is ambiguous, ask instead of guessing. When the user corrects a rule, update the spec, the code and the tests together.
 
 ## Status
-Milestones 1 to 9, part 1 of milestone 10 (illness) and balance updates 1 to 12 are done (the full history is in `docs/history.md`). Next: milestone 10, part 2 (fame), then milestones 11 to 13, agreed but not built (`docs/new-features.md`).
+Milestones 1 to 10 and balance updates 1 to 12 are done (the full history is in `docs/history.md`). Next: milestones 11 to 13, agreed but not built (`docs/new-features.md`).
 
 ## Stack
 Vite + TypeScript (strict) + Vitest + Biome (format and lint). No runtime dependencies. Plain HTML canvas (no game engine), no image files: every sprite is TypeScript data. The only images, in `public/`, are generated from it (`npm run images`).
@@ -70,4 +70,4 @@ When adding to these docs, put each entry under its topic's heading (a new headi
 - `docs/mobile-app.md`: the phone layout, the installed app, the offline copy, updates, the off switch, and which copy of the game plays. Read before touching the page layout, the service worker, the tab lock or leaving and returning.
 - `docs/layout.md`: what every file holds, test files included. Read when looking for where something lives or which test covers it.
 - `docs/history.md`: what each milestone and balance update added. Read when you need to know when something came in.
-- `docs/new-features.md`: the agreed design and roadmap of milestones 10 to 13 (illness, fame, minigames, notifications), not in the game yet. Read before planning one of them.
+- `docs/new-features.md`: the agreed design and roadmap of milestones 11 to 13 (minigames, notifications), not in the game yet. Read before planning one of them.
