@@ -102,6 +102,35 @@ describe('the sparkle of a new haircut (5.9)', () => {
   });
 });
 
+describe('the crosses of a cure (4.10)', () => {
+  it('around the head of the standing pet, touching neither the pet nor the Health bar, for every haircut, type and age', () => {
+    const overlaps: string[] = [];
+    for (const type of PET_TYPES) {
+      for (const hair of HAIR_STYLES) {
+        for (const happiness of [4, 0.5]) {
+          for (const realNow of [1000, 1500]) {
+            const s = adult(type, { happiness });
+            s.hair = hair;
+            const cmds = scene(s, { backHome: { look: 'crosses', at: 1000 }, idleClock: 1000 }, realNow);
+            const drawn = (c: ScreenCommand) =>
+              c.sprite.rows.flatMap((row, y) =>
+                [...row].flatMap((ch, x) => (ch === '.' ? [] : [`${c.x + x},${c.y + y}`])),
+              );
+            const crosses = cmds.filter((c) => c.sprite.name.startsWith('prop.healing.crosses'));
+            expect(crosses).toHaveLength(1);
+            const mine = new Set(crosses.flatMap(drawn));
+            for (const c of cmds.filter((x) => !x.sprite.name.startsWith('prop.healing.crosses'))) {
+              if (drawn(c).some((p) => mine.has(p)))
+                overlaps.push(`${type} ${hair} ${happiness} ${realNow} ${c.sprite.name}`);
+            }
+          }
+        }
+      }
+    }
+    expect(overlaps).toEqual([]);
+  });
+});
+
 describe('the minutes left on a terrace (5.9, 9.4)', () => {
   it('white on the night terrace, black on the two others', () => {
     const seen = new Map<string, string>();

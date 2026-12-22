@@ -167,8 +167,11 @@ export class GameController {
       this.joined = { index: this.state.queue.length - 1, at: this.deps.realNow() };
     }
     if (events.some((e) => e.type === 'queueRefused' && e.headShake)) this.effects.headShakeAt = this.deps.realNow();
-    // Back home (5.9): the new haircut sparkles, and an evening with friends shows how it went.
+    // Back home (5.9): the new haircut sparkles, and an evening with friends shows how it went. A cure
+    // (4.10): crosses for a healed illness, the stars when only the sneezing stopped.
     for (const e of events) {
+      if (e.type === 'cured') this.effects.backHome = { look: 'crosses', at: this.deps.realNow() };
+      else if (e.type === 'sneezingStopped') this.effects.backHome = { look: 'stars', at: this.deps.realNow() };
       if (e.type !== 'actionCompleted') continue;
       if (e.action === 'barber' || e.evening === 'good') {
         this.effects.backHome = { look: 'stars', at: this.deps.realNow() };

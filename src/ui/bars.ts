@@ -1,5 +1,5 @@
 import type { PaletteKey, Recolor } from '../render/palette';
-import { STAT_MAX, energyCap, happinessCap, hungerMax } from '../sim';
+import { STAT_MAX, energyCap, happinessCap, hungerMax, illnessCap } from '../sim';
 import type { BarStat, GameState } from '../sim';
 import { BAR_SEGMENTS } from './constants';
 
@@ -22,7 +22,7 @@ export const SEGMENT_SPRITES: Readonly<Record<Exclude<Segment, 'none'>, string>>
 };
 
 /**
- * The caps a bar shows. `hard`: the stat can't go above it (the Energy cap, the anorexic Hunger cap):
+ * The caps a bar shows. `hard`: the stat can't go above it (the Energy cap, the anorexic Hunger cap, the illness's):
  * the segments above it are not drawn. `soft`: gains are capped there but some sources go past
  * (the depressive and hyperphagic Happiness caps, whole numbers): the empty part above it is grey.
  * Missing means 5 (no cap).
@@ -32,15 +32,17 @@ export interface BarCaps {
   soft?: number;
 }
 
-/** The caps of a stat's bar for this pet (4.2, 4.3, 4.5, 6). */
+/** The caps of a stat's bar for this pet (4.2, 4.3, 4.5, 4.10, 6). The illness's hard cap comes on top of the type's soft one. */
 export function barCaps(s: GameState, stat: BarStat): BarCaps {
   switch (stat) {
     case 'energy':
       return { hard: energyCap(s) };
     case 'hunger':
       return { hard: hungerMax(s) };
+    case 'hygiene':
+      return { hard: illnessCap(s, 'hygiene') };
     case 'happiness':
-      return { soft: happinessCap(s.petType) };
+      return { hard: illnessCap(s, 'happiness'), soft: happinessCap(s.petType) };
     default:
       return {};
   }

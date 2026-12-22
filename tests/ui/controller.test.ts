@@ -4,8 +4,11 @@ import {
   HATCH_ANIMATION_WINDOW_MS,
   HOUR_MS,
   MINUTE_MS,
+  actionDurationMs,
   advanceTo,
   createGame,
+  debugFallIll,
+  debugSneeze,
   startAction,
 } from '../../src/sim';
 import {
@@ -694,6 +697,69 @@ describe('the new haircut (5.9)', () => {
     h.advance(10 * MINUTE_MS, 5000);
     h.controller.update();
     expect(h.controller.state.action).toBeNull();
+    expect(h.controller.effects.backHome).toBeNull();
+  });
+});
+
+describe('the cure (4.10, 5.7)', () => {
+  /** A free adult with money, ill on Hunger, or sneezing, or healthy. */
+  const patient = (how: 'ill' | 'sneezing' | 'healthy') => {
+    const s = adult('regular', { money: 50, health: 4, hunger: 5, hygiene: 5, energy: 5, happiness: 5 });
+    s.hatchAnimationPending = false;
+    if (how === 'ill') debugFallIll(s, s.lastSeenAt, 'hunger');
+    if (how === 'sneezing') debugSneeze(s, s.lastSeenAt);
+    return harness(s);
+  };
+  /** Starts the visit and plays it to its end. */
+  const visit = (h: ReturnType<typeof harness>, id: 'doctor' | 'hospital' | 'vitamins') => {
+    h.controller.command(id, (s, now) => startAction(s, now, id));
+    h.advance(actionDurationMs(h.controller.state, id, h.controller.state.lastTickAt) + MINUTE_MS, 5000);
+    h.controller.update();
+  };
+  const around = (h: ReturnType<typeof harness>) =>
+    h.controller
+      .scene()
+      .map((c) => c.sprite.name)
+      .filter((n) => n.startsWith('prop.barber.sparkles') || n.startsWith('prop.healing.crosses'));
+
+  it('healed by the doctor or the hospital: small green crosses for 2 s', () => {
+    for (const id of ['doctor', 'hospital'] as const) {
+      const h = patient('ill');
+      visit(h, id);
+      expect(h.controller.state.ill, id).toBeNull();
+      expect(h.controller.effects.backHome, id).toEqual({ look: 'crosses', at: h.real.t });
+      const seen: string[] = [];
+      for (let i = 0; i < 4; i++) {
+        seen.push(...around(h));
+        h.advance(0, 500);
+      }
+      expect(seen, id).toEqual([1, 2, 1, 2].map((n) => `prop.healing.crosses.${n}`));
+      expect(around(h), id).toEqual([]);
+    }
+  });
+
+  it('the sneezing stopped by the doctor or the vitamins: the barber’s stars', () => {
+    for (const id of ['doctor', 'vitamins'] as const) {
+      const h = patient('sneezing');
+      visit(h, id);
+      expect(h.controller.state.sneezing, id).toBeNull();
+      expect(h.controller.effects.backHome, id).toEqual({ look: 'stars', at: h.real.t });
+    }
+  });
+
+  it('nothing for a healthy patient, nor after a cancelled visit', () => {
+    for (const id of ['doctor', 'vitamins'] as const) {
+      const h = patient('healthy');
+      visit(h, id);
+      expect(h.controller.effects.backHome, id).toBeNull();
+    }
+    const h = patient('ill');
+    h.controller.command('Doctor', (s, now) => startAction(s, now, 'doctor'));
+    h.advance(5 * MINUTE_MS, 5000);
+    h.controller.press({ kind: 'cancel' });
+    h.advance(HOUR_MS, 5000);
+    h.controller.update();
+    expect(h.controller.state.ill).not.toBeNull();
     expect(h.controller.effects.backHome).toBeNull();
   });
 });

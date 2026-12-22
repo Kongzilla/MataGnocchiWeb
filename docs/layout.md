@@ -88,7 +88,7 @@ The art.
 
 - `gnocchi.ts`: trunk, arms and fit arms, legs, eyes (open, closed, squint), mouth (neutral, open), cheeks (the blush), idle animation
 - `traits.ts`: smile, sulk, the head shake's cross, the ill pet's skull, dust, dark circles, puffed (with and without blush) and hollow cheeks, glasses, headband, béret, eyebrow ring, the 13 haircuts, mustache, cane
-- `icons.ts`: bar segments (and the capped bars' half-wide end and grey segments), stat icons (Age included), coin, chart, the menu's Back and Close, moon
+- `icons.ts`: bar segments (and the capped bars' half-wide end and grey segments), stat icons (Age included), the vitamins' pill and the skull of an ill pet (`icon.ill`), coin, chart, the menu's Back and Close, moon
 - `menuIcons.ts`: category and item icons
 - `font.ts`: the 3×5 pixel font (`font.<char>`: digits and `m`)
 - `lifecycle.ts`: the egg (and its squash and stretch), the pop, the grave, the ghost, `pose.egg`, `pose.hatch`, `pose.ghost`
@@ -102,7 +102,7 @@ The art.
 - `walk.ts`: the park scenery, `walkStep` (shared with the treadmill and the idle trips) and `pose.walk`
 - `idleTrip.ts`: the idle side trips (`tripCycle`, `cycleFrame`, `idleTripFrame`, `idleTripInMiddle`, `pose.idle.trip`)
 - `activities.ts`: the reading (thought bubble and topics), video-game, workout and arts arms, props and poses, the colored notes, butterflies and paintings by Art (`ArtLevel`, `PAINTINGS`)
-- `healing.ts`: the doctor (sitting arms, the kick, the table, the eye chart, the ravioli doctor) and therapy (lying arms, the couch, the therapist's armchair, clipboard and forearm, the thought bubble)
+- `healing.ts`: the green crosses of a cure (`CURE_CROSSES_1`, `_2`), the doctor (sitting arms, the kick, the table, the eye chart, the ravioli doctor) and therapy (lying arms, the couch, the therapist's armchair, clipboard and forearm, the thought bubble)
 - `vitamins.ts`: the pill, the sparkles, the tossing arms, `pose.vitamins`
 - `hospital.ts`: the bed on wheels, its blanket, the drip, the monitor and its wire, the ravioli nurse, `pose.hospital`
 - `gardening.ts`: the garden scenery `GARDEN`, the big pots, the straw hat, the watering can, the trowel, their arms, `pose.gardening`

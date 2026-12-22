@@ -58,6 +58,12 @@ describe('cosmetic effects (real time, 500 ms frames)', () => {
     expect(backHomeSprite(null, 0)).toBeNull();
   });
 
+  it('the crosses of a cure (4.10): two frames twice, done after 2 s', () => {
+    const [first, second] = BACK_HOME.crosses;
+    const at = (t: number) => backHomeSprite({ look: 'crosses', at: 0 }, t);
+    expect([0, 500, 1000, 1500, 1999, 2000].map(at)).toEqual([first, second, first, second, second, null]);
+  });
+
   it('the farewell (pose.farewell) lasts 17.5 s', () => {
     expect(DEPARTURE_MS).toBe(17_500);
   });

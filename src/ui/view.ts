@@ -28,6 +28,9 @@ export interface StatBadge {
   label: string;
 }
 
+/** The skull of an ill pet, by the Health bar (9.2) and on the tiles that heal it (9.3). */
+export const ILL_BADGE: StatBadge = { icon: 'icon.ill', label: 'Ill: needs the doctor or the hospital' };
+
 /** A stats screen row shown as a number (9.2): Money in coins, then Age in years. */
 export interface CountRowView {
   id: 'age' | 'money';
@@ -103,12 +106,15 @@ export function statsView(s: GameState): StatsView {
   };
 }
 
-/** The pill by the Health bar while the vitamins protect a living pet (4.1, 9.2). */
+/**
+ * By the Health bar of a living pet (9.2): the skull while it is ill (4.10), then the pill while the
+ * vitamins protect it (4.1).
+ */
 function statBadges(s: GameState, stat: BarStat): StatBadge[] {
   const badges: StatBadge[] = [];
-  if (stat === 'health' && s.phase === 'alive' && isProtected(s)) {
-    badges.push({ icon: 'icon.protected', label: 'Protected by the vitamins' });
-  }
+  if (stat !== 'health' || s.phase !== 'alive') return badges;
+  if (s.ill !== null) badges.push(ILL_BADGE);
+  if (isProtected(s)) badges.push({ icon: 'icon.protected', label: 'Protected by the vitamins' });
   return badges;
 }
 

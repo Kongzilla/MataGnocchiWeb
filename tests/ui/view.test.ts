@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAR_STATS, HOUR_MS, MINUTE_MS, actionCost, advanceTo, debugSetField } from '../../src/sim';
+import { BAR_STATS, HOUR_MS, MINUTE_MS, actionCost, advanceTo, debugFallIll, debugSetField } from '../../src/sim';
 import type { GameState } from '../../src/sim';
 import { CATEGORIES } from '../../src/ui/menu';
 import { MAIN, STATS } from '../../src/ui/nav';
@@ -56,6 +56,33 @@ describe('the pill by the Health bar (4.1, 9.2)', () => {
     const s = deadPet();
     s.protectedUntil = s.lastTickAt + HOUR_MS;
     expect(badges(s)[0]).toEqual([]);
+  });
+});
+
+describe('the skull by the Health bar (4.10, 9.2)', () => {
+  const health = (s: GameState) => statsView(s).rows.find((r) => r.stat === 'health')!.badges;
+  const skull = { icon: 'icon.ill', label: 'Ill: needs the doctor or the hospital' };
+  const pill = { icon: 'icon.protected', label: 'Protected by the vitamins' };
+
+  it('shows on the Health row alone while the pet is ill, and goes with the cure', () => {
+    const s = adult('regular', { money: 50, health: 4, hunger: 5, hygiene: 5, energy: 5, happiness: 5 });
+    debugFallIll(s, s.lastSeenAt, 'hygiene');
+    expect(statsView(s).rows.map((r) => r.badges)).toEqual(BAR_STATS.map((stat) => (stat === 'health' ? [skull] : [])));
+    perform(s, s.lastSeenAt, 'doctor');
+    expect(health(s)).toEqual([]);
+  });
+
+  it('comes before the vitamins’ pill when both show', () => {
+    const s = adult('regular', { money: 50, health: 4, hunger: 5, hygiene: 5, energy: 5, happiness: 5 });
+    debugFallIll(s, s.lastSeenAt, 'energy');
+    s.protectedUntil = s.lastTickAt + HOUR_MS;
+    expect(health(s)).toEqual([skull, pill]);
+  });
+
+  it('is gone from a dead pet’s stats', () => {
+    const s = deadPet();
+    s.ill = 'hunger';
+    expect(health(s)).toEqual([]);
   });
 });
 

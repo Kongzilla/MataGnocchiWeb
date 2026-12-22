@@ -10,6 +10,7 @@ import {
   MENU_TITLE_ICON_SCALE,
   PAGE_PADDING,
   TILE_COIN_SCALE,
+  TILE_ILL_SCALE,
 } from '../constants';
 import type { GameController, Press } from '../controller';
 import { barRecolor } from '../bars';
@@ -20,7 +21,8 @@ import { infoParts } from '../menu';
 import type { MenuItemView } from '../menu';
 import { showsQueue } from '../queue';
 import type { PlaceView, QueueView } from '../queue';
-import type { CategoriesView, ControlsView, ItemsView, PanelView, StatsView } from '../view';
+import { ILL_BADGE } from '../view';
+import type { CategoriesView, ControlsView, ItemsView, PanelView, StatBadge, StatsView } from '../view';
 import { barCanvas, birthdayBarCanvas, iconCanvas } from './icons';
 import { currentTheme } from './theme';
 import type { Theme } from './theme';
@@ -183,19 +185,36 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     return b;
   }
 
+  /** A running effect's icon, named for screen readers and as a tooltip (9.2, 9.3). */
+  function badge(b: StatBadge, scale: number): Node {
+    const icon = iconCanvas(b.icon, scale);
+    icon.title = b.label;
+    icon.setAttribute('role', 'img');
+    icon.setAttribute('aria-label', b.label);
+    return icon;
+  }
+
+  /** The skull on a tile that heals the ill pet (4.10, 9.3): a phone has no mouse, so a tooltip isn't enough. */
+  function illMark(): Node {
+    const mark = badge(ILL_BADGE, TILE_ILL_SCALE) as HTMLElement;
+    mark.classList.add('ill');
+    return mark;
+  }
+
   function renderStats(stats: StatsView, theme: Theme): Node[] {
     const scale = compactStats ? HTML_ICON_SCALE_SMALL : HTML_ICON_SCALE;
     const cells: Node[] = [];
     for (const r of stats.rows) {
       const bar = barCanvas(r.segments, barRecolor(r.stat), scale);
       const label: Node[] = [el('span', { textContent: r.label })];
-      for (const b of r.badges) {
-        const badge = iconCanvas(b.icon, scale);
-        badge.title = b.label;
-        badge.setAttribute('role', 'img');
-        badge.setAttribute('aria-label', b.label);
-        label.push(badge);
-      }
+      if (r.badges.length > 0)
+        label.push(
+          el(
+            'span',
+            { className: 'badges' },
+            r.badges.map((b) => badge(b, scale)),
+          ),
+        );
       cells.push(iconCanvas(r.icon, scale), el('div', { className: 'label' }, label), bar);
     }
     for (const r of stats.counts) {
@@ -237,7 +256,8 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
   function renderCategories(view: CategoriesView, theme: Theme): Node[] {
     const tiles = view.categories.map((c) => {
       const name = el('span', { className: 'name', textContent: c.label });
-      return button([iconCanvas(c.icon), name], press({ kind: 'category', id: c.id }), { disabled: !c.enabled });
+      const label = [iconCanvas(c.icon), name, ...(c.ill ? [illMark()] : [])];
+      return button(label, press({ kind: 'category', id: c.id }), { disabled: !c.enabled });
     });
     return [
       el('div', { className: 'title-row' }, [
@@ -263,7 +283,8 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
   function renderItems(view: ItemsView, theme: Theme): Node[] {
     const tiles = view.items.map((item) => {
       const name = el('span', { className: 'name', textContent: item.label });
-      return button([iconCanvas(item.icon), name, infoLine(item)], press({ kind: 'item', id: item.id }), {
+      const label = [iconCanvas(item.icon), name, infoLine(item), ...(item.ill ? [illMark()] : [])];
+      return button(label, press({ kind: 'item', id: item.id }), {
         disabled: item.state.kind !== 'enabled',
       });
     });
