@@ -79,10 +79,7 @@ export const BACKUP_KEY = 'matagnocchi.save.backup';
  * copy failed: storage is blocked); a new egg starts over it.
  */
 export type OpenedSave =
-  | { kind: 'none' }
-  | { kind: 'loaded'; state: GameState; text: string }
-  | { kind: 'newer' }
-  | { kind: 'backedUp' };
+  { kind: 'none' } | { kind: 'loaded'; state: GameState; text: string } | { kind: 'newer' } | { kind: 'backedUp' };
 
 export function openSave(store: KeyValueStore): OpenedSave {
   const text = readSaveText(store);
