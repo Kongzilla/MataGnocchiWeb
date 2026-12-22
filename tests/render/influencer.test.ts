@@ -176,3 +176,41 @@ describe('the influencer pose (5.8)', () => {
     }
   });
 });
+
+describe('the stream’s results back home (5.8)', () => {
+  const RESULTS = ['climb', 'viral', 'badBuzz'] as const;
+  // Drawn like the cure's crosses: from 7 px above the head top (src/ui/scene.ts).
+  const ABOVE_HEAD_TOP = 7;
+  /** The head of the standing pet, from its head top: x -11 to 10, y 0 to 17. */
+  const onTheHead = (x: number, y: number) => x >= -11 && x <= 10 && y >= 0 && y <= 17;
+
+  it('each result has two frames, around the head, clear of it', () => {
+    for (const result of RESULTS) {
+      for (const n of [1, 2]) {
+        const sprite = LIBRARY.get(`fx.fame.${result}.${n}`);
+        expect(sprite, `${result} ${n}`).toBeDefined();
+        const [ox, oy] = sprite!.origin;
+        for (const [r, row] of sprite!.rows.entries()) {
+          for (const [c, ch] of [...row].entries()) {
+            if (ch === '.') continue;
+            const [x, y] = [c - ox, r - oy - ABOVE_HEAD_TOP];
+            expect(onTheHead(x, y), `${result} ${n} at ${x},${y}`).toBe(false);
+          }
+        }
+      }
+    }
+  });
+
+  it('a climb and a viral stream are blue, a bad buzz is red; only the viral one has stars', () => {
+    const keys = (name: string) => new Set(LIBRARY.get(name)!.rows.join('').replaceAll('.', ''));
+    expect(keys('fx.fame.climb.1').has('u')).toBe(true);
+    expect(keys('fx.fame.climb.1').has('r')).toBe(false);
+    expect(keys('fx.fame.viral.1').has('u')).toBe(true);
+    expect(keys('fx.fame.viral.1').has('y')).toBe(true);
+    expect(keys('fx.fame.climb.1').has('y')).toBe(false);
+    expect(keys('fx.fame.badBuzz.1').has('r')).toBe(true);
+    expect(keys('fx.fame.badBuzz.1').has('u')).toBe(false);
+    // Flat thumbs and icons, with no outline (asked at the review).
+    for (const result of RESULTS) for (const n of [1, 2]) expect(keys(`fx.fame.${result}.${n}`).has('k')).toBe(false);
+  });
+});
