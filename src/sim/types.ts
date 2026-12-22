@@ -20,6 +20,10 @@ export const HAIR_STYLES = [
 ] as const;
 export type HairStyle = (typeof HAIR_STYLES)[number];
 
+/** The stats the illness can strike and cap (4.10), besides Health. */
+export const ILLNESS_STATS = ['happiness', 'energy', 'hunger', 'hygiene'] as const;
+export type IllnessStat = (typeof ILLNESS_STATS)[number];
+
 /** Stats shown as 0–5 bars, in steps of 0.5. */
 export type BarStat = 'health' | 'hunger' | 'happiness' | 'hygiene' | 'energy' | 'fitness' | 'intelligence' | 'art';
 
@@ -71,6 +75,10 @@ export interface Timers {
   miserable: number | null;
   /** H7: Energy < 2, from the adult cake (8.5) */
   lowEnergy: number | null;
+  /** The illness (4.10): the time spent well enough to catch it. Off while sneezing, ill or immune. */
+  illnessCount: number | null;
+  /** The illness's own Health loss (4.10), while ill, under the vitamins' protection too. */
+  illnessLoss: number | null;
   /** From the old cake (4.7): time awake since the last reading, video games or lucky nerd roll. Paused asleep. */
   intelligenceDecay: number | null;
   energyRegen: number | null;
@@ -132,6 +140,15 @@ export type ActionId = (typeof ACTION_IDS)[number];
 
 /** What can wait in the queue (5.1): an action, or the bed (see goToBed). */
 export type QueueItem = ActionId | 'bed';
+
+/**
+ * The pet has caught an illness and sneezes (4.10). It strikes at `strikesAt` (wall-clock ms), once the player
+ * has been there while it sneezed (`seen`).
+ */
+export interface Sneezing {
+  strikesAt: number;
+  seen: boolean;
+}
 
 /** The action in progress. Timestamps are wall-clock ms. */
 export interface ActiveAction {
@@ -213,6 +230,12 @@ export interface GameState {
    * their completion + 6 h. Kept once past (harmless).
    */
   protectedUntil: number | null;
+  /** The stat the illness struck, capped until the cure (4.10), or null when the pet isn't ill. */
+  ill: IllnessStat | null;
+  /** Wall-clock ms until which a cured pet can't catch another illness (5.7), or null. Kept once past (harmless). */
+  immuneUntil: number | null;
+  /** The illness the pet has caught and that hasn't struck yet (4.10), or null. */
+  sneezing: Sneezing | null;
   /**
    * Wall-clock ms of the last busk that cost no Energy and isn't paired yet, or null (busking
    * Energy comes in pairs, 5.8).
@@ -253,8 +276,8 @@ type NumericField = {
 
 /**
  * The top-level `GameState` fields that hold wall-clock ms (a time, a time or null, or a list of
- * times), all moved back when the clock moves back (3.1). `action`, `cooldownUntil` and `lastSeenAt`
- * are handled on their own. A test checks every field of the state is classified.
+ * times), all moved back when the clock moves back (3.1). `action`, `cooldownUntil`, `sneezing` and
+ * `lastSeenAt` are handled on their own. A test checks every field of the state is classified.
  */
 export const WALL_CLOCK_FIELDS = [
   'eggStartedAt',
@@ -268,6 +291,7 @@ export const WALL_CLOCK_FIELDS = [
   'cakeLog',
   'coffeeRushUntil',
   'protectedUntil',
+  'immuneUntil',
   'unpairedBuskAt',
   'unpairedOvereatAt',
   'mealHygieneDue',
@@ -302,6 +326,12 @@ export type SimEvent =
   | { type: 'collapsed'; at: number }
   | { type: 'fellAsleep'; at: number; cause: SleepCause }
   | { type: 'wokeUp'; at: number; cause: WakeCause }
+  /** The pet has caught an illness (4.10): it sneezes until it strikes, or until it is stopped. */
+  | { type: 'sneezing'; at: number }
+  | { type: 'sneezingStopped'; at: number; by: 'doctor' | 'vitamins' }
+  /** The illness strikes (4.10): the main stat, capped until the cure, and the two others it took a little of. */
+  | { type: 'fellIll'; at: number; stat: IllnessStat; others: IllnessStat[] }
+  | { type: 'cured'; at: number; by: 'doctor' | 'hospital' }
   | { type: 'naturalDeathScheduled'; at: number; atMinute: number }
   | { type: 'naturalDeathCancelled'; at: number }
   | { type: 'diedOfHealth'; at: number }
@@ -361,6 +391,8 @@ export type RefusalReason =
   | 'nap-energy-too-high'
   | 'health-full'
   | 'happiness-full'
+  /** Ill, at the most the illness allows (4.10): a meal at the capped Hunger, therapy at the capped Happiness. */
+  | 'ill-capped'
   | 'not-allowed-for-type'
   /** Active type: reading, video games and arts at Energy > 3. */
   | 'too-energetic'

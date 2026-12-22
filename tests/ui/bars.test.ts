@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BAR_STATS, PET_TYPES } from '../../src/sim';
+import { BAR_STATS, ILLNESS_STATS, PET_TYPES, debugFallIll } from '../../src/sim';
 import { STAT_ROWS, barCaps, barRecolor, barSegments } from '../../src/ui/bars';
-import { newborn, setStats } from '../helpers';
+import { adult, newborn, perform, setStats } from '../helpers';
 
 describe('stat bars (spec 2)', () => {
   it('5 segments, x.5 is a half-filled segment', () => {
@@ -33,14 +33,35 @@ describe('stat bars (spec 2)', () => {
     setStats(s, { happiness: 0.5 });
     expect(barCaps(s, 'energy')).toEqual({ hard: 3.5 });
     expect(barCaps(s, 'hunger')).toEqual({ hard: 5 });
-    expect(barCaps(s, 'happiness')).toEqual({ soft: 5 });
+    expect(barCaps(s, 'happiness')).toEqual({ hard: 5, soft: 5 });
+    expect(barCaps(s, 'hygiene')).toEqual({ hard: 5 });
     expect(barCaps(s, 'health')).toEqual({});
     const anorexic = newborn({ type: 'anorexic' }); // Happiness 3
     expect(barCaps(anorexic, 'hunger')).toEqual({ hard: 3 });
     for (const type of PET_TYPES) {
       const soft = { depressive: 3, hyperphagic: 4 }[type as string] ?? 5;
-      expect(barCaps(newborn({ type }), 'happiness'), type).toEqual({ soft });
+      expect(barCaps(newborn({ type }), 'happiness'), type).toEqual({ hard: 5, soft });
     }
+  });
+
+  it('the illness caps its stat 2 points lower (4.10): the bar ends at 3, and is whole again after the cure', () => {
+    for (const stat of ILLNESS_STATS) {
+      const s = adult('regular', { health: 4, happiness: 5, hunger: 5, hygiene: 5, energy: 5, money: 50 });
+      debugFallIll(s, s.lastSeenAt, stat);
+      expect(barCaps(s, stat).hard, stat).toBe(3);
+      expect(barSegments(s.stats[stat], barCaps(s, stat)), stat).toEqual(['full', 'full', 'full', 'none', 'none']);
+      const others = ILLNESS_STATS.filter((k) => k !== stat);
+      for (const k of others) expect(barCaps(s, k).hard ?? 5, `${stat}: ${k}`).toBeGreaterThan(3);
+      perform(s, s.lastSeenAt, 'doctor');
+      expect(s.ill, stat).toBeNull();
+      expect(barCaps(s, stat).hard, stat).toBe(5);
+    }
+  });
+
+  it('a capped Happiness keeps the type’s soft cap under the illness’s hard one', () => {
+    const s = adult('hyperphagic', { health: 4, happiness: 5, hunger: 5, hygiene: 5, energy: 5 });
+    debugFallIll(s, s.lastSeenAt, 'happiness');
+    expect(barCaps(s, 'happiness')).toEqual({ hard: 3, soft: 4 });
   });
 
   it('every 0–5 stat has a row, in the order of spec 2', () => {

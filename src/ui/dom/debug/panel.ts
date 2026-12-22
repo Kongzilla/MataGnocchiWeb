@@ -16,6 +16,7 @@ import {
   HAIR_STYLES,
   HATCH_ANIMATION_WINDOW_MS,
   HOUR_MS,
+  ILLNESS_STATS,
   MINUTE_MS,
   PET_TYPES,
   POWER_NAP,
@@ -32,11 +33,15 @@ import {
   lookStage,
   queueSlots,
   createGame,
+  debugCure,
+  debugFallIll,
+  debugSneeze,
   debugNewEgg,
   debugSetField,
   debugSetLook,
   debugSetPetType,
   hatchAt,
+  illnessCap,
   lifespanBonuses,
   lifespanYears,
   recentCoffees,
@@ -44,7 +49,17 @@ import {
   walkChance,
   workoutCutState,
 } from '../../../sim';
-import type { ActionId, DebugField, GameState, HairStyle, PetType, RefusalReason, SimEvent, Stats } from '../../../sim';
+import type {
+  ActionId,
+  DebugField,
+  GameState,
+  HairStyle,
+  IllnessStat,
+  PetType,
+  RefusalReason,
+  SimEvent,
+  Stats,
+} from '../../../sim';
 import type { DebugClock } from '../../../app/clock';
 import { forceTheme, forcedTheme } from '../theme';
 import { randomSeed } from '../../../app/seed';
@@ -92,6 +107,7 @@ const REFUSALS: Record<RefusalReason, string> = {
   'nap-energy-too-high': `Energy must be below ${POWER_NAP.maxEnergy} for a power nap`,
   'health-full': 'Health is full',
   'happiness-full': 'Happiness is full',
+  'ill-capped': 'ill: this stat is at the most the illness allows',
   'not-allowed-for-type': 'not allowed for this pet type',
   'too-energetic': `active: too energetic (Energy > ${ACTIVE_CALM_MAX_ENERGY}) for reading, video games and arts`,
   'too-hungry': `Hunger below ${WORKOUT.minHunger}: too hungry to work out`,
@@ -162,6 +178,14 @@ function describeEvent(e: SimEvent): string {
       return `Fell asleep in bed (${e.cause})`;
     case 'wokeUp':
       return `Woke up (${e.cause})`;
+    case 'fellIll':
+      return `Fell ill: ${e.stat} struck and capped, a little less ${e.others.join(' and ')}`;
+    case 'sneezing':
+      return 'Caught an illness: sneezing';
+    case 'sneezingStopped':
+      return `Sneezing stopped by the ${e.by}`;
+    case 'cured':
+      return `Cured by the ${e.by}`;
     case 'naturalDeathScheduled':
       return `Age reached lifespan: natural death scheduled at minute ${e.atMinute}`;
     case 'naturalDeathCancelled':
@@ -294,6 +318,12 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
     if (s.protectedUntil !== null && now < s.protectedUntil) {
       L.push(`  vitamins: passive Health losses paused for ${fmtMs(s.protectedUntil - now)}`);
     }
+    if (s.ill !== null) L.push(`  ill: ${s.ill} struck, at most ${illnessCap(s, s.ill)}`);
+    if (s.sneezing) {
+      const when = s.sneezing.seen ? '' : ', an hour after the player returns at the soonest';
+      L.push(`  sneezing: ill in ${fmtMs(Math.max(0, s.sneezing.strikesAt - now))}${when}`);
+    }
+    if (s.immuneUntil !== null && now < s.immuneUntil) L.push(`  immune for ${fmtMs(s.immuneUntil - now)}`);
   }
 
   L.push('');
@@ -474,6 +504,18 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     );
   });
 
+  const illnessSelect = el(
+    'select',
+    {},
+    ILLNESS_STATS.map((k) => el('option', { value: k, textContent: k })),
+  );
+  const fallIllButton = button('Fall ill', () => {
+    const stat = illnessSelect.value as IllnessStat;
+    debugChange(`ill on ${stat}`, (s, now) => debugFallIll(s, now, stat));
+  });
+  const sneezeButton = button('Sneeze', () => debugChange('sneezing', debugSneeze));
+  const healthyButton = button('Healthy again', () => debugChange('healthy again', debugCure));
+
   // Away (4.5) without leaving the tab, to watch it at a high speed. Hiding and showing the page
   // still set it as usual (showing it marks the player present again).
   const awayLabel = () => (controller.state.away ? 'Come back (player present)' : 'Leave (player away)');
@@ -518,6 +560,7 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     row('Set stat', fieldSelect, fieldInput, setFieldButton),
     row('Pet type', typeSelect, setTypeButton, newEggButton),
     row(`Look (${AGE_STEP_YEARS[0]}+)`, hairSelect, el('label', {}, [mustacheInput, 'mustache']), setLookButton),
+    row('Illness', illnessSelect, fallIllButton, sneezeButton, healthyButton),
     row('Player', awayButton),
     row('Theme', themeSelect),
     row('Save', wipeButton),

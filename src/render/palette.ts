@@ -38,6 +38,14 @@ export const PALETTE = {
   v: { name: 'violet', hex: '#b58bd0' },
   q: { name: 'dark violet', hex: '#7a5aa6' },
   z: { name: 'night blue', hex: '#2c3563' },
+  a: { name: 'ill gnocchi', hex: '#c6d268' },
+  A: { name: 'ill gnocchi shade', hex: '#99a540' },
+  E: { name: 'ill gnocchi highlight', hex: '#e8edab' },
+  i: { name: 'pale ill gnocchi', hex: '#d9dfaa' },
+  I: { name: 'pale ill gnocchi shade', hex: '#b2b97c' },
+  J: { name: 'pale ill gnocchi highlight', hex: '#f0f3d3' },
+  f: { name: 'fever', hex: '#f7a877' },
+  F: { name: 'fever line', hex: '#d9482e' },
 } as const satisfies Record<string, PaletteColor>;
 
 export type PaletteKey = keyof typeof PALETTE;
@@ -46,9 +54,14 @@ export const PALETTE_KEYS = Object.keys(PALETTE) as PaletteKey[];
 /** A palette swap: each key listed is drawn with another key's color. */
 export type Recolor = Readonly<Partial<Record<PaletteKey, PaletteKey>>>;
 
-/** Named palette swaps. `pale`: the depressive type is "slightly paler" (6). */
+/**
+ * Named palette swaps. `pale`: the depressive type is "slightly paler" (6). `sick` and `sickPale`:
+ * the green of an illness that struck Hunger or Hygiene (7.2), on the usual pet and on the pale one.
+ */
 export const RECOLORS = {
   pale: { b: 'B', s: 'S', h: 'H' },
+  sick: { b: 'a', s: 'A', h: 'E' },
+  sickPale: { b: 'i', s: 'I', h: 'J' },
 } as const satisfies Record<string, Recolor>;
 export type RecolorName = keyof typeof RECOLORS;
 

@@ -5,6 +5,7 @@ import { FAREWELL_POSE } from '../render/sprites/farewell';
 import { HATCH_POSE } from '../render/sprites/lifecycle';
 import { SWIRLS } from '../render/sprites/drinks';
 import { HAIRCUT_SPARKLES_1, HAIRCUT_SPARKLES_2 } from '../render/sprites/barber';
+import { CURE_CROSSES_1, CURE_CROSSES_2 } from '../render/sprites/healing';
 
 // Every number of the main UI (spec 9 and the layout agreed for milestone 4). Sprite and pet
 // numbers of spec 7 stay in src/render/constants.ts. Positions are in game-screen pixels
@@ -67,10 +68,12 @@ const playedOnce = (pose: Animation) => pose.frames.length * FRAME_MS;
 /** Hatching (8.1): the bag jumps and pops (`pose.hatch`), then `ackHatchAnimation`. */
 export const HATCH_POP_MS = playedOnce(HATCH_POSE);
 
-/** Back home from an outing (5.9): what plays once around the pet's head, one sprite per frame. */
+/** Back home from an outing (5.9), or from a cure (4.10): what plays once around the pet's head, one sprite per frame. */
 export const BACK_HOME = {
-  /** A new haircut, or a good evening with friends (1 s). */
+  /** A new haircut, a good evening with friends, or the sneezing stopped by the doctor or the vitamins (1 s). */
   stars: [HAIRCUT_SPARKLES_1.name, HAIRCUT_SPARKLES_2.name],
+  /** An illness healed by the doctor or the hospital: small green crosses (2 s). */
+  crosses: [CURE_CROSSES_1.name, CURE_CROSSES_2.name, CURE_CROSSES_1.name, CURE_CROSSES_2.name],
   /** A wild evening: the pet's head spins (2 s). */
   swirl: SWIRLS.map((s) => s.name),
 } as const;
@@ -167,6 +170,8 @@ export const HTML_ICON_SCALE = 3;
 export const HTML_ICON_SCALE_SMALL = 2;
 /** The icons in a menu's title row (9.3): Back, the category's, the coin of the money, Close. */
 export const MENU_TITLE_ICON_SCALE = 2;
+/** The skull in the top right corner of a tile that heals the ill pet (4.10, 9.3). */
+export const TILE_ILL_SCALE = 2;
 /** The coin of a price, on a tile's information line (9.3). */
 export const TILE_COIN_SCALE = 1;
 /** The Share symbol in the install card's text (9.7). */

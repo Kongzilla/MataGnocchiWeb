@@ -70,6 +70,26 @@ export const STATUS_SHAKE_CROSS = defineSprite({
 });
 
 /**
+ * Ill (7.2): a small skull in the head shake's cross's place (columns 26-34, rows 1-9), drawn like it:
+ * one sprite for every view, upright when the pet lies down, padded on the left so the origin is the head top.
+ */
+export const STATUS_ILLNESS_SKULL = defineSprite({
+  name: 'status.illness.skull',
+  origin: [0, 7],
+  rows: [
+    '............kkkkk..', // 1
+    '...........kwwwwwk.',
+    '..........kwwwwwwwk',
+    '..........kwkkwkkwk',
+    '..........kwkkwkkwk', // 5
+    '..........kwwwkwwwk',
+    '...........kwwwwwk.',
+    '............kwkwk..', // 8: head top
+    '............kkkkk..',
+  ],
+});
+
+/**
  * Depressed: small sad eyebrows tilted down on the outside, inner ends up (columns 11-20, rows
  * 12-13). On the skin, with the other statuses: a prop in front (the pull-up bar) covers them.
  */
@@ -509,6 +529,7 @@ export const TRAIT_SPRITES: readonly Sprite[] = [
   STATUS_SULK_LINES,
   STATUS_SULK_BROWS,
   STATUS_SHAKE_CROSS,
+  STATUS_ILLNESS_SKULL,
   STATUS_DUST,
   STATUS_DARK_CIRCLES,
   CHEEKS_ROUND,

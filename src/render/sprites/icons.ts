@@ -188,6 +188,20 @@ export const ICON_PROTECTED = icon('icon.protected', [
   '.kkk....',
 ]);
 
+/**
+ * Ill (4.10), beside the Health bar (9.2) and on the Healing category, the doctor and the hospital
+ * (9.3): a small version of the skull over the pet, as high as the pill.
+ */
+export const ICON_ILL = icon('icon.ill', [
+  '..kkkkk..',
+  '.kwwwwwk.',
+  'kwkkwkkwk',
+  'kwkkwkkwk',
+  '.kwwkwwk.',
+  '..kwkwk..',
+  '..kkkkk..',
+]);
+
 /** Money, and the Work category (9.3): coin. */
 export const ICON_COIN = icon('icon.coin', [
   '............',
@@ -307,6 +321,7 @@ export const ICON_SPRITES: readonly Sprite[] = [
   ICON_ART,
   ICON_AGE,
   ICON_PROTECTED,
+  ICON_ILL,
   ICON_COIN,
   ICON_CHART,
   ICON_BACK,

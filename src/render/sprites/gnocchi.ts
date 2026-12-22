@@ -181,6 +181,20 @@ export const CHEEKS_BLUSH = defineSprite({
 });
 
 /**
+ * Ill with a fever (7.2): a flush from one cheek to the other, over the nose, with the slanted lines
+ * of an anime blush on the cheeks (columns 8-23, rows 17-19). On the skin, under the eyes and the mouth.
+ */
+export const CHEEKS_FEVER = defineSprite({
+  name: 'cheeks.fever',
+  origin: [8, 1],
+  rows: [
+    'ffFffFffffffFffF', // 17
+    'fFffFf.....FffFf',
+    'FffFf.....FffFf.',
+  ],
+});
+
+/**
  * Fit (7.2): slightly thicker arms with a tiny bulge. Drawn instead of the arms when
  * Fitness ≥ 4 (the trunk and the legs don't change). Same hands, same anchors.
  */
@@ -246,7 +260,7 @@ export const EYES_SQUINT = defineSprite({
   ],
 });
 
-export const GNOCCHI_SPRITES = [TRUNK, ARMS, ARMS_FIT, LEGS, EYES_OPEN, EYES_OPEN_WIDE, EYES_CLOSED, MOUTH_NEUTRAL, CHEEKS_BLUSH, MOUTH_OPEN, EYES_SQUINT];
+export const GNOCCHI_SPRITES = [TRUNK, ARMS, ARMS_FIT, LEGS, EYES_OPEN, EYES_OPEN_WIDE, EYES_CLOSED, MOUTH_NEUTRAL, CHEEKS_BLUSH, CHEEKS_FEVER, MOUTH_OPEN, EYES_SQUINT];
 
 // ---------- Idle animation: a slow bob (the body sinks 1 px, the feet stay) and a blink ----------
 

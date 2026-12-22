@@ -19,11 +19,12 @@
 | H4 Filthy | Hygiene = 0 | −0.5 | 6 h |
 | H5 Exhausted | Energy goes from above 0 to 0 | −1 | Once, at the moment it reaches 0 |
 | H6 Miserable | Happiness = 0 | −0.5 | 9 h |
+| Ill | While ill (4.10) | −0.5 | 4 h |
 | H7 Worn out | From the adult cake (8.5, `8-lifecycle.md`), Energy < 2, whatever the Hunger and the Happiness | −0.5 | 6 h, 4 h from the old cake |
 
-Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 there is no passive regen (only the salad and the healing actions, 5.7, heal); at Hunger 5 and Happiness 0.5 to 1.5 it is H1. Below Energy 2 a young pet still heals, at half H1's pace (H1b, whatever the Hunger above 2.5 and the Happiness above 0), so a pet asleep in bed at low Energy heals slowly until the sleep regen brings it back to 2. Like any conditional rule, the regen timer resets when its conditions stop holding (3.2, `1-3-core.md`). H1, H1b and H2 share one timer: switching between them (Energy crossing 2, Hunger reaching or leaving 5) is a rate change that keeps the progress, and the amount is the one that applies when it fires. From the adult cake to the end of its life, H1b is gone: below Energy 2 there is no passive regen, and H7 costs Health instead. H7 has its own timer, separate from the regen's: it starts from zero when Energy drops below 2 (or at the cake) and resets when Energy is back to 2, while the regen's timer does the opposite. The old cake (6 h → 4 h) is a rate change that keeps the progress. H3, H4, H6 and H7 add up. Overflow damage (4.0) from actions stacks on top of H3, H5, H6 and H7. When Health reaches 0, the pet dies (see 8.4, `8-lifecycle.md`).
+Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 there is no passive regen (only the salad and the healing actions, 5.7, heal), and none at all while the pet is ill (4.10); at Hunger 5 and Happiness 0.5 to 1.5 it is H1. Below Energy 2 a young pet still heals, at half H1's pace (H1b, whatever the Hunger above 2.5 and the Happiness above 0), so a pet asleep in bed at low Energy heals slowly until the sleep regen brings it back to 2. Like any conditional rule, the regen timer resets when its conditions stop holding (3.2, `1-3-core.md`). H1, H1b and H2 share one timer: switching between them (Energy crossing 2, Hunger reaching or leaving 5) is a rate change that keeps the progress, and the amount is the one that applies when it fires. From the adult cake to the end of its life, H1b is gone: below Energy 2 there is no passive regen, and H7 costs Health instead. H7 has its own timer, separate from the regen's: it starts from zero when Energy drops below 2 (or at the cake) and resets when Energy is back to 2, while the regen's timer does the opposite. The old cake (6 h → 4 h) is a rate change that keeps the progress. H3, H4, H6, H7 and the illness's loss add up. Overflow damage (4.0) from actions stacks on top of H3, H5, H6 and H7. When Health reaches 0, the pet dies (see 8.4, `8-lifecycle.md`).
 
-**Vitamins' protection:** for 6 h after the vitamins (5.7, `5-actions.md`), the timers of H3, H4, H6 and H7 are paused (3.2): they keep their progress and go on from it when the protection ends. One that starts during the protection starts from zero then, and one whose condition stops holding still resets. Nothing else changes: the collapse (H5), the overflow damage (4.0) and the Health an action costs (5.3) still count, and the regen goes on.
+**Vitamins' protection:** for 6 h after the vitamins (5.7, `5-actions.md`), the timers of H3, H4, H6 and H7 are paused (3.2): they keep their progress and go on from it when the protection ends. One that starts during the protection starts from zero then, and one whose condition stops holding still resets. Nothing else changes: the collapse (H5), the overflow damage (4.0) the Health an action costs (5.3) and the illness (4.10) still count, and the regen goes on.
 
 ### 4.2 Hunger
 | Rule | Condition | Effect | Period |
@@ -37,7 +38,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
   - **Energy:** the awake energy decay is 15 min faster (4.5).
   - **Health:** H3 costs 0.5 Health every 4 h, awake or asleep (4.1).
   - **Happiness:** the happiness decay is 2 h faster awake and 1 h faster asleep (4.3).
-- **The maximum:** Hunger can't go above 5, or for the anorexic type above its cap: its Happiness, but never below 2 (Happiness 0 to 2 → 2, 3 → 3, 5 → 5).
+- **The maximum:** Hunger can't go above 5, or for the anorexic type above its cap: its Happiness, but never below 2 (Happiness 0 to 2 → 2, 3 → 3, 5 → 5). An illness can lower it to 3 (4.10).
 - **The anorexic cap is a hard cap,** like the Energy cap (4.5): no meal or drink takes Hunger above it, and the excess is lost. When Happiness drops (the decay, ketchup, any cause), Hunger above the new cap is cut down to it at that moment, and lost; Hunger at or below it is untouched, and nothing comes back when Happiness rises. The cap is at least 2, so the cut never empties Hunger.
 - **Overeating:** a meal (never a drink) that would push Hunger at least 1 point above a maximum of 5 is an overeat (every type, hyperphagic included, and the anorexic type at Happiness 5, when its cap is 5). Hunger is then clamped to the maximum. While the anorexic cap is below 5, a meal that overshoots it is just cut to the cap, and is not an overeat.
 - **Overeating costs Fitness in pairs:** an overeat is free unless it happens less than 6 h after the last free overeat that isn't paired yet. Then it costs 0.5 Fitness and pairs with it; otherwise it is free and becomes the unpaired one. So 2 overeats within 6 h cost 0.5 Fitness, 4 cost 1, and one every 6 h costs nothing. An overeat exactly 6 h later counts as free. It is the meal's completion that counts (a cancelled meal is no overeat), and a reset clears the unpaired one (8.4, `8-lifecycle.md`).
@@ -106,6 +107,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 
   - It is a hard maximum, not a cost: no gain goes above it (sleep regen, the power nap, coffee), and the excess is lost.
   - When Happiness drops (for any reason), Energy above the new cap is cut down to it at that moment, and lost. Energy at or below the cap is untouched. When Happiness rises, the cap rises, but nothing comes back.
+  - An illness can lower it to 3 (4.10); the lowest one wins.
   - The cap is at least 3, so the cut never empties Energy: no collapse, no overflow. The debug tools respect it too.
   - Every other rule sees the capped Energy. For example, at Happiness 0 (cap 3) the player can't put the pet to bed (Energy < 3), the walk's higher Energy bonus (+10% at Energy ≥ 4, 5.6, `5-actions.md`) is out of reach at Happiness 0.5 or less (the +5% at Energy ≥ 3 isn't), and a power nap at Happiness 0.5 gains at most what the cap allows.
 - **Going to bed** (by the player) is only allowed when Energy < 3, or Energy < 1 during a coffee rush (the power nap too, 5.4, `5-actions.md`). Collapse and random sleep put the pet in bed at any Energy (random sleep below its cap, 4.3).
@@ -168,3 +170,41 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 
 ### 4.9 Money
 - Whole coins. Earned through work (desk job, manual labor, busking), spent on food and healing.
+
+### 4.10 Illness
+A well-kept adult can fall ill. It costs Health until the doctor or the hospital cures it (5.7, `5-actions.md`).
+
+**Catching it:**
+
+| Step | Rule |
+|---|---|
+| Who | From the adult cake (8.5, `8-lifecycle.md`). The pet is well enough to catch it while Health **and** any 3 of Happiness, Energy, Hunger and Hygiene are above 3 |
+| Count | 6 h of being well enough, **in total**: the count pauses while the pet isn't, or while the vitamins protect it (4.1), and never starts again for that. The three stats can change on the way |
+| Roll | After the 6 h: 10%, +1% per 2 years over 20 (25% at 50 years, 36% at 72, 48% at 96). Then the count starts again from zero |
+| Sneezing | On a hit, the pet sneezes, and the illness strikes at a random moment 1 h to 2 h later (whole minutes, equally likely), even if its stats drop meanwhile |
+
+- The count is off while the pet sneezes, is ill or is immune (below), and starts from zero afterwards.
+- **Sneezing while the player is away** (4.5): the strike waits for the first return after the sneezing starts, and leaves at least 1 h from then. After that it strikes at its time, even if the player leaves again.
+- **Stopping it:** vitamins, or a completed doctor's visit (5.7, `5-actions.md`), before it strikes. Not the hospital.
+
+**The strike,** the moment the illness starts:
+
+| Hit | Rule |
+|---|---|
+| Health | −1, never below 0.5 |
+| Main stat | −2 in one of Happiness, Energy, Hunger and Hygiene, at random among those above 3 at that moment (among all four if none is) |
+| Two others | −0.5 each in two of the three other stats, at random |
+
+- These losses stop at 0 and don't overflow (4.0). Energy stops at 0.5, so the strike never makes the pet collapse. A stat already below its limit doesn't change. So the strike itself never kills; the illness that follows can.
+- Health goes first, then the two others, then the main stat, then the caps (below).
+- **Old pets:** Happiness is left alone, by the −2 and the −0.5 alike, while the +12 years of the Happiness bonus (4.8) are all that keeps the pet alive: Happiness ≥ 4 and age ≥ lifespan − 12 (from 84 to 96 with all three bonuses, from 60 to 72 with only this one). The main stat and the two others are then the three other stats.
+
+**While ill:**
+- **Health:** −0.5 every 4 h, awake or asleep, also under the vitamins' protection (4.1). No passive regen (H1, H1b and H2 are off). The salad, the vitamins, the spa and every other action still give their Health.
+- **Cap:** the main stat's maximum is 2 points lower, so it can't go above **3** until the cure. It is a hard cap, like the Energy cap (4.5): a stat above it is cut to it, no gain goes past it, whatever gives it, and nothing comes back at the cure. The other hard caps (4.2, 4.5) still apply, and the lowest one wins: they don't lose the 2 points too.
+  - **Hunger:** at 3 the pet refuses meals, the restaurant included (5.2, `5-actions.md`), so no coins are wasted. Drinks are allowed. Overeating and the hunger overflow (4.2) are still measured against the usual maximum, then the cap cuts.
+  - **Happiness:** at 3 the pet refuses therapy (5.2, `5-actions.md`).
+  - **Energy:** the auto-wake (4.5) counts from the cap.
+  - **Hygiene:** a bath stops at 3.
+
+**Immunity:** for 6 h after a cure (5.7, `5-actions.md`), the pet can't catch another illness.

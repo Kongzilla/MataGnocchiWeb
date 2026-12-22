@@ -25,6 +25,7 @@ const DINER: Appearance = {
   actionStartedAt: 0,
   art: 0,
   shaking: false,
+  sneezing: false,
 };
 const pose = (menu: string) => ANIMATIONS.get(`pose.restaurant.${menu}`)!;
 /** Starts a minute apart, from a real date. */

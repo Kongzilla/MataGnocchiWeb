@@ -63,11 +63,12 @@ import {
 } from './constants';
 import type { BuskingPayRow, JobId } from './constants';
 import { birthdayPending, checkHealthDeath, rollNewHaircut, updateFitnessBonus } from './lifecycle';
+import { cureIllness, stopSneezing } from './illness';
 import { queueSlots, trimQueue } from './queue';
 import { randomFloat, randomInt } from './rng';
 import type { RngHolder } from './rng';
 import { checkAwayBedtime, checkCollapse, enterBed } from './sleep';
-import { changeStat, hungerMax } from './stats';
+import { changeStat, hungerMaxAt, illnessCap } from './stats';
 import { syncConditionalTimers } from './timers';
 import type {
   ActionId,
@@ -303,7 +304,9 @@ function foodRefusal(s: GameState, meal: boolean): RefusalReason | null {
   if (meal && hunger >= STAT_MAX) return 'hunger-full';
   // Too sad to eat, unless starving (4.3).
   if (happiness <= FOOD_REFUSAL_SAD.maxHappiness && hunger >= FOOD_REFUSAL_SAD.minHunger) return 'too-sad-to-eat';
-  if (s.petType === 'anorexic' && hunger >= hungerMax(s)) return 'anorexic-hunger';
+  if (s.petType === 'anorexic' && hunger >= hungerMaxAt(s.petType, happiness)) return 'anorexic-hunger';
+  // Ill, and as full as the illness allows (4.10): the meal would be wasted.
+  if (meal && s.ill === 'hunger' && hunger >= illnessCap(s, 'hunger')) return 'ill-capped';
   return null;
 }
 
@@ -329,10 +332,12 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
       break;
     case 'doctor':
     case 'hospital':
-      if (stats.health >= STAT_MAX) return 'health-full';
+      // A pet they can cure is let in at any Health (5.7): an ill one, and by the doctor a sneezing one.
+      if (stats.health >= STAT_MAX && s.ill === null && !(id === 'doctor' && s.sneezing)) return 'health-full';
       break;
     case 'therapy':
       if (stats.happiness >= STAT_MAX) return 'happiness-full';
+      if (s.ill === 'happiness' && stats.happiness >= illnessCap(s, 'happiness')) return 'ill-capped';
       break;
   }
   // Type refusals come before the Hygiene-0 refusal.
@@ -872,8 +877,9 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
   const food = FOOD[id];
   const meal = isMeal(id);
   // The anorexic maximum is its cap before the meal's own effects. The hard cap still applies
-  // afterwards: a Happiness loss below (ketchup, the overflow) cuts Hunger to the new cap.
-  const max = hungerMax(s);
+  // afterwards: a Happiness loss below (ketchup, the overflow) cuts Hunger to the new cap. So does the
+  // illness's cap (4.10), which the meal rules don't look at.
+  const max = hungerMaxAt(s.petType, s.stats.happiness);
   pay(s, -actionCost(s, id));
   if (meal) mealHygiene(s, at);
 
@@ -925,7 +931,7 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
 function dine(s: GameState, at: number, c: Completion): void {
   pay(s, -actionCost(s, 'restaurant'));
   gainHappiness(s, RESTAURANT.happiness, 'restaurant');
-  changeStat(s, 'hunger', hungerMax(s) - s.stats.hunger);
+  changeStat(s, 'hunger', hungerMaxAt(s.petType, s.stats.happiness) - s.stats.hunger);
   changeStat(s, 'energy', RESTAURANT.energy);
   mealHygiene(s, at);
   hungerOverflow(s, c);
@@ -1050,12 +1056,12 @@ function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEven
     eat(s, a.id, at, events, c);
     return c;
   }
-  applyActionEffects(s, a, at, c);
+  applyActionEffects(s, a, at, events, c);
   if (isActivity(a.id)) activityTypeRoll(s);
   return c;
 }
 
-function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Completion): void {
+function applyActionEffects(s: GameState, a: ActiveAction, at: number, events: SimEvent[], c: Completion): void {
   const type = s.petType;
   const id = a.id;
   if (isFood(id)) return;
@@ -1123,6 +1129,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       return;
     case 'doctor':
       pay(s, -actionCost(s, 'doctor')); // the cakes played (5.7), the same as at the start
+      cureIllness(s, 'doctor', at, events);
       changeStat(s, 'health', DOCTOR.health);
       return;
     case 'therapy':
@@ -1133,8 +1140,10 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, c: Comple
       pay(s, -actionCost(s, 'vitamins'));
       changeStat(s, 'health', VITAMINS.health);
       s.protectedUntil = at + VITAMINS.protectionMs;
+      stopSneezing(s, 'vitamins', at, events);
       return;
     case 'hospital':
+      cureIllness(s, 'hospital', at, events);
       changeStat(s, 'health', HOSPITAL.health);
       return;
     case 'deskJob':

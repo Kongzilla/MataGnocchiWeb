@@ -40,6 +40,8 @@
 - **Healing (agreed with the user, spec 5.7, `sprites/healing.ts`):** doctor: `sequence` of 4 s each (`DOCTOR_PART_MS`): `STETHOSCOPE` (8 frames) then `REFLEX` (4, played twice). Sitting at `ON_THE_TABLE` [-6, -11] on `gnocchi.arms.sit`; breathing in lifts the trunk and arms 1 px; the kick is `gnocchi.legs.kick` (no `.fit`, `FALLBACKS`) with the default arms. The doctor is a ravioli, a separate character drawn whole for each frame (`prop.doctor.ravioli.*`, a `propFront` on `ground`, its glove reaching onto the pet); the chart and the table are `propBack`.
   - Therapy: 16 frames, `turn: 'cw'` at `ON_THE_COUCH` [4, -35], `sulkLines` [10, -11] as in bed, `gnocchi.arms.rest` / `.talk`; the thought bubble a `propFront` on `headTop` at `BUBBLE_OFFSET`; draw order couch, clipboard, forearm, armchair (all `propBack` on `ground`). The cane is put aside.
 
+- **The cure's crosses (agreed with the user, spec 5.7, `sprites/healing.ts`):** `CURE_CROSSES_1` and `_2`, plain green (`l`, no outline): a 6×6 cross and two 3×3 ones that change places, the user's draft A. Played by the UI as `BACK_HOME.crosses`, the two frames twice (2 s), on `headTop` 7 px up like the haircut's stars (origin [27, 6]); a test keeps them off the pet and the Health bar for every type, haircut and Happiness.
+
 ## Vitamins
 - **Vitamins (agreed with the user, spec 5.7, `sprites/vitamins.ts`):** 10 frames, `timedToAction` (the coffee haste halves the 5 s). The pill is a `propFront`, on `handL` while it is held, then on `headTop` in the air; it falls between the eyes and stops above the mouth. `gnocchi.arms.toss` for the throw. The only healing pose that keeps the cane.
 

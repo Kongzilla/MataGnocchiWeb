@@ -1,6 +1,7 @@
 import { startNextQueued } from './actions';
 import { healthRegenAmount } from './conditions';
 import { DECAY_STEP, MEAL_HYGIENE, MINUTE_MS } from './constants';
+import { checkIllness } from './illness';
 import { checkHealthDeath, checkNaturalDeath } from './lifecycle';
 import { trimQueue } from './queue';
 import { checkAutoWake, checkAwayBedtime, checkCollapse, checkRandomSleep } from './sleep';
@@ -33,6 +34,7 @@ export function tick(s: GameState, events: SimEvent[]): void {
   if (stepTimer(s, 'filthy')) changeStat(s, 'health', -DECAY_STEP); // H4
   if (stepTimer(s, 'miserable')) changeStat(s, 'health', -DECAY_STEP); // H6
   if (stepTimer(s, 'lowEnergy')) changeStat(s, 'health', -DECAY_STEP); // H7
+  if (stepTimer(s, 'illnessLoss')) changeStat(s, 'health', -DECAY_STEP); // 4.10
 
   // 3. Passive gains. The Happiness one first: the Energy cap it lifts (4.5) applies to this
   // minute's energy regen. It stops at 2, below every type cap (4.3), so it needs no gainHappiness.
@@ -40,7 +42,8 @@ export function tick(s: GameState, events: SimEvent[]): void {
   if (stepTimer(s, 'energyRegen')) changeStat(s, 'energy', DECAY_STEP);
   if (stepTimer(s, 'healthRegen')) changeStat(s, 'health', healthRegenAmount(s)); // H1 / H1b / H2
 
-  // 4. State checks: energy collapse, away bedtime, auto-wake, random sleep, health death, natural death.
+  // 4. State checks: illness, energy collapse, away bedtime, auto-wake, random sleep, health death, natural death.
+  checkIllness(s, at, events);
   checkCollapse(s, at, events);
   checkAwayBedtime(s, at, events);
   checkAutoWake(s, at, events);

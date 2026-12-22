@@ -130,6 +130,8 @@ export interface MenuItemView {
   /** A job's level (5.8, display only), or null for everything else. */
   level: number | null;
   state: ItemState;
+  /** A small skull on the tile: it heals the illness the pet has (4.10, 9.3). */
+  ill: boolean;
 }
 
 export function itemView(s: GameState, now: number, id: MenuItemId): MenuItemView {
@@ -144,6 +146,7 @@ export function itemView(s: GameState, now: number, id: MenuItemId): MenuItemVie
       price: null,
       level: null,
       state: { kind: offered ? 'enabled' : 'disabled' },
+      ill: false,
     };
   }
   const st = actionStatus(s, now, id);
@@ -162,6 +165,7 @@ export function itemView(s: GameState, now: number, id: MenuItemId): MenuItemVie
     price: priceText(actionPriceRange(s, id)),
     level: jobLevel(s, id),
     state,
+    ill: heals(s, id),
   };
 }
 
@@ -195,11 +199,21 @@ export interface CategoryView {
    * for an adult that is busy or in bed: the queue greys out actions, not categories (9.3).
    */
   enabled: boolean;
+  /** A small skull on the tile: one of its items heals the illness the pet has (4.10, 9.3). */
+  ill: boolean;
 }
 
 /** The items of a category that exist for this pet: some only from a birthday cake (5.3, 8.5). */
 function offeredItems(s: GameState, c: Category): MenuItemId[] {
   return c.items.filter((id) => id === 'bed' || actionOffered(s, id));
+}
+
+/** The actions that heal the illness (5.7): the menu marks them with a skull while the pet is ill (9.3). */
+const CURES: ReadonlySet<MenuItemId> = new Set<MenuItemId>(['doctor', 'hospital']);
+
+/** This item heals the illness the living pet has (4.10, 9.3). */
+function heals(s: GameState, id: MenuItemId): boolean {
+  return s.phase === 'alive' && s.ill !== null && CURES.has(id);
 }
 
 /** The categories (9.3), without one that has nothing for this pet yet: Outings before the adult cake. */
@@ -210,6 +224,7 @@ export function categoryViews(s: GameState, now: number): CategoryView[] {
     label: c.label,
     icon: c.icon,
     enabled: canQueue || offeredItems(s, c).some((id) => itemView(s, now, id).state.kind !== 'disabled'),
+    ill: offeredItems(s, c).some((id) => heals(s, id)),
   }));
 }
 

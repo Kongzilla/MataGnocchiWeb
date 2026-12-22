@@ -83,5 +83,10 @@ Milestone 9, part 2 (the outings) is done on branch `milestone-9-outings`: from 
 - The drinks with friends (5 to 10 coins, 16 min), where one roll picks a quiet, good or wild evening and small rolls its price, Happiness, Energy and Hunger, for 0.5 Health and 1.5 Hygiene, on one of three terraces with two random gnocchi friends, never of the pet's type nor with its haircut; back home, stars after a good evening and a swirl after a wild one; a price can be a range in the menu.
 - The cinema now costs 5 coins, gives +1 to +2 Happiness at random and costs 1 Hygiene; and therapy gives 0.5 Happiness more, +2.5 and +3 for the depressive type (save v29, nothing changed in the state).
 
+## Milestone 10, part 1
+- Milestone 10, part 1 (illness) is done on branch `milestone-10-illness`: from the adult cake, a pet that stays well (Health and any 3 of Happiness, Energy, Hunger and Hygiene above 3) for 6 h in total rolls 10%, +1% per 2 years over 20, to catch an illness. It sneezes, then falls ill 1 h to 2 h later, never while the player hasn't seen it sneeze. The vitamins or the doctor stop the sneezing.
+- The strike takes 1 Health, 2 points of one stat and half a point of two others, and never kills; the struck stat's maximum drops to 3, meals and therapy are refused at that cap, and the pet loses 0.5 Health every 4 h with no passive regen. The doctor or the hospital cure it, with 6 h of immunity (save v30).
+- The ill pet is yellow-green (Hunger or Hygiene struck) or feverish (Energy or Happiness), with the sad eyebrows and a small skull by its head; it sneezes now and then, small and quick on purpose. A skull by the Health bar and on the Healing tiles that cure it; green crosses at the cure, the barber's stars when only the sneezing stops.
+
 ## Next
-Next: milestone 10, illness and fame (`new-features.md`).
+Next: milestone 10, part 2, fame (`new-features.md`).

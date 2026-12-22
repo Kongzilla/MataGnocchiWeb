@@ -92,6 +92,7 @@ describe('other gnocchis in a frame (7.1)', () => {
     actionStartedAt: 0,
     art: 0,
     shaking: false,
+    sneezing: false,
   };
   const standing: PoseFrame = {
     body: [{ id: 'gnocchi.legs' }, { id: 'gnocchi.trunk' }, { id: 'gnocchi.arms' }],

@@ -44,7 +44,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 - Game time is real time. The simulation advances in **1-minute steps**.
 - Live play computes elapsed time from `Date.now()` differences, never by counting timer callbacks. That keeps it correct when the browser throttles a background tab.
 - On load, the game simulates every minute from the last saved simulation time up to now, so the result is identical to having kept the game open.
-- If the device clock moved backward (now is earlier than the last saved time), nothing is simulated and the saved time is updated to now. Every saved timestamp (egg start, birth, the end of the life, last simulated minute, the running action, cooldowns, the workout cooldown a burger has cut, food bonuses, the last failed walk that gave Happiness, coffees, the coffee rush, the vitamins' protection, cakes, the last unpaired busk and overeat, the meals' delayed Hygiene losses) moves back by the same amount, so the partial minute, the action's remaining time and the cooldowns stay as they were.
+- If the device clock moved backward (now is earlier than the last saved time), nothing is simulated and the saved time is updated to now. Every saved timestamp (egg start, birth, the end of the life, last simulated minute, the running action, cooldowns, the workout cooldown a burger has cut, food bonuses, the last failed walk that gave Happiness, coffees, the coffee rush, the vitamins' protection, the illness on its way and the immunity, cakes, the last unpaired busk and overeat, the meals' delayed Hygiene losses) moves back by the same amount, so the partial minute, the action's remaining time and the cooldowns stay as they were.
 - The game saves after every state change, on `visibilitychange` and `pagehide`, and every 30 seconds.
 - A save the game can't read is never written over. A save from a newer version of the game stops it: the page says so and saves nothing. Any other unreadable save is copied aside, then a new egg starts.
 - Hiding or closing the page marks the player as away (4.5, `4-passive.md`), and the save says so. Showing the page again, or loading it in a visible tab, catches up as away, then marks the player present.
@@ -55,7 +55,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 ### 3.2 Timer rules
 - **Unconditional periodic rules** (for example hunger loss) start their timer at birth (the moment the egg hatches).
 - **Conditional rules** (for example health loss while hunger is 0) start their timer at the moment the condition becomes true. The timer resets when the condition becomes false.
-- A **paused** timer keeps its progress and gains none until it goes on. The old pet's Intelligence loss pauses while the pet sleeps (4.7, `4-passive.md`), and the Health losses H3, H4, H6 and H7 pause under the vitamins' protection (4.1).
+- A **paused** timer keeps its progress and gains none until it goes on. The old pet's Intelligence loss pauses while the pet sleeps (4.7, `4-passive.md`), and the Health losses H3, H4, H6 and H7 pause under the vitamins' protection (4.1), and the count toward an illness pauses while the pet isn't well enough to catch one (4.10).
 - A rule's **first effect** happens one full period after its timer starts.
 - When a rule's **rate changes** (for example hunger loss is slower while asleep), progress is kept as a fraction of the period. Each minute adds `1 / period` of progress, and the effect fires each time the progress reaches 1.
 
@@ -63,6 +63,6 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 1. Complete any action whose timer has ended.
 2. Apply passive **losses** (the meals' delayed Hygiene loss included, 4.4, `4-passive.md`).
 3. Apply passive **gains** (the Happiness sleep regen before the Energy one, 4.3, `4-passive.md`).
-4. Check states, in this order: energy collapse, away bedtime (4.5, `4-passive.md`), auto-wake, random sleep, health death, natural death.
+4. Check states, in this order: illness (the strike, or the count and its roll, 4.10), energy collapse, away bedtime (4.5, `4-passive.md`), auto-wake, random sleep, health death, natural death.
 
 Actions are timed to the exact millisecond, not rounded to minutes (a 5-second coffee takes 5 seconds). The simulation processes minute steps and action events (completions, bath steps) in time order, so an action always completes before the passive rules of the following minute (step 1). An action event that falls exactly on a minute boundary is processed right after that minute's step, the same as a player command at that moment.

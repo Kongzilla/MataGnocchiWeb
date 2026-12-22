@@ -1,13 +1,13 @@
 import { AGE_STEP_YEARS, STAT_MAX, STAT_STEP } from './constants';
 import { ALL_TIMERS, UNCONDITIONAL_TIMERS } from './timers';
-import { ACTION_IDS, BAR_STATS, HAIR_STYLES, PET_TYPES } from './types';
+import { ACTION_IDS, BAR_STATS, HAIR_STYLES, ILLNESS_STATS, PET_TYPES } from './types';
 import type { GameState } from './types';
 
 /**
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 29;
+export const SAVE_VERSION = 30;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -199,6 +199,16 @@ const MIGRATIONS: Record<number, Migration> = {
   27: () => {},
   // v28 → v29 (milestone 9): the restaurant and the drinks with friends. Nothing to change, for the same reason.
   28: () => {},
+  // v29 → v30 (milestone 10): the illness. The pet is healthy, and its count starts at the first simulated minute.
+  29: (state) => {
+    state.ill = null;
+    state.immuneUntil = null;
+    state.sneezing = null;
+    if (isRecord(state.timers)) {
+      state.timers.illnessCount = null;
+      state.timers.illnessLoss = null;
+    }
+  },
 };
 
 interface SaveFile {
@@ -274,6 +284,10 @@ function isActiveAction(v: unknown): boolean {
   );
 }
 
+function isSneezing(v: unknown): boolean {
+  return isRecord(v) && isNum(v.strikesAt) && typeof v.seen === 'boolean';
+}
+
 function isGameState(v: unknown): v is GameState {
   if (!isRecord(v)) return false;
   const { stats, timers } = v;
@@ -314,6 +328,9 @@ function isGameState(v: unknown): v is GameState {
     v.cakeLog.every(isNum) &&
     isNumOrNull(v.coffeeRushUntil) &&
     isNumOrNull(v.protectedUntil) &&
+    (v.ill === null || (ILLNESS_STATS as readonly unknown[]).includes(v.ill)) &&
+    isNumOrNull(v.immuneUntil) &&
+    (v.sneezing === null || isSneezing(v.sneezing)) &&
     isNumOrNull(v.unpairedBuskAt) &&
     isNumOrNull(v.unpairedOvereatAt) &&
     Array.isArray(v.mealHygieneDue) &&

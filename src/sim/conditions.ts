@@ -5,11 +5,13 @@ import {
   ENERGY_DECAY_CUT,
   HAPPINESS_SLEEP_REGEN_BELOW,
   HAPPINESS_DECAY_CUT,
+  ILLNESS,
   HEALTH_REGEN,
   PERIOD_MIN,
   POWER_NAP,
   STAT_MAX,
 } from './constants';
+import { ILLNESS_STATS } from './types';
 import type { GameState, TimerKey } from './types';
 
 /** "Awake" means not sleeping in bed and not in a power nap. */
@@ -42,9 +44,11 @@ export type HealthRegenRule = 'h2' | 'h1' | 'h1b';
  *     Happiness 0.5 to 1.5 is H1)
  * H1b: the same as H1 below Energy 2 (+0.5 every 2 h; Hunger 5 and Happiness ≥ 2 too), for a young
  *     pet only: from the adult cake there is none, and H7 (`lowEnergy`) takes Health instead
+ * None at all while the pet is ill (4.10).
  */
 export function healthRegenRule(s: GameState): HealthRegenRule | null {
   const { hunger, happiness, energy } = s.stats;
+  if (s.ill !== null) return null;
   if (hunger < HEALTH_REGEN.h1MinHunger || happiness < HEALTH_REGEN.h1MinHappiness) return null;
   if (energy < HEALTH_REGEN.minEnergy) return isAdult(s) ? null : 'h1b';
   return hunger === STAT_MAX && happiness >= HEALTH_REGEN.h2MinHappiness ? 'h2' : 'h1';
@@ -73,6 +77,17 @@ export function isProtected(s: GameState): boolean {
   return s.protectedUntil !== null && s.lastTickAt < s.protectedUntil;
 }
 
+/** A cured pet can't catch an illness for a while (4.10): the same boundary as the vitamins' protection. */
+export function isImmune(s: GameState): boolean {
+  return s.immuneUntil !== null && s.lastTickAt < s.immuneUntil;
+}
+
+/** Well enough to catch an illness (4.10): Health and any 3 of the four stats it can strike are above 3. */
+export function illnessQualifies(s: GameState): boolean {
+  const { above, otherStats } = ILLNESS;
+  return s.stats.health > above && ILLNESS_STATS.filter((k) => s.stats[k] > above).length >= otherStats;
+}
+
 /**
  * Going to bed (by the player) needs Energy below this (4.5): 3, or 1 during a coffee rush. The
  * same rush check as the energy decay, so the menu, the commands and the decay agree.
@@ -89,7 +104,7 @@ export function napEnergyLimit(s: GameState): number {
 /**
  * A paused timer keeps its progress and gains none, unlike one whose condition is false (it resets).
  * The old pet's Intelligence loss counts the time awake (4.7), and the vitamins pause every passive
- * Health loss (4.1).
+ * Health loss (4.1). The count toward an illness only runs while the pet is well enough, and unprotected (4.10).
  */
 export function isPaused(s: GameState, key: TimerKey): boolean {
   switch (key) {
@@ -100,6 +115,8 @@ export function isPaused(s: GameState, key: TimerKey): boolean {
     case 'miserable':
     case 'lowEnergy':
       return isProtected(s);
+    case 'illnessCount':
+      return !illnessQualifies(s) || isProtected(s);
     default:
       return false;
   }
@@ -154,6 +171,11 @@ export function currentPeriod(s: GameState, key: TimerKey): number | null {
       // H7: whatever the Hunger and the Happiness, awake or asleep. The old cake is a rate change.
       if (!isAdult(s) || stats.energy >= HEALTH_REGEN.minEnergy) return null;
       return isOld(s) ? PERIOD_MIN.lowEnergyOld : PERIOD_MIN.lowEnergyAdult;
+    case 'illnessCount':
+      // Not being well enough only pauses it (isPaused).
+      return isAdult(s) && s.sneezing === null && s.ill === null && !isImmune(s) ? PERIOD_MIN.illnessCount : null;
+    case 'illnessLoss':
+      return s.ill !== null ? PERIOD_MIN.illnessLoss : null;
     case 'energyRegen':
       if (!asleep) return null;
       return stats.happiness >= 2 ? PERIOD_MIN.energyRegen : PERIOD_MIN.energyRegenSad;

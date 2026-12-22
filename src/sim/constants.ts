@@ -52,6 +52,10 @@ export const PERIOD_MIN = {
   /** From the old cake (4.7, 8.5), counting only the time awake (the timer is paused asleep). */
   intelligenceDecay: 12 * 60,
   randomSleep: 60,
+  /** The time spent well enough to catch an illness (4.10), in total: it pauses, and doesn't start again. */
+  illnessCount: 6 * 60,
+  /** The illness's Health loss (4.10), awake or asleep. */
+  illnessLoss: 4 * 60,
 } as const;
 
 /**
@@ -409,6 +413,30 @@ export const VITAMINS = {
   cooldownMs: 6 * HOUR_MS,
   health: 1,
   protectionMs: 6 * HOUR_MS,
+} as const;
+/**
+ * The illness (4.10, 5.7). An adult is well enough to catch it while Health and `otherStats` of the four others
+ * are above `above`. Each full count rolls `chance`, plus `chancePerStep` for every `stepYears` over
+ * `ADULT_FROM_AGE`. A hit makes the pet sneeze for `sneezeMin` (whole minutes, both ends included) before the
+ * strike, at least `returnMs` of them after the player's first return. The strike takes `health` (never below `healthFloor`), `main` from one stat, at random
+ * among those above `above`, and `others.loss` from `others.count` more, never taking Energy below `energyFloor`.
+ * Until the cure, the main stat's maximum is `capLoss` lower. A cure gives `immuneMs` without illness.
+ */
+export const ILLNESS = {
+  above: 3,
+  otherStats: 3,
+  chance: 0.1,
+  chancePerStep: 0.01,
+  stepYears: 2,
+  sneezeMin: { min: 60, max: 120 },
+  returnMs: 1 * HOUR_MS,
+  health: 1,
+  healthFloor: 0.5,
+  main: 2,
+  others: { count: 2, loss: 0.5 },
+  energyFloor: 0.5,
+  capLoss: 2,
+  immuneMs: 6 * HOUR_MS,
 } as const;
 /** Hospital (5.7): the free way to heal, slow. */
 export const HOSPITAL = { durationMs: 40 * MINUTE_MS, cooldownMs: 9 * HOUR_MS, health: 1 } as const;

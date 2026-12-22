@@ -1,6 +1,6 @@
 # New features: agreed design and roadmap
 
-Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 9 are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
+Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 9 and part 1 of milestone 10 (illness) are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
 
 **How to use this file**
 - `docs/spec/` stays the source of truth for what the game does. When a milestone below is built, its rules move into the spec, with the code and the tests, and its section here is deleted.
@@ -19,7 +19,8 @@ Agreed with the user on 2026-12-18, after a full review against the spec as of b
 | 9, part 1 (done) | Vitamins, hospital, gardening and meditation (spec 4.1, 5.6, 5.7, 9.3) | Existing menu categories, one new rule (the vitamins' protection) |
 | 9, part 2 (done) | The Outings category, cinema, barber, spa (spec 5.9, 7.1, 9.3) | Ordinary timed actions: mostly art. A new light effect for the cinema |
 | 9, part 3 (done) | Restaurant, drinks with friends (spec 5.9, 7.1, 9.3) | The most art, and the random looks |
-| 10 | Illness and fame | New systems. Illness needs the hospital and the vitamins |
+| 10, part 1 (done) | Illness (spec 4.1, 4.10, 5.2, 5.7, 7.1, 7.2, 9.2, 9.3) | A new system. It needs the hospital and the vitamins |
+| 10, part 2 | Fame | A new stat and a new job |
 | 11 | Board games | First minigames: they pay for the shared minigame code. Start with rock paper scissors, which reuses the existing faces |
 | 12 | Cooking | The most new art |
 | 13 | Notifications | Needs the installed app (6) and a small server. Independent of 7 to 12, so it can move earlier |
@@ -28,22 +29,7 @@ Each milestone, or part of one, gets its own branch, its own plan and its own pu
 
 ---
 
-## Milestone 10: illness and fame
-
-### Illness: decided
-It is meant for **diligent players**: it targets a well-kept pet on purpose, to break the routine. The chance grows with age because an older pet has more money and skills to recover. About 2.5 illnesses in a 72-year life and 4.2 in a 96-year one, if the pet always qualifies.
-
-1. **Trigger:** from the adult cake, Health **and** any 3 of Happiness, Energy, Hunger and Hygiene stay above 3 for 6 h. The three can change during the 6 h: if one drops as another rises, the count goes on.
-2. **Roll:** when the 6 h are up, 10%, +1% per 2 years over 20. Then the count starts again.
-3. **Sneezing:** a pet that catches it sneezes first. The illness strikes at a random moment between 1 h and 2 h later. Vitamins taken before that prevent it.
-4. **Strike:** −1 Health, and −2 in one of the three qualifying stats, at random.
-5. **While ill:** −0.5 Health every 3 h, and **no passive Health regen**.
-6. **Cure:** the doctor or the hospital, nothing else.
-7. **Immunity:** 12 h after a cure.
-8. **Vitamins:** their 6 h of protection (spec 4.1) also block illness, but they don't stop the illness's own Health loss.
-9. **Hospital:** it cures too, and is then allowed at Health 5 (today it refuses, spec 5.7).
-
-**Look:** a small, cute skull and bone at the top right, where the head shake's × goes. It hides while the × shows, then comes back. The pet has the sad eyebrows.
+## Milestone 10, part 2: fame
 
 ### Fame: decided
 - **Fame** is a new stat from 0 to 5, starting at 0, shown on the stats screen only from the adult cake.
@@ -73,11 +59,6 @@ It is meant for **diligent players**: it targets a well-kept pet on purpose, to 
 
 | Gap | Suggested default |
 |---|---|
-| Must the stats stay above 3 during the sneezing | No: once it sneezes, only vitamins stop it |
-| Sneezing while the player is away | It waits: at least 1 h of it is left when the player returns |
-| Which stats the −2 can hit when all 4 are above 3 | Any of the 4 |
-| Does "no regen while ill" cover the salad and the vitamins | No: only the passive regen |
-| Does the immunity also start when vitamins prevent an illness | No |
 | Can busking raise fame before the adult cake, when fame is hidden | No |
 | The look of the influencer job | Draft with the user |
 

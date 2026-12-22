@@ -1,6 +1,6 @@
 import { poseFrameAt, sceneryOf } from '../render/animation';
 import type { Animation, PoseFrame, PropPart } from '../render/animation';
-import { BIRTHDAY_STATUSES, appearanceFromState } from '../render/appearance';
+import { birthdayAppearance, appearanceFromState } from '../render/appearance';
 import type { Appearance } from '../render/appearance';
 import { composeAppearance, pickAnimation } from '../render/compose';
 import type { DrawCommand } from '../render/compose';
@@ -126,7 +126,7 @@ interface PetMoment {
 /**
  * Every pose plays on real time, so it stays watchable at any debug speed (9.5). Idle, sleeping,
  * the egg and the ghost loop; idle with side trips plays from its `idleClock`, one cycle
- * at a time; an action pose is timed from the action's start, through its `actionClock`; the
+ * at a time; the sneezing from its `sneezeClock`; an action pose is timed from the action's start, through its `actionClock`; the
  * farewell from the moment the pet left. A pose's scenery follows the same clock.
  */
 function petMoment(a: Appearance, input: SceneInput, animations: ReadonlyMap<string, Animation>): PetMoment {
@@ -134,7 +134,11 @@ function petMoment(a: Appearance, input: SceneInput, animations: ReadonlyMap<str
   const { effects, realNow } = input;
   if (isIdleTrip(animation)) {
     const start = idleClock(effects.idleClock, true, realNow)!;
-    return { animation, frame: idleTripFrame(start, realNow - start), elapsedMs: realNow - start };
+    return { animation, frame: idleTripFrame(start, realNow - start, a.sneezing), elapsedMs: realNow - start };
+  }
+  if (isSneezing(animation)) {
+    const start = idleClock(effects.sneezeClock, true, realNow)!;
+    return { animation, frame: poseFrameAt(animation, start, realNow), elapsedMs: realNow - start };
   }
   const actionPose = a.action !== null && animation.name !== 'pose.idle';
   const clock = actionPose ? actionClock(effects.actionClock, startedAt, input.gameNow, realNow) : null;
@@ -146,6 +150,11 @@ function petMoment(a: Appearance, input: SceneInput, animations: ReadonlyMap<str
 /** The idle pose with side trips (7.1), which plays on its own clock. */
 export function isIdleTrip(animation: Animation): boolean {
   return animation.name === 'pose.idle.trip';
+}
+
+/** The idle or sleeping pose of a sneezing pet (7.1), which plays on its own clock too. */
+export function isSneezing(animation: Animation): boolean {
+  return animation.name.endsWith('.sneeze');
 }
 
 /** The game screen in drawing order: background, world, filter, glow, overlay. */
@@ -218,7 +227,7 @@ function drawnLayers(input: SceneInput): DrawnLayers {
   // Shaking its head (5.2), the pet also shuts its eyes, frowns and shows a red cross. Blowing out
   // its candles (8.5), it only smiles and blushes, and never shakes its head.
   const a: Appearance = birthday
-    ? { ...appearanceFromState(s), statuses: BIRTHDAY_STATUSES, shaking: false }
+    ? birthdayAppearance(appearanceFromState(s))
     : { ...appearanceFromState(s), shaking: isHeadShaking(effects.headShakeAt, realNow) };
   const [ox, oy] = PET_SCREEN_ORIGIN;
   const { animation, frame, elapsedMs } = birthday ?? petMoment(a, input, animations);

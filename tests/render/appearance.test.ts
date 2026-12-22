@@ -56,6 +56,7 @@ describe('appearanceFromState: visual statuses (7.2)', () => {
       dirty: true,
       tired: true,
       wired: false,
+      ill: null,
     });
   });
 });
@@ -72,6 +73,7 @@ describe('appearanceFromState: the farewell (8.2)', () => {
         dirty: false,
         tired: false,
         wired: false,
+        ill: null,
       });
     }
   });

@@ -55,11 +55,12 @@ const NO_STATUS: VisualStatuses = {
   dirty: false,
   tired: false,
   wired: false,
+  ill: null,
 };
 const STATUS_PRESETS: VisualStatuses[] = [
   NO_STATUS,
   ...(Object.keys(NO_STATUS) as (keyof VisualStatuses)[]).map((k) => ({ ...NO_STATUS, [k]: true })),
-  { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true, wired: true },
+  { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true, wired: true, ill: null },
 ];
 /** A start for each restaurant. */
 const RESTAURANT_STARTS = RESTAURANT_MENUS.map((menu) => {
@@ -122,6 +123,7 @@ function appearance(
     actionStartedAt: sit.action ? (sit.startedAt ?? 0) : null,
     art: sit.art ?? 0,
     shaking: false,
+    sneezing: false,
   };
 }
 

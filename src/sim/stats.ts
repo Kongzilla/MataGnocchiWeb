@@ -1,4 +1,4 @@
-import { ANOREXIC_HUNGER_CAP, ENERGY_CAP, STAT_MAX, STAT_MIN, STAT_STEP } from './constants';
+import { ANOREXIC_HUNGER_CAP, ENERGY_CAP, ILLNESS, STAT_MAX, STAT_MIN, STAT_STEP } from './constants';
 import type { BarStat, GameState, PetType } from './types';
 
 /** Clamp to 0–5 and snap to the 0.5 grid. */
@@ -7,14 +7,19 @@ export function clampStat(value: number): number {
   return Math.min(STAT_MAX, Math.max(STAT_MIN, snapped));
 }
 
+/** The most the illness lets this stat have (4.10): 2 points less than usual for the one it struck. */
+export function illnessCap(s: GameState, stat: BarStat): number {
+  return s.ill === stat ? STAT_MAX - ILLNESS.capLoss : STAT_MAX;
+}
+
 /** The most Energy the pet can have at this Happiness (4.5): 3 at 0, up to 5 from 2. */
 export function energyCapAt(happiness: number): number {
   return happiness >= ENERGY_CAP.fullFromHappiness ? STAT_MAX : (ENERGY_CAP.byHappiness[happiness] ?? STAT_MAX);
 }
 
-/** The pet's Energy cap right now (4.5). */
+/** The pet's Energy cap right now (4.5): its Happiness's or the illness's (4.10), the lowest. */
 export function energyCap(s: GameState): number {
-  return energyCapAt(s.stats.happiness);
+  return Math.min(energyCapAt(s.stats.happiness), illnessCap(s, 'energy'));
 }
 
 /** The most Hunger this type can have at this Happiness (4.2, 6): 5, or for the anorexic type its Happiness, never below 2. */
@@ -22,16 +27,19 @@ export function hungerMaxAt(type: PetType, happiness: number): number {
   return type === 'anorexic' ? Math.max(happiness, ANOREXIC_HUNGER_CAP.minCap) : STAT_MAX;
 }
 
-/** The pet's Hunger cap right now (4.2, 6). */
+/** The pet's Hunger cap right now (4.2, 6): its type's or the illness's (4.10), the lowest. The meals measure against `hungerMaxAt`. */
 export function hungerMax(s: GameState): number {
-  return hungerMaxAt(s.petType, s.stats.happiness);
+  return Math.min(hungerMaxAt(s.petType, s.stats.happiness), illnessCap(s, 'hunger'));
 }
 
 /**
- * Cut Energy and Hunger down to their caps (4.2, 4.5): what a Happiness drop (or a debug type change)
- * does. Not a decrease: no overflow. Both caps are at least 2, so it never collapses.
+ * Cut the stats down to their caps (4.2, 4.5, 4.10): what the illness, a Happiness drop (or a debug type
+ * change) does. Not a decrease: no overflow. Every cap is at least 2, so it never collapses. The Happiness
+ * first: the Energy and Hunger caps follow it.
  */
 export function cutToCaps(s: GameState): void {
+  s.stats.happiness = Math.min(s.stats.happiness, illnessCap(s, 'happiness'));
+  s.stats.hygiene = Math.min(s.stats.hygiene, illnessCap(s, 'hygiene'));
   s.stats.energy = Math.min(s.stats.energy, energyCap(s));
   s.stats.hunger = Math.min(s.stats.hunger, hungerMax(s));
 }
@@ -64,8 +72,8 @@ export function setStat(s: GameState, stat: BarStat, value: number): void {
 }
 
 /**
- * Every stat write goes through here, so the caps always hold: Energy and Hunger never go above
- * their caps (the excess is lost), and a Happiness change cuts them down to the new caps (4.2, 4.5).
+ * Every stat write goes through here, so the caps always hold: no stat goes above its
+ * cap (the excess is lost), and a Happiness change cuts them down to the new caps (4.2, 4.5).
  */
 function setStatRaw(s: GameState, stat: BarStat, before: number, after: number): void {
   s.stats[stat] = Math.min(after, statCap(s, stat));
@@ -76,5 +84,5 @@ function setStatRaw(s: GameState, stat: BarStat, before: number, after: number):
 function statCap(s: GameState, stat: BarStat): number {
   if (stat === 'energy') return energyCap(s);
   if (stat === 'hunger') return hungerMax(s);
-  return STAT_MAX;
+  return illnessCap(s, stat);
 }

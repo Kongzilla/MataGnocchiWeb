@@ -9,3 +9,4 @@
 7. **Adult and old age rules:** harder passive rules from each birthday cake, a shorter therapy cooldown (4.1, 4.3, 4.5 to 4.7, 5.7).
 8. **The action queue:** actions and the bed can wait from the adult cake, in a frame under the main buttons; the pet wakes up on its own while the player is away too (4.5, 5.1, 5.2, 9.0, 9.1, 9.3).
 9. **Outings, healing, gardening and meditation,** in three parts. Part 1: vitamins and the hospital from the adult cake, gardening and meditation from the old one (4.1, 5.6, 5.7, 9.3). Part 2: the Outings category from the adult cake, with the cinema, the barber and the spa (5.9, 7.1, 9.3). Part 3: the restaurant and drinks with friends (5.9, 6, 7.1, 9.3).
+10. **Illness and fame,** in two parts. Part 1: the illness of a well-kept adult, the sneezing before it, its cap, its look and its cure (4.1, 4.10, 5.2, 5.7, 7.1, 7.2, 9.2, 9.3).

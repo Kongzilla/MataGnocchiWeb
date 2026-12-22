@@ -2,7 +2,7 @@ import { ACTION_IDS, HAIR_STYLES, PET_TYPES } from '../sim/types';
 import type { ActionId, BarStat, HairStyle, PetType, Phase } from '../sim/types';
 import { frameAt, frameIndex, sceneryOf } from '../render/animation';
 import type { Animation, PoseFrame } from '../render/animation';
-import { BIRTHDAY_STATUSES, ageTraits, petRecolor, shownStatuses } from '../render/appearance';
+import { ageTraits, birthdayAppearance, petRecolor, shownStatuses } from '../render/appearance';
 import type { AgeStage, Appearance, Look, VisualStatuses } from '../render/appearance';
 import { PixelScreen } from '../render/canvas';
 import { LAYERS, composeAppearance, petParts, pickAnimation, resolvePart } from '../render/compose';
@@ -16,6 +16,7 @@ import {
   SCREEN_LIGHTS,
   SCREEN_WIDTH,
 } from '../render/constants';
+import type { IllLook } from '../render/constants';
 import { fitScale } from '../render/layout';
 import { litEdges } from '../render/light';
 import { PALETTE, PALETTE_KEYS, RECOLORS } from '../render/palette';
@@ -51,6 +52,7 @@ const NO_STATUS: VisualStatuses = {
   dirty: false,
   tired: false,
   wired: false,
+  ill: null,
 };
 const DEFAULT_LOOK: Look = { hair: 'crew', mustache: false };
 
@@ -75,6 +77,7 @@ const composer = {
     dirty: false,
     tired: false,
     wired: false,
+    ill: null,
   } as VisualStatuses,
   hidden: new Set<LayerName>(),
 };
@@ -153,7 +156,16 @@ const POSE_CHOICES: PoseChoice[] = [
   // Plain idle as it is (a depressed pet's); the trips as the game plays them from an idle start at 0.
   { name: 'pose.idle', label: 'idle', phase: 'alive', action: null, inBed: false, direct: true },
   { name: 'pose.idle.trip', label: 'idle with side trips (7.1)', phase: 'alive', action: null, inBed: false },
+  {
+    name: 'pose.idle.sneeze',
+    label: 'sneezing, depressed (4.10; on the trips it sneezes at each stop)',
+    phase: 'alive',
+    action: null,
+    inBed: false,
+    direct: true,
+  },
   { name: 'pose.sleep', label: 'asleep in bed', phase: 'alive', action: null, inBed: true },
+  { name: 'pose.sleep.sneeze', label: 'sneezing in bed', phase: 'alive', action: null, inBed: true, direct: true },
   ...ACTION_IDS.flatMap((id) =>
     id === 'restaurant'
       ? RESTAURANT_CHOICES
@@ -263,13 +275,23 @@ function baseAppearance(): Appearance {
     hair: null,
     mustache: false,
     cane: false,
-    statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false, wired: false },
+    statuses: {
+      depressed: false,
+      happy: false,
+      blush: false,
+      fit: false,
+      dirty: false,
+      tired: false,
+      wired: false,
+      ill: null,
+    },
     asleep: false,
     inBed: false,
     action: null,
     actionStartedAt: null,
     art: 0,
     shaking: false,
+    sneezing: false,
   };
 }
 
@@ -282,17 +304,18 @@ function petAppearance(
   look: Look = DEFAULT_LOOK,
   shaking = false,
 ): Appearance {
-  return {
+  const shown = { ...shownStatuses(situation(poseName).phase, statuses) };
+  const a: Appearance = {
     ...baseAppearance(),
     petType,
-    recolor: petRecolor(petType),
+    recolor: petRecolor(petType, shown.ill),
     ageStage,
     ...ageTraits(ageStage, statuses.fit, look),
     ...situation(poseName),
-    statuses:
-      poseName === 'pose.birthday' ? BIRTHDAY_STATUSES : { ...shownStatuses(situation(poseName).phase, statuses) },
+    statuses: shown,
     shaking,
   };
+  return poseName === 'pose.birthday' ? birthdayAppearance(a) : a;
 }
 
 function composerAppearance(now: number): Appearance {
@@ -644,11 +667,26 @@ function composerSection(): HTMLElement {
     }
   });
 
-  const statusBoxes = (Object.keys(composer.statuses) as (keyof VisualStatuses)[]).map((k) =>
-    checkbox(k, composer.statuses[k], (v) => {
-      composer.statuses[k] = v;
+  type Checked = Exclude<keyof VisualStatuses, 'ill'>;
+  const statusBoxes = (Object.keys(composer.statuses) as (keyof VisualStatuses)[])
+    .filter((k): k is Checked => k !== 'ill')
+    .map((k) =>
+      checkbox(k, composer.statuses[k], (v) => {
+        composer.statuses[k] = v;
+        refreshParts();
+      }),
+    );
+  const illness = select<'healthy' | IllLook>(
+    [
+      ['healthy', 'not ill'],
+      ['green', 'ill: green'],
+      ['fever', 'ill: fever'],
+    ],
+    'healthy',
+    (v) => {
+      composer.statuses.ill = v === 'healthy' ? null : v;
       refreshParts();
-    }),
+    },
   );
   const layerBoxes = LAYERS.map((l) =>
     checkbox(l, true, (v) => {
@@ -704,7 +742,7 @@ function composerSection(): HTMLElement {
       }),
     ]),
     playerUi.box,
-    el('fieldset', {}, [el('legend', { textContent: 'Visual statuses (7.2)' }), ...statusBoxes]),
+    el('fieldset', {}, [el('legend', { textContent: 'Visual statuses (7.2)' }), ...statusBoxes, illness]),
     el('fieldset', {}, [el('legend', { textContent: 'Layers (draw order)' }), ...layerBoxes]),
     partsTable,
   ]);
@@ -725,7 +763,16 @@ const MATRIX_PRESETS: { label: string; ageStage: AgeStage; statuses: Partial<Vis
   {
     label: 'all statuses',
     ageStage: 'young',
-    statuses: { depressed: true, happy: true, blush: true, fit: true, dirty: true, tired: true, wired: false },
+    statuses: {
+      depressed: true,
+      happy: true,
+      blush: true,
+      fit: true,
+      dirty: true,
+      tired: true,
+      wired: false,
+      ill: null,
+    },
   },
   {
     label: 'happy, adult (side sweep)',
@@ -745,6 +792,18 @@ const MATRIX_PRESETS: { label: string; ageStage: AgeStage; statuses: Partial<Vis
     ageStage: 'adult',
     statuses: { wired: true, tired: true },
     look: { hair: 'bob', mustache: true },
+  },
+  {
+    label: 'ill: green, adult (side part)',
+    ageStage: 'adult',
+    statuses: { ill: 'green' },
+    look: { hair: 'sidePart', mustache: false },
+  },
+  {
+    label: 'ill: fever, depressed, tired, adult (top bun, mustache)',
+    ageStage: 'adult',
+    statuses: { ill: 'fever', depressed: true, tired: true },
+    look: { hair: 'topBun', mustache: true },
   },
   { label: 'old (spikes, cane)', ageStage: 'old', statuses: {}, look: { hair: 'spikes', mustache: false } },
   {

@@ -8,6 +8,7 @@ import {
   statusRefusal,
 } from './actions';
 import { TIRED_WAKE_HAPPINESS, TIRED_WAKE_MAX_ENERGY, WAKE_MIN_ENERGY } from './constants';
+import { seeSneezing } from './illness';
 import { birthdayPending, hatch, lookStage, startNextGeneration } from './lifecycle';
 import { advanceTo } from './simulate';
 import { checkAwayBedtime, enterBed, leaveBed } from './sleep';
@@ -140,11 +141,12 @@ export function cancelAction(s: GameState, now: number, shownStart?: number): Co
 /**
  * The player leaves (`away` true: the page is hidden or closed) or returns (false). Never refused.
  * Leaving puts a tired pet to bed at once (Energy ≤ 0.5, awake, not busy, 4.5), and an action held by
- * a waiting cake (8.5) starts then (5.1).
+ * a waiting cake (8.5) starts then (5.1). Returning lets an illness on its way strike (4.10).
  */
 export function setAway(s: GameState, now: number, away: boolean): CommandResult {
   const events = advanceTo(s, now);
   s.away = away;
+  if (!away) seeSneezing(s, now);
   if (away && s.phase === 'alive') {
     checkAwayBedtime(s, now, events);
     syncConditionalTimers(s);

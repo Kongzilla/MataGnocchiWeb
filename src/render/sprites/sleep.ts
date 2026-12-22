@@ -1,4 +1,5 @@
 import type { Animation, PoseFrame, PropPart } from '../animation';
+import { SKULL_ON_THE_LEFT } from '../constants';
 import { defineSprite } from '../sprite';
 import { ARMS, LEGS, TRUNK } from './gnocchi';
 
@@ -309,6 +310,7 @@ const napping = (nod: number, zzz: number): PoseFrame => ({
   eyes: 'closed',
   offset: SEATED_OFFSET,
   hides: ['cane'],
+  skull: SKULL_ON_THE_LEFT, // the Zzz is on the right
   props: [{ layer: 'propBack', id: ARMCHAIR.name, anchor: 'ground' }, ...zzzProp(zzz, NAP_ZZZ_OFFSET)],
 });
 

@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { LIBRARY } from '../../src/render/sprites';
-import { ACTION_IDS, HOUR_MS, actionCost, advanceTo, debugSetField } from '../../src/sim';
+import {
+  ACTION_IDS,
+  HOUR_MS,
+  actionCost,
+  advanceTo,
+  debugCure,
+  debugFallIll,
+  debugSetField,
+  debugSneeze,
+} from '../../src/sim';
 import { STAT_ROWS } from '../../src/ui/bars';
 import { ICON_SIZE } from '../../src/ui/constants';
 import { ACTION_ICONS, BED_ICONS, CATEGORIES, categoryViews, infoParts, itemView, itemViews } from '../../src/ui/menu';
-import { begin, pet, petWithCakes } from '../helpers';
+import { adult, begin, pet, petWithCakes } from '../helpers';
 import { deadPet } from './helpers';
 
 /** The categories of a pet that hasn't had its adult cake. */
@@ -35,6 +44,7 @@ describe('actions menu contents (9.3)', () => {
       'icon.close',
       'icon.share',
       'icon.protected',
+      'icon.ill',
     ];
     for (const id of ids) expect(LIBRARY.has(id), id).toBe(true);
   });
@@ -88,6 +98,33 @@ describe('healing in the menu (5.7, 9.3)', () => {
   });
 });
 
+describe('the skulls of an ill pet in the menu (4.10, 9.3)', () => {
+  const marked = (s: ReturnType<typeof adult>) => ({
+    categories: categoryViews(s, s.lastSeenAt)
+      .filter((c) => c.ill)
+      .map((c) => c.id),
+    items: CATEGORIES.flatMap((c) => itemViews(s, s.lastSeenAt, c.id))
+      .filter((i) => i.ill)
+      .map((i) => i.id),
+  });
+
+  it('on the Healing category, the doctor and the hospital, only while the pet is ill', () => {
+    const s = adult('regular', { money: 50, health: 4, hunger: 5, hygiene: 5, energy: 5, happiness: 5 });
+    expect(marked(s)).toEqual({ categories: [], items: [] });
+    debugFallIll(s, s.lastSeenAt, 'hunger');
+    expect(marked(s)).toEqual({ categories: ['healing'], items: ['doctor', 'hospital'] });
+    debugCure(s, s.lastSeenAt);
+    expect(marked(s)).toEqual({ categories: [], items: [] });
+  });
+
+  it('not while it only sneezes', () => {
+    const s = adult('regular', { money: 50, health: 4, hunger: 5, hygiene: 5, energy: 5, happiness: 5 });
+    debugSneeze(s, s.lastSeenAt);
+    expect(s.sneezing).not.toBeNull();
+    expect(marked(s)).toEqual({ categories: [], items: [] });
+  });
+});
+
 describe('activities in the menu (5.6, 9.3)', () => {
   it('gardening and meditation come last, from the old cake, free', () => {
     const base = ['reading', 'videoGames', 'workout', 'arts', 'walk'];
@@ -127,7 +164,7 @@ describe('outings in the menu (5.9, 9.3)', () => {
 
 describe('information line of a tile (9.3)', () => {
   it('level, price, countdown, in that order, only those that apply', () => {
-    const base = { id: 'manualLabor', label: '', icon: '', state: { kind: 'enabled' } } as const;
+    const base = { id: 'manualLabor', label: '', icon: '', state: { kind: 'enabled' }, ill: false } as const;
     const cooling = { kind: 'cooldown', readyAt: 0, countdown: '2h 05m' } as const;
     expect(infoParts({ ...base, level: null, price: null })).toEqual([]);
     expect(infoParts({ ...base, level: 2, price: null, state: cooling })).toEqual([

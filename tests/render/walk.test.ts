@@ -23,6 +23,7 @@ const ALL: Appearance['statuses'] = {
   dirty: true,
   tired: true,
   wired: false,
+  ill: null,
 };
 
 function look(overrides: Partial<Appearance> = {}): Appearance {
@@ -34,13 +35,23 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
     hair: null,
     mustache: false,
     cane: false,
-    statuses: { depressed: false, happy: false, blush: false, fit: false, dirty: false, tired: false, wired: false },
+    statuses: {
+      depressed: false,
+      happy: false,
+      blush: false,
+      fit: false,
+      dirty: false,
+      tired: false,
+      wired: false,
+      ill: null,
+    },
     asleep: false,
     inBed: false,
     action: null,
     actionStartedAt: 0,
     art: 0,
     shaking: false,
+    sneezing: false,
     ...overrides,
   };
 }

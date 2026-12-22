@@ -1,7 +1,8 @@
 import { lookStage } from '../sim/lifecycle';
 import { inCoffeeRush, isAsleep } from '../sim/conditions';
 import type { ActionId, AgeStage, GameState, HairStyle, PetType, Phase } from '../sim/types';
-import { VISUAL_STATUS } from './constants';
+import { ILL_LOOKS, VISUAL_STATUS } from './constants';
+import type { IllLook } from './constants';
 import type { RecolorName } from './palette';
 
 /** Age stage (7.3): young, adult from its 20th birthday cake, old from its 50th (8.5). */
@@ -18,6 +19,8 @@ export interface VisualStatuses {
   tired: boolean;
   /** In a coffee rush (5.3): the open eyes are 1 px taller. */
   wired: boolean;
+  /** Ill (4.10): green or feverish, with a skull; it neither smiles nor blushes, whatever `happy` and `blush` say. */
+  ill: IllLook | null;
 }
 
 /** No visual status at all. */
@@ -29,13 +32,14 @@ export const NO_VISUAL_STATUS: VisualStatuses = {
   dirty: false,
   tired: false,
   wired: false,
+  ill: null,
 };
 
 /** Everything that decides what the pet looks like, derived from the game state. Plain data. */
 export interface Appearance {
   phase: Phase;
   petType: PetType;
-  /** Palette swap for the whole pet (the depressive type is paler), or null. */
+  /** Palette swap for the whole pet (the depressive type is paler, some illnesses are green), or null. */
   recolor: RecolorName | null;
   ageStage: AgeStage;
   /** The pet's haircut, from 20 years (null before). */
@@ -63,6 +67,8 @@ export interface Appearance {
    * scene from the UI's head-shake effect; never from the game state.
    */
   shaking: boolean;
+  /** About to fall ill (4.10): it sneezes while it is free or in bed (7.1). */
+  sneezing: boolean;
 }
 
 /** The look rolled when the egg appeared (7.3). */
@@ -78,8 +84,11 @@ export function ageTraits(
   return { hair: grown ? look.hair : null, mustache: grown && look.mustache, cane: stage === 'old' && !fit };
 }
 
-export function petRecolor(type: PetType): RecolorName | null {
-  return type === 'depressive' ? 'pale' : null;
+/** The palette swap of this type (6), and of an illness that turns it green (7.2). */
+export function petRecolor(type: PetType, ill: IllLook | null = null): RecolorName | null {
+  const pale = type === 'depressive';
+  if (ill === 'green') return pale ? 'sickPale' : 'sick';
+  return pale ? 'pale' : null;
 }
 
 export function visualStatuses(s: GameState): VisualStatuses {
@@ -92,6 +101,7 @@ export function visualStatuses(s: GameState): VisualStatuses {
     dirty: stats.hygiene < VISUAL_STATUS.dirtyBelowHygiene,
     tired: stats.energy < VISUAL_STATUS.tiredBelowEnergy,
     wired: inCoffeeRush(s),
+    ill: s.phase === 'alive' && s.ill !== null ? ILL_LOOKS[s.ill] : null,
   };
 }
 
@@ -100,6 +110,11 @@ export const FAREWELL_STATUSES: VisualStatuses = { ...NO_VISUAL_STATUS, blush: t
 
 /** The birthday cake's statuses (8.5): smiling and blushing, nothing else. */
 export const BIRTHDAY_STATUSES: VisualStatuses = { ...NO_VISUAL_STATUS, happy: true, blush: true };
+
+/** This pet blowing out its candles (8.5): its birthday statuses and its usual colors, even ill or sneezing. */
+export function birthdayAppearance(a: Appearance): Appearance {
+  return { ...a, statuses: BIRTHDAY_STATUSES, recolor: petRecolor(a.petType), shaking: false, sneezing: false };
+}
 
 /** The statuses drawn: all of them, except in the farewell, which shows only the blush (8.2). */
 export function shownStatuses(phase: Phase, statuses: VisualStatuses): VisualStatuses {
@@ -120,7 +135,7 @@ export function appearanceFromState(s: GameState): Appearance {
   return {
     phase: s.phase,
     petType: s.petType,
-    recolor: petRecolor(s.petType),
+    recolor: petRecolor(s.petType, statuses.ill),
     ageStage: stage,
     ...ageTraits(stage, statuses.fit, s),
     statuses: shownStatuses(s.phase, statuses),
@@ -131,5 +146,6 @@ export function appearanceFromState(s: GameState): Appearance {
     ...(s.action ? { actionLengthMs: s.action.endsAt - s.action.startedAt } : {}),
     art: s.stats.art,
     shaking: false,
+    sneezing: s.phase === 'alive' && s.sneezing !== null,
   };
 }
