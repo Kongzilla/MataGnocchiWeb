@@ -1,8 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { advanceTo, debugSetField, goToBed, statShown } from '../../src/sim';
+import {
+  HOUR_MS,
+  MINUTE_MS,
+  PET_TYPES,
+  actionStatus,
+  advanceTo,
+  cancelAction,
+  debugFallIll,
+  debugSetField,
+  goToBed,
+  jobLevel,
+  startAction,
+  statShown,
+  streamChances,
+  streamResult,
+} from '../../src/sim';
+import type { GameState, SimEvent } from '../../src/sim';
 import { TIMER_UNITS, startingStats } from '../../src/sim/constants';
 import { inheritedStats } from '../../src/sim/lifecycle';
-import { adult, at, newborn, pet, petWithCakes, runTo, surviveTo } from '../helpers';
+import {
+  adult,
+  at,
+  begin,
+  completedChanges,
+  newborn,
+  perform,
+  performWithRoll,
+  pet,
+  petWithCakes,
+  rigNextRoll,
+  rollsAtCompletion,
+  runTo,
+  setStats,
+  surviveTo,
+} from '../helpers';
 
 const FULL = { health: 5, hunger: 5, happiness: 5, hygiene: 5, energy: 5 };
 
@@ -82,3 +113,159 @@ describe('fame (2, 4.11)', () => {
     expect(inheritedStats({ ...base, fame: 5 }).fame).toBe(1);
   });
 });
+
+/** A roll that gives nothing at every fame (above viral + climb + bad buzz, 60% at most). */
+const NOTHING = 0.99;
+const WELL = { health: 5, hunger: 4, happiness: 4, hygiene: 4, energy: 4 };
+
+function completed(events: SimEvent[]) {
+  const done = events.filter((e) => e.type === 'actionCompleted');
+  return done[done.length - 1]!;
+}
+
+describe('the influencer (5.8)', () => {
+  it('the chances by fame', () => {
+    expect(streamChances(0)).toEqual({ viral: 5, climb: 15, badBuzz: 0 });
+    expect(streamChances(0.5)).toEqual({ viral: 6, climb: 17, badBuzz: 0 });
+    expect(streamChances(1)).toEqual({ viral: 7, climb: 19, badBuzz: 10 });
+    expect(streamChances(4.5)).toEqual({ viral: 14, climb: 33, badBuzz: 10 });
+    expect(streamChances(5)).toEqual({ viral: 15, climb: 35, badBuzz: 10 });
+  });
+
+  it('one roll, the lowest rolls best', () => {
+    expect(streamResult(2, 0.0899)).toBe('viral');
+    expect(streamResult(2, 0.09)).toBe('climb');
+    expect(streamResult(2, 0.3199)).toBe('climb');
+    expect(streamResult(2, 0.32)).toBe('badBuzz');
+    expect(streamResult(2, 0.4199)).toBe('badBuzz');
+    expect(streamResult(2, 0.42)).toBeNull();
+    expect(streamResult(0.5, 0.22)).toBe('climb');
+    expect(streamResult(0.5, 0.23)).toBeNull(); // no bad buzz below fame 1
+  });
+
+  it('pays floor(fame), read before the roll', () => {
+    const s = adult('regular', { ...WELL, fame: 2.5, money: 0 });
+    performWithRoll(s, s.lastSeenAt, 'influencer', 0.05); // viral: 10% at 2.5
+    expect(s.stats).toMatchObject({ money: 2, fame: 3.5 });
+    const t = adult('regular', { ...WELL, fame: 4.5, money: 0 });
+    performWithRoll(t, t.lastSeenAt, 'influencer', NOTHING);
+    expect(t.stats).toMatchObject({ money: 4, fame: 4.5 });
+    const u = adult('regular', { ...WELL, fame: 0.5, money: 0 });
+    performWithRoll(u, u.lastSeenAt, 'influencer', NOTHING);
+    expect(u.stats.money).toBe(0);
+  });
+
+  it('the pay reads the fame at completion', () => {
+    const s = adult('regular', { ...WELL, fame: 3, money: 0 });
+    const end = begin(s, s.lastSeenAt, 'influencer');
+    advanceTo(s, end - MINUTE_MS);
+    setStats(s, { fame: 2 });
+    advanceTo(s, end - 1);
+    expect(s.action?.id).toBe('influencer');
+    performNothing(s, end);
+    expect(s.stats.money).toBe(2);
+  });
+
+  it('costs 0.5 Hunger and 0.5 Hygiene, no Energy', () => {
+    const s = adult('regular', { ...WELL, fame: 0 });
+    expect(completedChanges(performWithRoll(s, s.lastSeenAt, 'influencer', NOTHING))).toEqual({
+      hunger: -0.5,
+      hygiene: -0.5,
+    });
+  });
+
+  it.each(PET_TYPES)('%s: no Happiness cost and no extra roll (6)', (type) => {
+    const s = adult(type, { ...WELL, fame: 0 });
+    expect(completedChanges(performWithRoll(s, s.lastSeenAt, 'influencer', NOTHING))).toEqual({
+      hunger: -0.5,
+      hygiene: -0.5,
+    });
+    const t = adult(type, { ...WELL, fame: 0 });
+    expect(rollsAtCompletion(t, t.lastSeenAt, 'influencer')).toBe(1);
+  });
+
+  it('burnout at fame 5, read before the roll', () => {
+    const s = adult('regular', { ...WELL, fame: 5 });
+    performWithRoll(s, s.lastSeenAt, 'influencer', NOTHING);
+    expect(s.stats).toMatchObject({ fame: 5, happiness: 3.5 });
+    const climbed = adult('regular', { ...WELL, fame: 4.5 });
+    performWithRoll(climbed, climbed.lastSeenAt, 'influencer', 0.01); // viral: 14%
+    expect(climbed.stats).toMatchObject({ fame: 5, happiness: 4 });
+    const buzz = adult('regular', { ...WELL, fame: 5 });
+    performWithRoll(buzz, buzz.lastSeenAt, 'influencer', 0.55); // bad buzz: 50% to 60%
+    expect(buzz.stats).toMatchObject({ fame: 4.5, happiness: 3.5 });
+    const sad = adult('regular', { ...WELL, happiness: 0, intelligence: 2, fame: 5 });
+    performWithRoll(sad, sad.lastSeenAt, 'influencer', NOTHING);
+    expect(sad.stats).toMatchObject({ happiness: 0, intelligence: 1.5 }); // the overdraft (4.3)
+  });
+
+  it('only a completed stream starts the count over', () => {
+    const s = adult('regular', { ...WELL, fame: 2 });
+    runTo(s, 700);
+    const counted = s.timers.fameDecay!;
+    expect(counted).toBe((700 * TIMER_UNITS) / 720);
+    startAction(s, s.lastSeenAt, 'influencer');
+    runTo(s, 702);
+    cancelAction(s, s.lastSeenAt);
+    expect(s.timers.fameDecay).toBe((702 * TIMER_UNITS) / 720);
+    performWithRoll(s, s.lastSeenAt, 'influencer', NOTHING);
+    expect(s.timers.fameDecay).toBe(0);
+    runTo(s, 725);
+    expect(s.stats.fame).toBe(2); // no loss at 720: the count started over
+  });
+
+  it('8 min, 1 h cooldown, no coffee haste', () => {
+    const s = adult('regular', { ...WELL, hunger: 3 });
+    perform(s, s.lastSeenAt, 'coffee');
+    const start = s.lastSeenAt;
+    const end = begin(s, start, 'influencer');
+    expect(end - start).toBe(8 * MINUTE_MS);
+    advanceTo(s, end);
+    expect(s.cooldownUntil.influencer).toBe(end + HOUR_MS);
+  });
+
+  it('from the adult cake; refused at Hygiene 0 by every type; a sick pet can stream', () => {
+    const young = pet('regular', { ...WELL });
+    expect(actionStatus(young, young.lastSeenAt, 'influencer')).toEqual({ kind: 'unavailable', reason: 'too-young' });
+    const dirty = adult('artistic', { ...WELL, hygiene: 0 });
+    expect(actionStatus(dirty, dirty.lastSeenAt, 'influencer')).toEqual({ kind: 'refused', reason: 'too-dirty' });
+    const ill = adult('regular', { ...WELL });
+    debugFallIll(ill, ill.lastSeenAt, 'happiness');
+    expect(actionStatus(ill, ill.lastSeenAt, 'influencer')).toEqual({ kind: 'available' });
+  });
+
+  it('the event carries the result', () => {
+    const s = adult('regular', { ...WELL, fame: 2 });
+    expect(completed(performWithRoll(s, s.lastSeenAt, 'influencer', 0.05))).toMatchObject({ fame: 'viral' });
+    const t = adult('regular', { ...WELL, fame: 2 });
+    expect(completed(performWithRoll(t, t.lastSeenAt, 'influencer', NOTHING))).not.toHaveProperty('fame');
+  });
+
+  it('always one roll', () => {
+    const s = adult('regular', { ...WELL, fame: 5 });
+    expect(rollsAtCompletion(s, s.lastSeenAt, 'influencer')).toBe(1);
+  });
+
+  it('job level = fame × 2', () => {
+    expect(jobLevel(adult('regular', { fame: 3 }), 'influencer')).toBe(6);
+  });
+
+  it('waits in the queue and starts at its turn whatever the fame', () => {
+    const s = adult('regular', { ...WELL, fame: 1, money: 0 });
+    const readEnd = begin(s, s.lastSeenAt, 'reading');
+    expect(startAction(s, s.lastSeenAt, 'influencer').ok).toBe(true);
+    expect(s.queue).toEqual(['influencer']);
+    setStats(s, { fame: 0.5 });
+    advanceTo(s, readEnd);
+    expect(s.action?.id).toBe('influencer');
+    performNothing(s, s.action!.endsAt);
+    expect(s.stats.money).toBe(0);
+  });
+});
+
+/** Run to `end`, rigging the stream's roll at completion to give nothing. */
+function performNothing(s: GameState, end: number): void {
+  advanceTo(s, end - 1);
+  rigNextRoll(s, NOTHING);
+  advanceTo(s, end);
+}

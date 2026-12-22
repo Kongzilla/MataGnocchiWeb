@@ -169,7 +169,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - When Age ≥ current lifespan, a natural death is scheduled at a random moment within the next 24 hours. If a bonus brings the lifespan back above the Age before that moment, the scheduled death is cancelled.
 
 ### 4.9 Money
-- Whole coins. Earned through work (desk job, manual labor, busking), spent on food and healing.
+- Whole coins. Earned through work (desk job, manual labor, busking, influencer), spent on food and healing.
 
 ### 4.10 Illness
 A well-kept adult can fall ill. It costs Health until the doctor or the hospital cures it (5.7, `5-actions.md`).

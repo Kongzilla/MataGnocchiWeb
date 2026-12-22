@@ -31,6 +31,7 @@ import {
   HUNGER_OVERFLOW_HAPPINESS_ANOREXIC,
   HUNGER_OVERFLOW_HAPPINESS_HYPERPHAGIC,
   HYPERPHAGIC_HAPPINESS_CAP,
+  INFLUENCER,
   JOB_SKILL,
   KETCHUP_HAPPINESS,
   MANUAL_LABOR,
@@ -63,6 +64,7 @@ import {
 } from './constants';
 import type { BuskingPayRow, JobId } from './constants';
 import { birthdayPending, checkHealthDeath, rollNewHaircut, updateFitnessBonus } from './lifecycle';
+import { FAME_CHANGE, streamResult } from './fame';
 import { cureIllness, stopSneezing } from './illness';
 import { queueSlots, trimQueue } from './queue';
 import { randomFloat, randomInt } from './rng';
@@ -75,6 +77,7 @@ import type {
   ActionStatus,
   ActiveAction,
   EveningMood,
+  FameResult,
   GameState,
   PetType,
   RefusalReason,
@@ -117,7 +120,7 @@ const OUTINGS: ReadonlySet<ActionId> = new Set<ActionId>(['restaurant', 'cinema'
 // ---------- Durations, cooldowns, costs ----------
 
 /** Work (5.8): the jobs, which the coffee haste leaves alone. */
-const WORK: ReadonlySet<ActionId> = new Set<ActionId>(['deskJob', 'manualLabor', 'busking']);
+const WORK: ReadonlySet<ActionId> = new Set<ActionId>(['deskJob', 'manualLabor', 'busking', 'influencer']);
 
 /**
  * How long an action started at `at` takes, for the current pet type and, for activities, the current
@@ -188,6 +191,8 @@ function baseDurationMs(s: GameState, id: ActionId): number {
       return MANUAL_LABOR.durationMs;
     case 'busking':
       return BUSKING.durationMs;
+    case 'influencer':
+      return INFLUENCER.durationMs;
     case 'restaurant':
       return RESTAURANT.durationMs;
     case 'cinema':
@@ -243,6 +248,8 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
       return manualLaborCooldownMs(s.stats.fitness);
     case 'busking':
       return BUSKING.cooldownMs;
+    case 'influencer':
+      return INFLUENCER.cooldownMs;
     case 'restaurant':
       return RESTAURANT.cooldownMs;
     case 'cinema':
@@ -626,7 +633,7 @@ function completeAction(s: GameState, at: number, events: SimEvent[]): void {
   if (!a) return;
   s.action = null;
   const before = { ...s.stats };
-  const { evening } = applyEffects(s, a, at, events);
+  const { evening, fame } = applyEffects(s, a, at, events);
   const cooldown = actionCooldownMs(s, a.id);
   if (cooldown > 0) s.cooldownUntil[a.id] = at + cooldown;
   if (a.id === 'workout' && s.workoutCutStored) {
@@ -635,7 +642,14 @@ function completeAction(s: GameState, at: number, events: SimEvent[]): void {
     s.workoutCutCooldownEnd = s.cooldownUntil.workout ?? null;
   }
   const changes = statChanges(before, s.stats);
-  events.push({ type: 'actionCompleted', at, action: a.id, changes, ...(evening && { evening }) });
+  events.push({
+    type: 'actionCompleted',
+    at,
+    action: a.id,
+    changes,
+    ...(evening && { evening }),
+    ...(fame && { fame }),
+  });
   afterActionEnds(s, at, events);
 }
 
@@ -727,6 +741,8 @@ interface Completion {
   exempt: boolean;
   /** How an evening with friends went (5.9), for the event of its end. */
   evening?: EveningMood;
+  /** How a stream went (5.8), when something happened, for the event of its end. */
+  fame?: FameResult;
 }
 
 /**
@@ -935,6 +951,25 @@ function dine(s: GameState, at: number, c: Completion): void {
   changeStat(s, 'energy', RESTAURANT.energy);
   mealHygiene(s, at);
   hungerOverflow(s, c);
+}
+
+/**
+ * A stream's completion (5.8), in this order: the pay and the burnout read the Fame from before the
+ * roll; the roll (always drawn) changes it; then the costs, the burnout, and the count of its decay
+ * starts over (4.11; it runs from the adult cake, so it is set).
+ */
+function stream(s: GameState, c: Completion): void {
+  const before = s.stats.fame;
+  pay(s, Math.floor(before));
+  const result = streamResult(before, randomFloat(s));
+  if (result) {
+    changeStat(s, 'fame', FAME_CHANGE[result]);
+    c.fame = result;
+  }
+  changeStat(s, 'hunger', INFLUENCER.hunger);
+  changeStat(s, 'hygiene', INFLUENCER.hygiene);
+  if (before >= INFLUENCER.burnout.atFame) loseHappiness(s, INFLUENCER.burnout.happiness, c);
+  s.timers.fameDecay = 0;
 }
 
 /** What one evening with friends costs and gives (5.9). */
@@ -1168,6 +1203,9 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, events: S
       pay(s, buskingPay(s.stats.art, randomFloat(s)));
       buskingEnergy(s, at);
       changeStat(s, 'hygiene', BUSKING.hygiene); // nothing at Hygiene 0 (artistic): no overflow (4.0)
+      return;
+    case 'influencer':
+      stream(s, c);
       return;
     case 'restaurant':
       dine(s, at, c);

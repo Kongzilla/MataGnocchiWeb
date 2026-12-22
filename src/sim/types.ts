@@ -136,6 +136,7 @@ export const ACTION_IDS = [
   'deskJob',
   'manualLabor',
   'busking',
+  'influencer',
   'restaurant',
   'cinema',
   'drinks',
@@ -143,6 +144,9 @@ export const ACTION_IDS = [
   'spa',
 ] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
+
+/** How a stream went (5.8): its one roll, or null (nothing happened). */
+export type FameResult = 'viral' | 'climb' | 'badBuzz';
 
 /** What can wait in the queue (5.1): an action, or the bed (see goToBed). */
 export type QueueItem = ActionId | 'bed';
@@ -352,6 +356,8 @@ export type SimEvent =
       changes: Partial<Record<StatKey, number>>;
       /** How an evening with friends went (5.9). Only the drinks have one. */
       evening?: EveningMood;
+      /** How a stream went (5.8), when something happened. Only the influencer has one. */
+      fame?: FameResult;
     }
   | { type: 'actionCancelled'; at: number; action: ActionId }
   | { type: 'actionInterrupted'; at: number; action: ActionId; cause: 'diedOfHealth' | 'departed' }

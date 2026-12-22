@@ -353,11 +353,16 @@ const PHASE_POSES = { egg: 'pose.egg', departed: 'pose.farewell', dead: 'pose.gh
 /**
  * The names an action's pose may have, best first: its Art variants the pet has reached, then the plain pose,
  * each after its famous-crowd variant from fame 3 for busking (`FAME_LOOKS`).
- * The restaurant has only its three meals, picked by the moment it started (5.9).
+ * The restaurant has only its three meals, picked by the moment it started (5.9). The influencer has its
+ * setups by fame (5.8): the studio from 4, the ring light and the panels from 2, else at home.
  */
 export function actionPoseNames(action: ActionId, art: number, startedAt: number, fame = 0): string[] {
   const base = `pose.${action}`;
   if (action === 'restaurant') return [`${base}.${restaurantMenu(startedAt)}`];
+  if (action === 'influencer') {
+    const setups = [FAME_LOOKS.studioFrom, FAME_LOOKS.panelsFrom].filter((n) => fame >= n);
+    return [...setups.map((n) => `${base}.fame${n}`), base];
+  }
   const byArt = (ART_POSES.actions as readonly ActionId[]).includes(action)
     ? ART_POSES.fromArt.filter((n) => art >= n).map((n) => `${base}.art${n}`)
     : [];

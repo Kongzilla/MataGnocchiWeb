@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NO_VISUAL_STATUS } from '../../src/render/appearance';
 import type { Appearance } from '../../src/render/appearance';
-import { composeAppearance } from '../../src/render/compose';
+import { actionPoseNames, composeAppearance, pickAnimation } from '../../src/render/compose';
 import type { DrawCommand } from '../../src/render/compose';
 import { FAME_LOOKS, FRAME_MS, PET_SCREEN_ORIGIN } from '../../src/render/constants';
 import { ANIMATIONS, LIBRARY, SCENERIES } from '../../src/render/sprites';
@@ -51,6 +51,21 @@ describe('the influencer pose (5.8)', () => {
     expect(FAME_LOOKS.panelsFrom).toBe(2);
     expect(FAME_LOOKS.studioFrom).toBe(4);
     for (const { name } of SETUPS) expect(ANIMATIONS.has(name), name).toBe(true);
+  });
+
+  it('a stream picks its setup by the fame', () => {
+    expect(actionPoseNames('influencer', 5, 0, 1.5)).toEqual(['pose.influencer']);
+    expect(actionPoseNames('influencer', 0, 0, 2)).toEqual(['pose.influencer.fame2', 'pose.influencer']);
+    expect(actionPoseNames('influencer', 0, 0, 3.5)).toEqual(['pose.influencer.fame2', 'pose.influencer']);
+    expect(actionPoseNames('influencer', 0, 0, 4)).toEqual([
+      'pose.influencer.fame4',
+      'pose.influencer.fame2',
+      'pose.influencer',
+    ]);
+    for (const { name, fame } of SETUPS) {
+      const a = streamer({ action: 'influencer', actionStartedAt: 0, fame });
+      expect(pickAnimation(a, ANIMATIONS).animation, name).toBe(ANIMATIONS.get(name));
+    }
   });
 
   it('has 32 frames (16 s): 16 working, 16 gaming', () => {

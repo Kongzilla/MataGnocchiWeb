@@ -247,6 +247,7 @@ export const OFFERED_FROM_STEP: Readonly<Partial<Record<ActionId, 1 | 2>>> = {
   drinks: 1,
   barber: 1,
   spa: 1,
+  influencer: 1,
   gardening: 2,
   meditation: 2,
 };
@@ -555,6 +556,23 @@ export const BUSKING = {
   pairEnergy: -0.5,
   hygiene: -1.5,
 } as const;
+/**
+ * The influencer (5.8), from the adult cake: pays floor(Fame) (read before the roll), then one roll,
+ * always drawn, the lowest rolls best: viral, then climb, then bad buzz (from `badBuzz.fromFame`), else
+ * nothing. Chances in percent, `perStep` more for each 0.5 Fame. At Fame 5 before the roll, burnout
+ * costs Happiness. No Energy.
+ */
+export const INFLUENCER = {
+  durationMs: 8 * MINUTE_MS,
+  cooldownMs: HOUR_MS,
+  hunger: -0.5,
+  hygiene: -0.5,
+  viral: { chance: 5, perStep: 1, fame: 1 },
+  climb: { chance: 15, perStep: 2, fame: 0.5 },
+  badBuzz: { chance: 10, fromFame: 1, fame: -0.5 },
+  burnout: { atFame: 5, happiness: -0.5 },
+} as const;
+
 /** Percent chances of 0, 1, 2, 3, 4, 5 and 6 coins for one busk. */
 export type BuskingPayRow = readonly [number, number, number, number, number, number, number];
 /**
@@ -585,6 +603,7 @@ export const JOB_SKILL = {
   deskJob: 'intelligence',
   manualLabor: 'fitness',
   busking: 'art',
+  influencer: 'fame',
 } as const satisfies Partial<Record<ActionId, StatKey>>;
 export type JobId = keyof typeof JOB_SKILL;
 

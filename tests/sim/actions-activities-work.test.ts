@@ -998,17 +998,22 @@ describe('5.8 Job levels (display only)', () => {
     expect(ART_LEVELS.map(jobLevelAt)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
 
-  it('desk job → Intelligence, manual labor → Fitness, busking → Art', () => {
-    expect(JOB_SKILL).toEqual({ deskJob: 'intelligence', manualLabor: 'fitness', busking: 'art' });
+  it('desk job → Intelligence, manual labor → Fitness, busking → Art, influencer → Fame', () => {
+    expect(JOB_SKILL).toEqual({ deskJob: 'intelligence', manualLabor: 'fitness', busking: 'art', influencer: 'fame' });
     const s = pet('regular', { intelligence: 1.5, fitness: 3, art: 4.5 });
     expect(jobLevel(s, 'deskJob')).toBe(3);
     expect(jobLevel(s, 'manualLabor')).toBe(6);
     expect(jobLevel(s, 'busking')).toBe(9);
   });
 
-  it('only the three jobs have a level', () => {
+  it('only the four jobs have a level', () => {
     const s = pet('regular', { intelligence: 5, fitness: 5, art: 5 });
-    expect(ACTION_IDS.filter((id) => jobLevel(s, id) !== null)).toEqual(['deskJob', 'manualLabor', 'busking']);
+    expect(ACTION_IDS.filter((id) => jobLevel(s, id) !== null)).toEqual([
+      'deskJob',
+      'manualLabor',
+      'busking',
+      'influencer',
+    ]);
   });
 });
 

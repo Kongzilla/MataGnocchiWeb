@@ -263,6 +263,17 @@ describe('menu buttons follow actionStatus (5.2)', () => {
       ['manualLabor', 1],
       ['busking', 10],
     ]);
+    const grown = adult('regular', { intelligence: 1, fitness: 2, art: 0.5, fame: 3 });
+    expect(itemViews(grown, grown.lastSeenAt, 'work').map((i) => [i.id, i.level])).toEqual([
+      ['deskJob', 2],
+      ['manualLabor', 4],
+      ['busking', 1],
+      ['influencer', 6],
+    ]);
+    expect(itemView(grown, grown.lastSeenAt, 'influencer')).toMatchObject({
+      label: 'Influencer',
+      icon: 'icon.item.influencer',
+    });
     for (const c of CATEGORIES.filter((c) => c.id !== 'work'))
       for (const item of itemViews(s, s.lastSeenAt, c.id)) expect(item.level, item.id).toBeNull();
   });

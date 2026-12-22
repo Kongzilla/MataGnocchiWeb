@@ -63,6 +63,7 @@ export {
   bedEnergyLimit,
   napEnergyLimit,
 } from './conditions';
+export { streamChances, streamResult, FAME_CHANGE } from './fame';
 export { queueSlots } from './queue';
 export { energyCap, energyCapAt, hungerMax, hungerMaxAt, illnessCap, statShown } from './stats';
 export { timerInfo, ALL_TIMERS, type TimerInfo } from './timers';

@@ -176,31 +176,6 @@ const POSE_CHOICES: PoseChoice[] = [
         ? DRINKS_CHOICES
         : [{ name: `pose.${id}`, label: id, phase: 'alive' as const, action: id, inBed: false }, ...artVariants(id)],
   ),
-  // Until the influencer is an action (fame, milestone 10): played as it is.
-  {
-    name: 'pose.influencer',
-    label: 'influencer (5.8), at home',
-    phase: 'alive',
-    action: null,
-    inBed: false,
-    direct: true,
-  },
-  {
-    name: 'pose.influencer.fame2',
-    label: 'influencer, fame 2 (ring light, panels)',
-    phase: 'alive',
-    action: null,
-    inBed: false,
-    direct: true,
-  },
-  {
-    name: 'pose.influencer.fame4',
-    label: 'influencer, fame 4 (studio)',
-    phase: 'alive',
-    action: null,
-    inBed: false,
-    direct: true,
-  },
   { name: 'pose.egg', label: 'egg (8.1)', phase: 'egg', action: null, inBed: false },
   { name: 'pose.hatch', label: 'hatching (8.1)', phase: 'alive', action: null, inBed: false, direct: true },
   // Played by the UI when a birthday is waiting (8.5), with only the smile and the blush.

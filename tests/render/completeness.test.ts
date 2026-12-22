@@ -99,6 +99,14 @@ const SITUATIONS: Situation[] = [
     art,
     fame: FAME_LOOKS.crowdFrom,
   })),
+  // The influencer's setups by fame (5.8): with the ring light and the panels, in the studio.
+  ...[FAME_LOOKS.panelsFrom, FAME_LOOKS.studioFrom].map((fame) => ({
+    phase: 'alive' as const,
+    action: 'influencer' as const,
+    inBed: false,
+    asleep: false,
+    fame,
+  })),
   // The three restaurants (5.9), picked by the moment the meal starts.
   ...RESTAURANT_STARTS.map((startedAt) => ({
     phase: 'alive' as const,
