@@ -64,6 +64,17 @@ describe('cosmetic effects (real time, 500 ms frames)', () => {
     expect([0, 500, 1000, 1500, 1999, 2000].map(at)).toEqual([first, second, first, second, second, null]);
   });
 
+  it('a stream’s result (5.8): two frames twice, done after 2 s, like the cure', () => {
+    for (const look of ['climb', 'viral', 'badBuzz'] as const) {
+      const [first, second] = BACK_HOME[look];
+      expect(BACK_HOME[look]).toEqual([first, second, first, second]);
+      expect(first, look).toBe(`fx.fame.${look}.1`);
+      expect(second, look).toBe(`fx.fame.${look}.2`);
+      const at = (t: number) => backHomeSprite({ look, at: 0 }, t);
+      expect([0, 500, 1000, 1500, 1999, 2000].map(at), look).toEqual([first, second, first, second, second, null]);
+    }
+  });
+
   it('the farewell (pose.farewell) lasts 17.5 s', () => {
     expect(DEPARTURE_MS).toBe(17_500);
   });

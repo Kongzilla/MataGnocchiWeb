@@ -245,6 +245,7 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 - **Burnout:** a stream started at Fame 5 (read before the roll) also costs 0.5 Happiness, which can overdraw it and take Intelligence (4.3, `4-passive.md`). One that only reaches 5 with its roll doesn't.
 - **The order at completion:** the pay, the roll and its Fame, Hunger, Hygiene, the burnout; then the count of the Fame decay starts over (4.11, `4-passive.md`). A cancelled stream changes nothing, the count included.
 - A stream waiting in the queue (5.1) starts at its turn whatever the Fame by then, and pays the Fame at its completion.
+- **How a stream went shows** when the pet is back home (real time, 9.5, `9-interface.md`), for 2 s, like the cure (5.7): a climb gives a flat blue thumb up and two small blue "subscriber +" icons (a minimal person with a plus) around its head; viral gives yellow stars and four blue "subscriber +"; a bad buzz gives a red thumb down and two red "subscriber −". Nothing shows when nothing happened. The look follows the roll, so a climb at Fame 5 still shows. A busk that raises the Fame (above) shows the climb's. Not if another action, a birthday cake, the bed or a head shake comes first.
 
 **What they look like** (nothing covers the eyes or the mouth; the furniture, the ground and the passers-by stay still in the head shake):
 - **Desk job** (12 s loop, 4 s each). No glasses (the nerd keeps its own).
