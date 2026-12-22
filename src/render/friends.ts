@@ -57,6 +57,7 @@ export function drinksParty(startedAt: number, petType: PetType, hair: HairStyle
         action: null,
         actionStartedAt: null,
         art: 0,
+        fame: 0,
         shaking: false,
         sneezing: false,
       },

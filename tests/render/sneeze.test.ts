@@ -27,6 +27,7 @@ function look(o: Partial<Appearance> = {}): Appearance {
     action: null,
     actionStartedAt: null,
     art: 0,
+    fame: 0,
     shaking: false,
     sneezing: true,
     ...o,

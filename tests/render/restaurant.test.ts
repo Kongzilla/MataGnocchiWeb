@@ -24,6 +24,7 @@ const DINER: Appearance = {
   action: 'restaurant',
   actionStartedAt: 0,
   art: 0,
+  fame: 0,
   shaking: false,
   sneezing: false,
 };

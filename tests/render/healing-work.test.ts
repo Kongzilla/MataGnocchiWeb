@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { frameAt } from '../../src/render/animation';
 import type { Animation, PoseFrame } from '../../src/render/animation';
 import type { Appearance } from '../../src/render/appearance';
-import { composeAppearance } from '../../src/render/compose';
+import { actionPoseNames, composeAppearance } from '../../src/render/compose';
 import type { DrawCommand } from '../../src/render/compose';
 import { FRAME_MS, PET_SCREEN_ORIGIN, PROP_MAX, SCREEN_HEIGHT, SCREEN_WIDTH } from '../../src/render/constants';
 import { ANIMATIONS, LIBRARY, SCENERIES } from '../../src/render/sprites';
@@ -53,6 +53,7 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
     action: null,
     actionStartedAt: 0,
     art: 0,
+    fame: 0,
     shaking: false,
     sneezing: false,
     ...overrides,
@@ -423,6 +424,36 @@ describe('busking', () => {
     // 16 px a frame, rightward then leftward.
     expect(at(500).offset![0] - at(0).offset![0]).toBe(16);
     expect(at(6500).offset![0] - at(6000).offset![0]).toBe(-16);
+  });
+
+  it('from fame 3, busking asks for its famous crowd first (fame, milestone 10)', () => {
+    expect(actionPoseNames('busking', 5, 0, 3)).toEqual([
+      'pose.busking.art5.fame3',
+      'pose.busking.art5',
+      'pose.busking.art3.fame3',
+      'pose.busking.art3',
+      'pose.busking.fame3',
+      'pose.busking',
+    ]);
+    expect(actionPoseNames('busking', 0, 0, 5)).toEqual(['pose.busking.fame3', 'pose.busking']);
+    expect(actionPoseNames('busking', 5, 0, 2.5)).toEqual(['pose.busking.art5', 'pose.busking.art3', 'pose.busking']);
+    expect(actionPoseNames('arts', 5, 0, 5)).toEqual(['pose.arts.art5', 'pose.arts.art3', 'pose.arts']);
+    for (const name of ['pose.busking.fame3', 'pose.busking.art3.fame3', 'pose.busking.art5.fame3'])
+      expect(ANIMATIONS.has(name), name).toBe(true);
+  });
+
+  it('a famous busker: the penne and the shell film it, the ravioli and the farfalle pass as usual', () => {
+    const famous = ANIMATIONS.get('pose.busking.fame3')!.frames;
+    const ids = (from: number) => famous.slice(from, from + 12).map((f) => passersBy(f)[0]!.id);
+    expect(ids(0)).toEqual(Array(12).fill('prop.busking.passerby.ravioli'));
+    expect(ids(24)).toEqual(Array(12).fill('prop.busking.passerby.farfalle'));
+    expect(ids(12)).toEqual(Array(12).fill('prop.busking.passerby.penne.phone'));
+    expect(ids(36)).toEqual(Array(12).fill('prop.busking.passerby.shell.phone'));
+    // They walk the same way as anyone else: only the picture changes, the phone held up above.
+    famous.forEach((f, i) => {
+      const [plain, star] = [passersBy(frames[i]!)[0]!, passersBy(f)[0]!];
+      expect(star.offset![0], `frame ${i}`).toBe(plain.offset![0]);
+    });
   });
 
   it('a coin flies into the case every 6 s and lands with a sparkle', () => {

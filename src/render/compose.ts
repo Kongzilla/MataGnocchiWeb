@@ -1,7 +1,7 @@
 import type { Animation, PoseFrame, PropAnchor, Slot } from './animation';
 import type { Appearance } from './appearance';
 import type { ActionId } from '../sim/types';
-import { ART_POSES, SHAKE_CROSS_BESIDE_SULK_LINES } from './constants';
+import { ART_POSES, FAME_LOOKS, SHAKE_CROSS_BESIDE_SULK_LINES } from './constants';
 import { RECOLORS } from './palette';
 import type { Recolor } from './palette';
 import { mirrorAround, mirrorSprite, turnAround, turnSprite } from './sprite';
@@ -341,16 +341,19 @@ export function composeAppearance(
 const PHASE_POSES = { egg: 'pose.egg', departed: 'pose.farewell', dead: 'pose.ghost' } as const;
 
 /**
- * The names an action's pose may have, best first: its Art variants the pet has reached, then the plain pose.
+ * The names an action's pose may have, best first: its Art variants the pet has reached, then the plain pose,
+ * each after its famous-crowd variant from fame 3 for busking (`FAME_LOOKS`).
  * The restaurant has only its three meals, picked by the moment it started (5.9).
  */
-export function actionPoseNames(action: ActionId, art: number, startedAt: number): string[] {
+export function actionPoseNames(action: ActionId, art: number, startedAt: number, fame = 0): string[] {
   const base = `pose.${action}`;
   if (action === 'restaurant') return [`${base}.${restaurantMenu(startedAt)}`];
   const byArt = (ART_POSES.actions as readonly ActionId[]).includes(action)
     ? ART_POSES.fromArt.filter((n) => art >= n).map((n) => `${base}.art${n}`)
     : [];
-  return [...byArt, base];
+  const names = [...byArt, base];
+  if (action !== 'busking' || fame < FAME_LOOKS.crowdFrom) return names;
+  return names.flatMap((n) => [`${n}.fame${FAME_LOOKS.crowdFrom}`, n]);
 }
 
 /**
@@ -373,7 +376,7 @@ export function pickAnimation(
   }
   if (a.action) {
     const startedAt = a.actionStartedAt ?? 0;
-    for (const name of actionPoseNames(a.action, a.art, startedAt)) {
+    for (const name of actionPoseNames(a.action, a.art, startedAt, a.fame)) {
       const anim = animations.get(name);
       if (!anim) continue;
       // Every evening with friends is a pose of its own (5.9): the one listed is only a sample.

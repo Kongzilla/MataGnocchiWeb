@@ -51,6 +51,7 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
     action: null,
     actionStartedAt: null,
     art: 0,
+    fame: 0,
     shaking: false,
     sneezing: false,
     ...overrides,

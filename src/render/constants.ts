@@ -135,10 +135,12 @@ export const ART_POSES = {
 } as const;
 
 /**
- * Fame seen (spec 5.8; a look, no rule): the stream's setup, at home with a webcam, then from `panelsFrom`
- * with the ring light and the LED panels (`pose.influencer.fame2`), from `studioFrom` in the studio (`.fame4`).
+ * Fame seen (spec 5.8, 5.9; a look, no rule): the stream's setup, at home with a webcam, then from `panelsFrom`
+ * with the ring light and the LED panels (`pose.influencer.fame2`), from `studioFrom` in the studio (`.fame4`);
+ * from `crowdFrom`, the busking crowd notices the pet (`pose.busking*.fame3`).
  */
 export const FAME_LOOKS = {
   panelsFrom: 2,
   studioFrom: 4,
+  crowdFrom: 3,
 } as const;

@@ -62,6 +62,8 @@ export interface Appearance {
   actionLengthMs?: number;
   /** The pet's Art, which picks the arts and busking poses (`ART_POSES`). */
   art: number;
+  /** The pet's fame, which the busking crowd shows (`FAME_LOOKS`). */
+  fame: number;
   /**
    * Shaking its head after a refusal (5.2): eyes closed, sad eyebrows and a red cross. Set by the
    * scene from the UI's head-shake effect; never from the game state.
@@ -145,6 +147,7 @@ export function appearanceFromState(s: GameState): Appearance {
     actionStartedAt: s.action?.startedAt ?? null,
     ...(s.action ? { actionLengthMs: s.action.endsAt - s.action.startedAt } : {}),
     art: s.stats.art,
+    fame: 0, // fame isn't a stat yet
     shaking: false,
     sneezing: s.phase === 'alive' && s.sneezing !== null,
   };

@@ -31,6 +31,7 @@ const EVENINGS = Array.from({ length: 13 * 7 * 3 }, (_, i): Appearance => {
     action: 'drinks',
     actionStartedAt: Date.UTC(2026, 0, 1) + i * 60_000,
     art: 0,
+    fame: 0,
     shaking: false,
     sneezing: false,
   };

@@ -25,6 +25,7 @@ function streamer(overrides: Partial<Appearance> = {}): Appearance {
     action: null,
     actionStartedAt: null,
     art: 0,
+    fame: 0,
     shaking: false,
     sneezing: false,
     ...overrides,
@@ -159,10 +160,10 @@ describe('the influencer pose (5.8)', () => {
   });
 
   it('nothing in front of the pet covers its eyes or its mouth, over every type and a few haircuts', () => {
-    for (const { name } of SETUPS) {
+    for (const { name, fame } of SETUPS) {
       for (const petType of PET_TYPES) {
         for (const look of [{ hair: 'sideSweep', mustache: true }, { hair: 'sidePonytail' }] as const) {
-          const a = streamer({ petType, ...look });
+          const a = streamer({ petType, fame, ...look });
           pose(name).frames.forEach((f, i) => {
             const cmds = composeAppearance(a, f, LIBRARY, [...PET_SCREEN_ORIGIN]);
             const front = new Set(cmds.filter((c) => c.layer === 'propFront' || c.layer === 'front').flatMap(pixels));
