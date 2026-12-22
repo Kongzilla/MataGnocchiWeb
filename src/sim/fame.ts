@@ -1,4 +1,4 @@
-import { INFLUENCER, STAT_STEP } from './constants';
+import { BUSKING_FAME, INFLUENCER, STAT_STEP } from './constants';
 import type { FameResult } from './types';
 
 /** The percent chances of a stream's results at this Fame (5.8): each gains `perStep` per 0.5 Fame. */
@@ -29,3 +29,8 @@ export const FAME_CHANGE: Readonly<Record<FameResult, number>> = {
   climb: INFLUENCER.climb.fame,
   badBuzz: INFLUENCER.badBuzz.fame,
 };
+
+/** The percent chance that a busk raises the Fame at this Art (5.8), from the adult cake. */
+export function buskingFameChance(art: number): number {
+  return BUSKING_FAME.chance + BUSKING_FAME.perArtStep * (art / STAT_STEP);
+}

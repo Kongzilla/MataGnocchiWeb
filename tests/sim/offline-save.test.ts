@@ -70,6 +70,9 @@ const COMMANDS: Command[] = (
     [born + 16 * H, (s, now) => debugSetField(s, now, 'age', ADULT_FROM_AGE)],
     [born + 16 * H + 5, celebrateBirthday],
     ...[0, 1, 2, 3, 4, 5].map((k): Command => [born + 16 * H + k * 7_000 + 17, act('coffee')]),
+    // A stream and an adult busk (5.8): the rolls of the fame.
+    [born + 16 * H + 2 * MINUTE_MS + 3_003, act('influencer')],
+    [born + 16 * H + 15 * MINUTE_MS + 4_004, act('busking')],
     // Happiness 0.5 at 5 min caps Energy at 3.5 (4.5): it is 2.5 at 160 min, below the bed's 3.
     [born + 160 * MINUTE_MS + 17_000, goToBed],
     [born + 400 * MINUTE_MS + 42_500, wakeUp],
@@ -263,10 +266,14 @@ describe('3.1 Offline catch-up', () => {
   it('gives the same result as live simulation over the same period', () => {
     const completed = new Set<string>();
     let randomSleeps = 0;
+    let adultBusks = 0;
     // Seed 14 falls asleep at random 4 times (a 10% roll each hour of the sad stretch, 4.3).
     for (const seed of [1, 2, 3, 14]) {
       const offline = runOffline(seed);
       for (const e of offline.events) if (e.type === 'actionCompleted') completed.add(e.action);
+      adultBusks += offline.events.filter(
+        (e) => e.type === 'actionCompleted' && e.action === 'busking' && e.at > born + 16 * H,
+      ).length;
       const types = new Set(offline.events.map((e) => e.type));
       // The scenario really exercises the lifecycle.
       for (const t of [
@@ -289,9 +296,12 @@ describe('3.1 Offline catch-up', () => {
         expect(live.events).toEqual(offline.events);
       }
     }
-    // Walks (random roll) and coffees (the coffee log) really run in the scenario.
+    // Walks (random roll), coffees (the coffee log), a stream and an adult busk (the fame's rolls) really
+    // run in the scenario.
     expect(completed).toContain('walk');
     expect(completed).toContain('coffee');
+    expect(completed).toContain('influencer');
+    expect(adultBusks).toBeGreaterThan(0);
     expect(randomSleeps).toBeGreaterThan(0); // in some seeds
   });
 

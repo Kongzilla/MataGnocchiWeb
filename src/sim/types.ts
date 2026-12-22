@@ -356,7 +356,7 @@ export type SimEvent =
       changes: Partial<Record<StatKey, number>>;
       /** How an evening with friends went (5.9). Only the drinks have one. */
       evening?: EveningMood;
-      /** How a stream went (5.8), when something happened. Only the influencer has one. */
+      /** How the Fame went (5.8), when something happened: a stream's result, or a busk's climb. */
       fame?: FameResult;
     }
   | { type: 'actionCancelled'; at: number; action: ActionId }

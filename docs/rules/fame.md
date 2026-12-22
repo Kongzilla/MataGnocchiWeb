@@ -13,6 +13,9 @@ Milestone 10, part 2 (spec 2, 4.11, 8.4, 9.2; `stats.fame`, `timers.fameDecay`).
 - **The queue:** no refusal from the Fame; a stream waiting while the Fame drops still starts at its turn and pays the Fame at its completion.
 - **The look** follows the Fame live (`actionPoseNames`): the studio from 4, the ring light and the panels from 2, else at home.
 
+## Busking
+- From the adult cake, a busk draws a second number right after its pay's (`buskingFameChance`, 5% + 2% per 0.5 Art at completion): +0.5 Fame on a hit, and the event's `fame: 'climb'` (the climb's look back home, even at Fame 5 where nothing changes). Before the cake nothing is drawn for it. It doesn't reset the decay's count.
+
 ## The decay
 - **The count** is the conditional `fameDecay` timer: on from the adult cake (`isAdult`, in `currentPeriod`), never in `isPaused`, so it runs asleep too. 12 h a step, −0.5 Fame, stopping at 0 (Fame has no overflow).
 - **Only a completed stream** resets it to 0. Busking, even when it raises the fame, doesn't.

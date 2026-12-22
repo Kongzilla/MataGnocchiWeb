@@ -573,6 +573,12 @@ export const INFLUENCER = {
   burnout: { atFame: 5, happiness: -0.5 },
 } as const;
 
+/**
+ * Busking and fame (5.8): from the adult cake, a second roll after the pay's, always drawn: `chance`
+ * percent, `perArtStep` more per 0.5 Art at completion, for `fame` more Fame.
+ */
+export const BUSKING_FAME = { chance: 5, perArtStep: 2, fame: 0.5 } as const;
+
 /** Percent chances of 0, 1, 2, 3, 4, 5 and 6 coins for one busk. */
 export type BuskingPayRow = readonly [number, number, number, number, number, number, number];
 /**

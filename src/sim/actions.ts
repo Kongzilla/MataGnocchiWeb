@@ -1,4 +1,4 @@
-import { bedEnergyLimit, isAsleep, isBusy, napEnergyLimit } from './conditions';
+import { bedEnergyLimit, isAdult, isAsleep, isBusy, napEnergyLimit } from './conditions';
 import {
   ACTIVE_CALM_MAX_ENERGY,
   ACTIVITY_PACE,
@@ -7,6 +7,7 @@ import {
   ARTS_ARTISTIC,
   BATH,
   BUSKING,
+  BUSKING_FAME,
   BUSKING_PAY,
   BURGER_WORKOUT_CUT_MS,
   CAKE_HAPPINESS_BONUS,
@@ -64,7 +65,7 @@ import {
 } from './constants';
 import type { BuskingPayRow, JobId } from './constants';
 import { birthdayPending, checkHealthDeath, rollNewHaircut, updateFitnessBonus } from './lifecycle';
-import { FAME_CHANGE, streamResult } from './fame';
+import { FAME_CHANGE, buskingFameChance, streamResult } from './fame';
 import { cureIllness, stopSneezing } from './illness';
 import { queueSlots, trimQueue } from './queue';
 import { randomFloat, randomInt } from './rng';
@@ -1201,6 +1202,11 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, events: S
     }
     case 'busking':
       pay(s, buskingPay(s.stats.art, randomFloat(s)));
+      // From the adult cake, a second roll, always drawn (Fame 5 too): a talented busker gets noticed.
+      if (isAdult(s) && randomFloat(s) * 100 < buskingFameChance(s.stats.art)) {
+        changeStat(s, 'fame', BUSKING_FAME.fame);
+        c.fame = 'climb';
+      }
       buskingEnergy(s, at);
       changeStat(s, 'hygiene', BUSKING.hygiene); // nothing at Hygiene 0 (artistic): no overflow (4.0)
       return;

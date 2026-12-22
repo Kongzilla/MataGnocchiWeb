@@ -213,6 +213,7 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 | Hunger | −0.5 | −0.5 | 0 | −0.5 |
 
 - **Busking Energy comes in pairs:** a busk is free unless it completes less than 12 h after the last free busk that isn't paired yet. Then it costs 0.5 Energy (it overflows and can make the pet collapse, 4.0, 4.5, `4-passive.md`) and pairs with it; otherwise it is free and becomes the unpaired one. So 4 busks within 12 h cost 1 Energy, 3 cost 0.5, and one per 12 h costs nothing. A busk exactly 12 h later counts as free. Cancelled busks don't count.
+- **Busking and Fame:** from the adult birthday cake (8.5, `8-lifecycle.md`), a second roll after the pay's, always drawn (Fame 5 included): 5%, +2% per 0.5 Art at completion (25% at Art 5), for +0.5 Fame. A talented busker gets noticed. It doesn't start the count of the Fame decay over (4.11, `4-passive.md`). Before the cake, only the pay is rolled.
 - **Busking pay:** one roll at completion, against the chances for the pet's Art at that moment. Columns are the coins earned, cells the chances (– is 0%). From Art 1 a busk always pays at least 1 coin. No pet type changes it.
 
 | Art | 0 | 1 | 2 | 3 | 4 | 5 | 6 | Average |

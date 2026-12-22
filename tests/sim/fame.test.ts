@@ -12,6 +12,7 @@ import {
   jobLevel,
   startAction,
   statShown,
+  buskingFameChance,
   streamChances,
   streamResult,
 } from '../../src/sim';
@@ -29,6 +30,7 @@ import {
   pet,
   petWithCakes,
   rigNextRoll,
+  rigNextRolls,
   rollsAtCompletion,
   runTo,
   setStats,
@@ -269,3 +271,49 @@ function performNothing(s: GameState, end: number): void {
   rigNextRoll(s, NOTHING);
   advanceTo(s, end);
 }
+
+describe('busking raises fame (5.8)', () => {
+  const PAY = 0.5; // any pay
+
+  it('the chance by Art', () => {
+    expect(buskingFameChance(0)).toBe(5);
+    expect(buskingFameChance(2.5)).toBe(15);
+    expect(buskingFameChance(5)).toBe(25);
+  });
+
+  it('a young busker draws only its pay', () => {
+    const young = pet('regular', { ...WELL });
+    expect(rollsAtCompletion(young, young.lastSeenAt, 'busking')).toBe(1);
+    const grown = adult('regular', { ...WELL });
+    expect(rollsAtCompletion(grown, grown.lastSeenAt, 'busking')).toBe(2);
+  });
+
+  it('a hit gives 0.5 fame and the climb look', () => {
+    const s = adult('regular', { ...WELL, art: 5, fame: 1 });
+    const hit = completed(performWithRoll(s, s.lastSeenAt, 'busking', [PAY, 0.248]));
+    expect(s.stats.fame).toBe(1.5);
+    expect(hit).toMatchObject({ fame: 'climb' });
+    const t = adult('regular', { ...WELL, art: 5, fame: 1 });
+    const miss = completed(performWithRoll(t, t.lastSeenAt, 'busking', [PAY, 0.25]));
+    expect(t.stats.fame).toBe(1);
+    expect(miss).not.toHaveProperty('fame');
+  });
+
+  it('at fame 5 a hit still shows', () => {
+    const s = adult('regular', { ...WELL, art: 5, fame: 5 });
+    expect(completed(performWithRoll(s, s.lastSeenAt, 'busking', [PAY, 0.01]))).toMatchObject({ fame: 'climb' });
+    expect(s.stats.fame).toBe(5);
+  });
+
+  it('busking leaves the decay count alone', () => {
+    const s = adult('regular', { ...WELL, art: 5, fame: 2 });
+    runTo(s, 100);
+    const end = begin(s, s.lastSeenAt, 'busking');
+    advanceTo(s, end - 1);
+    rigNextRolls(s, [PAY, 0.01]);
+    const before = s.timers.fameDecay!;
+    advanceTo(s, end);
+    expect(s.stats.fame).toBe(2.5);
+    expect(s.timers.fameDecay).toBeGreaterThan(before);
+  });
+});

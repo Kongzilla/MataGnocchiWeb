@@ -17,7 +17,7 @@ Simulation core, pure TypeScript.
 - `sleep.ts`: collapse, away bedtime, auto-wake, random sleep
 - `lifecycle.ts`: age, the age steps and birthdays, lifespan bonuses, egg, hatch, deaths, reset, the next type by the age at death
 - `illness.ts`: the illness: the roll, the sneezing, what its strike takes, the old pet's spared Happiness, the cure
-- `fame.ts`: the influencer's chances by Fame and its one roll (`streamChances`, `streamResult`), what each result does (`FAME_CHANGE`)
+- `fame.ts`: the influencer's chances by Fame and its one roll (`streamChances`, `streamResult`), what each result does (`FAME_CHANGE`), busking's chance of raising it (`buskingFameChance`)
 - `queue.ts`: the action queue: its slots, what cuts or clears it
 - `actions.ts`: section 5 actions: durations, cooldowns, refusals, effects, type modifiers, busy info
 - `simulate.ts`: `advanceTo`
