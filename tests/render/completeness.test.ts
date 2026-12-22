@@ -107,6 +107,16 @@ const SITUATIONS: Situation[] = [
     asleep: false,
     startedAt,
   })),
+  // A famous pet's sunglasses (fame 5, milestone 10) at the restaurants and the drinks.
+  ...RESTAURANT_STARTS.map((startedAt) => ({
+    phase: 'alive' as const,
+    action: 'restaurant' as const,
+    inBed: false,
+    asleep: false,
+    startedAt,
+    fame: FAME_LOOKS.sunglassesFrom,
+  })),
+  { phase: 'alive', action: 'drinks', inBed: false, asleep: false, fame: FAME_LOOKS.sunglassesFrom },
 ];
 
 /** The looks to walk at each age: none shows before 20, then every haircut (with the mustache). */

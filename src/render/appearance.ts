@@ -62,7 +62,7 @@ export interface Appearance {
   actionLengthMs?: number;
   /** The pet's Art, which picks the arts and busking poses (`ART_POSES`). */
   art: number;
-  /** The pet's fame, which the busking crowd shows (`FAME_LOOKS`). */
+  /** The pet's fame, which the busking crowd and the outings show (`FAME_LOOKS`). */
   fame: number;
   /**
    * Shaking its head after a refusal (5.2): eyes closed, sad eyebrows and a red cross. Set by the

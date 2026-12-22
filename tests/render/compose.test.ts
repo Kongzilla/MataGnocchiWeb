@@ -3,7 +3,7 @@ import type { Animation, PoseFrame } from '../../src/render/animation';
 import type { Appearance } from '../../src/render/appearance';
 import { LAYERS, composeAppearance, composePet, petParts, pickAnimation } from '../../src/render/compose';
 import type { PartRequest } from '../../src/render/compose';
-import { ART_POSES } from '../../src/render/constants';
+import { ART_POSES, FAME_LOOKS } from '../../src/render/constants';
 import { RECOLORS } from '../../src/render/palette';
 import { buildLibrary, defineSprite, mirrorAround, turnAround } from '../../src/render/sprite';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
@@ -705,6 +705,64 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
         }
       }
     }
+  });
+
+  describe('sunglasses at fame 5 (milestone 10)', () => {
+    const famous = (overrides: Partial<Appearance> = {}) =>
+      look({ fame: FAME_LOOKS.sunglassesFrom, action: 'restaurant', actionStartedAt: 0, ...overrides });
+    const tired = { ...look().statuses, tired: true };
+
+    it('sunglasses at fame 5, only at the restaurant and the drinks', () => {
+      expect(ids(famous())).toContain('typeTrait:trait.sunglasses@eyes');
+      expect(ids(famous({ action: 'drinks' }))).toContain('typeTrait:trait.sunglasses@eyes');
+      expect(ids(famous({ fame: 4.5 })).join()).not.toMatch(/sunglasses/);
+      for (const action of ['cinema', 'barber', 'spa', 'busking', null] as const) {
+        expect(ids(famous({ action, actionStartedAt: action ? 0 : null })).join(), String(action)).not.toMatch(
+          /sunglasses/,
+        );
+      }
+    });
+
+    it('the dark lenses cover the eyes, the dark circles too (hidden behind them)', () => {
+      expect(ids(famous({ statuses: tired })).join()).not.toMatch(/darkCircles/);
+      expect(ids(look({ fame: FAME_LOOKS.sunglassesFrom, statuses: tired }))).toContain(
+        'status:status.darkCircles@eyes',
+      );
+      for (const petType of PET_TYPES) {
+        for (const wired of [false, true]) {
+          const a = famous({ petType, statuses: { ...tired, wired } });
+          const cmds = composeAppearance(a, UP, LIBRARY, [80, 120]);
+          const top = topmost(cmds);
+          for (const eyes of cmds.filter((c) => c.layer === 'eyes')) {
+            for (const p of pixels(eyes)) expect(top.get(p), `${petType} ${wired} ${p}`).toMatch(/^trait\.sunglasses/);
+          }
+        }
+      }
+    });
+
+    it('the nerd wears dark lenses instead of its glasses, wired too', () => {
+      for (const wired of [false, true]) {
+        const parts = ids(famous({ petType: 'nerd', statuses: { ...look().statuses, wired } }));
+        expect(parts).toContain('typeTrait:trait.sunglasses.nerd@eyes');
+        expect(parts.join()).not.toMatch(/trait\.glasses/);
+      }
+    });
+
+    it('no haircut covers the sunglasses; the eyebrow ring and the headband stay', () => {
+      for (const hair of HAIR_STYLES) {
+        for (const petType of PET_TYPES) {
+          const cmds = composeAppearance(famous({ petType, hair, ageStage: 'adult' }), UP, LIBRARY, [80, 120]);
+          const top = topmost(cmds);
+          const glasses = cmds.filter((c) => c.sprite.name.startsWith('trait.sunglasses'));
+          expect(glasses, `${hair} ${petType}`).toHaveLength(1);
+          for (const p of pixels(glasses[0]!))
+            expect(top.get(p), `${hair} ${petType} ${p}`).not.toMatch(/^trait\.hair\./);
+          const names = cmds.map((c) => c.sprite.name);
+          if (petType === 'artistic') expect(names).toContain('trait.eyebrowRing');
+          if (petType === 'active') expect(names).toContain('trait.headband');
+        }
+      }
+    });
   });
 
   it('the sulk lines float at the upper left, the béret leans to the right', () => {

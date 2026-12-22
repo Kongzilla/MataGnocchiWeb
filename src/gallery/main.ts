@@ -70,7 +70,7 @@ const composer = {
   /** The look rolled for the pet (7.3), shown from the adult stage. */
   hair: DEFAULT_LOOK.hair as HairStyle,
   mustache: DEFAULT_LOOK.mustache,
-  /** The pet's fame (milestone 10), for the busking crowd (`FAME_LOOKS`). */
+  /** The pet's fame (milestone 10), for the busking crowd and the sunglasses (`FAME_LOOKS`). */
   fame: 0,
   statuses: {
     depressed: false,
@@ -778,6 +778,7 @@ function composerSection(): HTMLElement {
             [FAME_LOOKS.panelsFrom, `${FAME_LOOKS.panelsFrom} (streams with the ring light and the panels)`],
             [FAME_LOOKS.crowdFrom, `${FAME_LOOKS.crowdFrom} (the busking crowd notices it)`],
             [FAME_LOOKS.studioFrom, `${FAME_LOOKS.studioFrom} (streams in the studio)`],
+            [FAME_LOOKS.sunglassesFrom, `${FAME_LOOKS.sunglassesFrom} (sunglasses at the restaurant and the drinks)`],
           ],
           composer.fame,
           (v) => {

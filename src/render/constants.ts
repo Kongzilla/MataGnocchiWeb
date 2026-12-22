@@ -137,10 +137,13 @@ export const ART_POSES = {
 /**
  * Fame seen (spec 5.8, 5.9; a look, no rule): the stream's setup, at home with a webcam, then from `panelsFrom`
  * with the ring light and the LED panels (`pose.influencer.fame2`), from `studioFrom` in the studio (`.fame4`);
- * from `crowdFrom`, the busking crowd notices the pet (`pose.busking*.fame3`).
+ * from `crowdFrom`, the busking crowd notices the pet (`pose.busking*.fame3`); from `sunglassesFrom`, it wears
+ * sunglasses at the outings of `sunglassesOn`.
  */
 export const FAME_LOOKS = {
   panelsFrom: 2,
   studioFrom: 4,
   crowdFrom: 3,
+  sunglassesFrom: 5,
+  sunglassesOn: ['restaurant', 'drinks'],
 } as const;
