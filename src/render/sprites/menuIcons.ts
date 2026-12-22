@@ -497,6 +497,22 @@ export const ITEM_BUSKING = icon('icon.item.busking', [
   '............',
 ]);
 
+/** Influencer: a camera recording, its red dot lit. */
+export const ITEM_INFLUENCER = icon('icon.item.influencer', [
+  '............',
+  '............',
+  '...kkkk.....',
+  '.kkkggkkkkk.',
+  'kggggggggggk',
+  'kgrrgkkggggk',
+  'kgrrkcckgggk',
+  'kgggkcukgggk',
+  'kggggkkggggk',
+  'kGGGGGGGGGGk',
+  '.kkkkkkkkkk.',
+  '............',
+]);
+
 /** Restaurant: a plate of pasta, a fork standing behind it. */
 export const ITEM_RESTAURANT = icon('icon.item.restaurant', [
   '.......k.k.k',
@@ -608,6 +624,7 @@ export const MENU_ICON_SPRITES: readonly Sprite[] = [
   ITEM_DESK_JOB,
   ITEM_MANUAL_LABOR,
   ITEM_BUSKING,
+  ITEM_INFLUENCER,
   ITEM_RESTAURANT,
   ITEM_CINEMA,
   ITEM_DRINKS,

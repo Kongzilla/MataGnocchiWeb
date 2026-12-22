@@ -46,6 +46,7 @@ export const PALETTE = {
   J: { name: 'pale ill gnocchi highlight', hex: '#f0f3d3' },
   f: { name: 'fever', hex: '#f7a877' },
   F: { name: 'fever line', hex: '#d9482e' },
+  t: { name: 'gold', hex: '#d9a520' },
 } as const satisfies Record<string, PaletteColor>;
 
 export type PaletteKey = keyof typeof PALETTE;
