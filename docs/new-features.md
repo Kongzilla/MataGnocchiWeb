@@ -1,6 +1,6 @@
 # New features: agreed design and roadmap
 
-Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 9 and part 1 of milestone 10 (illness) are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
+Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 10 are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
 
 **How to use this file**
 - `docs/spec/` stays the source of truth for what the game does. When a milestone below is built, its rules move into the spec, with the code and the tests, and its section here is deleted.
@@ -20,47 +20,12 @@ Agreed with the user on 2026-12-18, after a full review against the spec as of b
 | 9, part 2 (done) | The Outings category, cinema, barber, spa (spec 5.9, 7.1, 9.3) | Ordinary timed actions: mostly art. A new light effect for the cinema |
 | 9, part 3 (done) | Restaurant, drinks with friends (spec 5.9, 7.1, 9.3) | The most art, and the random looks |
 | 10, part 1 (done) | Illness (spec 4.1, 4.10, 5.2, 5.7, 7.1, 7.2, 9.2, 9.3) | A new system. It needs the hospital and the vitamins |
-| 10, part 2 | Fame | A new stat and a new job |
+| 10, part 2 (done) | Fame (spec 2, 4.11, 5.8, 5.9, 8.4, 9.2, 9.3) | A new stat and a new job |
 | 11 | Board games | First minigames: they pay for the shared minigame code. Start with rock paper scissors, which reuses the existing faces |
 | 12 | Cooking | The most new art |
 | 13 | Notifications | Needs the installed app (6) and a small server. Independent of 7 to 12, so it can move earlier |
 
 Each milestone, or part of one, gets its own branch, its own plan and its own pull request. Milestones 11 and 12 are big enough to split further.
-
----
-
-## Milestone 10, part 2: fame
-
-### Fame: decided
-- **Fame** is a new stat from 0 to 5, starting at 0, shown on the stats screen only from the adult cake.
-- **Influencer**, a new job from the adult cake: 8 min, 1 h cooldown. It costs −0.5 Hygiene and −0.5 Hunger, no Energy.
-- **Pay:** 1 coin per full point of fame, counted before the roll.
-- **One roll per stream,** one result at most:
-
-| Fame | Viral (+1) | Climb (+0.5) | Bad buzz (−0.5) |
-|---|---|---|---|
-| 0 | 5% | 15% | – |
-| 1 | 7% | 19% | 10% |
-| 2 | 9% | 23% | 10% |
-| 3 | 11% | 27% | 10% |
-| 4 | 13% | 31% | 10% |
-| 5 | 15% | 35% | 10% |
-
-  Viral gains 1% and the climb 2% per 0.5 fame. Bad buzz is a flat 10%, only from fame 1.
-- **Burnout:** at fame 5, each stream also costs 0.5 Happiness.
-- **Busking** can raise fame too: 5%, +2% per 0.5 fame, for +0.5.
-- **Decay:** −0.5 for every 12 h without a stream, from the adult cake. Only streaming resets it.
-- **Job level** (spec 5.8): fame × 2.
-- **Inherited** like the other trained stats: +0.5 from fame 4 or 4.5, +1 at 5.
-- Coffee haste doesn't apply (it is work). At Hygiene 0 every type refuses, the artistic type included.
-- Simulated with perfect play, the median pet reaches fame 5 in 30 streams (17 for the luckiest 10%, 49 for the unluckiest), about 2 days of real time.
-
-### To confirm
-
-| Gap | Suggested default |
-|---|---|
-| Can busking raise fame before the adult cake, when fame is hidden | No |
-| The look of the influencer job | Draft with the user |
 
 ---
 

@@ -82,6 +82,7 @@ export const STAT_ROWS: readonly StatRow[] = [
   { stat: 'fitness', label: 'Fitness', icon: 'icon.fitness', fill: 'r' },
   { stat: 'intelligence', label: 'Intelligence', icon: 'icon.intelligence', fill: 'm' },
   { stat: 'art', label: 'Art', icon: 'icon.art', fill: 'p' },
+  { stat: 'fame', label: 'Fame', icon: 'icon.fame', fill: 't' },
 ];
 
 export function statRow(stat: BarStat): StatRow {

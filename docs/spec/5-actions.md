@@ -12,7 +12,7 @@
 - Refusal conditions (and money) are checked when the action starts. Money is charged when it completes.
 - If the pet dies (Health 0 or the natural death moment) during an action, the action is interrupted: no effect, no cost, no cooldown. A bath keeps the Hygiene already earned.
 - **Coffee haste:** an action started less than 1.5 h after a coffee completed (any coffee, 5.3) takes half its time. A later coffee restarts the 1.5 h; exactly 1.5 h after the last coffee, it is over.
-  - Every action but work (desk job, manual labor, busking): food (coffee included), activities (working out included), healing, outings, the power nap, the bath and washing hands.
+  - Every action but work (desk job, manual labor, busking, influencer): food (coffee included), activities (working out included), healing, outings, the power nap, the bath and washing hands.
   - It is measured when the action starts (an action running past the 1.5 h stays halved), and applied last, after the type durations and the Happiness pace (5.6), to the exact millisecond (no rounding: a 23-min reading takes 11 min 30 s). Cooldowns and effects don't change (a halved bath still gives +5 Hygiene, in steps of 2.5 s, 5.5).
   - The animation fits: a pose as long as its action (the meals, the drinks, ketchup, washing hands) plays twice as fast by showing every other frame, still one frame per 500 ms (7.1, `7-visuals.md`), so the food is still finished and the crumbs still fall. The other poses loop as usual. The busy clock follows the halved time (9.4, `9-interface.md`).
 
@@ -200,9 +200,10 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 | Desk job | 15 min | 4 h | 2 + floor(Intelligence) coins | −0.5 Energy, −1.5 Hygiene | Loops between typing on a laptop at a desk, drawing on a whiteboard, and making a coffee at a coffee machine (no effect). No glasses |
 | Manual labor | 15 min | 4 h, 15 min less per 0.5 Fitness (see below) | 1 + Fitness bonus − malus coins, never below 0 (see below) | Energy and Hunger by Fitness (see below), −2.5 Hygiene. Counts as exercise (4.6, `4-passive.md`) | Wears a hard hat. Loops between mining and using a jackhammer |
 | Busking | 10 min | 1 h 30 | 0 to 6 coins, by Art (table below), one roll at completion | −0.5 Energy for every second busk within 12 h (see below), −1.5 Hygiene (at Hygiene 0, for the artistic type, nothing) | The pet plays the guitar and sings into a microphone on a mic stand, eyes closed, with music notes flying around it. Behind it are a bench and a bush, and a very small Eiffel Tower in the far background. Passers-by walk past in front |
+| Influencer | 8 min | 1 h | floor(Fame) coins, read before the roll (so 0 below Fame 1) | One roll at completion changes the Fame (below); −0.5 Hunger, −0.5 Hygiene, no Energy. At Fame 5, burnout (below). Only from the adult birthday cake (8.5, `8-lifecycle.md`) | Streams from a gaming desk (see below) |
 
 - Desk job pay uses only Intelligence. Manual labor pay uses only Fitness.
-- **Job level** (display only, 9.3, `9-interface.md`): each job has a level from 0 to 10, twice its stat (one level per 0.5): desk job → Intelligence, manual labor → Fitness, busking → Art. It shows how much the pet's skill counts for that job and changes no rule, pay or cooldown.
+- **Job level** (display only, 9.3, `9-interface.md`): each job has a level from 0 to 10, twice its stat (one level per 0.5): desk job → Intelligence, manual labor → Fitness, busking → Art, influencer → Fame. It shows how much the pet's skill counts for that job and changes no rule, pay or cooldown.
 - **Manual labor and Fitness:** the pay is 1 coin plus a Fitness bonus: +1 from Fitness 2.5, +2 at Fitness 5 (the highest bonus reached, they don't add up: Fitness 0 to 2 → 1 coin, 2.5 to 4.5 → 2, 5 → 3). Then the malus (below) applies, and the pay never goes below 0. The cooldown is 4 h minus 15 min per 0.5 Fitness: 4 h at Fitness 0, 3 h 45 at 0.5, 2 h 45 at 2.5, 1 h 30 at 5. Both use the Fitness when the job completes.
 - **Manual labor costs** also depend on the Fitness when the job completes, the same for every type:
 
@@ -212,6 +213,7 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 | Hunger | −0.5 | −0.5 | 0 | −0.5 |
 
 - **Busking Energy comes in pairs:** a busk is free unless it completes less than 12 h after the last free busk that isn't paired yet. Then it costs 0.5 Energy (it overflows and can make the pet collapse, 4.0, 4.5, `4-passive.md`) and pairs with it; otherwise it is free and becomes the unpaired one. So 4 busks within 12 h cost 1 Energy, 3 cost 0.5, and one per 12 h costs nothing. A busk exactly 12 h later counts as free. Cancelled busks don't count.
+- **Busking and Fame:** from the adult birthday cake (8.5, `8-lifecycle.md`), a second roll after the pay's, always drawn (Fame 5 included): 5%, +2% per 0.5 Art at completion (25% at Art 5), for +0.5 Fame. A talented busker gets noticed. It doesn't start the count of the Fame decay over (4.11, `4-passive.md`). Before the cake, only the pay is rolled.
 - **Busking pay:** one roll at completion, against the chances for the pet's Art at that moment. Columns are the coins earned, cells the chances (– is 0%). From Art 1 a busk always pays at least 1 coin. No pet type changes it.
 
 | Art | 0 | 1 | 2 | 3 | 4 | 5 | 6 | Average |
@@ -229,6 +231,21 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
 | 5 | – | – | 10% | 20% | 35% | 25% | 10% | 4.05 |
 
 - **Manual labor malus:** −1 coin per full point of Energy below 2, measured when the job starts: Energy 1.5 → no malus, 1 or 0.5 → −1, 0 → −2.
+- **The influencer's roll** (one per stream, always drawn, Fame 5 included), against the Fame before it, one result at most. Viral gains 1% and the climb 2% per 0.5 Fame; bad buzz is a flat 10%, only from Fame 1. Fame stays within 0 to 5 (viral at 4.5 gives 5).
+
+| Fame | Viral (+1 Fame) | Climb (+0.5) | Bad buzz (−0.5) | Nothing |
+|---|---|---|---|---|
+| 0 | 5% | 15% | – | 80% |
+| 1 | 7% | 19% | 10% | 64% |
+| 2 | 9% | 23% | 10% | 58% |
+| 3 | 11% | 27% | 10% | 52% |
+| 4 | 13% | 31% | 10% | 46% |
+| 5 | 15% | 35% | 10% | 40% |
+
+- **Burnout:** a stream started at Fame 5 (read before the roll) also costs 0.5 Happiness, which can overdraw it and take Intelligence (4.3, `4-passive.md`). One that only reaches 5 with its roll doesn't.
+- **The order at completion:** the pay, the roll and its Fame, Hunger, Hygiene, the burnout; then the count of the Fame decay starts over (4.11, `4-passive.md`). A cancelled stream changes nothing, the count included.
+- A stream waiting in the queue (5.1) starts at its turn whatever the Fame by then, and pays the Fame at its completion.
+- **How a stream went shows** when the pet is back home (real time, 9.5, `9-interface.md`), for 2 s, like the cure (5.7): a climb gives a flat blue thumb up and two small blue "subscriber +" icons (a minimal person with a plus) around its head; viral gives yellow stars and four blue "subscriber +"; a bad buzz gives a red thumb down and two red "subscriber −". Nothing shows when nothing happened. The look follows the roll, so a climb at Fame 5 still shows. A busk that raises the Fame (above) shows the climb's. Not if another action, a birthday cake, the bed or a head shake comes first.
 
 **What they look like** (nothing covers the eyes or the mouth; the furniture, the ground and the passers-by stay still in the head shake):
 - **Desk job** (12 s loop, 4 s each). No glasses (the nerd keeps its own).
@@ -241,7 +258,12 @@ All-or-nothing: cancelling has no effect. Each job has its own cooldown.
   - **Jackhammer** (front view): on a concrete sidewalk beside a road with lane markings, a traffic cone at the left, three cinder blocks and a messy heap of bricks at the right. The body, the arms and the jackhammer shake while the legs stay put; dust puffs at the bit and cracks spread in the slab.
 - **Busking** (24 s loop): the guitar and the strumming of arts (5.6), eyes closed all along, the mouth open every other second. A black mic stand at the left, the mic just beside the face at mouth height; notes rise on both sides, some of them pink and gold from Art 3, with butterflies at Art 5, as in arts (5.6). An open guitar-shaped case lies at the right with coins in it: every 6 s a coin flies in and lands with a sparkle. The cane is put aside.
   - **Passers-by:** one at a time walks across the bottom of the screen, seen from behind (no faces), 16 px per frame, a new one every 6 s, in alternating directions: a ravioli, a penne with a red cap, a farfalle, a pasta shell with a béret. They are other pastas, never gnocchis: a normal-colored gnocchi beside a depressive pet would give its paler tint away.
+  - **A famous busker** (from Fame 3, 4.11, `4-passive.md`; a look only): the penne and the shell hold up a phone at their right as they cross, filming the pet; the ravioli and the farfalle pass as usual. Same speed, same order.
   - **The busking spot** is still (no scrolling, nothing in front): a sandy square, a green bench at the left, a bush at the right, two plane trees, and far behind a row of trees with a very small Eiffel Tower.
+- **Influencer** (16 s loop, 8 s each): one desk scene, the pet seated behind a black gaming desk facing the player, a purple light strip under its top, the racing chair's headrest of the video games (5.6) behind it. A keyboard and a mouse low on the desk, under the mouth; a monitor on the desk at the right, turned toward the pet so it never covers the face, showing the chat and the red dot of the live stream, with a small facecam in its corner; a podcast microphone on a short desk stand beside the face. The cane is put aside; the béret and the headband stay.
+  - **Working:** the left hand typing, the right one on the mouse, while talking.
+  - **Gaming:** a space shooter on the monitor, the pet leaning in, the left hand faster on the keys, talking; the boss blown up, a cheer at the end, both arms up beside the head.
+  - **The setup grows with the Fame** (a look only): below 2, at home, with a small webcam on the monitor, its red recording dot blinking; from 2, a ring light on a stand at the left with a camera in its middle, and hexagonal LED panels on the wall right above the pet, in a wave of pastel colors (light blue, violet, pink, mint) that move along every 2 s, their light catching the top of the chair and the monitor's top-left corner; from 4, the studio: a grey wall with two squares of dark acoustic foam in the upper corners, and a wooden floor.
 
 ### 5.9 Outings
 Paid treats, only from the adult birthday cake (8.5, `8-lifecycle.md`): before it, the menu doesn't show the category. All-or-nothing: cancelling has no effect and charges nothing.
@@ -290,3 +312,4 @@ Paid treats, only from the adult birthday cake (8.5, `8-lifecycle.md`): before i
 - **Barber look:** the pet sits facing us in a red barber chair with orange highlights, the hairdresser behind it: a square ravioli with a side parting, a curled mustache, a white coat and a bow tie. First the scissors, bits of hair flying, then a red hair dryer, the pet's eyes screwed shut. A sink and shampoo bottles on one side, a mirror on the other: never behind the pet, and it never shows it. The cane, the béret and the headband are put aside; the mustache stays.
 - **The new haircut sparkles** for 1 s: yellow stars around the head of the standing pet, when the barber is done (real time, 9.5, `9-interface.md`). Not if another action, a birthday cake, the bed or a head shake comes first.
 - **Spa look:** three places in turn, 4.5 s each, the pet's eyes closed: a sauna (on a wooden bench, a towel on its lap and another on its head, beside a hot stove), an outdoor hot spring in the snow (in the water up to the chin, the towel on its head), and a hot-stone massage (lying on a table under a sheet, three warm stones on its back, a ravioli masseur beside it). The cane is put aside, and the béret and the headband where the towel goes.
+- **Sunglasses** (a look only): from Fame 5, the pet wears sunglasses on its eyes at the restaurant and the drinks with friends, the only thing ever drawn over its eyes: a black frame over the hair and dark lenses; the nerd's round glasses get dark lenses instead (one pair). The dark circles don't show behind them; the sad eyebrows, the eyebrow ring and the headband stay. Not at the cinema, the barber or the spa, and never on the friends. They follow the Fame as it is: one that drops below 5 during the outing takes them off.

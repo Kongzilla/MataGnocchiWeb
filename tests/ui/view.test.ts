@@ -22,6 +22,18 @@ describe('stats screen (9.2)', () => {
     ]);
   });
 
+  it('the fame row shows from the adult cake, after Art (9.2)', () => {
+    const rows = (s: GameState) => statsView(s).rows.map(({ stat }) => stat);
+    expect(rows(pet())).not.toContain('fame');
+    const grown = adult();
+    expect(rows(grown)).toEqual(BAR_STATS);
+    expect(statsView(grown).rows.at(-1)).toMatchObject({ stat: 'fame', label: 'Fame', icon: 'icon.fame' });
+    setStats(grown, { health: 0 });
+    advanceTo(grown, grown.lastSeenAt + MINUTE_MS);
+    expect(grown.phase).toBe('dead');
+    expect(rows(grown)).toContain('fame');
+  });
+
   it('follows the stats', () => {
     const s = pet();
     setStats(s, { health: 5 });

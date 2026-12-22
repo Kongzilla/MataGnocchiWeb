@@ -21,7 +21,7 @@ import {
 } from '../../src/ui/constants';
 import { FRAME_MS, PET_SCREEN_ORIGIN } from '../../src/render/constants';
 import { cycleLength, tripCycle } from '../../src/render/sprites/idleTrip';
-import { T0, adult, begin, pet } from '../helpers';
+import { T0, adult, begin, pet, rigNextRoll, rigNextRolls } from '../helpers';
 import type { GameState, SimEvent } from '../../src/sim';
 import type { ControllerNotice } from '../../src/ui/controller';
 import { deadPet, departedPet, harness } from './helpers';
@@ -761,6 +761,91 @@ describe('the cure (4.10, 5.7)', () => {
     h.controller.update();
     expect(h.controller.state.ill).not.toBeNull();
     expect(h.controller.effects.backHome).toBeNull();
+  });
+});
+
+describe('the stream’s result back home (5.8)', () => {
+  /** A free adult at Fame 2, its Art 5: climb 9% to 32%, viral below 9%, bad buzz 32% to 42%. */
+  const streamer = () => {
+    const s = adult('regular', {
+      money: 20,
+      health: 5,
+      hunger: 4,
+      hygiene: 4,
+      energy: 4,
+      happiness: 4,
+      art: 5,
+      fame: 2,
+    });
+    s.hatchAnimationPending = false;
+    return harness(s);
+  };
+  /** Plays `id` to its end, the completion's rolls rigged. */
+  const play = (h: ReturnType<typeof harness>, id: 'influencer' | 'busking', rolls: number[]) => {
+    h.controller.command(id, (s, now) => startAction(s, now, id));
+    const end = h.controller.state.action!.endsAt;
+    h.advance(end - 1 - h.clock.t, 5000);
+    h.controller.update();
+    rigNextRolls(h.controller.state, rolls);
+    h.advance(MINUTE_MS, 1);
+    h.controller.update();
+  };
+  const around = (h: ReturnType<typeof harness>) =>
+    h.controller
+      .scene()
+      .map((c) => c.sprite.name)
+      .filter((n) => n.startsWith('fx.fame.'));
+
+  it('a stream shows its result for 2 s: climb, viral, bad buzz; nothing shows nothing', () => {
+    for (const [look, roll] of [
+      ['viral', 0.05],
+      ['climb', 0.2],
+      ['badBuzz', 0.35],
+    ] as const) {
+      const h = streamer();
+      play(h, 'influencer', [roll]);
+      expect(h.controller.state.action, look).toBeNull();
+      expect(h.controller.effects.backHome, look).toEqual({ look, at: h.real.t });
+      const seen: string[] = [];
+      for (let i = 0; i < 4; i++) {
+        seen.push(...around(h));
+        h.advance(0, 500);
+      }
+      expect(seen, look).toEqual([1, 2, 1, 2].map((n) => `fx.fame.${look}.${n}`));
+      expect(around(h), look).toEqual([]);
+    }
+    const h = streamer();
+    play(h, 'influencer', [0.99]);
+    expect(h.controller.effects.backHome).toBeNull();
+  });
+
+  it('a busk that raises fame shows the climb', () => {
+    const h = streamer();
+    play(h, 'busking', [0.5, 0.01]);
+    expect(h.controller.effects.backHome).toEqual({ look: 'climb', at: h.real.t });
+    const miss = streamer();
+    play(miss, 'busking', [0.5, 0.99]);
+    expect(miss.controller.effects.backHome).toBeNull();
+  });
+
+  it('a stream finished while the page was hidden shows on return, like the cure', () => {
+    const away = (h: ReturnType<typeof harness>, id: 'influencer' | 'doctor') => {
+      h.controller.command(id, (s, now) => startAction(s, now, id));
+      h.controller.setAway(true);
+      h.advance(2 * HOUR_MS, 2 * HOUR_MS);
+      h.controller.setAway(false);
+      h.controller.update();
+      return h.controller.effects.backHome;
+    };
+    const h = streamer();
+    rigNextRoll(h.controller.state, 0.2); // the completion is the next roll: nothing else draws in 8 min
+    const stream = away(h, 'influencer');
+    const s = adult('regular', { money: 50, health: 4, hunger: 5, hygiene: 5, energy: 5, happiness: 5 });
+    s.hatchAnimationPending = false;
+    debugFallIll(s, s.lastSeenAt, 'hunger');
+    const cure = away(harness(s), 'doctor');
+    expect(cure).not.toBeNull();
+    expect(stream).toEqual({ ...cure, look: 'climb' });
   });
 });
 

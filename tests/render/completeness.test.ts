@@ -3,7 +3,7 @@ import { sceneryOf } from '../../src/render/animation';
 import { ageTraits, petRecolor, shownStatuses } from '../../src/render/appearance';
 import type { AgeStage, Look, Appearance, VisualStatuses } from '../../src/render/appearance';
 import { actionPoseNames, petParts, pickAnimation } from '../../src/render/compose';
-import { ART_POSES } from '../../src/render/constants';
+import { ART_POSES, FAME_LOOKS } from '../../src/render/constants';
 import { ANIMATIONS, LIBRARY, SCENERIES } from '../../src/render/sprites';
 import { RESTAURANT_MENUS, restaurantMenu } from '../../src/render/sprites/restaurant';
 import { ACTION_IDS, HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
@@ -75,6 +75,7 @@ type Situation = {
   inBed: boolean;
   asleep: boolean;
   art?: number;
+  fame?: number;
   startedAt?: number;
 };
 const SITUATIONS: Situation[] = [
@@ -89,6 +90,23 @@ const SITUATIONS: Situation[] = [
   ...ART_POSES.actions.flatMap((action) =>
     ART_POSES.fromArt.map((art) => ({ phase: 'alive' as const, action, inBed: false, asleep: false, art })),
   ),
+  // The famous busking crowd (fame, milestone 10), at each Art.
+  ...[0, ...ART_POSES.fromArt].map((art) => ({
+    phase: 'alive' as const,
+    action: 'busking' as const,
+    inBed: false,
+    asleep: false,
+    art,
+    fame: FAME_LOOKS.crowdFrom,
+  })),
+  // The influencer's setups by fame (5.8): with the ring light and the panels, in the studio.
+  ...[FAME_LOOKS.panelsFrom, FAME_LOOKS.studioFrom].map((fame) => ({
+    phase: 'alive' as const,
+    action: 'influencer' as const,
+    inBed: false,
+    asleep: false,
+    fame,
+  })),
   // The three restaurants (5.9), picked by the moment the meal starts.
   ...RESTAURANT_STARTS.map((startedAt) => ({
     phase: 'alive' as const,
@@ -97,6 +115,16 @@ const SITUATIONS: Situation[] = [
     asleep: false,
     startedAt,
   })),
+  // A famous pet's sunglasses (fame 5, milestone 10) at the restaurants and the drinks.
+  ...RESTAURANT_STARTS.map((startedAt) => ({
+    phase: 'alive' as const,
+    action: 'restaurant' as const,
+    inBed: false,
+    asleep: false,
+    startedAt,
+    fame: FAME_LOOKS.sunglassesFrom,
+  })),
+  { phase: 'alive', action: 'drinks', inBed: false, asleep: false, fame: FAME_LOOKS.sunglassesFrom },
 ];
 
 /** The looks to walk at each age: none shows before 20, then every haircut (with the mustache). */
@@ -122,6 +150,7 @@ function appearance(
     action: sit.action,
     actionStartedAt: sit.action ? (sit.startedAt ?? 0) : null,
     art: sit.art ?? 0,
+    fame: sit.fame ?? 0,
     shaking: false,
     sneezing: false,
   };

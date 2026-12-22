@@ -70,6 +70,9 @@ const COMMANDS: Command[] = (
     [born + 16 * H, (s, now) => debugSetField(s, now, 'age', ADULT_FROM_AGE)],
     [born + 16 * H + 5, celebrateBirthday],
     ...[0, 1, 2, 3, 4, 5].map((k): Command => [born + 16 * H + k * 7_000 + 17, act('coffee')]),
+    // A stream and an adult busk (5.8): the rolls of the fame.
+    [born + 16 * H + 2 * MINUTE_MS + 3_003, act('influencer')],
+    [born + 16 * H + 15 * MINUTE_MS + 4_004, act('busking')],
     // Happiness 0.5 at 5 min caps Energy at 3.5 (4.5): it is 2.5 at 160 min, below the bed's 3.
     [born + 160 * MINUTE_MS + 17_000, goToBed],
     [born + 400 * MINUTE_MS + 42_500, wakeUp],
@@ -263,10 +266,14 @@ describe('3.1 Offline catch-up', () => {
   it('gives the same result as live simulation over the same period', () => {
     const completed = new Set<string>();
     let randomSleeps = 0;
+    let adultBusks = 0;
     // Seed 14 falls asleep at random 4 times (a 10% roll each hour of the sad stretch, 4.3).
     for (const seed of [1, 2, 3, 14]) {
       const offline = runOffline(seed);
       for (const e of offline.events) if (e.type === 'actionCompleted') completed.add(e.action);
+      adultBusks += offline.events.filter(
+        (e) => e.type === 'actionCompleted' && e.action === 'busking' && e.at > born + 16 * H,
+      ).length;
       const types = new Set(offline.events.map((e) => e.type));
       // The scenario really exercises the lifecycle.
       for (const t of [
@@ -289,9 +296,12 @@ describe('3.1 Offline catch-up', () => {
         expect(live.events).toEqual(offline.events);
       }
     }
-    // Walks (random roll) and coffees (the coffee log) really run in the scenario.
+    // Walks (random roll), coffees (the coffee log), a stream and an adult busk (the fame's rolls) really
+    // run in the scenario.
     expect(completed).toContain('walk');
     expect(completed).toContain('coffee');
+    expect(completed).toContain('influencer');
+    expect(adultBusks).toBeGreaterThan(0);
     expect(randomSleeps).toBeGreaterThan(0); // in some seeds
   });
 
@@ -445,7 +455,7 @@ describe('Save / load', () => {
     expect(loaded).not.toBeNull();
     const s = loaded!;
     const old = JSON.parse(V2_SAVE).state;
-    expect(s.stats).toEqual({ ...old.stats, art: 0 });
+    expect(s.stats).toEqual({ ...old.stats, art: 0, fame: 0 });
     expect(s.action).toEqual({ ...v20ActionToV21(old.action), laborPayMalus: 0 });
     expect(s.cooldownUntil).toEqual(old.cooldownUntil);
     expect(s.timers).toEqual(fromV6Timers(v3TimersToV4(old.timers))); // then through the v3 → v4 migration
@@ -465,7 +475,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(30);
+    expect(SAVE_VERSION).toBe(31);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -613,13 +623,14 @@ describe('Save / load', () => {
       intelligenceDecay: null,
       illnessCount: null,
       illnessLoss: null,
+      fameDecay: null,
     });
     // And v11 → v12 (no coffee rush), v12 → v13 (Energy 4 cut to 3, the cap at Happiness 0).
     expect({ ...s, timers: null }).toEqual({
       ...old,
       timers: null,
       coffeeRushUntil: null,
-      stats: { ...old.stats, energy: 3 },
+      stats: { ...old.stats, energy: 3, fame: 0 },
       away: false,
       mealHygieneDue: [],
       unpairedOvereatAt: null,
@@ -1036,7 +1047,21 @@ describe('Save / load', () => {
     expect(s).toMatchObject({ ill: null, immuneUntil: null, sneezing: null });
     expect(s.timers).toMatchObject({ illnessCount: null, illnessLoss: null });
     expect({ ...s, timers: null }).toEqual({ ...old, timers: null });
-    expect(JSON.parse(serialize(s)).version).toBe(30);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('migrates a version 30 save (before fame): fame 0, no fame count, nothing else changes', () => {
+    const old = adult('regular', { hunger: 4, happiness: 3, energy: 3, hygiene: 3 });
+    runTo(old, 5);
+    const file = JSON.parse(serialize(old));
+    delete file.state.stats.fame;
+    delete file.state.timers.fameDecay;
+    expect(deserialize(JSON.stringify(file))).toBeNull(); // required in the current version
+    const s = deserialize(JSON.stringify({ ...file, version: 30 }))!;
+    expect(s.stats.fame).toBe(0);
+    expect(s.timers.fameDecay).toBeNull();
+    expect(s).toEqual(beforeFame(old));
+    expect(JSON.parse(serialize(s)).version).toBe(31);
   });
 
   it('keeps an illness, an immunity and a sneezing', () => {
@@ -1351,6 +1376,7 @@ function fromV6Timers(timers: Record<string, number | null> | null): Record<stri
     intelligenceDecay: null, // v24 → v25: the old pet's Intelligence loss
     illnessCount: null, // v29 → v30: the illness
     illnessLoss: null,
+    fameDecay: null, // v30 → v31: fame's decay
   });
 }
 
@@ -1423,7 +1449,9 @@ const V10_SAVE = JSON.stringify({
 });
 
 /** What the migrations after version 6 add to an older save. */
-function fromV6<T extends { timers: Record<string, number | null> | null; minutesAlive: number }>(
+function fromV6<
+  T extends { timers: Record<string, number | null> | null; minutesAlive: number; stats?: object | null },
+>(
   state: T,
 ): T & {
   cakeLog: number[];
@@ -1444,6 +1472,7 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
 } {
   return {
     ...state,
+    ...(state.stats ? { stats: { ...state.stats, fame: 0 } } : {}), // v30 → v31: no fame yet
     timers: fromV6Timers(state.timers),
     cakeLog: [], // v8 → v9: empty cake log
     unpairedBuskAt: null, // v9 → v10: no busk waiting for its pair
@@ -1463,9 +1492,17 @@ function fromV6<T extends { timers: Record<string, number | null> | null; minute
   };
 }
 
-/** v29 → v30: the count toward an illness, already running in the current pet, starts over. */
+/**
+ * v29 → v30: the count toward an illness, already running in the current pet, starts over; v30 → v31:
+ * so does fame's (beforeFame).
+ */
 function beforeIllness(s: GameState): GameState {
-  return { ...s, timers: { ...s.timers, illnessCount: null } };
+  return beforeFame({ ...s, timers: { ...s.timers, illnessCount: null } });
+}
+
+/** v30 → v31: fame's count, already running in an adult, starts over at the first simulated minute. */
+function beforeFame(s: GameState): GameState {
+  return { ...s, timers: { ...s.timers, fameDecay: null } };
 }
 
 /** What the v20 → v21 migration does to a running action: workoutGivesFitness is gone. */

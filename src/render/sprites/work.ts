@@ -2412,6 +2412,63 @@ export const PASSERBY_SHELL = defineSprite({
   ],
 });
 
+/** The penne filming it: a phone held up at its right, seen from the back (its lens). */
+export const PASSERBY_PENNE_PHONE = defineSprite({
+  name: 'prop.busking.passerby.penne.phone',
+  origin: [0, 0],
+  rows: [
+    '.........kkk.', // 0
+    '.........kwk.',
+    '.........kGk.',
+    '.........kGk.',
+    '.........kkk.',
+    '...kkkkk....k', // 5
+    '..krrrrrk...k',
+    '..kRRRRRkkkk.',
+    '.kkkkkkkkk...',
+    '.kyoyoyoyk...',
+    '.kyoyoyoyk...', // 10
+    '.kyoyoyoyk...',
+    '.kyoyoyoyk...',
+    '.kyoyoyoyk...',
+    '.kyoyoyoyk...',
+    '.kyoyoyoyk...', // 15
+    '.kyoyoyoyk...',
+    '.kyoyoyoyk...',
+    '.kyoyoyoyk...',
+    '.kyoyoyoyk...',
+    '.kyoyoyoyk...', // 20
+  ],
+});
+
+/** The shell filming it, its phone up at its right. */
+export const PASSERBY_SHELL_PHONE = defineSprite({
+  name: 'prop.busking.passerby.shell.phone',
+  origin: [0, 0],
+  rows: [
+    '..............kkk.', // 0
+    '..............kwk.',
+    '..............kGk.',
+    '..............kGk.',
+    '..............kkk.',
+    '...............k..', // 5
+    '........k......k..',
+    '....kkkkkkkkk..k..',
+    '...kGGGGGGGGGk.k..',
+    '....kkkkkkkkk..k..',
+    '.....kkkkkkkk..k..', // 10
+    '....koyooyooyk.k..',
+    '...kyoyooyooyyk...',
+    '..kyoyoyoyoyoyyk..',
+    '..kyoyoyoyoyoyyk..',
+    '.kyoyyoyoyyoyoyyk.', // 15
+    '.kyoyyoyoyyoyoyyk.',
+    '.kyoyoyyoyyoyoyyk.',
+    '.koyyoyyoyyoyyoyk.',
+    '.koyyoyyoyyoyyoyk.',
+  ],
+});
+
 /** A small lattice tower far away, behind the row of trees (drawn first: the trees cover its base). */
 export const BUSKING_TOWER = defineSprite({
   name: 'scenery.busking.tower',
@@ -2664,6 +2721,17 @@ const PASSERS_BY = [
   { sprite: PASSERBY_FARFALLE, y: 12 },
   { sprite: PASSERBY_SHELL, y: 9 },
 ] as const;
+/**
+ * The same passers-by around a famous busker (fame 3, milestone 10): the penne and the shell film it
+ * as they cross, their phone held up above them (the sprite is that much taller: `y` keeps their feet
+ * where they were); the ravioli and the farfalle pass as usual.
+ */
+const FAMOUS_PASSERS_BY = [
+  PASSERS_BY[0],
+  { sprite: PASSERBY_PENNE_PHONE, y: 3 },
+  PASSERS_BY[2],
+  { sprite: PASSERBY_SHELL_PHONE, y: 4 },
+] as const;
 /** Each passer-by takes 6 s to cross the screen, 16 px a frame, bobbing 1 px. */
 const PASSING_FRAMES = 12;
 const PASSING_STEP = 16;
@@ -2671,15 +2739,15 @@ const PASSING_STEP = 16;
 const FROM_THE_LEFT = -100;
 const FROM_THE_RIGHT = 80;
 
-const passerBy = (i: number): PropPart => {
+const passerBy = (i: number, famous: boolean): PropPart => {
   const n = Math.floor(i / PASSING_FRAMES);
-  const { sprite, y } = PASSERS_BY[n % PASSERS_BY.length]!;
   const j = i % PASSING_FRAMES;
+  const { sprite, y } = (famous ? FAMOUS_PASSERS_BY : PASSERS_BY)[n % PASSERS_BY.length]!;
   const x = n % 2 === 0 ? FROM_THE_LEFT + PASSING_STEP * j : FROM_THE_RIGHT - PASSING_STEP * j;
   return onGround('propFront', sprite, [x, y + (j % 2)]);
 };
 
-const busking = (i: number, art: ArtLevel): PoseFrame => {
+const busking = (i: number, art: ArtLevel, famous: boolean): PoseFrame => {
   // Each note rises for 3 frames, then rests for 3; the four are out of step.
   // From Art 3, the first note of each side is colored (`musicNote`).
   const notes = [
@@ -2709,14 +2777,14 @@ const busking = (i: number, art: ArtLevel): PoseFrame => {
         ({ note, path, step }): PropPart => ({ layer: 'propFront', id: note.name, anchor: 'headTop', offset: path[step] }),
       ),
       ...(art === 5 ? butterflies(i) : []),
-      passerBy(i),
+      passerBy(i, famous),
     ],
   };
 };
 
-const buskingPose = (name: string, art: ArtLevel): Animation => ({
+const buskingPose = (name: string, art: ArtLevel, famous = false): Animation => ({
   name,
-  frames: Array.from({ length: PASSING_FRAMES * PASSERS_BY.length }, (_, i) => busking(i, art)),
+  frames: Array.from({ length: PASSING_FRAMES * PASSERS_BY.length }, (_, i) => busking(i, art, famous)),
   scenery: BUSKING.name,
 });
 
@@ -2725,6 +2793,10 @@ export const BUSKING_POSE: Animation = buskingPose('pose.busking', 0);
 /** From Art 3: pink and gold notes. At Art 5: butterflies too (5.8). */
 export const BUSKING_ART3_POSE: Animation = buskingPose('pose.busking.art3', 3);
 export const BUSKING_ART5_POSE: Animation = buskingPose('pose.busking.art5', 5);
+/** A famous busker (fame 3, milestone 10): the same, part of the crowd filming it. */
+export const BUSKING_FAME3_POSE: Animation = buskingPose('pose.busking.fame3', 0, true);
+export const BUSKING_ART3_FAME3_POSE: Animation = buskingPose('pose.busking.art3.fame3', 3, true);
+export const BUSKING_ART5_FAME3_POSE: Animation = buskingPose('pose.busking.art5.fame3', 5, true);
 
 export const WORK_ANIMATIONS: Animation[] = [
   DESK_JOB_POSE,
@@ -2732,6 +2804,9 @@ export const WORK_ANIMATIONS: Animation[] = [
   BUSKING_POSE,
   BUSKING_ART3_POSE,
   BUSKING_ART5_POSE,
+  BUSKING_FAME3_POSE,
+  BUSKING_ART3_FAME3_POSE,
+  BUSKING_ART5_FAME3_POSE,
 ];
 
 export const WORK_SPRITES = [
@@ -2809,6 +2884,8 @@ export const WORK_SPRITES = [
   PASSERBY_PENNE,
   PASSERBY_FARFALLE,
   PASSERBY_SHELL,
+  PASSERBY_PENNE_PHONE,
+  PASSERBY_SHELL_PHONE,
   BUSKING_TOWER,
   BUSKING_TREES,
   BUSKING_TREE,

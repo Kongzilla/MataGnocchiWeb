@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { advanceTo, createGame, goToBed, PET_TYPES } from '../../src/sim';
 import { appearanceFromState } from '../../src/render/appearance';
-import { T0, at, begin, newborn, pet, setStats } from '../helpers';
+import { T0, adult, at, begin, newborn, pet, setStats } from '../helpers';
 
 const statuses = (values: Parameters<typeof pet>[1]) => appearanceFromState(pet('regular', values)).statuses;
 
@@ -189,5 +189,12 @@ describe('appearanceFromState: type, sleep, action, phase', () => {
     const before = JSON.stringify(s);
     appearanceFromState(s);
     expect(JSON.stringify(s)).toBe(before);
+  });
+});
+
+describe('appearanceFromState: fame (5.8, 5.9)', () => {
+  it('the appearance carries the fame', () => {
+    expect(appearanceFromState(adult('regular', { fame: 3 })).fame).toBe(3);
+    expect(appearanceFromState(pet('regular', { fame: 1 })).fame).toBe(1);
   });
 });

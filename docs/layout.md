@@ -10,13 +10,14 @@ Simulation core, pure TypeScript.
 - `types.ts`: state and event types
 - `constants.ts`: every spec number
 - `rng.ts`: seeded mulberry32
-- `stats.ts`: clamp, the Energy, anorexic Hunger and illness caps, `changeStat` with the Hunger → Energy → Health overflow, `setStat` for debug without overflow
+- `stats.ts`: clamp, the Energy, anorexic Hunger and illness caps, `changeStat` with the Hunger → Energy → Health overflow, `setStat` for debug without overflow, `statShown` (Fame's row from the adult cake)
 - `conditions.ts`: awake/asleep/busy, adult/old, current period of each timer, paused timers, health regen amount
 - `timers.ts`: timer stepping and sync
 - `tick.ts`: one simulated minute, spec 3.3 order
 - `sleep.ts`: collapse, away bedtime, auto-wake, random sleep
 - `lifecycle.ts`: age, the age steps and birthdays, lifespan bonuses, egg, hatch, deaths, reset, the next type by the age at death
 - `illness.ts`: the illness: the roll, the sneezing, what its strike takes, the old pet's spared Happiness, the cure
+- `fame.ts`: the influencer's chances by Fame and its one roll (`streamChances`, `streamResult`), what each result does (`FAME_CHANGE`), busking's chance of raising it (`buskingFameChance`)
 - `queue.ts`: the action queue: its slots, what cuts or clears it
 - `actions.ts`: section 5 actions: durations, cooldowns, refusals, effects, type modifiers, busy info
 - `simulate.ts`: `advanceTo`
@@ -113,6 +114,7 @@ The art.
 - `barber.ts`: the shop, the ravioli hairdresser, the chair, the scissors, the hair dryer, the stars of the new haircut, `pose.barber`
 - `spa.ts`: the sauna, the hot spring, the massage room, the towels, the stones, the ravioli masseur, `pose.spa`
 - `work.ts`: the desk job, manual labor (hard hat, pickaxe, cliff, jackhammer, the ground tiles) and busking (mic stand, case, coin, passers-by) and its Art variants, the busking scenery `BUSKING`
+- `influencer.ts`: the influencer at its gaming desk (the arms, the desk, keyboard, mouse, podcast mic, webcam, the monitor's screens, the ring light, the chair), its three setups by Fame (home, the LED panels, the studio, with their lit layers), `pose.influencer` / `.fame2` / `.fame4`, and the stream's results back home (`FAME_CLIMB_*`, `FAME_VIRAL_*`, `FAME_BAD_BUZZ_*`)
 - `sprites/index.ts`: `ALL_SPRITES`, `LIBRARY`, `ANIMATIONS`, `SCENERIES`
 
 ## `src/preview/`, `public/` and the gallery
@@ -153,6 +155,7 @@ Vitest.
   - `activities.test.ts` covers the 5e indoor poses (furniture in the head shake, cane, page turn, pull-ups, bench press, treadmill, sub-sequence timing, canvas stages) and reading's thought (timeline, pictures inside the bubble, never touching the pet or the bars)
   - `art-poses.test.ts` covers the Art variants (choice by Art, fallbacks, colored notes and butterflies clear of everything, the paintings)
   - `ill-pet.test.ts` covers the ill pet: green or fever, its face, and the skull and the fever in every pose
+  - `influencer.test.ts` covers the influencer (the setups by Fame and how a stream picks one, the two parts, what is put aside, nothing over the eyes or the mouth) and the stream's results around the head
   - `sneeze.test.ts` covers the sneeze: which pose, the sneezes at the trips' stops, timing, how little it moves, the drops, the bed
   - `idle-trip.test.ts` covers the idle trips (cycle shape, even spread, hash, playing order, the farthest trip clear of the screen edges and the bars, the middle where the birthday cake waits)
   - `walk.test.ts` covers the side view (anchors, every side part), the walk (steps, bob, blink, cane) and the park (layers, seamless scrolling, the front layer below the feet)

@@ -12,7 +12,7 @@
 
 ## Timers
 - Progress is an integer in 1/151200ths of a period (`TIMER_UNITS`, a common multiple of all periods). Each minute adds `151200 / period`, the effect fires at 151200. Any new period must divide 151200 (tested). Changing `TIMER_UNITS` means a save migration that rescales stored progress.
-- Unconditional timers (hunger, hygiene, fitness and happiness decay) start at 0 at birth. Conditional timers are `null` while their condition is false and start at 0 when it becomes true, with no gain that same minute, so the first effect lands one full period later.
+- Unconditional timers (hunger, hygiene, fitness and happiness decay) start at 0 at birth. `fameDecay` is conditional (on from the adult cake) and never paused: it runs asleep too. Conditional timers are `null` while their condition is false and start at 0 when it becomes true, with no gain that same minute, so the first effect lands one full period later.
 - A paused timer (`isPaused`: `intelligenceDecay` asleep, `starving`, `filthy`, `miserable` and `lowEnergy` under the vitamins' protection, and `illnessCount` under it too or while the pet isn't well enough) keeps its progress and gains none.
 - A rate change on the same timer keeps the fractional progress (e.g. hunger awake 45 min ↔ asleep 90 min).
 - `syncConditionalTimers` runs after every tick, every command and every action event, so timers start and reset at the moment a condition changes.
@@ -25,6 +25,6 @@
 - Completion order: effects, cooldown, then collapse check, away bedtime, health-death check, fitness bonus, queue cut, timer sync, next waiting action (`startNextQueued`). Cancel runs the same checks without effects.
 - Happiness gains go through `gainHappiness(s, amount, source)`, which applies the type cap from `happinessCap(type, source)`: depressive 3 (exempt: `therapy`, `walk`, `meditation`, `barber`, `depressiveRoll`; 4 for `drinks`), hyperphagic 4 (exempt: `therapy`, `meditation`, `restaurant`, `drinks`, `hungerOverflow`). Every cost uses `changeStat`, so Hunger and Energy decreases overflow (Hunger → Energy → Health).
 - Activities (`isActivity`): reading, video games, workout, arts, walk. They get the nerd's +5 min, the depressive and nerd extra rolls (`activityTypeRoll`), and the Hygiene-0 refusal. Work is not an activity.
-- Random rolls (video games, arts, walk, busking, cinema, drinks, then the type's activity roll) happen at completion with the seeded RNG, and are always drawn (even at Art 5). A value the action needs from its start (`laborPayMalus`) is stored on `action`.
+- Random rolls (video games, arts, walk, busking, the influencer, cinema, drinks, then the type's activity roll) happen at completion with the seeded RNG, and are always drawn (even at Art 5). A value the action needs from its start (`laborPayMalus`) is stored on `action`.
 - Food items have a `drink` flag (coffee, water): no Hygiene cost, allowed at Hunger 5.
 - Tests for actions: `tests/sim/actions-*.test.ts`, `pet-types-actions.test.ts`, `overflow.test.ts`. Helpers `pet`, `begin`, `perform`, `completedChanges`, `performWithRoll`.

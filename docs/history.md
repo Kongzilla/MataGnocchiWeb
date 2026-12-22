@@ -88,5 +88,10 @@ Milestone 9, part 2 (the outings) is done on branch `milestone-9-outings`: from 
 - The strike takes 1 Health, 2 points of one stat and half a point of two others, and never kills; the struck stat's maximum drops to 3, meals and therapy are refused at that cap, and the pet loses 0.5 Health every 4 h with no passive regen. The doctor or the hospital cure it, with 6 h of immunity (save v30).
 - The ill pet is yellow-green (Hunger or Hygiene struck) or feverish (Energy or Happiness), with the sad eyebrows and a small skull by its head; it sneezes now and then, small and quick on purpose. A skull by the Health bar and on the Healing tiles that cure it; green crosses at the cure, the barber's stars when only the sneezing stops.
 
+## Milestone 10, part 2
+- Milestone 10, part 2 (fame) is done on branch `milestone-10-fame`: Fame, a ninth stat from 0 to 5, shown from the adult cake after Art. From the cake it loses 0.5 every 12 h without a stream, asleep too; it is inherited like Intelligence, Art and Fitness (save v31).
+- The influencer, the fourth job, from the adult cake (8 min, 1 h cooldown, 0.5 Hunger and 0.5 Hygiene): it pays floor(Fame), then one roll goes viral (+1), climbs (+0.5), gets a bad buzz (−0.5, from Fame 1) or does nothing; at Fame 5, burnout costs 0.5 Happiness. Busking can raise the Fame too, 5% + 2% per 0.5 Art.
+- The stream at a gaming desk, at home below Fame 2, with a ring light and LED panels from 2, in a studio from 4; its result back home (thumbs and subscribers, stars when it goes viral). From Fame 3 the busking crowd films the pet; at 5 it wears sunglasses at the restaurant and the drinks.
+
 ## Next
-Next: milestone 10, part 2, fame (`new-features.md`).
+Next: milestones 11 to 13 (`new-features.md`).

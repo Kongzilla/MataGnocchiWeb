@@ -169,7 +169,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - When Age ≥ current lifespan, a natural death is scheduled at a random moment within the next 24 hours. If a bonus brings the lifespan back above the Age before that moment, the scheduled death is cancelled.
 
 ### 4.9 Money
-- Whole coins. Earned through work (desk job, manual labor, busking), spent on food and healing.
+- Whole coins. Earned through work (desk job, manual labor, busking, influencer), spent on food and healing.
 
 ### 4.10 Illness
 A well-kept adult can fall ill. It costs Health until the doctor or the hospital cures it (5.7, `5-actions.md`).
@@ -208,3 +208,11 @@ A well-kept adult can fall ill. It costs Health until the doctor or the hospital
   - **Hygiene:** a bath stops at 3.
 
 **Immunity:** for 6 h after a cure (5.7, `5-actions.md`), the pet can't catch another illness.
+
+### 4.11 Fame
+| Rule | Condition | Effect | Period |
+|---|---|---|---|
+| Fame decay | From the adult cake (8.5, `8-lifecycle.md`), no completed stream in the period | −0.5 Fame | 12 h, awake or asleep |
+
+- **The count** starts from zero at the adult cake and never pauses: it runs asleep too. Only a completed stream (the influencer, 5.8, `5-actions.md`) starts it over; busking doesn't. It stops at Fame 0.
+- A young pet doesn't lose an inherited Fame (8.4, `8-lifecycle.md`): its count starts at its adult cake.

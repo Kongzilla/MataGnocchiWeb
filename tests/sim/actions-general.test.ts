@@ -442,7 +442,7 @@ describe('5.1 Coffee haste: actions started within 1.5 h of a coffee take half t
     expect(lengthOf(s, c + 90 * MINUTE_MS, 'burger')).toBe(30_000);
   });
 
-  it('halves every action but work (desk job, manual labor, busking), compared with a pet without coffee', () => {
+  it('halves every action but work (desk job, manual labor, busking, influencer), compared with a pet without coffee', () => {
     // An old pet: every action is offered.
     const s = petWithCakes('regular', 2, { age: OLD_FROM_AGE, ...READY });
     const plain = petWithCakes('regular', 2, { age: OLD_FROM_AGE, ...READY });
@@ -453,7 +453,7 @@ describe('5.1 Coffee haste: actions started within 1.5 h of a coffee take half t
       setStats(s, READY);
       setStats(plain, READY);
       const full = lengthOf(plain, start, id);
-      const work = id === 'deskJob' || id === 'manualLabor' || id === 'busking';
+      const work = id === 'deskJob' || id === 'manualLabor' || id === 'busking' || id === 'influencer';
       expect(lengthOf(s, start, id), id).toBe(work ? full : full / 2);
     }
   });

@@ -140,6 +140,8 @@ export function currentPeriod(s: GameState, key: TimerKey): number | null {
       return isOld(s) ? PERIOD_MIN.fitnessDecayOld : PERIOD_MIN.fitnessDecay;
     case 'intelligenceDecay':
       return isOld(s) ? PERIOD_MIN.intelligenceDecay : null; // paused asleep: isPaused
+    case 'fameDecay':
+      return isAdult(s) ? PERIOD_MIN.fameDecay : null; // never paused (4.11)
     case 'energyDecay': {
       if (asleep) return null;
       const base = stats.fitness >= 5 ? PERIOD_MIN.energyDecayVeryFit : PERIOD_MIN.energyDecay;

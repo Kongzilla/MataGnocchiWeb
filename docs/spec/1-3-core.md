@@ -33,6 +33,7 @@ All stats except Age and Money range from **0 to 5 in steps of 0.5** and are cla
 | Fitness | 0 | Dumbbell *(proposed)* | |
 | Intelligence | 0 | Book *(proposed)* | Decreases only through the Happiness overdraft (4.3, `4-passive.md`) and, in an old pet, without training (4.7) |
 | Art | 0 | Paint palette *(proposed)* | Can never decrease |
+| Fame | 0 | Gold star | Shown from the adult cake (8.5, `8-lifecycle.md`); loses 0.5 every 12 h without a stream (4.11, `4-passive.md`) |
 | Age | 0 years | Shown as a number | Not a bar |
 | Money | 8 coins | Coin | Whole coins, no maximum |
 

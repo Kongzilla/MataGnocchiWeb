@@ -1,7 +1,7 @@
 import type { Animation, PoseFrame, PropAnchor, Slot } from './animation';
 import type { Appearance } from './appearance';
 import type { ActionId } from '../sim/types';
-import { ART_POSES, SHAKE_CROSS_BESIDE_SULK_LINES } from './constants';
+import { ART_POSES, FAME_LOOKS, SHAKE_CROSS_BESIDE_SULK_LINES } from './constants';
 import { RECOLORS } from './palette';
 import type { Recolor } from './palette';
 import { mirrorAround, mirrorSprite, turnAround, turnSprite } from './sprite';
@@ -107,6 +107,12 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
     parts.push({ layer, ids: side ? list.map((id) => `${id}.side`) : list, anchor, slot: slotName });
   };
 
+  // Famous, out at the restaurant or the drinks (`FAME_LOOKS`): sunglasses, the only thing over the eyes.
+  const sunglasses =
+    a.fame >= FAME_LOOKS.sunglassesFrom &&
+    a.action !== null &&
+    (FAME_LOOKS.sunglassesOn as readonly ActionId[]).includes(a.action);
+
   // Ill (7.2): no smile and no blush, whatever its Happiness. The fever is on the skin, first of its
   // layer, so the eyes, the mouth and the type's own cheeks go over it.
   const ill = st.ill !== null;
@@ -134,7 +140,11 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
 
   // Type trait (6). The depressive type is a palette swap, not a sprite.
   // Wired, the nerd's lenses grow with the eyes, blinking or asleep too, so they never jump.
-  if (a.petType === 'nerd') slot('glasses', 'typeTrait', st.wired ? 'trait.glasses.wide' : 'trait.glasses', 'eyes');
+  // Famous, at the restaurant and the drinks: sunglasses, the nerd's dark lenses in place of its glasses.
+  if (sunglasses)
+    slot('glasses', 'typeTrait', a.petType === 'nerd' ? 'trait.sunglasses.nerd' : 'trait.sunglasses', 'eyes');
+  else if (a.petType === 'nerd')
+    slot('glasses', 'typeTrait', st.wired ? 'trait.glasses.wide' : 'trait.glasses', 'eyes');
   if (a.petType === 'active') slot('headband', 'typeTrait', 'trait.headband', 'headTop');
   if (a.petType === 'artistic') {
     slot('beret', 'typeTrait', 'trait.beret', 'headTop');
@@ -145,7 +155,7 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   // eyebrows are on the skin; the pet frowns with them while shaking its head (5.2) and while ill too.
   if (st.depressed || a.shaking || ill) slot('sulk', 'status', 'status.sulk.brows', 'headTop');
   if (st.dirty) slot('dust', 'status', 'status.dust', 'cheeks');
-  if (st.tired) slot('darkCircles', 'status', 'status.darkCircles', 'eyes');
+  if (st.tired && !sunglasses) slot('darkCircles', 'status', 'status.darkCircles', 'eyes');
   // The sulk lines, last of the statuses: they float over the head, over the accessories and the
   // raised arms, and stay upright when the pet lies down. A prop in front covers them, as it
   // covers the sad eyebrows and the rest of the pet.
@@ -341,16 +351,24 @@ export function composeAppearance(
 const PHASE_POSES = { egg: 'pose.egg', departed: 'pose.farewell', dead: 'pose.ghost' } as const;
 
 /**
- * The names an action's pose may have, best first: its Art variants the pet has reached, then the plain pose.
- * The restaurant has only its three meals, picked by the moment it started (5.9).
+ * The names an action's pose may have, best first: its Art variants the pet has reached, then the plain pose,
+ * each after its famous-crowd variant from fame 3 for busking (`FAME_LOOKS`).
+ * The restaurant has only its three meals, picked by the moment it started (5.9). The influencer has its
+ * setups by fame (5.8): the studio from 4, the ring light and the panels from 2, else at home.
  */
-export function actionPoseNames(action: ActionId, art: number, startedAt: number): string[] {
+export function actionPoseNames(action: ActionId, art: number, startedAt: number, fame = 0): string[] {
   const base = `pose.${action}`;
   if (action === 'restaurant') return [`${base}.${restaurantMenu(startedAt)}`];
+  if (action === 'influencer') {
+    const setups = [FAME_LOOKS.studioFrom, FAME_LOOKS.panelsFrom].filter((n) => fame >= n);
+    return [...setups.map((n) => `${base}.fame${n}`), base];
+  }
   const byArt = (ART_POSES.actions as readonly ActionId[]).includes(action)
     ? ART_POSES.fromArt.filter((n) => art >= n).map((n) => `${base}.art${n}`)
     : [];
-  return [...byArt, base];
+  const names = [...byArt, base];
+  if (action !== 'busking' || fame < FAME_LOOKS.crowdFrom) return names;
+  return names.flatMap((n) => [`${n}.fame${FAME_LOOKS.crowdFrom}`, n]);
 }
 
 /**
@@ -373,7 +391,7 @@ export function pickAnimation(
   }
   if (a.action) {
     const startedAt = a.actionStartedAt ?? 0;
-    for (const name of actionPoseNames(a.action, a.art, startedAt)) {
+    for (const name of actionPoseNames(a.action, a.art, startedAt, a.fame)) {
       const anim = animations.get(name);
       if (!anim) continue;
       // Every evening with friends is a pose of its own (5.9): the one listed is only a sample.

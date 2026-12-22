@@ -1,6 +1,6 @@
 import type { DrawCommand } from './compose';
 import { SCREEN_HEIGHT, SCREEN_LIGHTS, SCREEN_WIDTH, TRANSPARENT } from './constants';
-import type { ScreenLightName } from './constants';
+import type { LightFrom, ScreenLight, ScreenLightName } from './constants';
 import type { PaletteKey, Recolor } from './palette';
 import { defineSprite } from './sprite';
 import type { Sprite } from './sprite';
@@ -13,21 +13,43 @@ import type { Sprite } from './sprite';
 type Pixels = string[][];
 const blank = (): Pixels => Array.from({ length: SCREEN_HEIGHT }, () => Array<string>(SCREEN_WIDTH).fill(TRANSPARENT));
 
-/** The parts whose outline catches the light: the body and what it wears. Not the legs, which the seat shades. */
-function catchesLight(name: string): boolean {
-  return (name.startsWith('gnocchi.') && !name.startsWith('gnocchi.legs')) || name.startsWith('trait.');
+/**
+ * The side a part catches the light from, or null: the body and what it wears from the light's own side
+ * (not the legs, which the seat shades), the light's props from theirs.
+ */
+function catchesFrom(name: string, from: LightFrom, props: Readonly<Record<string, LightFrom>>): LightFrom | null {
+  if ((name.startsWith('gnocchi.') && !name.startsWith('gnocchi.legs')) || name.startsWith('trait.')) return from;
+  const prop = Object.keys(props).find((prefix) => name.startsWith(prefix));
+  return prop ? props[prop]! : null;
 }
 
 const OUTLINE = 'k' satisfies PaletteKey;
 
-/** The first pixel inside the outline, seen from straight above or from either side above. */
-function facesScreen(shape: Pixels, x: number, y: number): boolean {
+/** The directions an edge may face to catch the light: up and both upper sides, or the left, the upper left and up. */
+const FACING = {
+  above: [
+    [0, -1],
+    [-1, -1],
+    [1, -1],
+  ],
+  top: [[0, -1]],
+  left: [
+    [-1, 0],
+    [-1, -1],
+    [0, -1],
+  ],
+} as const satisfies Record<LightFrom, readonly (readonly [number, number])[]>;
+
+/** The first pixel inside the outline, seen from the light's side. */
+function facesLight(shape: Pixels, x: number, y: number, from: LightFrom): boolean {
   const key = (px: number, py: number) => shape[py]?.[px] ?? TRANSPARENT;
   const own = key(x, y);
   if (own === TRANSPARENT || own === OUTLINE) return false;
-  return [0, -1, 1].some(
-    (dx) =>
-      key(x + dx, y - 1) === OUTLINE && key(x + 2 * dx, y - 2) === TRANSPARENT && key(x + dx, y - 2) === TRANSPARENT,
+  return FACING[from].some(
+    ([dx, dy]) =>
+      key(x + dx, y + dy) === OUTLINE &&
+      key(x + 2 * dx, y + 2 * dy) === TRANSPARENT &&
+      (dx === 0 || dy === 0 || key(x + dx, y + 2 * dy) === TRANSPARENT),
   );
 }
 
@@ -42,16 +64,27 @@ function paint(sprite: Sprite, x: number, y: number, put: (px: number, py: numbe
 }
 
 function drawLitEdges(pet: readonly DrawCommand[], room: Sprite | null, light: ScreenLightName): Sprite {
-  const { edge, room: roomColors } = SCREEN_LIGHTS[light];
+  const {
+    edge,
+    room: roomColors,
+    from = 'above',
+    catches = {},
+    at,
+    reach = Infinity,
+  }: ScreenLight = SCREEN_LIGHTS[light];
+  const inReach = (x: number, y: number) => !at || (x - at[0]) ** 2 + (y - at[1]) ** 2 <= reach ** 2;
   const shape = blank();
   const out = blank();
   /** What is on top at each pixel: a part that catches the light, or something drawn over it. */
   const lit: (boolean | undefined)[][] = blank().map((row) => row.map(() => undefined));
+  /** The side each pixel's part catches the light from. */
+  const side: (LightFrom | null)[][] = blank().map((row) => row.map(() => null));
   for (const { sprite, x, y } of pet) {
-    const catches = catchesLight(sprite.name);
+    const caught = catchesFrom(sprite.name, from, catches);
     paint(sprite, x, y, (px, py, key) => {
-      if (catches) shape[py]![px] = key;
-      lit[py]![px] = catches;
+      if (caught) shape[py]![px] = key;
+      side[py]![px] = caught;
+      lit[py]![px] = caught !== null;
     });
   }
   if (room) {
@@ -60,7 +93,10 @@ function drawLitEdges(pet: readonly DrawCommand[], room: Sprite | null, light: S
     });
   }
   for (let y = 0; y < SCREEN_HEIGHT; y++) {
-    for (let x = 0; x < SCREEN_WIDTH; x++) if (lit[y]![x] && facesScreen(shape, x, y)) out[y]![x] = edge;
+    for (let x = 0; x < SCREEN_WIDTH; x++) {
+      const facing = side[y]![x];
+      if (lit[y]![x] && facing && inReach(x, y) && facesLight(shape, x, y, facing)) out[y]![x] = edge;
+    }
   }
   return defineSprite({ name: `light.${light}`, rows: out.map((row) => row.join('')), origin: [0, 0] });
 }

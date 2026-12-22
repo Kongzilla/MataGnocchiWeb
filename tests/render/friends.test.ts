@@ -91,6 +91,7 @@ describe('other gnocchis in a frame (7.1)', () => {
     action: 'drinks',
     actionStartedAt: 0,
     art: 0,
+    fame: 0,
     shaking: false,
     sneezing: false,
   };

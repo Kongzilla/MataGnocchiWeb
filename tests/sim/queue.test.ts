@@ -200,7 +200,7 @@ describe('5.1 Queuing an action', () => {
     expect(actionStatus(s, s.lastSeenAt, 'burger')).toEqual(poor);
     queue(s, 'busking');
     expect(actionStatus(s, s.lastSeenAt, 'burger')).toEqual({ kind: 'available' });
-    for (const job of ['deskJob', 'manualLabor', 'busking'] as const) {
+    for (const job of ['deskJob', 'manualLabor', 'busking', 'influencer'] as const) {
       const w = adult('regular', { ...WELL, money: 0 });
       begin(w, at(w, 1), job);
       expect(actionStatus(w, w.lastSeenAt, 'burger'), job).toEqual({ kind: 'available' });

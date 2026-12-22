@@ -1,4 +1,4 @@
-import type { ActionId, PetType, StatKey, Stats } from './types';
+import type { ActionId, BarStat, PetType, StatKey, Stats } from './types';
 
 // Every number here comes from the spec (docs/spec/).
 
@@ -51,6 +51,8 @@ export const PERIOD_MIN = {
   fitnessDecayOld: 12 * 60,
   /** From the old cake (4.7, 8.5), counting only the time awake (the timer is paused asleep). */
   intelligenceDecay: 12 * 60,
+  /** From the adult cake (4.11), awake or asleep; only a completed stream starts it over. */
+  fameDecay: 12 * 60,
   randomSleep: 60,
   /** The time spent well enough to catch an illness (4.10), in total: it pauses, and doesn't start again. */
   illnessCount: 6 * 60,
@@ -157,13 +159,19 @@ export const NEXT_PET_TYPE = {
  * each of `stats` that was at least `from` in the previous pet, `fullBonus` if it was `fullFrom`.
  */
 export const INHERITANCE = {
-  stats: ['intelligence', 'art', 'fitness'],
+  stats: ['intelligence', 'art', 'fitness', 'fame'],
   from: 4,
   bonus: 0.5,
   fullFrom: 5,
   fullBonus: 1,
 } as const;
 export type InheritedStat = (typeof INHERITANCE.stats)[number];
+
+/**
+ * The stats shown only from an age step (2, 9.2): the number of birthday cakes played (8.5). Fame
+ * from the adult cake. The others are always shown.
+ */
+export const STAT_SHOWN_FROM_STEP: Readonly<Partial<Record<BarStat, 1 | 2>>> = { fame: 1 };
 
 /** Chance that a new pet gets the rare mustache (7.3), rolled when its egg appears. */
 export const MUSTACHE_CHANCE = 0.1;
@@ -179,6 +187,7 @@ export function startingStats(type: PetType): Stats {
     fitness: 0,
     intelligence: 0,
     art: 0,
+    fame: 0,
     money: 8,
   };
 }
@@ -238,6 +247,7 @@ export const OFFERED_FROM_STEP: Readonly<Partial<Record<ActionId, 1 | 2>>> = {
   drinks: 1,
   barber: 1,
   spa: 1,
+  influencer: 1,
   gardening: 2,
   meditation: 2,
 };
@@ -546,6 +556,29 @@ export const BUSKING = {
   pairEnergy: -0.5,
   hygiene: -1.5,
 } as const;
+/**
+ * The influencer (5.8), from the adult cake: pays floor(Fame) (read before the roll), then one roll,
+ * always drawn, the lowest rolls best: viral, then climb, then bad buzz (from `badBuzz.fromFame`), else
+ * nothing. Chances in percent, `perStep` more for each 0.5 Fame. At Fame 5 before the roll, burnout
+ * costs Happiness. No Energy.
+ */
+export const INFLUENCER = {
+  durationMs: 8 * MINUTE_MS,
+  cooldownMs: HOUR_MS,
+  hunger: -0.5,
+  hygiene: -0.5,
+  viral: { chance: 5, perStep: 1, fame: 1 },
+  climb: { chance: 15, perStep: 2, fame: 0.5 },
+  badBuzz: { chance: 10, fromFame: 1, fame: -0.5 },
+  burnout: { atFame: 5, happiness: -0.5 },
+} as const;
+
+/**
+ * Busking and fame (5.8): from the adult cake, a second roll after the pay's, always drawn: `chance`
+ * percent, `perArtStep` more per 0.5 Art at completion, for `fame` more Fame.
+ */
+export const BUSKING_FAME = { chance: 5, perArtStep: 2, fame: 0.5 } as const;
+
 /** Percent chances of 0, 1, 2, 3, 4, 5 and 6 coins for one busk. */
 export type BuskingPayRow = readonly [number, number, number, number, number, number, number];
 /**
@@ -576,6 +609,7 @@ export const JOB_SKILL = {
   deskJob: 'intelligence',
   manualLabor: 'fitness',
   busking: 'art',
+  influencer: 'fame',
 } as const satisfies Partial<Record<ActionId, StatKey>>;
 export type JobId = keyof typeof JOB_SKILL;
 

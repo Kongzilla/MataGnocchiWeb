@@ -161,6 +161,22 @@ export const ICON_ART = icon('icon.art', [
   '............',
 ]);
 
+/** Fame: a gold star, shaded on its right. */
+export const ICON_FAME = icon('icon.fame', [
+  '.....kk.....',
+  '....kyyk....',
+  '....kyyk....',
+  'kkkkyyyykkkk',
+  'kyyyyyyyyytk',
+  '.kyyyyyyytk.',
+  '..kyyyyytk..',
+  '..kyyyyytk..',
+  '.kyyykkyytk.',
+  '.kyyk..kytk.',
+  'kytk....kttk',
+  'kkk......kkk',
+]);
+
 /** Age: a blue stick figure, its legs one trunk, slightly hunched over a cane. */
 export const ICON_AGE = icon('icon.age', [
   '.....cu.....',
@@ -319,6 +335,7 @@ export const ICON_SPRITES: readonly Sprite[] = [
   ICON_FITNESS,
   ICON_INTELLIGENCE,
   ICON_ART,
+  ICON_FAME,
   ICON_AGE,
   ICON_PROTECTED,
   ICON_ILL,

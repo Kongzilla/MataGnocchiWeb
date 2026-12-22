@@ -15,6 +15,7 @@ import { GARDEN, GARDENING_POSE, GARDENING_SPRITES } from './gardening';
 import { GNOCCHI_ANIMATIONS, GNOCCHI_SPRITES } from './gnocchi';
 import { HEALING_ANIMATIONS, HEALING_SPRITES } from './healing';
 import { HOSPITAL_POSE, HOSPITAL_SPRITES } from './hospital';
+import { INFLUENCER_ANIMATIONS, INFLUENCER_SCENERIES, INFLUENCER_SPRITES } from './influencer';
 import { ICON_SPRITES } from './icons';
 import { IDLE_TRIP_ANIMATIONS } from './idleTrip';
 import { LIFECYCLE_ANIMATIONS, LIFECYCLE_SPRITES } from './lifecycle';
@@ -53,6 +54,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...GARDENING_SPRITES,
   ...MEDITATION_SPRITES,
   ...WORK_SPRITES,
+  ...INFLUENCER_SPRITES,
   ...RESTAURANT_SPRITES,
   ...CINEMA_SPRITES,
   ...DRINKS_SPRITES,
@@ -78,6 +80,7 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   GARDENING_POSE,
   MEDITATION_POSE,
   ...WORK_ANIMATIONS,
+  ...INFLUENCER_ANIMATIONS,
   ...RESTAURANT_ANIMATIONS,
   CINEMA_POSE,
   DRINKS_POSE,
@@ -89,6 +92,6 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
 ];
 export const ANIMATIONS: ReadonlyMap<string, Animation> = new Map(ALL_ANIMATIONS.map((a) => [a.name, a]));
 
-/** Sceneries (park, garden, busking spot, the three restaurants, cinema, the three terraces, barbershop, the spa's three places, street, supermarket), named by `Animation.scenery` or `PoseFrame.scenery`. */
-export const ALL_SCENERIES: readonly Scenery[] = [PARK, GARDEN, BUSKING, ...RESTAURANT_SCENERIES, CINEMA, ...TERRACE_SCENERIES, BARBERSHOP, ...SPA_SCENERIES, ...FAREWELL_SCENERIES];
+/** Sceneries (park, garden, busking spot, the three restaurants, cinema, the three terraces, barbershop, the spa's three places, street, supermarket, the streamer's room), named by `Animation.scenery` or `PoseFrame.scenery`. */
+export const ALL_SCENERIES: readonly Scenery[] = [PARK, GARDEN, BUSKING, ...RESTAURANT_SCENERIES, CINEMA, ...TERRACE_SCENERIES, BARBERSHOP, ...SPA_SCENERIES, ...FAREWELL_SCENERIES, ...INFLUENCER_SCENERIES];
 export const SCENERIES: ReadonlyMap<string, Scenery> = new Map(ALL_SCENERIES.map((s) => [s.name, s]));

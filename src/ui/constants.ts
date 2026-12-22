@@ -6,6 +6,14 @@ import { HATCH_POSE } from '../render/sprites/lifecycle';
 import { SWIRLS } from '../render/sprites/drinks';
 import { HAIRCUT_SPARKLES_1, HAIRCUT_SPARKLES_2 } from '../render/sprites/barber';
 import { CURE_CROSSES_1, CURE_CROSSES_2 } from '../render/sprites/healing';
+import {
+  FAME_BAD_BUZZ_1,
+  FAME_BAD_BUZZ_2,
+  FAME_CLIMB_1,
+  FAME_CLIMB_2,
+  FAME_VIRAL_1,
+  FAME_VIRAL_2,
+} from '../render/sprites/influencer';
 
 // Every number of the main UI (spec 9 and the layout agreed for milestone 4). Sprite and pet
 // numbers of spec 7 stay in src/render/constants.ts. Positions are in game-screen pixels
@@ -76,6 +84,12 @@ export const BACK_HOME = {
   crosses: [CURE_CROSSES_1.name, CURE_CROSSES_2.name, CURE_CROSSES_1.name, CURE_CROSSES_2.name],
   /** A wild evening: the pet's head spins (2 s). */
   swirl: SWIRLS.map((s) => s.name),
+  /** A stream that climbed, or a busk that raised the Fame (5.8): blue thumbs up and subscribers (2 s). */
+  climb: [FAME_CLIMB_1.name, FAME_CLIMB_2.name, FAME_CLIMB_1.name, FAME_CLIMB_2.name],
+  /** A stream gone viral: stars and more subscribers (2 s). */
+  viral: [FAME_VIRAL_1.name, FAME_VIRAL_2.name, FAME_VIRAL_1.name, FAME_VIRAL_2.name],
+  /** A bad buzz: red thumbs down and subscribers leaving (2 s). */
+  badBuzz: [FAME_BAD_BUZZ_1.name, FAME_BAD_BUZZ_2.name, FAME_BAD_BUZZ_1.name, FAME_BAD_BUZZ_2.name],
 } as const;
 
 /** Natural death (8.2): the farewell (`pose.farewell`, 17.5 s), then `finishDeparture`. */

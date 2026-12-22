@@ -210,6 +210,36 @@ export const TRAIT_GLASSES_WIDE = defineSprite({
 });
 
 /**
+ * A famous pet's sunglasses (fame 5, milestone 10; only at the restaurant and the drinks,
+ * `FAME_LOOKS`): a flat black bar across the brow (row 14), dark night-blue lenses with a glint
+ * over the eyes, closing on row 17 over the dark circles, which aren't drawn behind them. The one
+ * thing allowed over the eyes. Temples on row 15, like the glasses.
+ */
+export const TRAIT_SUNGLASSES = defineSprite({
+  name: 'trait.sunglasses',
+  origin: [8, 1],
+  rows: [
+    '.kkkkkkkkkkkkkk.', // 14
+    'kkCzzk....kCzzkk', // 15: eyes
+    '.kzzzk....kzzzk.',
+    '..kkk......kkk..', // 17
+  ],
+});
+
+/** The nerd's sunglasses: its own round glasses with dark lenses, wired or not (rows 14-18). */
+export const TRAIT_SUNGLASSES_NERD = defineSprite({
+  name: 'trait.sunglasses.nerd',
+  origin: [8, 1],
+  rows: [
+    '..kkk......kkk..', // 14
+    'kkCzzkkkkkkCzzkk', // 15: eyes
+    '.kzzzk....kzzzk.',
+    '.kzzzk....kzzzk.',
+    '..kkk......kkk..', // 18
+  ],
+});
+
+/**
  * A striped sweatband across the forehead (rows 10-12, from outline to outline), low enough that
  * the top of the head shows above it. The eyebrows of the sulk status are drawn over it.
  */
@@ -537,6 +567,8 @@ export const TRAIT_SPRITES: readonly Sprite[] = [
   CHEEKS_HOLLOW,
   TRAIT_GLASSES,
   TRAIT_GLASSES_WIDE,
+  TRAIT_SUNGLASSES,
+  TRAIT_SUNGLASSES_NERD,
   TRAIT_HEADBAND,
   TRAIT_BERET,
   TRAIT_EYEBROW_RING,

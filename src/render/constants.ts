@@ -28,6 +28,9 @@ export const PROP_MAX = [64, 48] as const;
 export const TRANSPARENT = '.';
 
 /** The light of a cinema screen (7.1), which changes with the film. */
+/** The sides an edge may face to catch a light: up and both upper sides, straight up only, or the left, the upper left and up. */
+export type LightFrom = 'above' | 'top' | 'left';
+
 export interface ScreenLight {
   /** The dark room is multiplied by this color, like the night (5.4). */
   filter: string;
@@ -35,12 +38,29 @@ export interface ScreenLight {
   edge: PaletteKey;
   /** The room's own lit edges (`Scenery.lit`): the first row of seats `w`, the second `g`, the last `G`. */
   room: Recolor;
+  /** Where the light comes from: above (a cinema screen, the default) or the left (a ring light). */
+  from?: LightFrom;
+  /** Props that catch it too, by name prefix, each from its own side (none by default). */
+  catches?: Readonly<Record<string, LightFrom>>;
+  /** Where it stands on the screen and how far it reaches (px): no edge lit farther (none: everywhere). */
+  at?: readonly [number, number];
+  reach?: number;
 }
 export const SCREEN_LIGHTS = {
   cold: { filter: '#bcc0e6', edge: 'c', room: { w: 'c', g: 'C', G: 'x' } },
   white: { filter: '#c4ccea', edge: 'w', room: { w: 'w', g: 'C', G: 'x' } },
   blue: { filter: '#a9b4ee', edge: 'u', room: { w: 'u', g: 'x', G: 'x' } },
   warm: { filter: '#dcd0d2', edge: 'y', room: { w: 'y', g: 'n', G: 'N' } },
+  /** The influencer's ring light (5.8, milestone 10): in the day (a white filter changes nothing), from the left, falling off from the ring (the pet's left side, the desk's left end, the mic); the room's lit layer keeps its own colors. */
+  ring: {
+    filter: '#ffffff',
+    edge: 'w',
+    room: {},
+    from: 'left',
+    catches: { 'prop.influencer.desk': 'top', 'prop.influencer.mic': 'left' },
+    at: [49, 86],
+    reach: 34,
+  },
 } as const satisfies Record<string, ScreenLight>;
 export type ScreenLightName = keyof typeof SCREEN_LIGHTS;
 
@@ -112,4 +132,18 @@ export const SKULL_ON_THE_LEFT = [-31, 0] as const;
 export const ART_POSES = {
   actions: ['arts', 'busking'],
   fromArt: [5, 3],
+} as const;
+
+/**
+ * Fame seen (spec 5.8, 5.9; a look, no rule): the stream's setup, at home with a webcam, then from `panelsFrom`
+ * with the ring light and the LED panels (`pose.influencer.fame2`), from `studioFrom` in the studio (`.fame4`);
+ * from `crowdFrom`, the busking crowd notices the pet (`pose.busking*.fame3`); from `sunglassesFrom`, it wears
+ * sunglasses at the outings of `sunglassesOn`.
+ */
+export const FAME_LOOKS = {
+  panelsFrom: 2,
+  studioFrom: 4,
+  crowdFrom: 3,
+  sunglassesFrom: 5,
+  sunglassesOn: ['restaurant', 'drinks'],
 } as const;

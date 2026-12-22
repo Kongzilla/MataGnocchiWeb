@@ -168,7 +168,8 @@ export class GameController {
     }
     if (events.some((e) => e.type === 'queueRefused' && e.headShake)) this.effects.headShakeAt = this.deps.realNow();
     // Back home (5.9): the new haircut sparkles, and an evening with friends shows how it went. A cure
-    // (4.10): crosses for a healed illness, the stars when only the sneezing stopped.
+    // (4.10): crosses for a healed illness, the stars when only the sneezing stopped. A stream or a busk
+    // (5.8): how the Fame went, when something happened.
     for (const e of events) {
       if (e.type === 'cured') this.effects.backHome = { look: 'crosses', at: this.deps.realNow() };
       else if (e.type === 'sneezingStopped') this.effects.backHome = { look: 'stars', at: this.deps.realNow() };
@@ -176,6 +177,7 @@ export class GameController {
       if (e.action === 'barber' || e.evening === 'good') {
         this.effects.backHome = { look: 'stars', at: this.deps.realNow() };
       } else if (e.evening === 'wild') this.effects.backHome = { look: 'swirl', at: this.deps.realNow() };
+      else if (e.fame) this.effects.backHome = { look: e.fame, at: this.deps.realNow() };
     }
   }
 

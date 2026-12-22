@@ -9,6 +9,7 @@ import { LAYERS, composeAppearance, petParts, pickAnimation, resolvePart } from 
 import type { LayerName } from '../render/compose';
 import {
   ART_POSES,
+  FAME_LOOKS,
   FRAME_MS,
   PET_SCREEN_ORIGIN,
   PROP_MAX,
@@ -69,6 +70,8 @@ const composer = {
   /** The look rolled for the pet (7.3), shown from the adult stage. */
   hair: DEFAULT_LOOK.hair as HairStyle,
   mustache: DEFAULT_LOOK.mustache,
+  /** The pet's fame (milestone 10), for the busking crowd and the sunglasses (`FAME_LOOKS`). */
+  fame: 0,
   statuses: {
     depressed: false,
     happy: false,
@@ -290,6 +293,7 @@ function baseAppearance(): Appearance {
     action: null,
     actionStartedAt: null,
     art: 0,
+    fame: 0,
     shaking: false,
     sneezing: false,
   };
@@ -321,7 +325,8 @@ function petAppearance(
 function composerAppearance(now: number): Appearance {
   const look = { hair: composer.hair, mustache: composer.mustache };
   const shaking = isHeadShaking(player.shakeAt, now);
-  return petAppearance(composer.petType, composer.ageStage, composer.statuses, player.pose, look, shaking);
+  const a = petAppearance(composer.petType, composer.ageStage, composer.statuses, player.pose, look, shaking);
+  return { ...a, fame: composer.fame };
 }
 
 /** The pose actually played for an appearance (idle when its pose isn't drawn yet). */
@@ -740,6 +745,23 @@ function composerSection(): HTMLElement {
         composer.mustache = v;
         refreshParts();
       }),
+      el('label', {}, [
+        'fame',
+        select<number>(
+          [
+            [0, '0'],
+            [FAME_LOOKS.panelsFrom, `${FAME_LOOKS.panelsFrom} (streams with the ring light and the panels)`],
+            [FAME_LOOKS.crowdFrom, `${FAME_LOOKS.crowdFrom} (the busking crowd notices it)`],
+            [FAME_LOOKS.studioFrom, `${FAME_LOOKS.studioFrom} (streams in the studio)`],
+            [FAME_LOOKS.sunglassesFrom, `${FAME_LOOKS.sunglassesFrom} (sunglasses at the restaurant and the drinks)`],
+          ],
+          composer.fame,
+          (v) => {
+            composer.fame = v;
+            refreshParts();
+          },
+        ),
+      ]),
     ]),
     playerUi.box,
     el('fieldset', {}, [el('legend', { textContent: 'Visual statuses (7.2)' }), ...statusBoxes, illness]),

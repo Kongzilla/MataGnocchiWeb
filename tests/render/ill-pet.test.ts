@@ -40,6 +40,7 @@ function ill(
     action: null,
     actionStartedAt: null,
     art: 0,
+    fame: 0,
     shaking: false,
     sneezing: false,
     ...o,
@@ -195,6 +196,9 @@ const MAY_TOUCH: Record<string, RegExp> = {
   'pose.busking': PASSING_BY,
   'pose.busking.art3': PASSING_BY,
   'pose.busking.art5': PASSING_BY,
+  'pose.busking.fame3': PASSING_BY,
+  'pose.busking.art3.fame3': PASSING_BY,
+  'pose.busking.art5.fame3': PASSING_BY,
   'pose.barber': /^prop\.barber\.hair/,
 };
 
