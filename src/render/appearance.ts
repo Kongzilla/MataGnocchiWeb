@@ -147,7 +147,7 @@ export function appearanceFromState(s: GameState): Appearance {
     actionStartedAt: s.action?.startedAt ?? null,
     ...(s.action ? { actionLengthMs: s.action.endsAt - s.action.startedAt } : {}),
     art: s.stats.art,
-    fame: 0, // fame isn't a stat yet
+    fame: s.stats.fame,
     shaking: false,
     sneezing: s.phase === 'alive' && s.sneezing !== null,
   };
