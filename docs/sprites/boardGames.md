@@ -15,7 +15,7 @@ The art of milestone 11 (`sprites/boardGames.ts`), agreed with the user on 2026-
   - Paper: a white lined sheet with a pink margin and a folded corner.
   - Scissors: wide open and crossed like real scissors, the right blade (light grey) lying over the left one (dark grey) at the gold screw. Each blade has a straight cutting edge on the inside, running from the tip down to the screw and shining white on its wide part, and a back edge that tapers into the tip. The handles are thin red loops with a darker bottom and a small white hole.
   - At the review of 2026-12-23 the scissors' blades were drawn from shapes (two hand-drawn tries looked turned the wrong way, then bent, with the blades fused at the base) and the thin hand-drawn handles were kept, as rounder, thicker rings looked heavy.
-  - The pet's card: face down, a violet lattice (`boardGames.card.back`), then edge-on half way through its flip (`boardGames.card.flip`).
+  - The pet's card: face down, a violet lattice (`boardGames.card.back`), then edge-on half way through its flip (`boardGames.card.flip`): 3 px wide, a white sliver in its `k` outline and nothing else. It was 6 px with a violet side until the phone test of 2026-12-23, and looked like a mahjong tile.
 - **Pips (decision 5):** 7×7 discs: grey for a round not played, green with a white tick for a round the pet lost (a success), red with a white cross for a round it won or tied.
 - **Words (decisions 4, 10):** big blocky letters (a 5×7 font doubled, a `k` outline and a 1-px shadow): "LOSE!" in white for 2 s at the start, "YAY!" in yellow on success, "AWW" in light blue on failure.
 

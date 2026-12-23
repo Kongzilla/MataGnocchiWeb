@@ -159,6 +159,12 @@ describe('the reactions and the cards', () => {
     );
   });
 
+  it('the flipping card is a thin white sliver in its outline, with no violet from its back', () => {
+    const rows = LIBRARY.get('boardGames.card.flip')!.rows.map((r) => r.replaceAll('.', ''));
+    expect(new Set(rows.slice(1, -1))).toEqual(new Set(['kwk']));
+    expect([rows[0], rows.at(-1)]).toEqual(['k', 'k']);
+  });
+
   it('the cards and pips have one size each', () => {
     const cards = ['rock', 'paper', 'scissors', 'back', 'flip'].map((c) => LIBRARY.get(`boardGames.card.${c}`)!);
     expect(new Set(cards.map((c) => `${c.width}x${c.height}`)).size).toBe(1);
