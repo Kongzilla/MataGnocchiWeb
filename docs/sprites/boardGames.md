@@ -22,7 +22,7 @@ The art of milestone 11 (`sprites/boardGames.ts`), agreed with the user on 2026-
 ## The pet's faces
 - **Only the game's face (decisions 7a-7c):** `gameFaceAppearance(base, face)` shows neutral (the plain face, whatever the pet's own statuses) or one of four statuses: depressed (the sad eyebrows and the sulk lines), happy (the smile and the blush), tired (the dark circles) or wired (the taller eyes). With `null`, no status: the reaction poses draw the face. Fitness stays; dirt does not. The pet is awake, out of bed, with no action, not shaking or sneezing.
 - **The ill pet in a game (decision 7b):** it keeps the illness's marks (the green body, the fever cheeks, the skull) but not its face rules (no smile, no blush, the sad eyebrows), so the four faces still read: `Appearance.minigameFace` turns them off in `petParts`. Every type, with or without a mustache, healthy, green or feverish, shows five different faces (tested pixel for pixel).
-- The faces are shown on `pose.boardGames.stand`: the idle body standing still, eyes open, no blink.
+- The faces are shown on `pose.boardGames.stand`: the idle body standing still, eyes open, no blink. While the game waits for the player's choice (`StageFrame.waitMs`), the pet plays `pose.idle` instead, its usual sinking by 1 px and its blink (the user's idea): each wait starts it from standing, so it never jumps.
 
 ## The reactions (decision 8)
 - Played for 2 s after each round, shared later by all the board games. They have their own faces.

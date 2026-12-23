@@ -11,6 +11,7 @@ import type { RpsPlay, RpsView } from '../../src/ui/minigame/rockPaperScissors';
 import { rpsHit, rpsSceneCommands } from '../../src/ui/minigame/rpsScene';
 import type { StageLayout } from '../../src/ui/minigame/stage';
 import type { ScreenCommand } from '../../src/ui/scene';
+import { idleFrames, standsStill } from './stage';
 
 // The rock paper scissors stage (milestone 11, decision 1b): what is drawn where, and what a tap hits.
 
@@ -197,6 +198,17 @@ describe('the stage', () => {
     }
   });
 
+  it('the pet idles while the cards wait for a pick, and stands still while they turn', () => {
+    // The cards show 3 s into the round, after 2 s of "LOSE!".
+    for (const o of ORIENTATIONS) {
+      const shot = (p: RpsPlay) => (t: number) =>
+        rpsSceneCommands({ view: rpsView(p, t), layout: layoutOf(o), pet: PET, realNow: t });
+      expect(idleFrames(shot(play), o, 5000)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+      for (const t of [500, 2500, 3500, 4999]) expect(standsStill(shot(play)(t), o)).toBe(true);
+      for (const t of [5000, 5600, 6400]) expect(standsStill(shot(picked)(t), o)).toBe(true);
+    }
+  });
+
   it('a turned phone keeps the round', () => {
     for (const view of Object.values(VIEWS)) {
       const [up, side] = ORIENTATIONS.map((o) => draw(view, o));
@@ -231,7 +243,7 @@ describe('the stage', () => {
   });
 
   it('a whole game, keyboard included, keeps its look', () => {
-    // Hashes of every picture of the game: they change only with its look or its rules (last: all six rounds played).
+    // Hashes of every picture of the game: they change only with its look or its rules (last: the pet idles while the cards wait).
     const hashOf = (orientation: Orientation) => {
       const hash = createHash('sha256');
       let game = startRps(1, 0);
@@ -250,8 +262,8 @@ describe('the stage', () => {
       }
     };
     expect([hashOf('upright'), hashOf('sideways')]).toEqual([
-      '9f31fa228d8f2617125750a5b02a4e03e073bec9e08382d3e721a5528e276e31',
-      '8bb2842795b227cbef6cca50463f8fac173aa84287c751786085a50bb23c6482',
+      '9db38d11589b13ab0b1066b371130de7eb388ba5c8b2adb3e768ff7f151ac235',
+      '1e85830496807065dfe2c661a9473536950492f3495483b5d26550a18e78afbd',
     ]);
   });
 });

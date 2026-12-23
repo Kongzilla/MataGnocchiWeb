@@ -27,6 +27,8 @@ export interface StageFrame {
   reaction: 'happy' | 'sad' | null;
   /** ms since the reaction started, for its pose. */
   reactionMs: number;
+  /** ms since the game started waiting for the player's choice: the pet idles meanwhile. Null when it isn't waiting. */
+  waitMs: number | null;
   pips: readonly Pip[];
   word: StageWord | null;
   /** The keyboard is on the Back button, at any step. */
@@ -84,12 +86,14 @@ export function stageBack(frame: StageFrame, draw: StageDraw): ScreenCommand[] {
     out.push(at(prop.id, place.pet[0] + prop.at[0] - s.origin[0], place.pet[1] + prop.at[1] - s.origin[1]));
   }
 
-  // The pet: the game's face on its standing pose, or its reaction, which has its own face.
-  const { reaction } = frame;
-  const anim = assets.animations.get(`pose.boardGames.${reaction ?? 'stand'}`);
+  // The pet: its reaction, which has its own face, or the game's face: idling like at home (7.1) while the
+  // player chooses, else standing still, so that what it does or shows stands out.
+  const { reaction, waitMs } = frame;
+  const idles = reaction === null && waitMs !== null;
+  const anim = assets.animations.get(idles ? 'pose.idle' : `pose.boardGames.${reaction ?? 'stand'}`);
   if (!anim) throw new Error('Missing board games pose');
   const look = gameFaceAppearance(pet, reaction ? null : frame.face);
-  const pose = poseFrameAt(anim, realNow - frame.reactionMs, realNow);
+  const pose = poseFrameAt(anim, realNow - (idles ? waitMs : frame.reactionMs), realNow);
   for (const { layer, ...c } of composeAppearance(look, pose, assets.library, place.pet)) out.push(c);
   return out;
 }

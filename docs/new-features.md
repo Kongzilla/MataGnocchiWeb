@@ -61,7 +61,7 @@ Each milestone, or part of one, gets its own branch, its own plan and its own pu
 | Mental math | 100% | 100% | 10% | ~37 s |
 
 **The same in the four games** (answers of 2026-12-23)
-- The room, the Back button, the reactions, YAY! and AWW, one disc per round. The pet shows the plain face, whatever its statuses, but for its reactions. What can be tapped blinks. A tap at any other time does nothing.
+- The room, the Back button, the reactions, YAY! and AWW, one disc per round. The pet shows the plain face, whatever its statuses, but for its reactions. It idles (its usual bob and blink) while the player chooses, and only then. What can be tapped blinks. A tap at any other time does nothing.
 - **Keys:** a first arrow shows where the keyboard is. Up from the top row goes to the Back button, down comes back. Enter or Space plays.
 - **Debug panel:** choose the game the pet wants next (for one finished game, then random again), and show the running game's solution: the faces of rock paper scissors, the pet's number, the right answer. Tic tac toe has none.
 

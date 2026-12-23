@@ -107,6 +107,7 @@ export function rpsView(play: RpsPlay, realNow: number): RpsView {
     petCard: 'none',
     reaction: null,
     reactionMs: 0,
+    waitMs: null,
     pips: pips(play, realNow),
     cursor: null,
     backFocused: play.onBack === true,
@@ -126,9 +127,10 @@ export function rpsView(play: RpsPlay, realNow: number): RpsView {
         const face = into >= RPS.neutralMs && slot % 2 === 0 ? play.deal.faces[pet] : 'neutral';
         return { ...base, step: 'hint', round, face };
       }
-      const lit = Math.floor((into - HINT_MS) / STAGE_BLINK_MS) % 2 === 1;
+      const waitMs = into - HINT_MS;
+      const lit = Math.floor(waitMs / STAGE_BLINK_MS) % 2 === 1;
       const cursor = play.onBack ? null : (play.cursor ?? null);
-      return { ...base, step: 'pick', round, cardsShown: true, cardsLit: lit, petCard: 'back', cursor };
+      return { ...base, step: 'pick', waitMs, round, cardsShown: true, cardsLit: lit, petCard: 'back', cursor };
     }
     const since = realNow - pick.at;
     const shown: RpsView = { ...base, round, cardsShown: true, chosen: pick.sign };
