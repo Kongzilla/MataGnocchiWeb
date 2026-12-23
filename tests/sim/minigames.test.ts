@@ -9,6 +9,7 @@ import {
   bedStatus,
   busyInfo,
   cancelAction,
+  debugWantBoardGame,
   endMinigame,
   goToBed,
   isBusy,
@@ -306,5 +307,26 @@ describe('ending a minigame', () => {
       return s;
     };
     expect(run(7_000)).toEqual(run(null));
+  });
+});
+
+describe('the debug panel', () => {
+  it('chooses the next game, for one finished game, and leaves a running one alone', () => {
+    const s = pet('regular', WELL);
+    debugWantBoardGame(s, s.lastSeenAt, 'mentalMath');
+    play(s);
+    expect(s.minigame!.game).toBe('mentalMath');
+    const running = structuredClone(s.minigame);
+    debugWantBoardGame(s, s.lastSeenAt, 'ticTacToe');
+    expect(s.minigame).toEqual(running);
+    end(s, 'cancelled');
+    play(s);
+    expect(s.minigame!.game).toBe('ticTacToe');
+    end(s, 'success');
+    expect(s.wantedBoardGame).toBeNull();
+    // Null: back to a random draw.
+    debugWantBoardGame(s, s.lastSeenAt, 'numberGuessing');
+    debugWantBoardGame(s, s.lastSeenAt, null);
+    expect(s.wantedBoardGame).toBeNull();
   });
 });

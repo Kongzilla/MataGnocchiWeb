@@ -17,6 +17,7 @@ import {
   HATCH_ANIMATION_WINDOW_MS,
   HOUR_MS,
   ILLNESS_STATS,
+  BOARD_GAMES,
   MINIGAME_IDS,
   MINUTE_MS,
   PET_TYPES,
@@ -35,6 +36,7 @@ import {
   queueSlots,
   createGame,
   debugCure,
+  debugWantBoardGame,
   debugFallIll,
   debugSneeze,
   debugNewEgg,
@@ -550,6 +552,17 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
   const sneezeButton = button('Sneeze', () => debugChange('sneezing', debugSneeze));
   const healthyButton = button('Healthy again', () => debugChange('healthy again', debugCure));
 
+  // The board game the pet wants next (5.6): '' for a random one. It follows the state, so it is back to
+  // random once a game is finished.
+  const nextGameSelect = el('select', {}, [
+    el('option', { value: '', textContent: 'random' }),
+    ...BOARD_GAMES.map((g) => el('option', { value: g, textContent: GAMES[g] })),
+  ]);
+  nextGameSelect.addEventListener('change', () => {
+    const game = (nextGameSelect.value || null) as BoardGame | null;
+    debugChange(`next board game: ${game ? GAMES[game] : 'random'}`, (s, now) => debugWantBoardGame(s, now, game));
+  });
+
   // The running minigame (5.1): end it at once, or see its solution.
   const endButtons = (['success', 'failure'] as const).map((result) =>
     button(`End: ${result}`, () => {
@@ -557,14 +570,16 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
       refresh();
     }),
   );
-  const facesInput = el('input', { type: 'checkbox' });
-  const facesText = el('span');
+  const solutionInput = el('input', { type: 'checkbox' });
+  const solutionText = el('span');
   function showMinigame(): void {
+    const wanted = controller.state.wantedBoardGame ?? '';
+    if (nextGameSelect.value !== wanted) nextGameSelect.value = wanted;
     const solution = controller.gameSolution();
     for (const b of endButtons) b.disabled = solution === null;
-    facesText.textContent = facesInput.checked ? (solution ?? '') : '';
+    solutionText.textContent = solutionInput.checked ? (solution ?? '') : '';
   }
-  facesInput.addEventListener('change', showMinigame);
+  solutionInput.addEventListener('change', showMinigame);
   showMinigame();
 
   // Away (4.5) without leaving the tab, to watch it at a high speed. Hiding and showing the page
@@ -612,7 +627,8 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     row('Pet type', typeSelect, setTypeButton, newEggButton),
     row(`Look (${AGE_STEP_YEARS[0]}+)`, hairSelect, el('label', {}, [mustacheInput, 'mustache']), setLookButton),
     row('Illness', illnessSelect, fallIllButton, sneezeButton, healthyButton),
-    row('Minigame', ...endButtons, el('label', {}, [facesInput, 'Show the faces']), facesText),
+    row('Minigame', el('label', {}, ['Next game ', nextGameSelect]), ...endButtons),
+    row('', el('label', {}, [solutionInput, 'Show the solution']), solutionText),
     row('Player', awayButton),
     row('Theme', themeSelect),
     row('Save', wipeButton),

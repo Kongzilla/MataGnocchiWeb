@@ -78,6 +78,7 @@ export {
   debugFallIll,
   debugSneeze,
   debugCure,
+  debugWantBoardGame,
   debugNewEgg,
   type DebugField,
 } from './debug';
