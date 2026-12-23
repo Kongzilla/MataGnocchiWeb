@@ -6,6 +6,7 @@ import type { PartRequest } from '../../src/render/compose';
 import { ART_POSES, FAME_LOOKS } from '../../src/render/constants';
 import { RECOLORS } from '../../src/render/palette';
 import { buildLibrary, defineSprite, mirrorAround, turnAround } from '../../src/render/sprite';
+import type { Sprite } from '../../src/render/sprite';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
 import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
 import { IDLE } from '../../src/render/sprites/gnocchi';
@@ -589,18 +590,29 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
     const record = (list: string[], message: string) => {
       if (list.length < 20) list.push(message);
     };
+    // The opaque pixels of each sprite, x then y, listed once: the same sprites come back in every composition.
+    const lists = new Map<Sprite, Int16Array>();
+    const opaque = (sprite: Sprite): Int16Array => {
+      let list = lists.get(sprite);
+      if (!list) {
+        list = Int16Array.from(
+          sprite.rows.flatMap((row, y) => [...row].flatMap((ch, x) => (ch === '.' ? [] : [x, y]))),
+        );
+        lists.set(sprite, list);
+      }
+      return list;
+    };
     const check = (cmds: ReturnType<typeof composeAppearance>, label: string) => {
       pass++;
       cmds.forEach((c, i) => {
-        c.sprite.rows.forEach((row, y) => {
-          for (let x = 0; x < row.length; x++) {
-            const px = c.x + x;
-            const py = c.y + y;
-            if (row[x] === '.' || px < 0 || py < 0 || px >= W || py >= H) continue;
-            onTop[py * W + px] = i;
-            stamp[py * W + px] = pass;
-          }
-        });
+        const list = opaque(c.sprite);
+        for (let n = 0; n < list.length; n += 2) {
+          const px = c.x + list[n]!;
+          const py = c.y + list[n + 1]!;
+          if (px < 0 || py < 0 || px >= W || py >= H) continue;
+          onTop[py * W + px] = i;
+          stamp[py * W + px] = pass;
+        }
       });
       for (const c of cmds) {
         const sulk = c.sprite.name === 'status.sulk.lines';

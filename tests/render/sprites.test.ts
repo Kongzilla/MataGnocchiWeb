@@ -57,7 +57,7 @@ describe('every sprite', () => {
     for (const row of sprite.rows) expect(row).toHaveLength(sprite.width);
     expect(sprite.rows).toHaveLength(sprite.height);
     for (const row of sprite.rows) {
-      for (const c of row) expect(c === TRANSPARENT || isPaletteKey(c), `'${c}'`).toBe(true);
+      expect([...row].filter((c) => c !== TRANSPARENT && !isPaletteKey(c))).toEqual([]);
     }
     const inside = ([x, y]: readonly [number, number]) => x >= 0 && y >= 0 && x < sprite.width && y < sprite.height;
     expect(inside(sprite.origin)).toBe(true);

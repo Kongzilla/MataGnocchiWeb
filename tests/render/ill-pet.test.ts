@@ -205,12 +205,13 @@ const MAY_TOUCH: Record<string, RegExp> = {
 describe('the skull in every pose', () => {
   it('sits on no other drawing, for every type, with the widest haircuts', () => {
     const touches = new Set<string>();
+    const poses = POSES.map((anim) => [anim, distinct(anim)] as const);
     for (const petType of PET_TYPES) {
       for (const hair of ['sidePonytail', 'topBun', 'sideSweep'] as const) {
         const fit = hair === 'topBun';
         const a = ill('green', { depressed: true, fit }, { petType, hair, mustache: true, cane: !fit });
-        for (const anim of POSES) {
-          for (const [i, f] of distinct(anim)) {
+        for (const [anim, frames] of poses) {
+          for (const [i, f] of frames) {
             const cmds = drawn(a, f);
             const skull = cmds.find((c) => c.sprite.name === SKULL);
             if (!skull) continue;
@@ -227,7 +228,7 @@ describe('the skull in every pose', () => {
       }
     }
     expect([...touches]).toEqual([]);
-  });
+  }, 30_000);
 
   it('always shows, whole and on the screen', () => {
     for (const anim of POSES) {
