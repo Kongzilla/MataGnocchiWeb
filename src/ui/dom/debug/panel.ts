@@ -112,7 +112,7 @@ const REFUSALS: Record<RefusalReason, string> = {
   'happiness-full': 'Happiness is full',
   'ill-capped': 'ill: this stat is at the most the illness allows',
   'not-allowed-for-type': 'not allowed for this pet type',
-  'too-energetic': `active: too energetic (Energy > ${ACTIVE_CALM_MAX_ENERGY}) for reading, video games and arts`,
+  'too-energetic': `active: too energetic (Energy > ${ACTIVE_CALM_MAX_ENERGY}) for reading, video games, board games, arts and meditation`,
   'too-hungry': `Hunger below ${WORKOUT.minHunger}: too hungry to work out`,
   'too-dirty': 'Hygiene 0: too dirty for activities and work',
 };

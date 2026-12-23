@@ -396,8 +396,16 @@ export const GARDENING = {
   happiness: 0.5,
 } as const;
 export const MEDITATION = { durationMs: 20 * MINUTE_MS, cooldownMs: 3 * HOUR_MS, health: 1, happiness: 1 } as const;
-/** The board games (5.6): no duration, a minigame lasts as long as the player plays. */
-export const BOARD_GAME = { cooldownMs: HOUR_MS } as const;
+/**
+ * The board games (5.6): no duration, a minigame lasts as long as the player plays. A success adds
+ * `successHappiness`, and the gain goes past a type's Happiness cap by `capOverflow` at most.
+ */
+export const BOARD_GAME = {
+  cooldownMs: 90 * MINUTE_MS,
+  happiness: 1,
+  successHappiness: 0.5,
+  capOverflow: 0.5,
+} as const;
 
 /**
  * Healing (5.7). Doctor and hospital are refused at Health 5, therapy at Happiness 5. The doctor's

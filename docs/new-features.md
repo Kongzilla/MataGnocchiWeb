@@ -45,31 +45,20 @@ Each milestone, or part of one, gets its own branch, its own plan and its own pu
 
 ---
 
-## Milestone 11: board games
+## Milestone 11, part 2: the three other board games
 
 ### Decided
-- One item in Activities, available from birth. Free, 1 h cooldown.
-- **+1 Happiness** at the end, **+0.5 more if the player succeeds.** It can go past a type's Happiness cap **by 0.5 at most** (depressive 3.5, hyperphagic 4.5): the player's attention gets through. The whole gain stops there, and a pet already there gets nothing from it. The illness's hard cap (3, spec 4.10) still wins.
-- It counts as an **activity**: the type rolls and refusals apply. The artistic type can play. The active type refuses it at Energy > 3, like video games, and every type at Hygiene 0. After the +1 and the +0.5 comes the type's extra activity roll (the depressive's 15% +0.5 Happiness, exempt from the cap; the nerd's 10% +0.5 Intelligence). The nerd's +5 min doesn't apply.
-- A completed game restarts the old pet's Intelligence timer (spec 4.7), like reading and video games. A cancelled one doesn't.
-- No coffee haste or Happiness pace, since it has no duration.
-- **The pet chooses the game,** at random. If the player cancels, it wants the same one next time: a save field, drawn at the start when empty, kept on a cancel, cleared at the completion. It survives sleep, birthdays and reloads; a new pet starts with none.
-- After each round, the pet plays a happy animation if the player succeeded, a sad one if not.
-- **When a game stops:** rock paper scissors, tic tac toe and number guessing stop as soon as their result is settled, either way. Mental math always plays its 6 rounds: it is the shortest and gets harder, and 3 quick mistakes would otherwise be a fast +1 Happiness.
+- Part 1 is built: the Board games item, its gains and refusals, the game the pet wants and rock paper scissors are in the spec (5.6, `spec/5-actions.md`), the stage in 9.8 (`spec/9-interface.md`). Part 2 adds three games to `BOARD_GAMES`, and the pet's choice then covers all four.
+- After each round, the pet plays the same happy animation if the player succeeded, or the sad one if not.
+- **When a game stops:** tic tac toe and number guessing stop as soon as their result is settled, either way, like rock paper scissors. Mental math always plays its 6 rounds: it is the shortest and gets harder, and 3 quick mistakes would otherwise be a fast +1 Happiness.
 - **The success rates differ on purpose** (simulated 2026-12-22; careful = sensible but not thinking ahead, careless = taps anything allowed). Lengths are estimates, with 500 ms frames, 2 s per player move and a 2 s reaction after each round.
 
 | Game | Best play | Careful | Careless | Length |
 |---|---|---|---|---|
-| Rock paper scissors | 100% | 100% | 32% | ~33 s |
+| Rock paper scissors (built) | 100% | 100% | 32% | ~33 s |
 | Tic tac toe | 100% | 96% | 63% | ~29 s |
 | Number guessing | 79% | 45% | 45% | ~49 s |
 | Mental math | 100% | 100% | 10% | ~38 s |
-
-**Rock paper scissors** (the player must lose)
-- The pet uses 3 expressions out of 4, drawn for the game: depressed, happy (blush and smile), tired, wired. Each is tied to one sign for the whole game. The player isn't shown which means which: finding out is the game.
-- Each round, the pet starts neutral, blinks the expression twice, **then** the player picks a card, and the pet plays its sign.
-- **Only the game's faces show:** neutral is the plain base face whatever the pet's statuses (sad, ill, tired, coffee rush), and each expression is drawn as designed. The illness's body color and the type's accessories stay.
-- Success: lose 3 rounds out of 6. A tie uses up a round. The game stops at the third loss.
 
 **Tic tac toe** (the player must lose)
 - The pet always starts, and **plays at random**, even when it could win (changed 2026-12-22: the player has to steer a clumsy pet into winning). A careless player can win or draw by accident.

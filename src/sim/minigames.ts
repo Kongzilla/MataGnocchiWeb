@@ -1,4 +1,4 @@
-import { afterActionEnds, statChanges } from './actions';
+import { activityTypeRoll, afterActionEnds, gainHappiness, restartIntelligenceDecay, statChanges } from './actions';
 import { BOARD_GAME } from './constants';
 import { nextUint32, randomInt } from './rng';
 import { syncConditionalTimers } from './timers';
@@ -22,6 +22,16 @@ export function beginMinigame(s: GameState, id: MinigameId, at: number, events: 
 }
 
 /**
+ * What a finished board game gives (5.6): Happiness, more on a success, as one gain (so the types' caps
+ * stop the whole of it), then the type's extra activity roll. It keeps an old pet's mind busy (4.7).
+ */
+function finishBoardGame(s: GameState, success: boolean): void {
+  gainHappiness(s, BOARD_GAME.happiness + (success ? BOARD_GAME.successHappiness : 0), 'boardGames');
+  activityTypeRoll(s);
+  restartIntelligenceDecay(s);
+}
+
+/**
  * The running minigame ends at `at` (nothing when none runs), then what follows the end of an action.
  * Cancelled: nothing happened, and the pet still wants the same game.
  */
@@ -32,6 +42,7 @@ export function finishMinigame(s: GameState, at: number, result: MinigameResult,
   if (result === 'cancelled') events.push({ type: 'minigameCancelled', at, minigame, game });
   else {
     const before = { ...s.stats };
+    finishBoardGame(s, result === 'success');
     s.cooldownUntil[minigame] = at + BOARD_GAME.cooldownMs;
     s.wantedBoardGame = null;
     const changes = statChanges(before, s.stats);

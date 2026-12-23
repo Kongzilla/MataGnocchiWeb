@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   ACTION_IDS,
   BOARD_GAME,
-  HOUR_MS,
   MINUTE_MS,
   actionStatus,
   advanceTo,
@@ -160,7 +159,7 @@ describe('while a minigame runs', () => {
 });
 
 describe('ending a minigame', () => {
-  it.each(['success', 'failure'] as const)('%s: completed, a 1 h cooldown, and nothing wanted any more', (result) => {
+  it.each(['success', 'failure'] as const)('%s: completed, a 1.5 h cooldown, and nothing wanted any more', (result) => {
     const s = pet('regular', WELL);
     play(s);
     const now = at(s, 1) + 250;
@@ -177,8 +176,8 @@ describe('ending a minigame', () => {
     expect(s.minigame).toBeNull();
     expect(isBusy(s)).toBe(false);
     expect(s.wantedBoardGame).toBeNull();
-    expect(BOARD_GAME.cooldownMs).toBe(HOUR_MS);
-    const readyAt = now + HOUR_MS;
+    expect(BOARD_GAME.cooldownMs).toBe(90 * MINUTE_MS);
+    const readyAt = now + 90 * MINUTE_MS;
     expect(s.cooldownUntil).toEqual({ boardGames: readyAt });
     expect(actionStatus(s, readyAt - 1, 'boardGames')).toEqual({ kind: 'cooldown', readyAt });
     advanceTo(s, readyAt);

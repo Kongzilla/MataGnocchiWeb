@@ -4,6 +4,7 @@ import {
   ACTIVITY_PACE,
   ARTS,
   BARBER,
+  BOARD_GAME,
   ARTS_ARTISTIC,
   BATH,
   BUSKING,
@@ -296,11 +297,17 @@ export function actionPriceRange(s: GameState, id: ChoiceId): readonly [number, 
 
 // ---------- Availability and refusals (5.2) ----------
 
-/** Activities (5.6), work (5.8) and outings (5.9): refused at Hygiene 0, except the artistic type's arts and busking. */
-const DIRTY_REFUSED: ReadonlySet<ChoiceId> = new Set<ChoiceId>([...ACTIVITIES, ...WORK, ...OUTINGS]);
+/** Activities (5.6, the board games included), work (5.8) and outings (5.9): refused at Hygiene 0, except the artistic type's arts and busking. */
+const DIRTY_REFUSED: ReadonlySet<ChoiceId> = new Set<ChoiceId>([...ACTIVITIES, 'boardGames', ...WORK, ...OUTINGS]);
 const DIRTY_ALLOWED_ARTISTIC: ReadonlySet<ChoiceId> = new Set<ChoiceId>(['arts', 'busking']);
 /** Active type: refused while Energy > ACTIVE_CALM_MAX_ENERGY (6). */
-const ACTIVE_TOO_ENERGETIC: ReadonlySet<ChoiceId> = new Set<ChoiceId>(['reading', 'videoGames', 'arts', 'meditation']);
+const ACTIVE_TOO_ENERGETIC: ReadonlySet<ChoiceId> = new Set<ChoiceId>([
+  'reading',
+  'videoGames',
+  'boardGames',
+  'arts',
+  'meditation',
+]);
 
 function refusedWhenDirty(s: GameState, id: ChoiceId): boolean {
   if (s.stats.hygiene > 0 || !DIRTY_REFUSED.has(id)) return false;
@@ -697,6 +704,7 @@ type HappinessSource =
   | 'therapy'
   | 'walk'
   | 'meditation'
+  | 'boardGames'
   | 'restaurant'
   | 'drinks'
   | 'barber'
@@ -713,11 +721,15 @@ interface HappinessCapRule {
 const HAPPINESS_CAPS: Partial<Record<PetType, HappinessCapRule>> = {
   depressive: {
     cap: DEPRESSIVE_HAPPINESS_CAP,
-    raised: { drinks: DEPRESSIVE_DRINKS_HAPPINESS_CAP },
+    raised: {
+      drinks: DEPRESSIVE_DRINKS_HAPPINESS_CAP,
+      boardGames: DEPRESSIVE_HAPPINESS_CAP + BOARD_GAME.capOverflow,
+    },
     exempt: new Set(['therapy', 'walk', 'meditation', 'barber', 'depressiveRoll']),
   },
   hyperphagic: {
     cap: HYPERPHAGIC_HAPPINESS_CAP,
+    raised: { boardGames: HYPERPHAGIC_HAPPINESS_CAP + BOARD_GAME.capOverflow },
     exempt: new Set(['therapy', 'meditation', 'restaurant', 'drinks', 'hungerOverflow']),
   },
 };
@@ -733,7 +745,7 @@ export function happinessCap(type: PetType, source: HappinessSource = 'normal'):
  * Happiness gain, with the type caps (4.3): a gain crossing the cap is clamped to it, and a gain
  * at or above the cap has no effect.
  */
-function gainHappiness(s: GameState, amount: number, source: HappinessSource = 'normal'): void {
+export function gainHappiness(s: GameState, amount: number, source: HappinessSource = 'normal'): void {
   const room = happinessCap(s.petType, source) - s.stats.happiness;
   if (room > 0) changeStat(s, 'happiness', Math.min(amount, room));
 }
@@ -1071,7 +1083,7 @@ export function recentCoffees(s: GameState, now: number): number {
  * The type's extra roll after every completed activity (6), drawn after the action's own roll,
  * always drawn even when it can't change anything.
  */
-function activityTypeRoll(s: GameState): void {
+export function activityTypeRoll(s: GameState): void {
   if (s.petType === 'depressive') {
     if (randomFloat(s) < DEPRESSIVE_ACTIVITY_ROLL.chance) {
       gainHappiness(s, DEPRESSIVE_ACTIVITY_ROLL.happiness, 'depressiveRoll');
@@ -1085,7 +1097,7 @@ function activityTypeRoll(s: GameState): void {
 }
 
 /** Something trained the mind (4.7): an old pet's 12 h start again. The timer is off before the old cake. */
-function restartIntelligenceDecay(s: GameState): void {
+export function restartIntelligenceDecay(s: GameState): void {
   if (s.timers.intelligenceDecay !== null) s.timers.intelligenceDecay = 0;
 }
 
