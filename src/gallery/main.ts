@@ -34,8 +34,10 @@ import { pieSprite } from '../ui/pie';
 import type { BarCaps } from '../ui/bars';
 import { BAR_OFFSET, BAR_SEGMENTS, BAR_SEGMENT_STEP, ICON_SIZE, STAGE_SIZE } from '../ui/constants';
 import type { Orientation } from '../ui/constants';
+import { gameStarter } from '../ui/minigame/game';
 import type { StageGame } from '../ui/minigame/game';
-import { startGame } from '../ui/minigame/games';
+import { RPS_RULES } from '../ui/minigame/rpsScene';
+import { TTT_RULES } from '../ui/minigame/tttScene';
 import { toStage } from '../ui/minigame/stage';
 import { barCommands } from '../ui/scene';
 
@@ -446,7 +448,7 @@ const SPRITE_GROUPS: [string, (name: string) => boolean][] = [
       n.startsWith('status.') || n.startsWith('trait.') || ['mouth.smile', 'cheeks.round', 'cheeks.hollow'].includes(n),
   ],
   ['Props (never palette-swapped)', (n) => n.startsWith('prop.')],
-  ['Board games stage (milestone 11; never palette-swapped)', (n) => n.startsWith('boardGames.')],
+  ['Board games stage (milestone 11; never palette-swapped)', (n) => /^(boardGames|ticTacToe)\./.test(n)],
   ['Scenery (never palette-swapped)', (n) => n.startsWith('scenery.')],
   ['Pet', () => true],
 ];
@@ -932,14 +934,20 @@ function boardGamesSection(): HTMLElement {
   const ORIENTATIONS: readonly Orientation[] = ['upright', 'sideways'];
   const FACES: readonly GameFace[] = ['neutral', 'depressed', 'happy', 'tired', 'wired'];
   const ILLS: readonly (IllLook | null)[] = [null, 'green', 'fever'];
+  const GAMES = {
+    rockPaperScissors: { name: 'rock paper scissors', start: gameStarter(RPS_RULES), keys: '1-3, the arrows' },
+    ticTacToe: { name: 'tic tac toe', start: gameStarter(TTT_RULES), keys: '1-9, the arrows' },
+  };
+  type GameId = keyof typeof GAMES;
   const settings = {
+    game: 'rockPaperScissors' as GameId,
     petType: 'regular' as PetType,
     mustache: false,
     ill: null as IllLook | null,
     seed: 1,
     solution: false,
   };
-  const newGame = () => startGame('rockPaperScissors', settings.seed, Date.now());
+  const newGame = () => GAMES[settings.game].start(settings.seed, Date.now());
   let game = newGame();
   let cancelled = false;
   const played = (next: StageGame | 'cancel') => {
@@ -1036,6 +1044,17 @@ function boardGamesSection(): HTMLElement {
   playButton.onclick = restart;
   const controls = el('div', { className: 'toolbar' }, [
     el('label', {}, [
+      'game',
+      select<GameId>(
+        (Object.keys(GAMES) as GameId[]).map((id): [GameId, string] => [id, `${GAMES[id].name} (${GAMES[id].keys})`]),
+        settings.game,
+        (v) => {
+          settings.game = v;
+          restart();
+        },
+      ),
+    ]),
+    el('label', {}, [
       'pet type',
       select<PetType>(
         PET_TYPES.map((t): [PetType, string] => [t, t]),
@@ -1075,7 +1094,7 @@ function boardGamesSection(): HTMLElement {
     el('p', {
       className: 'muted',
       textContent:
-        'Rock paper scissors on the minigame stage: tap the cards once they blink (lose 3 rounds of 6), or use 1-3, the arrows and Enter or Space; the Back button or Escape cancels. Both orientations play the same game.',
+        'The board games on the minigame stage: tap what blinks, or use the keys of each game with Enter or Space; the Back button or Escape cancels. Choosing a game starts it. Both orientations play the same game.',
     }),
     controls,
     el('div', { className: 'grid' }, stageCards),

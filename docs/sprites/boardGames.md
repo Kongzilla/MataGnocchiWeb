@@ -33,5 +33,11 @@ The art of milestone 11 (`sprites/boardGames.ts`), agreed with the user on 2026-
 - `boardGames.cursor` (added at the review of 2026-12-23, with the arrow keys): a small yellow arrow pointing down, centred 1 px above the card the left and right arrows point at, shown only while the cards wait for a pick and the keyboard isn't on the Back button.
 - The up arrow puts the keyboard on the Back button, at any step: the button turns yellow (`{ w: 'y', g: 't' }`, the cursor's colors) and the card cursor hides. The down arrow brings it back to the card it left (the middle one if none yet). Enter or Space on the button cancels the game, like a tap.
 
+## Tic tac toe (`sprites/ticTacToe.ts`)
+- **The board** (`ticTacToe.board`, 84×84): a white card with a `k` outline and 2-px grey lines (the user's choice, after trying black); squares of 24×24, 26 apart (`TTT_LAYOUT`), the first one 4 px in from the board's corner.
+- **Marks:** 16×16, in the middle of their square: the pet's X in red (`r`), the player's O in blue (`u`). The keyboard's square shows the same O in light blue (`{ u: 'c' }`), the user's idea, instead of a yellow arrow.
+- **The free squares** blink with a full square of `J`, the light wall's color: soft, and no body color (the mockups' cream was one).
+- **The winning line:** 4 px of gold (`t`), a sprite per direction (row, column, both diagonals), 76 px long, over the marks.
+
 ## The menu icon
 - `icon.item.boardGames` (decision 11b): a white die showing four, leaning on a small red and black checkerboard in a wooden frame.

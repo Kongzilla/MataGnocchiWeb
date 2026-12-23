@@ -293,3 +293,13 @@ export const RPS_LAYOUT: Readonly<
     raise: 6,
   },
 };
+/**
+ * Tic tac toe: the pet's turn (a short pause, then its mark alone for a moment) and how long the winning line
+ * shows; three rounds, two lost to succeed.
+ */
+export const TTT = { rounds: 3, lossesToSucceed: 2, petPauseMs: 500, petShownMs: 500, lineMs: 1000 } as const;
+/** Its board on the stage: the top left of the first square, a square's size, and from one square to the next. */
+export const TTT_LAYOUT: Readonly<Record<Orientation, { board: Point; square: number; step: number }>> = {
+  upright: { board: [22, 126], square: 24, step: 26 },
+  sideways: { board: [116, 30], square: 24, step: 26 },
+};

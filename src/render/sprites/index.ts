@@ -27,6 +27,7 @@ import { SIDE_SPRITES } from './side';
 import { SLEEP_ANIMATIONS, SLEEP_SPRITES } from './sleep';
 import { SNEEZE_ANIMATIONS, SNEEZE_DROPS } from './sneeze';
 import { SPA_POSE, SPA_SCENERIES, SPA_SPRITES } from './spa';
+import { TIC_TAC_TOE_SPRITES } from './ticTacToe';
 import { TRAIT_SPRITES } from './traits';
 import { VITAMINS_POSE, VITAMINS_SPRITES } from './vitamins';
 import { PARK, PARK_SPRITES, WALK_ANIMATIONS } from './walk';
@@ -64,6 +65,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...FAREWELL_SPRITES,
   ...BIRTHDAY_SPRITES,
   ...BOARD_GAMES_SPRITES,
+  ...TIC_TAC_TOE_SPRITES,
 ];
 export const LIBRARY = buildLibrary(ALL_SPRITES);
 
