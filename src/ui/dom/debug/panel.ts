@@ -68,7 +68,6 @@ import { randomSeed } from '../../../app/seed';
 import { clearGame } from '../../../app/storage';
 import type { KeyValueStore } from '../../../app/storage';
 import type { ControllerNotice, GameController } from '../../controller';
-import { SIGNS } from '../../minigame/rockPaperScissors';
 
 // Debug tools (spec 1): development and preview builds only. main.ts loads this module with a
 // dynamic import behind a build-time flag, so production builds never contain it.
@@ -546,7 +545,7 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
   const sneezeButton = button('Sneeze', () => debugChange('sneezing', debugSneeze));
   const healthyButton = button('Healthy again', () => debugChange('healthy again', debugCure));
 
-  // The running minigame (5.1): end it at once, or see which face means which sign.
+  // The running minigame (5.1): end it at once, or see its solution.
   const endButtons = (['success', 'failure'] as const).map((result) =>
     button(`End: ${result}`, () => {
       controller.endGame(result, 'debug');
@@ -556,10 +555,9 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
   const facesInput = el('input', { type: 'checkbox' });
   const facesText = el('span');
   function showMinigame(): void {
-    const faces = controller.gameFaces();
-    for (const b of endButtons) b.disabled = faces === null;
-    facesText.textContent =
-      facesInput.checked && faces ? SIGNS.map((sign) => `${sign}: ${faces[sign]}`).join(', ') : '';
+    const solution = controller.gameSolution();
+    for (const b of endButtons) b.disabled = solution === null;
+    facesText.textContent = facesInput.checked ? (solution ?? '') : '';
   }
   facesInput.addEventListener('change', showMinigame);
   showMinigame();

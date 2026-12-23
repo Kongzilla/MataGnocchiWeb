@@ -1,0 +1,122 @@
+import { poseFrameAt } from '../../render/animation';
+import { gameFaceAppearance } from '../../render/appearance';
+import type { GameFace } from '../../render/appearance';
+import { composeAppearance } from '../../render/compose';
+import { STAGE_SCENE } from '../../render/constants';
+import type { Recolor } from '../../render/palette';
+import type { Sprite } from '../../render/sprite';
+import { STAGE_CANCEL_TARGET_CSS, STAGE_FLOOR_ABOVE_FEET, STAGE_LAYOUT } from '../constants';
+import { GAME_ASSETS } from '../scene';
+import type { SceneAssets, ScreenCommand } from '../scene';
+import type { StageDraw } from './game';
+import { NOTHING_AROUND } from './stage';
+import type { StageLayout } from './stage';
+
+// What the stage of every board game shares (milestone 11), as lists of sprites in stage pixels, back to
+// front: the room and the pet behind, the discs, the word and the Back button in front. A game draws its own
+// things between the two. Pure: the DOM draws the list, the tests read it.
+
+/** A round's disc: not played, a success for the player, or not. */
+export type Pip = 'pending' | 'good' | 'bad';
+export type StageWord = 'lose' | 'yay' | 'aww';
+
+/** What every game's view tells the shared stage. */
+export interface StageFrame {
+  face: GameFace;
+  /** The pet's reaction to the round, with its own face, or null. */
+  reaction: 'happy' | 'sad' | null;
+  /** ms since the reaction started, for its pose. */
+  reactionMs: number;
+  pips: readonly Pip[];
+  word: StageWord | null;
+  /** The keyboard is on the Back button, at any step. */
+  backFocused: boolean;
+}
+
+/** What waits for the player blinks: its outline turns gold (decision 6b). */
+export const LIT: Recolor = { k: 't' };
+/** The Back button under the keyboard turns yellow, like the keyboard cursor. */
+const FOCUSED: Recolor = { w: 'y', g: 't' };
+/** The Back button's sprite (`boardGames.button.back`). */
+const BACK = { width: 45, height: 13 } as const;
+
+export function stageSprite(id: string, assets: SceneAssets = GAME_ASSETS): Sprite {
+  const s = assets.library.get(id);
+  if (!s) throw new Error(`Missing sprite ${id}`);
+  return s;
+}
+
+/** Puts a sprite's top left corner at a stage pixel. */
+export function placer(assets?: SceneAssets) {
+  return (id: string, x: number, y: number, recolor: Recolor | null = null): ScreenCommand => ({
+    sprite: stageSprite(id, assets),
+    x,
+    y,
+    recolor,
+  });
+}
+
+/** Behind the game: wall, floor, room props, then the pet with its face or its reaction pose. */
+export function stageBack(frame: StageFrame, draw: StageDraw): ScreenCommand[] {
+  const { layout, around = NOTHING_AROUND, pet, realNow, assets = GAME_ASSETS } = draw;
+  const at = placer(assets);
+  const place = STAGE_LAYOUT[layout.orientation];
+  const { tile, floor, edge, props } = STAGE_SCENE;
+  const out: ScreenCommand[] = [];
+
+  // The wall and the floor, tiled from the stage's top left, whatever goes on around it; the canvas clips
+  // what hangs off.
+  const tiles = (id: string, top: number, once = false) => {
+    const s = stageSprite(id, assets);
+    const left = 0 - Math.ceil(around.left / s.width) * s.width;
+    for (let y = top; y < layout.height + around.bottom; y += s.height) {
+      for (let x = left; x < layout.width + around.right; x += s.width) out.push(at(id, x, y));
+      if (once) break;
+    }
+  };
+  const floorTop = place.pet[1] - STAGE_FLOOR_ABOVE_FEET;
+  const wallTile = stageSprite(tile, assets).height;
+  tiles(tile, 0 - Math.ceil(around.top / wallTile) * wallTile);
+  tiles(floor, floorTop);
+  tiles(edge, floorTop, true);
+  for (const prop of props) {
+    const s = stageSprite(prop.id, assets);
+    out.push(at(prop.id, place.pet[0] + prop.at[0] - s.origin[0], place.pet[1] + prop.at[1] - s.origin[1]));
+  }
+
+  // The pet: the game's face on its standing pose, or its reaction, which has its own face.
+  const { reaction } = frame;
+  const anim = assets.animations.get(`pose.boardGames.${reaction ?? 'stand'}`);
+  if (!anim) throw new Error('Missing board games pose');
+  const look = gameFaceAppearance(pet, reaction ? null : frame.face);
+  const pose = poseFrameAt(anim, realNow - frame.reactionMs, realNow);
+  for (const { layer, ...c } of composeAppearance(look, pose, assets.library, place.pet)) out.push(c);
+  return out;
+}
+
+/** In front of the game: the discs, the word, the Back button. */
+export function stageFront(frame: StageFrame, draw: StageDraw): ScreenCommand[] {
+  const { layout, assets } = draw;
+  const at = placer(assets);
+  const place = STAGE_LAYOUT[layout.orientation];
+  const out = frame.pips.map((pip, i) => at(`boardGames.pip.${pip}`, place.pips[0] + i * place.pipStep, place.pips[1]));
+  if (frame.word) {
+    const id = `boardGames.word.${frame.word}`;
+    out.push(at(id, place.word[0] - Math.floor(stageSprite(id, assets).width / 2), place.word[1]));
+  }
+  out.push(at('boardGames.button.back', place.back[0], place.back[1], frame.backFocused ? FOCUSED : null));
+  return out;
+}
+
+/** The Back button is under stage pixel (x, y): all of it, out to the top-right corner, and at least a 48 css px box there. */
+export function hitsBack(layout: StageLayout, x: number, y: number): boolean {
+  const { back } = STAGE_LAYOUT[layout.orientation];
+  const target = Math.ceil(STAGE_CANCEL_TARGET_CSS / layout.scale - 1e-9);
+  const onButton = x >= back[0] && y < back[1] + BACK.height;
+  return onButton || (x >= layout.width - target && y < target);
+}
+
+/** Stage pixel (x, y) is in the box of this size at (left, top). */
+export function inBox(x: number, y: number, [left, top]: readonly [number, number], width: number, height: number) {
+  return x >= left && x < left + width && y >= top && y < top + height;
+}

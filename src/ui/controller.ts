@@ -35,9 +35,7 @@ import { actionClock, idleClock, noEffects, tapEgg } from './effects';
 import type { Effects } from './effects';
 import { ACTION_LABELS, BED_LABELS } from './menu';
 import type { MenuItemId } from './menu';
-import { rpsKey, rpsPick, rpsView } from './minigame/rockPaperScissors';
-import type { RpsFace, Sign } from './minigame/rockPaperScissors';
-import { rpsHit, rpsSceneCommands } from './minigame/rpsScene';
+import type { StageGame } from './minigame/game';
 import { idleExpired, syncSession } from './minigame/session';
 import type { MinigameSession } from './minigame/session';
 import type { Sides, StageLayout } from './minigame/stage';
@@ -259,8 +257,8 @@ export class GameController {
   /** The running minigame (5.1): over once its last word has shown, or cancelled when left alone too long. */
   private runMinigame(): void {
     if (!this.session) return;
-    const { step, result } = rpsView(this.session.play, this.deps.realNow());
-    if (step === 'done' && result) this.endGame(result);
+    const result = this.session.game.over(this.deps.realNow());
+    if (result) this.endGame(result);
     else if (idleExpired(this.session, this.now())) this.endGame('cancelled', 'no input for 3 min');
   }
 
@@ -281,21 +279,16 @@ export class GameController {
     if (!session) return;
     session.lastInputAt = this.now();
     const real = this.deps.realNow();
-    if (input.kind === 'key') {
-      const next = input.key === 'Escape' ? 'cancel' : rpsKey(session.play, input.key, real);
-      if (next === 'cancel') this.endGame('cancelled');
-      else session.play = next;
-    } else if (input.kind === 'down') {
-      const hit = rpsHit(rpsView(session.play, real), layout, input.x, input.y);
-      if (hit === 'cancel') this.endGame('cancelled');
-      else if (hit) session.play = rpsPick(session.play, hit, real);
-    }
+    let next: StageGame | 'cancel' = session.game;
+    if (input.kind === 'key') next = input.key === 'Escape' ? 'cancel' : session.game.key(input.key, real);
+    else if (input.kind === 'down') next = session.game.tap(layout, input.x, input.y, real);
+    if (next === 'cancel') this.endGame('cancelled');
+    else session.game = next;
   }
 
   /** A press at stage pixel (x, y) would do something: a mouse shows a hand there. Looking isn't an input. */
   isStageTargetAt(x: number, y: number, layout: StageLayout): boolean {
-    if (!this.session) return false;
-    return rpsHit(rpsView(this.session.play, this.deps.realNow()), layout, x, y) !== null;
+    return this.session?.game.isTarget(layout, x, y, this.deps.realNow()) ?? false;
   }
 
   /**
@@ -304,9 +297,12 @@ export class GameController {
    */
   stageCommands(layout: StageLayout, around?: Sides): ScreenCommand[] | null {
     if (!this.session) return null;
-    const realNow = this.deps.realNow();
-    const view = rpsView(this.session.play, realNow);
-    return rpsSceneCommands({ view, layout, around, pet: appearanceFromState(this.state), realNow });
+    return this.session.game.commands({
+      layout,
+      around,
+      pet: appearanceFromState(this.state),
+      realNow: this.deps.realNow(),
+    });
   }
 
   /** Debug: the player's last input in the running game (game ms; its start before any), or null. */
@@ -314,9 +310,9 @@ export class GameController {
     return this.session?.lastInputAt ?? null;
   }
 
-  /** Debug: the face the pet shows before each sign in the running game, or null. */
-  gameFaces(): Readonly<Record<Sign, RpsFace>> | null {
-    return this.session?.play.deal.faces ?? null;
+  /** Debug: the running game's solution ('' when it has none), or null without a game. */
+  gameSolution(): string | null {
+    return this.session?.game.solution(this.deps.realNow()) ?? null;
   }
 
   /** The hatching pop (8.1) and the farewell (8.2), with the player there. */

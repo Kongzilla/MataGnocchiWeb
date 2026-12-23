@@ -1,9 +1,10 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { NO_VISUAL_STATUS, gameFaceAppearance, petRecolor } from '../../src/render/appearance';
 import type { Appearance } from '../../src/render/appearance';
 import { composeAppearance } from '../../src/render/compose';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
-import { RPS_LAYOUT, STAGE_SIZE } from '../../src/ui/constants';
+import { RPS_LAYOUT, STAGE_LAYOUT, STAGE_SIZE } from '../../src/ui/constants';
 import type { Orientation } from '../../src/ui/constants';
 import { SIGNS, rpsKey, rpsPick, rpsView, startRps } from '../../src/ui/minigame/rockPaperScissors';
 import type { RpsPlay, RpsView } from '../../src/ui/minigame/rockPaperScissors';
@@ -95,7 +96,7 @@ describe('what a tap hits', () => {
   it('the Back button answers in every step, on all of it, in at least a 48 css px box', () => {
     for (const o of ORIENTATIONS) {
       const button = LIBRARY.get('boardGames.button.back')!;
-      const [bx, by] = RPS_LAYOUT[o].back;
+      const [bx, by] = STAGE_LAYOUT[o].back;
       for (const scale of [3, 1]) {
         const layout = layoutOf(o, scale);
         for (const view of Object.values(VIEWS)) {
@@ -188,7 +189,7 @@ describe('the stage', () => {
     for (const o of ORIENTATIONS) {
       const pet = (t: number) => draw(rpsView(play, t), o).filter(isPet);
       const expected = (f: typeof face | 'neutral') =>
-        composeAppearance(gameFaceAppearance(PET, f), stand, LIBRARY, RPS_LAYOUT[o].pet).map(({ layer, ...c }) => c);
+        composeAppearance(gameFaceAppearance(PET, f), stand, LIBRARY, STAGE_LAYOUT[o].pet).map(({ layer, ...c }) => c);
       expect(pet(3000)).toEqual(expected(face));
       expect(pet(4000)).toEqual(expected(face));
       expect(pet(3500)).toEqual(expected('neutral'));
@@ -227,5 +228,30 @@ describe('the stage', () => {
       expect(cursor!.y + cursor!.sprite.height).toBeLessThanOrEqual(y);
       expect(cursors(rpsView(focused, 3000))).toEqual([]);
     }
+  });
+
+  it('a whole game looks exactly like it did before the games shared their code', () => {
+    // Hashes of the picture taken before the refactor of part 2.
+    const hashOf = (orientation: Orientation) => {
+      const hash = createHash('sha256');
+      let game = startRps(1, 0);
+      for (let t = 0; ; t += 500) {
+        const view = rpsView(game, t);
+        for (const c of rpsSceneCommands({ view, layout: layoutOf(orientation), pet: PET, realNow: t })) {
+          hash.update(JSON.stringify([c.sprite.name, c.x, c.y, c.recolor]));
+        }
+        if (view.step === 'done') return hash.digest('hex');
+        if (view.step !== 'pick') continue;
+        // The keyboard goes to the cards, then to the Back button and back, before each pick.
+        if (view.cursor === null && !view.backFocused) game = rpsKey(game, 'ArrowRight', t) as RpsPlay;
+        else if (game.picks.length % 2 === 0 && !view.backFocused)
+          game = rpsKey(rpsPick(game, 'rock', t), 'ArrowUp', t) as RpsPlay;
+        else game = rpsPick({ ...game, onBack: false }, 'scissors', t);
+      }
+    };
+    expect([hashOf('upright'), hashOf('sideways')]).toEqual([
+      'cff6010d8009e41ec45684fb4a0949aa13d9c85bd4ec20eded84bb632433cae7',
+      '7d049826057810abdba2763d80d98bba5f7a336fbc392617c442bf7cc6736a70',
+    ]);
   });
 });

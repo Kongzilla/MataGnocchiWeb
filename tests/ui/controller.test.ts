@@ -21,6 +21,8 @@ import {
   RPS,
   MINIGAME_IDLE_CANCEL_MS,
   RPS_LAYOUT,
+  STAGE_LAYOUT,
+  STAGE_TIMES,
   SUSPEND_GAP_MS,
 } from '../../src/ui/constants';
 import { FRAME_MS, PET_SCREEN_ORIGIN } from '../../src/render/constants';
@@ -28,6 +30,7 @@ import { cycleLength, tripCycle } from '../../src/render/sprites/idleTrip';
 import { T0, adult, begin, pet, rigNextRoll, rigNextRolls } from '../helpers';
 import type { GameState, SimEvent } from '../../src/sim';
 import type { ControllerNotice } from '../../src/ui/controller';
+import { startGame } from '../../src/ui/minigame/games';
 import { SIGNS, dealRps } from '../../src/ui/minigame/rockPaperScissors';
 import type { Sign } from '../../src/ui/minigame/rockPaperScissors';
 import { stageLayout } from '../../src/ui/minigame/stage';
@@ -1105,7 +1108,7 @@ describe('playing a minigame (5.1, 9.8)', () => {
   /** The sign the player loses with: the pet's beats it. */
   const LOSES_TO = { rock: 'scissors', scissors: 'paper', paper: 'rock' } as const;
   const HINT = RPS.neutralMs + 2 * RPS.blinks * RPS.faceMs;
-  const REVEAL = RPS.flipMs + RPS.holdMs + RPS.reactionMs;
+  const REVEAL = RPS.flipMs + RPS.holdMs + STAGE_TIMES.reactionMs;
   type Harness = ReturnType<typeof harness>;
 
   /** A pet in the middle of a game just started from the menu, with the notices since then. */
@@ -1150,7 +1153,7 @@ describe('playing a minigame (5.1, 9.8)', () => {
 
   it('three rounds lost by taps: finished with a success, back to the main screen', () => {
     const h = playing();
-    wait(h, RPS.wordMs);
+    wait(h, STAGE_TIMES.wordMs);
     for (let round = 0; round < 3; round++) {
       const losing = LOSES_TO[petSign(h, round)];
       tap(h, losing); // too early: the pet is still showing its face
@@ -1160,7 +1163,7 @@ describe('playing a minigame (5.1, 9.8)', () => {
       wait(h, REVEAL);
     }
     expect(h.controller.stageCommands(UPRIGHT)!.map((c) => c.sprite.name)).toContain('boardGames.word.yay');
-    wait(h, RPS.endWordMs - 1);
+    wait(h, STAGE_TIMES.endWordMs - 1);
     expect(h.count('minigameCompleted')).toBe(0);
     wait(h, 1);
     wait(h, 100);
@@ -1174,18 +1177,18 @@ describe('playing a minigame (5.1, 9.8)', () => {
 
   it('losing the game (four ties) finishes it with a failure', () => {
     const h = playing();
-    wait(h, RPS.wordMs);
+    wait(h, STAGE_TIMES.wordMs);
     for (let round = 0; round < 4; round++) {
       wait(h, HINT);
       tap(h, petSign(h, round));
       wait(h, REVEAL);
     }
-    wait(h, RPS.endWordMs);
+    wait(h, STAGE_TIMES.endWordMs);
     expect(h.events()).toContainEqual(expect.objectContaining({ type: 'minigameCompleted', success: false }));
   });
 
   it('the Back button, Escape, and the keyboard on the Back button cancel at once', () => {
-    const [bx, by] = RPS_LAYOUT.upright.back;
+    const [bx, by] = STAGE_LAYOUT.upright.back;
     const cancels: ((h: Harness | ReturnType<typeof playing>) => void)[] = [
       (h) => h.controller.stageInput({ kind: 'down', x: bx + 5, y: by + 5 }, UPRIGHT),
       (h) => h.controller.stageInput({ kind: 'key', key: 'Escape' }, UPRIGHT),
@@ -1207,7 +1210,7 @@ describe('playing a minigame (5.1, 9.8)', () => {
 
   it('the keys pick a card; moving or lifting the finger does nothing', () => {
     const h = playing();
-    wait(h, RPS.wordMs + HINT);
+    wait(h, STAGE_TIMES.wordMs + HINT);
     const [x, y] = RPS_LAYOUT.upright.cards[0];
     h.controller.stageInput({ kind: 'move', x: x + 15, y: y + 20 }, UPRIGHT);
     h.controller.stageInput({ kind: 'up', x: x + 15, y: y + 20 }, UPRIGHT);
@@ -1295,7 +1298,7 @@ describe('playing a minigame (5.1, 9.8)', () => {
   it('leaving before the end cancels the game, even once the result is known', () => {
     const settled = () => {
       const h = playing();
-      wait(h, RPS.wordMs);
+      wait(h, STAGE_TIMES.wordMs);
       for (let round = 0; round < 3; round++) {
         wait(h, HINT);
         tap(h, LOSES_TO[petSign(h, round)]);
@@ -1304,7 +1307,7 @@ describe('playing a minigame (5.1, 9.8)', () => {
       expect(h.controller.stageCommands(UPRIGHT)!.map((c) => c.sprite.name)).toContain('boardGames.word.yay');
       return h;
     };
-    const back = RPS_LAYOUT.upright.back;
+    const back = STAGE_LAYOUT.upright.back;
     const ways: ((h: ReturnType<typeof settled>) => void)[] = [
       (h) => h.controller.stageInput({ kind: 'down', x: back[0], y: back[1] }, UPRIGHT),
       (h) => h.controller.stageInput({ kind: 'key', key: 'Escape' }, UPRIGHT),
@@ -1321,14 +1324,14 @@ describe('playing a minigame (5.1, 9.8)', () => {
 
   it('a mouse shows what can be pressed: the Back button at any moment, a card only while it can be picked', () => {
     const h = playing();
-    const [bx, by] = RPS_LAYOUT.upright.back;
+    const [bx, by] = STAGE_LAYOUT.upright.back;
     const [cx, cy] = RPS_LAYOUT.upright.cards[0]!;
     const over = (x: number, y: number) => h.controller.isStageTargetAt(x, y, UPRIGHT);
     expect([over(bx, by), over(cx + 5, cy + 5), over(1, 100)]).toEqual([true, false, false]);
-    wait(h, RPS.wordMs + HINT);
+    wait(h, STAGE_TIMES.wordMs + HINT);
     expect([over(bx, by), over(cx + 5, cy + 5), over(1, 100)]).toEqual([true, true, false]);
     // Looking isn't playing: the 3 min go on.
-    wait(h, MINIGAME_IDLE_CANCEL_MS - RPS.wordMs - HINT);
+    wait(h, MINIGAME_IDLE_CANCEL_MS - STAGE_TIMES.wordMs - HINT);
     expect(h.count('minigameCancelled')).toBe(1);
     expect(over(bx, by)).toBe(false);
   });
@@ -1354,10 +1357,11 @@ describe('playing a minigame (5.1, 9.8)', () => {
     expect(h.controller.lastInputAt()).toBeNull();
   });
 
-  it('debug: which face means which sign, in the running game only', () => {
+  it('debug: the solution, in the running game only', () => {
     const h = playing();
-    expect(h.controller.gameFaces()).toEqual(dealRps(h.controller.state.minigame!.seed).faces);
+    const { game, seed } = h.controller.state.minigame!;
+    expect(h.controller.gameSolution()).toBe(startGame(game, seed, 0).solution(0));
     h.controller.endGame('cancelled');
-    expect(h.controller.gameFaces()).toBeNull();
+    expect(h.controller.gameSolution()).toBeNull();
   });
 });

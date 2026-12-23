@@ -271,9 +271,9 @@ export const PIP_PENDING = defineSprite({
   ],
 });
 
-/** A round lost (a success): a green tick. */
-export const PIP_LOST = defineSprite({
-  name: 'boardGames.pip.lost',
+/** A round the player succeeded in: a green tick. */
+export const PIP_GOOD = defineSprite({
+  name: 'boardGames.pip.good',
   origin: [0, 0],
   rows: [
     '..LLL..', // 0
@@ -286,9 +286,9 @@ export const PIP_LOST = defineSprite({
   ],
 });
 
-/** A round won or tied: a red cross. */
-export const PIP_OTHER = defineSprite({
-  name: 'boardGames.pip.other',
+/** A round they didn't: a red cross. */
+export const PIP_BAD = defineSprite({
+  name: 'boardGames.pip.bad',
   origin: [0, 0],
   rows: [
     '..RRR..', // 0
@@ -617,8 +617,8 @@ export const BOARD_GAMES_SPRITES: readonly Sprite[] = [
   CARD_BACK,
   CARD_FLIP,
   PIP_PENDING,
-  PIP_LOST,
-  PIP_OTHER,
+  PIP_GOOD,
+  PIP_BAD,
   WORD_LOSE,
   WORD_YAY,
   WORD_AWW,

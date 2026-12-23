@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RPS } from '../../src/ui/constants';
+import { RPS, STAGE_TIMES } from '../../src/ui/constants';
 import {
   RPS_FACES,
   SIGNS,
@@ -115,7 +115,7 @@ describe('the timeline (decisions 4, 6a-6c)', () => {
         { sign: 'paper', at: 11_500 },
       ],
     };
-    expect(rpsView(play, 12_000).pips).toEqual(['lost', 'other', 'pending', 'pending', 'pending', 'pending']);
+    expect(rpsView(play, 12_000).pips).toEqual(['good', 'bad', 'pending', 'pending', 'pending', 'pending']);
     expect(rpsView(play, 0).pips).toEqual(['pending', 'pending', 'pending', 'pending', 'pending', 'pending']);
   });
 });
@@ -160,7 +160,7 @@ describe('the result: lose 3 of 6, stop as soon as it is settled', () => {
     expect(steps.slice(-3)).toEqual(['reaction', 'end', 'done']);
     const [endAt, end] = lose.at(-2)!;
     expect(end).toMatchObject({ word: 'yay', result: 'success', round: 2 });
-    expect(lose.at(-1)![0] - endAt).toBe(RPS.endWordMs);
+    expect(lose.at(-1)![0] - endAt).toBe(STAGE_TIMES.endWordMs);
     expect(lose.at(-1)![1].result).toBe('success');
     // Three picks, so three rounds: the rest never play.
     expect(steps.filter((s) => s === 'pick').length).toBe(3);

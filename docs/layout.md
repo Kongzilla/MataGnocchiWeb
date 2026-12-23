@@ -48,7 +48,7 @@ The service worker (spec 9.7), a program of its own, never imported by the game 
 ## `src/ui/`
 The main UI (spec 9). Pure modules (no DOM, no clock), type-checked by `tsconfig.ui.json`.
 
-- `constants.ts`: every UI number: screen positions, icon/bar/pie sizes, head-shake timings, the hatching and farewell lengths (from their poses), the ghost's rise, autosave, page layout, the pixel font's spacing and the minutes-left position; the minigame stage (`STAGE_SIZE`, `STAGE_CANCEL_TARGET_CSS`, `MINIGAME_IDLE_CANCEL_MS`), rock paper scissors' timeline (`RPS`, `RPS_BLINK_MS`) and its places (`RPS_LAYOUT`)
+- `constants.ts`: every UI number: screen positions, icon/bar/pie sizes, head-shake timings, the hatching and farewell lengths (from their poses), the ghost's rise, autosave, page layout, the pixel font's spacing and the minutes-left position; the minigame stage (`STAGE_SIZE`, `STAGE_LAYOUT`, `STAGE_TIMES`, `STAGE_BLINK_MS`, `STAGE_CANCEL_TARGET_CSS`, `MINIGAME_IDLE_CANCEL_MS`), rock paper scissors' timeline (`RPS`) and its places (`RPS_LAYOUT`)
 - `bars.ts`: `barSegments` with the caps, `barCaps`, `STAT_ROWS` with icons and bar colors
 - `format.ts`: `formatCountdown`, `minutesLeft`, `formatMoney`
 - `pie.ts`: `pieSprite`: the busy clock, generated in 60 steps
@@ -63,6 +63,10 @@ The main UI (spec 9). Pure modules (no DOM, no clock), type-checked by `tsconfig
 - `scene.ts`: `sceneCommands`: everything drawn in the 160×144 screen; `textCommands` (the pixel font), `isIdleTrip`, `isSneezing`, `hitEgg`, `hitGhost`
 - `minigame/`: the minigames' full-screen stage (milestone 11), pure:
   - `stage.ts`: `stageLayout` (upright or sideways, the whole-pixel scale from the window and the pixel ratio), `placeStage` (where it goes in the page, and the room around it), `toStage` (css pixels to stage pixels)
+  - `game.ts`: what every board game is: its pure rules (`GameRules`) and a game being played (`StageGame`), all the session and the controller know
+  - `games.ts`: `startGame`: which rules each board game has
+  - `stageScene.ts`: what every game's scene shares: the room and the pet behind, the discs, the word and the Back button in front, `hitsBack`
+  - `keyboard.ts`: where the keyboard is: the Back button's keys (`backKey`), a row of cards (`cardRowKey`)
   - `rockPaperScissors.ts`: the game: `dealRps` (the faces and signs from the seed), `startRps`, `rpsView` (what shows at a real time: word, hint, pick, reveal, reaction, end), `rpsPick`, `rpsKey` (the keys, the Back button's focus), `rpsResult`
   - `session.ts`: `MinigameSession`: what the page knows of the running game (the play, the last input), `syncSession`, `idleExpired`
   - `rpsScene.ts`: `rpsSceneCommands` (the room, the pet's face or reaction, the cards, the cursor, the pips, the word, the Back button), `rpsHit` (what a tap hits)

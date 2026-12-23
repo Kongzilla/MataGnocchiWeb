@@ -34,9 +34,8 @@ import { pieSprite } from '../ui/pie';
 import type { BarCaps } from '../ui/bars';
 import { BAR_OFFSET, BAR_SEGMENTS, BAR_SEGMENT_STEP, ICON_SIZE, STAGE_SIZE } from '../ui/constants';
 import type { Orientation } from '../ui/constants';
-import { rpsKey, rpsPick, rpsView, startRps } from '../ui/minigame/rockPaperScissors';
-import type { RpsPlay } from '../ui/minigame/rockPaperScissors';
-import { rpsHit, rpsSceneCommands } from '../ui/minigame/rpsScene';
+import type { StageGame } from '../ui/minigame/game';
+import { startGame } from '../ui/minigame/games';
 import { toStage } from '../ui/minigame/stage';
 import { barCommands } from '../ui/scene';
 
@@ -938,9 +937,15 @@ function boardGamesSection(): HTMLElement {
     mustache: false,
     ill: null as IllLook | null,
     seed: 1,
+    solution: false,
   };
-  let play: RpsPlay = startRps(settings.seed, Date.now());
+  const newGame = () => startGame('rockPaperScissors', settings.seed, Date.now());
+  let game = newGame();
   let cancelled = false;
+  const played = (next: StageGame | 'cancel') => {
+    if (next === 'cancel') cancelled = true;
+    else game = next;
+  };
   const status = el('div', { className: 'caption' });
 
   const look = (petType: PetType = settings.petType, ill: IllLook | null = settings.ill): Appearance => ({
@@ -953,7 +958,7 @@ function boardGamesSection(): HTMLElement {
     statuses: { ...NO_STATUS, ill },
   });
   const restart = () => {
-    play = startRps(settings.seed, Date.now());
+    game = newGame();
     cancelled = false;
   };
 
@@ -964,10 +969,9 @@ function boardGamesSection(): HTMLElement {
       cancelled = true;
       return;
     }
-    const next = rpsKey(play, e.key, Date.now());
-    if (next !== play) e.preventDefault();
-    if (next === 'cancel') cancelled = true;
-    else play = next;
+    const next = game.key(e.key, Date.now());
+    if (next !== game) e.preventDefault();
+    played(next);
   });
 
   // The stage, both orientations side by side, sharing one game.
@@ -979,26 +983,15 @@ function boardGamesSection(): HTMLElement {
       const layout = { orientation, width, height, scale: rect.width / width };
       const at = toStage(layout, e.clientX - rect.left, e.clientY - rect.top);
       if (!at || cancelled) return;
-      const now = Date.now();
-      const hit = rpsHit(rpsView(play, now), layout, at[0], at[1]);
-      if (hit === 'cancel') cancelled = true;
-      else if (hit) play = rpsPick(play, hit, now);
+      played(game.tap(layout, at[0], at[1], Date.now()));
     };
     animationTicks.push((now) => {
-      const view = rpsView(play, now);
       st.screen.clear(PALETTE[STAGE_SCENE.fill].hex);
-      st.screen.draw(
-        rpsSceneCommands({
-          view,
-          layout: { orientation, width, height, scale: 3 },
-          pet: look(),
-          realNow: now,
-        }),
-      );
+      st.screen.draw(game.commands({ layout: { orientation, width, height, scale: 3 }, pet: look(), realNow: now }));
       if (orientation === 'upright')
         status.textContent = cancelled
           ? 'Cancelled (Back was tapped). Press Play to start again.'
-          : `step ${view.step}, round ${view.round + 1} of 6, face ${view.face}${view.result ? `, result ${view.result}` : ''}`;
+          : `${game.over(now) ?? 'playing'}${settings.solution ? `, solution: ${game.solution(now)}` : ''}`;
     });
     return el('div', { className: 'card' }, [el('div', { className: 'title', textContent: orientation }), st.box]);
   });
@@ -1072,6 +1065,9 @@ function boardGamesSection(): HTMLElement {
     ]),
     el('label', {}, ['seed', seedInput]),
     playButton,
+    checkbox('show the solution', settings.solution, (v) => {
+      settings.solution = v;
+    }),
   ]);
 
   return el('section', {}, [
