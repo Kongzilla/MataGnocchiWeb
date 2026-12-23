@@ -50,30 +50,49 @@ Each milestone, or part of one, gets its own branch, its own plan and its own pu
 ### Decided
 - Part 1 is built: the Board games item, its gains and refusals, the game the pet wants and rock paper scissors are in the spec (5.6, `spec/5-actions.md`), the stage in 9.8 (`spec/9-interface.md`). Part 2 adds three games to `BOARD_GAMES`, and the pet's choice then covers all four.
 - After each round, the pet plays the same happy animation if the player succeeded, or the sad one if not.
-- **When a game stops:** tic tac toe and number guessing stop as soon as their result is settled, either way, like rock paper scissors. Mental math always plays its 6 rounds: it is the shortest and gets harder, and 3 quick mistakes would otherwise be a fast +1 Happiness.
-- **The success rates differ on purpose** (simulated 2026-12-22; careful = sensible but not thinking ahead, careless = taps anything allowed). Lengths are estimates, with 500 ms frames, 2 s per player move and a 2 s reaction after each round.
+- **When a game stops:** tic tac toe and number guessing stop as soon as their result is settled, either way, like rock paper scissors, once the round is over and the pet has reacted. Mental math always plays its 6 rounds: it is the shortest and gets harder, and 3 quick mistakes would otherwise be a fast +1 Happiness.
+- **The success rates differ on purpose** (simulated 2026-12-22; careful = sensible but not thinking ahead, careless = taps anything allowed). Lengths simulated 2026-12-23, with 2 s per player move.
 
 | Game | Best play | Careful | Careless | Length |
 |---|---|---|---|---|
 | Rock paper scissors (built) | 100% | 100% | 32% | ~33 s |
-| Tic tac toe | 100% | 96% | 63% | ~29 s |
-| Number guessing | 79% | 45% | 45% | ~49 s |
-| Mental math | 100% | 100% | 10% | ~38 s |
+| Tic tac toe | 100% | 96% | 63% | ~36 s |
+| Number guessing | 79% | 45% | 45% | ~53 s |
+| Mental math | 100% | 100% | 10% | ~37 s |
+
+**The same in the four games** (answers of 2026-12-23)
+- The room, the Back button, the reactions, YAY! and AWW, one disc per round. The pet shows the plain face, whatever its statuses, but for its reactions. What can be tapped blinks. A tap at any other time does nothing.
+- **Keys:** a first arrow shows where the keyboard is. Up from the top row goes to the Back button, down comes back. Enter or Space plays.
+- **Debug panel:** choose the game the pet wants next (for one finished game, then random again), and show the running game's solution: the faces of rock paper scissors, the pet's number, the right answer. Tic tac toe has none.
 
 **Tic tac toe** (the player must lose)
 - The pet always starts, and **plays at random**, even when it could win (changed 2026-12-22: the player has to steer a clumsy pet into winning). A careless player can win or draw by accident.
 - Success: lose 2 rounds out of 3. The game stops at the second loss, or once the player has won or drawn 2 rounds. A draw isn't a loss.
+- LOSE! for 2 s. A white board like the cards, the pet a red X, the player a blue O. The pet plays in 1 s: a short pause, then its mark. Then the free squares blink softly.
+- **A round's end:** a gold line crosses the three marks for 1 s (a draw: 1 s without a line), then the reaction.
+- **Keys:** the arrows move over the squares, with a pale blue O where the player would play; 1 to 9 play a square, 1 at the top left.
 
 **Number guessing**
-- The pet thinks of a number from 1 to 10. It is drawn after the first guess, so the first guess is never right.
+- The pet thinks of a number from 1 to 10. It is drawn after the first guess, so the first guess is never right. (1 to 12 with 4 guesses was tried on paper and dropped on 2026-12-23: too easy, or needing 4 rounds out of 5.)
 - A red up arrow means higher, a blue down arrow lower. The numbers ruled out disappear.
 - 5 rounds, and each one goes on until the number is found. A round succeeds in **3 guesses or fewer**.
 - Success: 3 rounds out of 5 (about 79% with the best play). The pet never guesses.
+- GUESS! for 2 s. Ten white tiles in two rows of five. The pet's thought shows "?" for 1 s, then the arrow of the last guess, until the next one. The tapped number is yellow for 1 s, then the numbers ruled out vanish and the others stay in place.
+- **Guesses left:** three yellow dots under the thought, one goes grey with each guess. After a third miss the round goes on, and its disc turns red only when the number is found.
+- **Found:** the tile turns yellow and the number shows in the thought for 1 s, then the reaction.
+- **Keys:** 1 to 9 guess that number, 0 guesses 10. The arrows skip the numbers gone, and the number under the keyboard is yellow.
 
 **Mental math**
-- 6 rounds: 2 additions and 2 subtractions of numbers from 1 to 20, then 2 multiplications of numbers from 1 to 10. Results can be negative.
-- 3 answer cards in random order: the right one, one off by 1 to 3, one off by 5 to 10.
+- 6 rounds: 2 additions, then 2 subtractions, of numbers from 1 to 20, then 2 multiplications of numbers from 1 to 10. Results can be negative.
+- 3 answer cards in random order: the right one, one off by 1 to 3, one off by 5 to 10, above or below. A wrong answer can be negative whatever the operation.
 - Success: 4 right answers out of 6, all 6 always played.
+- SOLVE! for 2 s. The sum shows on a blackboard on the wall ("12 - 19 ="), and the cards 0.5 s later.
+- **After an answer:** the chosen card rises, green if right, red if wrong; the right one turns green too. 1 s, then the reaction.
+- **Keys:** arrows and Enter or Space only. 1 to 3 do nothing: with the cards 3, 12 and 7, pressing 3 would pick 7.
+
+### Approach
+- **One interface for the four games** (picked over a switch in the controller, which every game would make longer, and over one class per game, which would hide state): each game is a pure set of rules (`GameRules`) that the controller calls without knowing which game runs. Rock paper scissors moves to it first, alone, with no change in how it plays.
+- **The save goes to version 33** although its fields don't change: a version 32 build would reject a save that names a new game and start a new egg, when a newer number makes it show the "newer save" notice.
 
 ---
 
