@@ -303,3 +303,23 @@ export const TTT_LAYOUT: Readonly<Record<Orientation, { board: Point; square: nu
   upright: { board: [22, 126], square: 24, step: 26 },
   sideways: { board: [116, 30], square: 24, step: 26 },
 };
+/**
+ * Number guessing: the "?" at the start of a round, the "..." after a wrong guess, the number once found; five
+ * rounds, three to succeed, each in three guesses or fewer.
+ */
+export const GUESS = {
+  rounds: 5,
+  roundsToSucceed: 3,
+  numbers: 10,
+  guesses: 3,
+  thinkMs: 1000,
+  answerMs: 1000,
+  foundMs: 1000,
+} as const;
+/** Its places on the stage: the first tile's top left, from one tile to the next and from row to row, and the pet's thought. */
+export const GUESS_LAYOUT: Readonly<
+  Record<Orientation, { tiles: Point; step: number; rowStep: number; thought: Point }>
+> = {
+  upright: { tiles: [4, 130], step: 23, rowStep: 33, thought: [70, 78] },
+  sideways: { tiles: [98, 30], step: 22, rowStep: 33, thought: [65, 54] },
+};

@@ -77,9 +77,9 @@ Each milestone, or part of one, gets its own branch, its own plan and its own pu
 - A red up arrow means higher, a blue down arrow lower. The numbers ruled out disappear.
 - 5 rounds, and each one goes on until the number is found. A round succeeds in **3 guesses or fewer**.
 - Success: 3 rounds out of 5 (about 79% with the best play). The pet never guesses.
-- GUESS! for 2 s. Ten white tiles in two rows of five. The pet's thought shows "?" for 1 s, then the arrow of the last guess, until the next one. The tapped number is yellow for 1 s, then the numbers ruled out vanish and the others stay in place.
-- **Guesses left:** three yellow dots under the thought, one goes grey with each guess. After a third miss the round goes on, and its disc turns red only when the number is found.
-- **Found:** the tile turns yellow and the number shows in the thought for 1 s, then the reaction.
+- GUESS! for 2 s. Ten white tiles in two rows of five. The pet's thought shows "?" for 1 s, then "..." for 1 s after a wrong guess, the tapped number yellow, then the arrow: the numbers ruled out vanish with it and the others stay in place.
+- **Guesses left:** three yellow dots under the thought, one goes grey with each guess. After a third miss the round goes on, and its disc turns red only when the number is found; the three grey dots blink red while the pet cries. They are yellow again when the next round's numbers wait.
+- **Found:** no "...": the tile turns green at once and the number shows in the thought for 1 s, then the reaction.
 - **Keys:** 1 to 9 guess that number, 0 guesses 10. The arrows skip the numbers gone, and the number under the keyboard is yellow.
 
 **Mental math**

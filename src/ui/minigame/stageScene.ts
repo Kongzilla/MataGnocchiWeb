@@ -18,7 +18,7 @@ import type { StageLayout } from './stage';
 
 /** A round's disc: not played, a success for the player, or not. */
 export type Pip = 'pending' | 'good' | 'bad';
-export type StageWord = 'lose' | 'yay' | 'aww';
+export type StageWord = 'lose' | 'guess' | 'yay' | 'aww';
 
 /** What every game's view tells the shared stage. */
 export interface StageFrame {

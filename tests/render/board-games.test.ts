@@ -172,9 +172,9 @@ describe('the reactions and the cards', () => {
       const pip = LIBRARY.get(`boardGames.pip.${p}`)!;
       expect([pip.width, pip.height]).toEqual([7, 7]);
     }
-    for (const w of ['lose', 'yay', 'aww']) {
+    for (const w of ['lose', 'guess', 'yay', 'aww']) {
       const word = LIBRARY.get(`boardGames.word.${w}`)!;
-      expect(word.width).toBeLessThanOrEqual(64);
+      expect(word.width).toBeLessThanOrEqual(72);
       expect(word.height).toBeLessThanOrEqual(24);
     }
   });

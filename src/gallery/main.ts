@@ -36,6 +36,7 @@ import { BAR_OFFSET, BAR_SEGMENTS, BAR_SEGMENT_STEP, ICON_SIZE, STAGE_SIZE } fro
 import type { Orientation } from '../ui/constants';
 import { gameStarter } from '../ui/minigame/game';
 import type { StageGame } from '../ui/minigame/game';
+import { GUESS_RULES } from '../ui/minigame/guessScene';
 import { RPS_RULES } from '../ui/minigame/rpsScene';
 import { TTT_RULES } from '../ui/minigame/tttScene';
 import { toStage } from '../ui/minigame/stage';
@@ -448,7 +449,10 @@ const SPRITE_GROUPS: [string, (name: string) => boolean][] = [
       n.startsWith('status.') || n.startsWith('trait.') || ['mouth.smile', 'cheeks.round', 'cheeks.hollow'].includes(n),
   ],
   ['Props (never palette-swapped)', (n) => n.startsWith('prop.')],
-  ['Board games stage (milestone 11; never palette-swapped)', (n) => /^(boardGames|ticTacToe)\./.test(n)],
+  [
+    'Board games stage (milestone 11; never palette-swapped)',
+    (n) => /^(boardGames|ticTacToe|digits|numberGuessing)\./.test(n),
+  ],
   ['Scenery (never palette-swapped)', (n) => n.startsWith('scenery.')],
   ['Pet', () => true],
 ];
@@ -937,6 +941,7 @@ function boardGamesSection(): HTMLElement {
   const GAMES = {
     rockPaperScissors: { name: 'rock paper scissors', start: gameStarter(RPS_RULES), keys: '1-3, the arrows' },
     ticTacToe: { name: 'tic tac toe', start: gameStarter(TTT_RULES), keys: '1-9, the arrows' },
+    numberGuessing: { name: 'number guessing', start: gameStarter(GUESS_RULES), keys: '1-9, 0 for 10, the arrows' },
   };
   type GameId = keyof typeof GAMES;
   const settings = {

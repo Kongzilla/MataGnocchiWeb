@@ -326,6 +326,31 @@ export const WORD_LOSE = defineSprite({
   ],
 });
 
+/** "GUESS!", at the start of number guessing. */
+export const WORD_GUESS = defineSprite({
+  name: 'boardGames.word.guess',
+  origin: [0, 0],
+  rows: [
+    '..kkkkkkkkkk.kkkk....kkkk.kkkkkkkkkkkk...kkkkkkkkkk...kkkkkkkkkk.kkkk', // 0
+    '..kwwwwwwwwk.kwwk....kwwk.kwwwwwwwwwwk...kwwwwwwwwk...kwwwwwwwwk.kwwk',
+    'kkkwwwwwwwwk.kwwk....kwwk.kwwwwwwwwwwk.kkkwwwwwwwwk.kkkwwwwwwwwk.kwwk',
+    'kwwkkkkkkkkk.kwwk....kwwk.kwwkkkkkkkkk.kwwkkkkkkkkk.kwwkkkkkkkkk.kwwk',
+    'kwwkkkkkkkkk.kwwk....kwwk.kwwkkkkkkkkk.kwwkkkkkkkkk.kwwkkkkkkkkk.kwwk',
+    'kwwk.........kwwk....kwwk.kwwk.........kwwk.........kwwk.........kwwk', // 5
+    'kwwkkkkkkkkk.kwwk....kwwk.kwwkkkkkkk...kwwkkkkkkk...kwwkkkkkkk...kwwk',
+    'kwwkkwwwwwwk.kwwk....kwwk.kwwwwwwwwk...kkkwwwwwwk...kkkwwwwwwk...kwwk',
+    'kwwkkwwwwwwk.kwwk....kwwk.kwwwwwwwwk...kkkwwwwwwkkk.kkkwwwwwwkkk.kwwk',
+    'kwwkkkkkkwwk.kwwk....kwwk.kwwkkkkkkk.....kkkkkkkwwk...kkkkkkkwwk.kwwk',
+    'kwwkkkkkkwwk.kwwk....kwwk.kwwkkkkkkk.....kkkkkkkwwk...kkkkkkkwwk.kwwk', // 10
+    'kggk....kggk.kggk....kggk.kggk.................kggk.........kggk.kkkk',
+    'kggkkkkkkggk.kggkkkkkkggk.kggkkkkkkkkk.kkkkkkkkkggk.kkkkkkkkkggk.kkkk',
+    'kkkggggggggk.kkkggggggkkk.kggggggggggk.kggggggggkkk.kggggggggkkk.kggk',
+    'kkkggggggggk.kkkggggggkkk.kggggggggggk.kggggggggkkk.kggggggggkkk.kggk',
+    '..kkkkkkkkkk...kkkkkkkk...kkkkkkkkkkkk.kkkkkkkkkk...kkkkkkkkkk...kkkk', // 15
+    '..kkkkkkkkkk...kkkkkkkk...kkkkkkkkkkkk.kkkkkkkkkk...kkkkkkkkkk...kkkk',
+  ],
+});
+
 /** "YAY!", when the game is won (three rounds lost). */
 export const WORD_YAY = defineSprite({
   name: 'boardGames.word.yay',
@@ -620,6 +645,7 @@ export const BOARD_GAMES_SPRITES: readonly Sprite[] = [
   PIP_GOOD,
   PIP_BAD,
   WORD_LOSE,
+  WORD_GUESS,
   WORD_YAY,
   WORD_AWW,
   ROOM_TILE,

@@ -39,5 +39,11 @@ The art of milestone 11 (`sprites/boardGames.ts`), agreed with the user on 2026-
 - **The free squares** blink with a full square of `J`, the light wall's color: soft, and no body color (the mockups' cream was one).
 - **The winning line:** 4 px of gold (`t`), a sprite per direction (row, column, both diagonals), 76 px long, over the marks.
 
+## Number guessing (`sprites/numberGuessing.ts`, `sprites/digits.ts`)
+- **Tiles** (`numberGuessing.tile`, 20×30): white cards whose `k` is the outline only, so they blink gold; the tapped one and the keyboard's are yellow (`{ w: 'y' }`), so no arrow is needed over them, and the pet's number once found is green (`{ w: 'l' }`). Two rows of five, 33 apart (`GUESS_LAYOUT`); the numbers ruled out leave their place empty.
+- **Numbers** (`digits.*`): a 5×7 font doubled (14 px tall, 2-px strokes), drawn in `k` and recolored to any ink. `textCommands` (`src/ui/minigame/digits.ts`) centres a text. "10" on a tile uses a narrow 0 (`digits.0.narrow`).
+- **The thought** (`numberGuessing.thought`, a 28×24 bubble and a small one toward the head) shows the "?", the "..." (`numberGuessing.thinking`, three 4×4 dots), a red arrow up, a blue arrow down (14×16) or the number. Under it, three 6×6 dots, yellow, then grey (`{ y: 'g' }`), blinking red (`{ y: 'r' }`) while the pet cries.
+- **"GUESS!"** (`boardGames.word.guess`) is in the letters of "LOSE!".
+
 ## The menu icon
 - `icon.item.boardGames` (decision 11b): a white die showing four, leaning on a small red and black checkerboard in a wooden frame.

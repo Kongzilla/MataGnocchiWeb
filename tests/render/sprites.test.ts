@@ -193,7 +193,7 @@ describe('props and scenery', () => {
         isScenery(s.name) ||
         lifecycle.includes(s.name) ||
         s.name.startsWith('fx.') ||
-        /^(boardGames|ticTacToe)\./.test(s.name),
+        /^(boardGames|ticTacToe|digits|numberGuessing)\./.test(s.name),
     );
     expect(checked.map((s) => s.name)).toEqual(
       expect.arrayContaining([
@@ -202,6 +202,8 @@ describe('props and scenery', () => {
         'boardGames.card.rock',
         'boardGames.room.tile',
         'ticTacToe.free',
+        'digits.0',
+        'numberGuessing.tile',
       ]),
     );
     for (const s of checked) for (const row of s.rows) expect(row, s.name).not.toMatch(bodyKeys);
