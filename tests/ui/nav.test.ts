@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createGame } from '../../src/sim';
+import { createGame, startAction } from '../../src/sim';
 import { MAIN, STATS, back, mainButtons, normalizeNav, openCategory, toggleMenu, toggleStats } from '../../src/ui/nav';
-import { T0, begin, pet } from '../helpers';
+import { T0, adult, begin, pet } from '../helpers';
 import { deadPet, departedPet } from './helpers';
 
 describe('main buttons (9.1)', () => {
@@ -55,6 +55,25 @@ describe('navigation', () => {
     expect(normalizeNav(STATS, deadPet())).toEqual(STATS);
     expect(normalizeNav(STATS, createGame(1, T0))).toEqual(MAIN);
     expect(normalizeNav(openCategory('sleeping'), pet())).toEqual(openCategory('sleeping'));
+  });
+});
+
+describe('a minigame (5.1, 9.8)', () => {
+  it('its screen is open as long as it runs, over whatever was open', () => {
+    const playing = pet('regular', { happiness: 3 });
+    startAction(playing, playing.lastSeenAt, 'boardGames');
+    for (const nav of [MAIN, STATS, openCategory('activities'), { screen: 'minigame' } as const]) {
+      expect(normalizeNav(nav, playing)).toEqual({ screen: 'minigame' });
+    }
+    expect(normalizeNav({ screen: 'minigame' }, pet())).toEqual(MAIN);
+    expect(normalizeNav({ screen: 'minigame' }, deadPet())).toEqual(MAIN);
+  });
+
+  it('greys out Actions under it, for an adult too', () => {
+    for (const s of [pet('regular', { happiness: 3 }), adult('regular', { happiness: 3 })]) {
+      startAction(s, s.lastSeenAt, 'boardGames');
+      expect(mainButtons(s).primary).toEqual({ kind: 'actions', enabled: false });
+    }
   });
 });
 

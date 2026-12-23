@@ -5,11 +5,16 @@ import type { GameState } from '../sim';
 
 export type CategoryId = 'food' | 'sleeping' | 'bathing' | 'activities' | 'healing' | 'work' | 'outings';
 
-/** main: just the pet. stats: the stats screen. menu: the actions menu (categories, or one category's items). */
-export type Nav = { screen: 'main' } | { screen: 'stats' } | { screen: 'menu'; category: CategoryId | null };
+/**
+ * main: just the pet. stats: the stats screen. menu: the actions menu (categories, or one category's items).
+ * minigame: a minigame's full-screen stage (9.8).
+ */
+export type Nav =
+  { screen: 'main' } | { screen: 'stats' } | { screen: 'menu'; category: CategoryId | null } | { screen: 'minigame' };
 
 export const MAIN: Nav = { screen: 'main' };
 export const STATS: Nav = { screen: 'stats' };
+const MINIGAME: Nav = { screen: 'minigame' };
 
 /** The big button next to the chart: Actions, or Cancel while a young pet is busy (5.1). */
 export type PrimaryButton = { kind: 'actions'; enabled: boolean } | { kind: 'cancel' };
@@ -26,20 +31,24 @@ function menuBlocked(s: GameState): boolean {
   return s.action !== null && queueSlots(s) === 0;
 }
 
-/** `birthday`: a birthday cake is playing (8.5), which greys out Actions. */
+/** `birthday`: a birthday cake is playing (8.5), which greys out Actions. So does a minigame, under its stage. */
 export function mainButtons(s: GameState, birthday = false): MainButtons {
   if (s.phase === 'egg') return { chart: false, primary: null };
   if (menuBlocked(s)) return { chart: true, primary: { kind: 'cancel' } };
-  return { chart: true, primary: { kind: 'actions', enabled: s.phase === 'alive' && !birthday } };
+  const enabled = s.phase === 'alive' && !birthday && s.minigame === null;
+  return { chart: true, primary: { kind: 'actions', enabled } };
 }
 
 /**
  * The screen that can actually be open for this state: nothing but the pet during the egg phase,
  * and the actions menu closes when it can't be used (a busy young pet: Cancel replaces it; dead or departed; a
- * birthday cake playing, 8.5). The stats screen stays open.
+ * birthday cake playing, 8.5). The stats screen stays open. A running minigame is over everything, and its
+ * screen closes with it (9.8).
  */
 export function normalizeNav(nav: Nav, s: GameState, birthday = false): Nav {
   if (s.phase === 'egg') return MAIN;
+  if (s.phase === 'alive' && s.minigame) return MINIGAME;
+  if (nav.screen === 'minigame') return MAIN;
   if (nav.screen === 'menu' && (s.phase !== 'alive' || menuBlocked(s) || birthday)) return MAIN;
   return nav;
 }

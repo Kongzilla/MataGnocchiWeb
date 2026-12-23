@@ -4,9 +4,11 @@ import {
   birthdayPending,
   cancelAction,
   celebrateBirthday,
+  endMinigame,
   finishDeparture,
   goToBed,
   hatchNow,
+  isBusy,
   sendGhostToHeaven,
   setAway,
   startAction,
@@ -17,7 +19,7 @@ import { appearanceFromState } from '../render/appearance';
 import { pickAnimation } from '../render/compose';
 import { ANIMATIONS } from '../render/sprites';
 import { idleTripInMiddle } from '../render/sprites/idleTrip';
-import type { CommandResult, GameState, SimEvent } from '../sim';
+import type { CommandResult, GameState, MinigameResult, SimEvent } from '../sim';
 import {
   BIRTHDAY_MS,
   CLOSED_GAP_MS,
@@ -33,6 +35,12 @@ import { actionClock, idleClock, noEffects, tapEgg } from './effects';
 import type { Effects } from './effects';
 import { ACTION_LABELS, BED_LABELS } from './menu';
 import type { MenuItemId } from './menu';
+import { rpsKey, rpsPick, rpsView } from './minigame/rockPaperScissors';
+import type { RpsFace, Sign } from './minigame/rockPaperScissors';
+import { rpsHit, rpsSceneCommands } from './minigame/rpsScene';
+import { idleExpired, syncSession } from './minigame/session';
+import type { MinigameSession } from './minigame/session';
+import type { StageLayout } from './minigame/stage';
 import { MAIN, back, mainButtons, normalizeNav, openCategory, toggleMenu, toggleStats } from './nav';
 import type { CategoryId, Nav } from './nav';
 import { queueMoved, queuePlaces, showsQueue } from './queue';
@@ -89,6 +97,9 @@ export type Press =
   /** The frame's +: open the actions menu. */
   | { kind: 'add' };
 
+/** What the player does on a minigame's stage (9.8): the pointer, in stage pixels, or a key (its `KeyboardEvent.key`). */
+export type StageInput = { kind: 'down' | 'move' | 'up'; x: number; y: number } | { kind: 'key'; key: string };
+
 export class GameController {
   nav: Nav = MAIN;
   effects: Effects = noEffects();
@@ -103,6 +114,8 @@ export class GameController {
   private askedAt: number | null = null;
   /** The last action that joined the queue, and when (real-time ms): its icon hops (9.1). */
   private joined: { index: number; at: number } | null = null;
+  /** The minigame being played (5.1), or null. */
+  private session: MinigameSession | null = null;
 
   constructor(
     public state: GameState,
@@ -147,6 +160,7 @@ export class GameController {
     this.afterSim(events);
     this.notify({ events });
     this.runLifecycleEffects();
+    this.runMinigame();
     this.nav = normalizeNav(this.nav, this.state, this.birthdayPlaying());
     this.lastWall = this.deps.wallNow();
   }
@@ -156,6 +170,8 @@ export class GameController {
    * moment (9.1), and a waiting action refused at its turn shakes the head, once for several (5.1).
    */
   private afterSim(events: SimEvent[]): void {
+    for (const e of events) if (e.type === 'clockMovedBack' && this.session) this.session.lastInputAt -= e.byMs;
+    this.session = syncSession(this.session, this.state, this.deps.realNow());
     const places = queuePlaces(this.state);
     if (queueMoved(this.places, places)) {
       this.placesMovedAt = this.deps.realNow();
@@ -240,6 +256,55 @@ export class GameController {
     }
   }
 
+  /** The running minigame (5.1): over once its last word has shown, or cancelled when left alone too long. */
+  private runMinigame(): void {
+    if (!this.session) return;
+    const { step, result } = rpsView(this.session.play, this.deps.realNow());
+    if (step === 'done' && result) this.endGame(result);
+    else if (idleExpired(this.session, this.now())) this.endGame('cancelled', 'no input for 3 min');
+  }
+
+  /**
+   * End the running minigame now (5.1): finished, or cancelled by the player (`why` goes to the debug log).
+   * Null when none runs.
+   */
+  endGame(result: MinigameResult, why?: string): CommandResult | null {
+    const game = this.state.minigame;
+    if (!game) return null;
+    const label = `${ACTION_LABELS[game.id]} ${result === 'cancelled' ? 'cancelled' : 'finished'}`;
+    return this.command(why ? `${label} (${why})` : label, (s, now) => endMinigame(s, now, game.startedAt, result));
+  }
+
+  /** The player's input on the stage (9.8): any of it keeps the game alive, a tap or a key plays. */
+  stageInput(input: StageInput, layout: StageLayout): void {
+    const { session } = this;
+    if (!session) return;
+    session.lastInputAt = this.now();
+    const real = this.deps.realNow();
+    if (input.kind === 'key') {
+      const next = input.key === 'Escape' ? 'cancel' : rpsKey(session.play, input.key, real);
+      if (next === 'cancel') this.endGame('cancelled');
+      else session.play = next;
+    } else if (input.kind === 'down') {
+      const hit = rpsHit(rpsView(session.play, real), layout, input.x, input.y);
+      if (hit === 'cancel') this.endGame('cancelled');
+      else if (hit) session.play = rpsPick(session.play, hit, real);
+    }
+  }
+
+  /** Every sprite on the minigame's stage right now, back to front, or null when none runs. */
+  stageCommands(layout: StageLayout): ScreenCommand[] | null {
+    if (!this.session) return null;
+    const realNow = this.deps.realNow();
+    const view = rpsView(this.session.play, realNow);
+    return rpsSceneCommands({ view, layout, pet: appearanceFromState(this.state), realNow });
+  }
+
+  /** Debug: the face the pet shows before each sign in the running game, or null. */
+  gameFaces(): Readonly<Record<Sign, RpsFace>> | null {
+    return this.session?.play.deal.faces ?? null;
+  }
+
   /** The hatching pop (8.1) and the farewell (8.2), with the player there. */
   private runHatchAndFarewell(real: number): void {
     const s = this.state;
@@ -273,7 +338,7 @@ export class GameController {
   private runBirthday(real: number): void {
     const s = this.state;
     const fx = this.effects;
-    const free = s.phase === 'alive' && !s.inBed && s.action === null && fx.popStartedAt === null;
+    const free = s.phase === 'alive' && !s.inBed && !isBusy(s) && fx.popStartedAt === null;
     if (!birthdayPending(s) || !free) fx.birthdayStartedAt = null;
     else if (fx.birthdayStartedAt === null) {
       if (this.inTheMiddle(real)) fx.birthdayStartedAt = real;
@@ -325,8 +390,15 @@ export class GameController {
    * marked it away): the player left at the last moment it holds. Measured on the game clock: there
    * is no earlier wall reading at load, and a DebugClock restarts its real-time reference when made,
    * so the time the page was closed counts at ×1. A device clock behind the save gives no gap.
+   * A minigame in the save is over since then (5.1): it is cancelled at that moment, before the catch-up.
    */
   open(visible: boolean): void {
+    const game = this.state.minigame;
+    if (game) {
+      this.command(`${ACTION_LABELS[game.id]} cancelled (the page was closed)`, (s) =>
+        endMinigame(s, s.lastSeenAt, game.startedAt, 'cancelled'),
+      );
+    }
     if (!this.state.away && this.now() - this.state.lastSeenAt >= CLOSED_GAP_MS) {
       this.command('Player left (page closed)', (s) => setAway(s, s.lastSeenAt, true));
     }
@@ -350,6 +422,7 @@ export class GameController {
     this.places = queuePlaces(s);
     this.askedAt = null;
     this.joined = null;
+    this.session = syncSession(null, s, this.deps.realNow());
     this.save();
     this.notify({ events: [] });
   }
@@ -378,7 +451,9 @@ export class GameController {
       case 'item': {
         const result = this.selectItem(p.id);
         // Started (or went to bed, or woke up): back to the pet. Refused or queued: the menu stays open.
-        if (result.ok && !result.events.some((e) => e.type === 'actionQueued')) this.nav = MAIN;
+        if (result.ok && !result.events.some((e) => e.type === 'actionQueued')) {
+          this.nav = normalizeNav(MAIN, this.state); // or the minigame's own screen
+        }
         return result;
       }
       case 'add':
@@ -434,7 +509,8 @@ export class GameController {
    * Start, keep or drop the clocks of the running action's pose, of the idle pose with side trips and
    * of the sneezing (9.5). Run right after every command, so a pose started by the player begins on its first
    * frame, and before every draw, so the idle trip restarts in the middle whenever it begins. A
-   * birthday cake replaces the idle pose, so the trip starts again from the middle after it (8.5).
+   * birthday cake replaces the idle pose, so the trip starts again from the middle after it (8.5), and so
+   * does a minigame.
    */
   private syncClocks(): void {
     const fx = this.effects;
@@ -442,7 +518,7 @@ export class GameController {
     fx.actionClock = actionClock(fx.actionClock, this.state.action?.startedAt ?? null, this.now(), real);
     const pose = pickAnimation(appearanceFromState(this.state), ANIMATIONS).animation;
     const cake = this.birthdayPlaying();
-    fx.idleClock = idleClock(fx.idleClock, !cake && isIdleTrip(pose), real);
+    fx.idleClock = idleClock(fx.idleClock, !cake && !this.state.minigame && isIdleTrip(pose), real);
     fx.sneezeClock = idleClock(fx.sneezeClock, !cake && isSneezing(pose), real);
   }
 

@@ -6,6 +6,7 @@ import {
   MINUTE_MS,
   actionDurationMs,
   advanceTo,
+  birthdayPending,
   createGame,
   debugFallIll,
   debugSneeze,
@@ -17,6 +18,8 @@ import {
   DEPARTURE_MS,
   GHOST_RISE_MS,
   HATCH_POP_MS,
+  RPS,
+  RPS_LAYOUT,
   SUSPEND_GAP_MS,
 } from '../../src/ui/constants';
 import { FRAME_MS, PET_SCREEN_ORIGIN } from '../../src/render/constants';
@@ -24,6 +27,10 @@ import { cycleLength, tripCycle } from '../../src/render/sprites/idleTrip';
 import { T0, adult, begin, pet, rigNextRoll, rigNextRolls } from '../helpers';
 import type { GameState, SimEvent } from '../../src/sim';
 import type { ControllerNotice } from '../../src/ui/controller';
+import { SIGNS, dealRps } from '../../src/ui/minigame/rockPaperScissors';
+import type { Sign } from '../../src/ui/minigame/rockPaperScissors';
+import { stageLayout } from '../../src/ui/minigame/stage';
+import { MAIN } from '../../src/ui/nav';
 import { deadPet, departedPet, harness } from './helpers';
 
 describe('lifecycle hooks (8.1–8.3)', () => {
@@ -1088,5 +1095,216 @@ describe('birthdays (8.5)', () => {
     h.controller.update();
     expect(labels(notices)).not.toContain('Birthday celebrated');
     expect(h.controller.state.birthdaysCelebrated).toBe(0);
+  });
+});
+
+describe('playing a minigame (5.1, 9.8)', () => {
+  const UPRIGHT = stageLayout(360, 740, 1);
+  const SIDEWAYS = stageLayout(740, 360, 1);
+  /** The sign the player loses with: the pet's beats it. */
+  const LOSES_TO = { rock: 'scissors', scissors: 'paper', paper: 'rock' } as const;
+  const HINT = RPS.neutralMs + 2 * RPS.blinks * RPS.faceMs;
+  const REVEAL = RPS.flipMs + RPS.holdMs + RPS.reactionMs;
+  type Harness = ReturnType<typeof harness>;
+
+  /** A pet in the middle of a game just started from the menu, with the notices since then. */
+  function playing(s: GameState = pet('regular', { happiness: 3, energy: 3, hygiene: 4, health: 5, hunger: 4 })) {
+    s.hatchAnimationPending = false;
+    const h = harness(s);
+    h.controller.update();
+    const notices: ControllerNotice[] = [];
+    h.controller.subscribe((n) => notices.push(n));
+    h.controller.press({ kind: 'actions' });
+    h.controller.press({ kind: 'category', id: 'activities' });
+    const result = h.controller.press({ kind: 'item', id: 'boardGames' });
+    if (!result?.ok) throw new Error('not started');
+    const events = () => notices.flatMap((n) => n.events);
+    const count = (type: SimEvent['type']) => events().filter((e) => e.type === type).length;
+    return { ...h, events, count, labels: () => notices.flatMap((n) => (n.command ? [n.command.label] : [])) };
+  }
+  function wait(h: Pick<Harness, 'advance' | 'controller'>, ms: number) {
+    h.advance(ms);
+    h.controller.update();
+  }
+  /** Tap the middle of a card. */
+  function tap(h: Pick<Harness, 'controller'>, sign: Sign, layout = UPRIGHT) {
+    const [x, y] = RPS_LAYOUT[layout.orientation].cards[SIGNS.indexOf(sign)]!;
+    h.controller.stageInput({ kind: 'down', x: x + 15, y: y + 20 }, layout);
+  }
+  const petSign = (h: Pick<Harness, 'controller'>, round: number) =>
+    dealRps(h.controller.state.minigame!.seed).petSigns[round]!;
+
+  it('the item starts a game and opens its screen, over the menu', () => {
+    const h = playing();
+    expect(h.controller.nav).toEqual({ screen: 'minigame' });
+    expect(h.controller.view()).toMatchObject({ playing: true, panel: null, open: null });
+    expect(h.controller.stageCommands(UPRIGHT)!.map((c) => c.sprite.name)).toContain('boardGames.word.lose');
+    expect(h.controller.press({ kind: 'chart' })).toBeNull();
+    expect(h.controller.nav).toEqual({ screen: 'minigame' });
+
+    const idle = harness(pet());
+    expect(idle.controller.view().playing).toBe(false);
+    expect(idle.controller.stageCommands(UPRIGHT)).toBeNull();
+  });
+
+  it('three rounds lost by taps: finished with a success, back to the main screen', () => {
+    const h = playing();
+    wait(h, RPS.wordMs);
+    for (let round = 0; round < 3; round++) {
+      const losing = LOSES_TO[petSign(h, round)];
+      tap(h, losing); // too early: the pet is still showing its face
+      wait(h, HINT);
+      tap(h, losing, round === 1 ? SIDEWAYS : UPRIGHT); // the phone turned for a round
+      tap(h, petSign(h, round)); // a second pick does nothing
+      wait(h, REVEAL);
+    }
+    expect(h.controller.stageCommands(UPRIGHT)!.map((c) => c.sprite.name)).toContain('boardGames.word.yay');
+    wait(h, RPS.endWordMs - 1);
+    expect(h.count('minigameCompleted')).toBe(0);
+    wait(h, 1);
+    wait(h, 100);
+    expect(h.events().filter((e) => e.type === 'minigameCompleted')).toEqual([
+      expect.objectContaining({ success: true, changes: { happiness: 1.5 } }),
+    ]);
+    expect(h.controller.nav).toEqual(MAIN);
+    expect(h.controller.view().playing).toBe(false);
+    expect(h.saves.at(-1)!.minigame).toBeNull();
+  });
+
+  it('losing the game (four ties) finishes it with a failure', () => {
+    const h = playing();
+    wait(h, RPS.wordMs);
+    for (let round = 0; round < 4; round++) {
+      wait(h, HINT);
+      tap(h, petSign(h, round));
+      wait(h, REVEAL);
+    }
+    wait(h, RPS.endWordMs);
+    expect(h.events()).toContainEqual(expect.objectContaining({ type: 'minigameCompleted', success: false }));
+  });
+
+  it('the Back button, Escape, and the keyboard on the Back button cancel at once', () => {
+    const [bx, by] = RPS_LAYOUT.upright.back;
+    const cancels: ((h: Harness | ReturnType<typeof playing>) => void)[] = [
+      (h) => h.controller.stageInput({ kind: 'down', x: bx + 5, y: by + 5 }, UPRIGHT),
+      (h) => h.controller.stageInput({ kind: 'key', key: 'Escape' }, UPRIGHT),
+      (h) => {
+        h.controller.stageInput({ kind: 'key', key: 'ArrowUp' }, UPRIGHT);
+        expect(h.controller.state.minigame).not.toBeNull();
+        h.controller.stageInput({ kind: 'key', key: 'Enter' }, UPRIGHT);
+      },
+    ];
+    for (const cancel of cancels) {
+      const h = playing();
+      cancel(h);
+      expect(h.count('minigameCancelled')).toBe(1);
+      expect(h.controller.nav).toEqual(MAIN);
+      expect(h.controller.state.cooldownUntil).toEqual({});
+      expect(h.controller.endGame('cancelled')).toBeNull(); // nothing left to end
+    }
+  });
+
+  it('the keys pick a card; moving or lifting the finger does nothing', () => {
+    const h = playing();
+    wait(h, RPS.wordMs + HINT);
+    const [x, y] = RPS_LAYOUT.upright.cards[0];
+    h.controller.stageInput({ kind: 'move', x: x + 15, y: y + 20 }, UPRIGHT);
+    h.controller.stageInput({ kind: 'up', x: x + 15, y: y + 20 }, UPRIGHT);
+    const flipping = () => h.controller.stageCommands(UPRIGHT)!.some((c) => c.sprite.name === 'boardGames.card.flip');
+    expect(flipping()).toBe(false);
+    h.controller.stageInput({ kind: 'key', key: '2' }, UPRIGHT);
+    expect(flipping()).toBe(true);
+  });
+
+  it('3 min of game time without input cancels it; any input starts the 3 min again', () => {
+    const h = playing();
+    h.advance(2.5 * MINUTE_MS, 1000);
+    h.controller.update();
+    h.controller.stageInput({ kind: 'move', x: 1, y: 1 }, UPRIGHT);
+    h.advance(3 * MINUTE_MS - 1, 1000);
+    h.controller.update();
+    expect(h.controller.state.minigame).not.toBeNull();
+    h.advance(1, 1);
+    h.controller.update();
+    expect(h.count('minigameCancelled')).toBe(1);
+    expect(h.labels()).toContain('Board games cancelled (no input for 3 min)');
+    expect(h.controller.nav).toEqual(MAIN);
+  });
+
+  it('a device clock moved back during a game changes nothing for the player', () => {
+    const h = playing();
+    wait(h, 2 * MINUTE_MS);
+    h.clock.t -= HOUR_MS;
+    h.controller.update();
+    wait(h, MINUTE_MS - 1); // 3 min after the start, less 1 ms
+    expect(h.controller.state.minigame).not.toBeNull();
+    wait(h, 1);
+    expect(h.count('minigameCancelled')).toBe(1);
+  });
+
+  it('the birthday cake waits for the end of the game', () => {
+    const s = pet('regular', { age: 19, happiness: 3, energy: 5, hygiene: 5, health: 5, hunger: 5 });
+    s.minutesAlive = 20 * 120 - 1; // 20 years in a minute
+    const h = playing(s);
+    h.advance(MINUTE_MS, 1000);
+    h.controller.update();
+    expect(birthdayPending(h.controller.state)).toBe(true);
+    for (let i = 0; i < 5; i++) wait(h, 500);
+    expect(h.controller.effects.birthdayStartedAt).toBeNull();
+    h.controller.endGame('cancelled');
+    h.controller.update();
+    expect(h.controller.effects.birthdayStartedAt).toBe(h.real.t);
+  });
+
+  it('leaving the page cancels the game', () => {
+    const h = playing();
+    h.controller.setAway(true);
+    expect(h.count('minigameCancelled')).toBe(1);
+    h.controller.setAway(false);
+    expect(h.controller.nav).toEqual(MAIN);
+  });
+
+  it('a game in a loaded save is cancelled where it was left, before anything else', () => {
+    const s = playing().controller.state;
+    advanceTo(s, s.lastSeenAt + 30_000);
+    const leftAt = s.lastSeenAt;
+    const h = harness(s);
+    const notices: ControllerNotice[] = [];
+    h.controller.subscribe((n) => notices.push(n));
+    h.advance(2 * HOUR_MS);
+    h.controller.open(true);
+    expect(notices[0]).toMatchObject({
+      command: { label: 'Board games cancelled (the page was closed)' },
+      events: [{ type: 'minigameCancelled', at: leftAt }],
+    });
+    expect(h.controller.state).toMatchObject({ minigame: null, wantedBoardGame: 'rockPaperScissors' });
+    expect(h.controller.state.cooldownUntil).toEqual({});
+    expect(h.controller.nav).toEqual(MAIN);
+  });
+
+  it('a death closes the game’s screen', () => {
+    const h = playing();
+    h.controller.state.stats.health = 0;
+    wait(h, MINUTE_MS);
+    expect(h.count('minigameInterrupted')).toBe(1);
+    expect(h.controller.nav).toEqual(MAIN);
+    expect(h.controller.stageCommands(UPRIGHT)).toBeNull();
+  });
+
+  it('back from a game, the pet sets off again from the middle', () => {
+    const h = playing(pet('regular', { happiness: 5, energy: 3, hygiene: 5, health: 5, hunger: 4 }));
+    h.controller.scene();
+    expect(h.controller.effects.idleClock).toBeNull();
+    wait(h, 7000);
+    h.controller.endGame('success');
+    h.controller.scene();
+    expect(h.controller.effects.idleClock).toBe(h.real.t);
+  });
+
+  it('debug: which face means which sign, in the running game only', () => {
+    const h = playing();
+    expect(h.controller.gameFaces()).toEqual(dealRps(h.controller.state.minigame!.seed).faces);
+    h.controller.endGame('cancelled');
+    expect(h.controller.gameFaces()).toBeNull();
   });
 });

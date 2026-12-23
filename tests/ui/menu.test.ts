@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LIBRARY } from '../../src/render/sprites';
 import {
   ACTION_IDS,
+  MINIGAME_IDS,
   HOUR_MS,
   actionCost,
   advanceTo,
@@ -9,7 +10,10 @@ import {
   debugFallIll,
   debugSetField,
   debugSneeze,
+  endMinigame,
+  startAction,
 } from '../../src/sim';
+import type { GameState } from '../../src/sim';
 import { STAT_ROWS } from '../../src/ui/bars';
 import { ICON_SIZE } from '../../src/ui/constants';
 import { ACTION_ICONS, BED_ICONS, CATEGORIES, categoryViews, infoParts, itemView, itemViews } from '../../src/ui/menu';
@@ -25,9 +29,9 @@ describe('actions menu contents (9.3)', () => {
     expect(CATEGORIES.find((c) => c.id === 'work')!.icon).toBe('icon.coin');
   });
 
-  it('every action appears exactly once, plus Sleep in bed / Wake up', () => {
+  it('every action and minigame appears exactly once, plus Sleep in bed / Wake up', () => {
     const items = CATEGORIES.flatMap((c) => c.items);
-    expect([...items].sort()).toEqual([...ACTION_IDS, 'bed'].sort());
+    expect([...items].sort()).toEqual([...ACTION_IDS, ...MINIGAME_IDS, 'bed'].sort());
     expect(CATEGORIES.find((c) => c.id === 'sleeping')!.items).toEqual(['bed', 'powerNap']);
   });
 
@@ -127,16 +131,48 @@ describe('the skulls of an ill pet in the menu (4.10, 9.3)', () => {
 
 describe('activities in the menu (5.6, 9.3)', () => {
   it('gardening and meditation come last, from the old cake, free', () => {
-    const base = ['reading', 'videoGames', 'workout', 'arts', 'walk'];
+    const base = ['reading', 'videoGames', 'boardGames', 'workout', 'arts', 'walk'];
     const adult = petWithCakes('regular', 1, { age: 50 });
     expect(itemViews(adult, adult.lastSeenAt, 'activities').map((i) => i.id)).toEqual(base);
     const old = petWithCakes('regular', 2, { age: 50 });
     const items = itemViews(old, old.lastSeenAt, 'activities');
     expect(items.map((i) => i.id)).toEqual([...base, 'gardening', 'meditation']);
-    expect(items.slice(5)).toMatchObject([
+    expect(items.slice(6)).toMatchObject([
       { label: 'Gardening', price: null },
       { label: 'Meditation', price: null },
     ]);
+  });
+});
+
+describe('board games in the menu (5.6, 9.3)', () => {
+  const tile = (s: GameState) => itemView(s, s.lastSeenAt, 'boardGames');
+
+  it('from birth, free, right after the video games', () => {
+    const items = itemViews(pet(), pet().lastSeenAt, 'activities');
+    expect(items).toHaveLength(6);
+    expect(items[2]).toMatchObject({ id: 'boardGames', label: 'Board games', icon: 'icon.item.boardGames' });
+    expect(items[2]).toMatchObject({ price: null, state: { kind: 'enabled' } });
+  });
+
+  it('greyed out with its countdown once a game is finished', () => {
+    const s = pet('regular', { happiness: 3 });
+    startAction(s, s.lastSeenAt, 'boardGames');
+    endMinigame(s, s.lastSeenAt, s.minigame!.startedAt, 'failure');
+    advanceTo(s, s.lastSeenAt + 1000);
+    expect(tile(s).state).toMatchObject({ kind: 'cooldown', countdown: '1h 29m' });
+  });
+
+  it('greyed out while an adult is busy: a game can’t wait in the queue', () => {
+    const s = adult('regular', { happiness: 3, energy: 3, hygiene: 4 });
+    begin(s, s.lastSeenAt, 'reading');
+    expect(tile(s).state).toEqual({ kind: 'disabled' });
+    expect(itemView(s, s.lastSeenAt, 'walk').state).toEqual({ kind: 'enabled' });
+  });
+
+  it('nothing is offered during a game, an adult included: nothing queues behind it', () => {
+    const s = adult('regular', { happiness: 3, energy: 3, hygiene: 4 });
+    startAction(s, s.lastSeenAt, 'boardGames');
+    expect(categoryViews(s, s.lastSeenAt).filter((c) => c.enabled)).toEqual([]);
   });
 });
 

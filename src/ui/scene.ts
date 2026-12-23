@@ -13,7 +13,7 @@ import type { Scenery } from '../render/scenery';
 import type { Point, Sprite, SpriteLibrary } from '../render/sprite';
 import { ANIMATIONS, LIBRARY, SCENERIES } from '../render/sprites';
 import { idleTripFrame } from '../render/sprites/idleTrip';
-import { busyInfo } from '../sim';
+import { busyInfo, isBusy } from '../sim';
 import type { BarStat, GameState } from '../sim';
 import { SEGMENT_SPRITES, barCaps, barRecolor, barSegments } from './bars';
 import type { BarCaps } from './bars';
@@ -259,7 +259,7 @@ function drawnLayers(input: SceneInput): DrawnLayers {
   const sceneryName = sceneryOf(animation, frame);
   const scenery = sceneryName ? sceneries.get(sceneryName) : undefined;
   // Just back home (5.9), free and not shaking its head, the pet shows how it went: stars or a swirl.
-  const free = s.phase === 'alive' && s.action === null && !s.inBed && !birthday && !a.shaking;
+  const free = s.phase === 'alive' && !isBusy(s) && !s.inBed && !birthday && !a.shaking;
   const around = free ? backHomeSprite(effects.backHome, realNow) : null;
   const drawnPet = draw(around === null ? frame : withAround(frame, around), [shake, 0]);
   const world: ScreenCommand[] = [

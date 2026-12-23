@@ -85,6 +85,8 @@ export interface ControlsView {
   busy: { label: string; icon: string } | null;
   /** The queue frame (9.1), from the adult cake; null before it. */
   queue: QueueView | null;
+  /** A minigame is on (9.8): its stage covers the page, controls included. */
+  playing: boolean;
   /** Which of the main buttons is open, for its pressed look. */
   open: 'stats' | 'menu' | null;
   panel: PanelView;
@@ -130,6 +132,7 @@ function moneyRow(money: number): CountRowView {
 function panelView(s: GameState, nav: Nav, now: number): PanelView {
   switch (nav.screen) {
     case 'main':
+    case 'minigame':
       return null;
     case 'stats':
       return statsView(s);
@@ -157,7 +160,8 @@ export function controlsView(s: GameState, nav: Nav, now: number, opts: Controls
     buttons,
     busy: a ? { label: ACTION_LABELS[a.id], icon: ACTION_ICONS[a.id] } : null,
     queue: queueView(s, { canAdd, ...opts.queue }),
-    open: nav.screen === 'main' ? null : nav.screen,
+    playing: nav.screen === 'minigame',
+    open: nav.screen === 'stats' || nav.screen === 'menu' ? nav.screen : null,
     panel: panelView(s, nav, now),
     installCard: (opts.installCard ?? false) && s.phase === 'egg',
   };
