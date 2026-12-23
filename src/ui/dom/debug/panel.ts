@@ -51,11 +51,13 @@ import {
 } from '../../../sim';
 import type {
   ActionId,
+  BoardGame,
   DebugField,
   GameState,
   HairStyle,
   IllnessStat,
   PetType,
+  MinigameId,
   RefusalReason,
   SimEvent,
   Stats,
@@ -96,6 +98,7 @@ const REFUSALS: Record<RefusalReason, string> = {
   asleep: 'the pet is asleep',
   cooldown: 'on cooldown',
   'not-busy': 'no action in progress',
+  'not-playing': 'no minigame running',
   'queue-full': 'the queue is full',
   'already-queued': 'already running or waiting, and it has a cooldown',
   'not-queued': 'no longer waiting there',
@@ -113,6 +116,10 @@ const REFUSALS: Record<RefusalReason, string> = {
   'too-hungry': `Hunger below ${WORKOUT.minHunger}: too hungry to work out`,
   'too-dirty': 'Hygiene 0: too dirty for activities and work',
 };
+
+const MINIGAMES: Record<MinigameId, string> = { boardGames: 'board games' };
+const GAMES: Record<BoardGame, string> = { rockPaperScissors: 'rock paper scissors' };
+const gameName = (g: { minigame: MinigameId; game: BoardGame }) => `${MINIGAMES[g.minigame]} (${GAMES[g.game]})`;
 
 const LOG_SIZE = 200;
 const REFRESH_MS = 200;
@@ -212,6 +219,14 @@ function describeEvent(e: SimEvent): string {
     }
     case 'queueRefused':
       return `${e.action} refused at its turn: ${REFUSALS[e.reason]}${e.headShake ? '' : ' (no head shake: away)'}`;
+    case 'minigameStarted':
+      return `Started ${gameName(e)}, seed ${e.seed}`;
+    case 'minigameCompleted':
+      return `Completed ${gameName(e)}, ${e.success ? 'success' : 'failure'}: ${fmtChanges(e.changes)}`;
+    case 'minigameCancelled':
+      return `Cancelled ${gameName(e)}: no effect, no cooldown`;
+    case 'minigameInterrupted':
+      return `${gameName(e)} interrupted by ${e.cause === 'departed' ? 'the natural death' : 'the health death'}`;
     case 'bathStep':
       return `Bath step ${e.step}: Hygiene ${e.hygiene.toFixed(1)}`;
     case 'overate':

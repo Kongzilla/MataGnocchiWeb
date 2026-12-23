@@ -33,20 +33,15 @@ Each milestone, or part of one, gets its own branch, its own plan and its own pu
 ## Minigames (milestones 11 and 12): shared rules
 
 ### Decided
-- Minigames can't be queued (5.1).
+- The rules every minigame shares are in the spec (5.1, `spec/5-actions.md`): never queued, time passes, a cancel is a free retry, the 3 min without input, what waits for its end and what interrupts it.
 - **Full screen,** big objects and bold one-word commands in the look of WarioWare, with much more visual detail than the rest of the game. The pace stays calm, and **the pet stays visible**.
 - The scene animates at the game's 500 ms per frame. Only what the player moves is smooth.
 - **Three gestures:** tap, drag onto a target, rub back and forth.
 - **Only the current step's items** are on screen, the next one blinking. No shelf.
-- Time keeps passing. Cancelling, leaving or closing the game means nothing happened: no cost, no effect, no cooldown. Cancelling and starting again is a free retry: accepted (reviewed 2026-12-22).
-- **3 min without any input** from the player cancels the minigame, like the player cancelling it. The countdown is in the UI (`src/ui/constants.ts`), measured from `now`: the simulation never sees the taps.
-- A save loaded with a minigame running cancels it. It only happens after a crash: hiding the page cancels it already.
-- While it runs, like any action: a collapse waits for its end, and so does a birthday cake. Death interrupts it (nothing happened). A sickness strike strikes, and the game goes on.
 
 ### Approach
-- **Simulation:** a "minigame running" state, in its own save field, not an action with no end: the busy check covers both, so the doze-off, the bedtime, the collapse and the cake wait by themselves, and the code reading the running action (busy clock, minutes left, queue frame, poses) never sees a minigame. Leaving the page is already a simulation event, and it cancels the minigame. Starting draws one seed from the RNG, new at every start. One command ends it, with the result.
+- **Simulation (built):** `minigames.ts` and the `minigame` save field (`docs/sim.md`, Actions). Cooking needs its id in `MINIGAME_IDS` and its own rules at the end.
 - **UI:** each minigame is a pure module with its own small generator from that seed, tested like the other pure modules. Drag input comes from Pointer Events, and lives in `dom/`.
-- **Needs:** a save migration, and a check of every place that assumes "busy" means "a timed action".
 
 ---
 

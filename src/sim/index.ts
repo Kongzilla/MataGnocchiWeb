@@ -14,6 +14,7 @@ export {
   startAction,
   unqueueAction,
   cancelAction,
+  endMinigame,
   setAway,
   isHeadShake,
 } from './commands';
@@ -56,6 +57,7 @@ export {
 export {
   isAsleep,
   isBusy,
+  isMinigame,
   healthRegenAmount,
   currentPeriod,
   inCoffeeRush,

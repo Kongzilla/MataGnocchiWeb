@@ -1,4 +1,4 @@
-import { bedEnergyLimit, isAdult, isAsleep, isBusy, napEnergyLimit } from './conditions';
+import { bedEnergyLimit, isAdult, isAsleep, isBusy, isMinigame, napEnergyLimit } from './conditions';
 import {
   ACTIVE_CALM_MAX_ENERGY,
   ACTIVITY_PACE,
@@ -77,6 +77,7 @@ import type {
   ActionId,
   ActionStatus,
   ActiveAction,
+  ChoiceId,
   EveningMood,
   FameResult,
   GameState,
@@ -91,12 +92,12 @@ import type {
 
 type FoodId = keyof typeof FOOD;
 
-function isFood(id: ActionId): id is FoodId {
+function isFood(id: ChoiceId): id is FoodId {
   return id in FOOD;
 }
 
 /** Meals (4.2, 5.3): food that isn't a drink, and the restaurant (5.9). They cost Hygiene and can overflow. */
-function isMeal(id: ActionId): boolean {
+function isMeal(id: ChoiceId): boolean {
   return id === 'restaurant' || (isFood(id) && !FOOD[id].drink);
 }
 
@@ -270,7 +271,7 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
  * is free, so the price read at the start for the check is the one charged at completion. The drinks with
  * friends are the exception: this is the most they can cost, and the evening sets the price charged.
  */
-export function actionCost(s: GameState, id: ActionId): number {
+export function actionCost(s: GameState, id: ChoiceId): number {
   // One price per count of cakes played (0 to AGE_STEP_YEARS.length): checked by the tests
   // 'food: one price per age step' in actions-food.test.ts and 'doctor: one price per age step
   // reached' in actions-activities-work.test.ts.
@@ -287,7 +288,7 @@ export function actionCost(s: GameState, id: ActionId): number {
 }
 
 /** The lowest and the highest price of an action (9.3): the same, but for the drinks with friends. */
-export function actionPriceRange(s: GameState, id: ActionId): readonly [number, number] {
+export function actionPriceRange(s: GameState, id: ChoiceId): readonly [number, number] {
   if (id === 'drinks') return DRINKS.cost;
   const cost = actionCost(s, id);
   return [cost, cost];
@@ -296,12 +297,12 @@ export function actionPriceRange(s: GameState, id: ActionId): readonly [number, 
 // ---------- Availability and refusals (5.2) ----------
 
 /** Activities (5.6), work (5.8) and outings (5.9): refused at Hygiene 0, except the artistic type's arts and busking. */
-const DIRTY_REFUSED: ReadonlySet<ActionId> = new Set<ActionId>([...ACTIVITIES, ...WORK, ...OUTINGS]);
-const DIRTY_ALLOWED_ARTISTIC: ReadonlySet<ActionId> = new Set<ActionId>(['arts', 'busking']);
+const DIRTY_REFUSED: ReadonlySet<ChoiceId> = new Set<ChoiceId>([...ACTIVITIES, ...WORK, ...OUTINGS]);
+const DIRTY_ALLOWED_ARTISTIC: ReadonlySet<ChoiceId> = new Set<ChoiceId>(['arts', 'busking']);
 /** Active type: refused while Energy > ACTIVE_CALM_MAX_ENERGY (6). */
-const ACTIVE_TOO_ENERGETIC: ReadonlySet<ActionId> = new Set<ActionId>(['reading', 'videoGames', 'arts', 'meditation']);
+const ACTIVE_TOO_ENERGETIC: ReadonlySet<ChoiceId> = new Set<ChoiceId>(['reading', 'videoGames', 'arts', 'meditation']);
 
-function refusedWhenDirty(s: GameState, id: ActionId): boolean {
+function refusedWhenDirty(s: GameState, id: ChoiceId): boolean {
   if (s.stats.hygiene > 0 || !DIRTY_REFUSED.has(id)) return false;
   return !(s.petType === 'artistic' && DIRTY_ALLOWED_ARTISTIC.has(id));
 }
@@ -322,7 +323,7 @@ function foodRefusal(s: GameState, meal: boolean): RefusalReason | null {
  * Why the pet refuses this action right now (head shake), or null. Ignores busy, asleep,
  * cooldowns and money (an action the pet can't afford is greyed out instead, see actionStatus).
  */
-export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null {
+export function actionRefusal(s: GameState, id: ChoiceId): RefusalReason | null {
   const { stats } = s;
   if (isFood(id) || isMeal(id)) {
     const refusal = foodRefusal(s, isMeal(id));
@@ -357,26 +358,26 @@ export function actionRefusal(s: GameState, id: ActionId): RefusalReason | null 
 }
 
 /** The action exists for this pet: some only from the adult or the old birthday cake (5.3, 8.5). */
-export function actionOffered(s: GameState, id: ActionId): boolean {
-  return s.birthdaysCelebrated >= (OFFERED_FROM_STEP[id] ?? 0);
+export function actionOffered(s: GameState, id: ChoiceId): boolean {
+  return isMinigame(id) || s.birthdaysCelebrated >= (OFFERED_FROM_STEP[id] ?? 0);
 }
 
 /**
- * A chosen action waits instead of starting (5.1): an adult that is busy or in bed, or already has
- * something waiting, so nothing jumps ahead.
+ * A chosen action waits instead of starting (5.1): an adult that is busy with a timed action or in bed,
+ * or already has something waiting, so nothing jumps ahead. Nothing waits for the end of a minigame.
  */
 export function joinsQueue(s: GameState): boolean {
-  return queueSlots(s) > 0 && (isBusy(s) || s.inBed || s.queue.length > 0);
+  return queueSlots(s) > 0 && (s.action !== null || s.inBed || s.queue.length > 0);
 }
 
 /** On cooldown or too expensive at `now` (5.2): greyed out, the cooldown first. Null if neither. */
-function greyedOut(s: GameState, now: number, id: ActionId): ActionStatus | null {
+function greyedOut(s: GameState, now: number, id: ChoiceId): ActionStatus | null {
   const readyAt = s.cooldownUntil[id];
   if (readyAt !== undefined && now < readyAt) return { kind: 'cooldown', readyAt };
   return unaffordable(s, id);
 }
 
-function unaffordable(s: GameState, id: ActionId): ActionStatus | null {
+function unaffordable(s: GameState, id: ChoiceId): ActionStatus | null {
   const cost = actionCost(s, id);
   return s.stats.money < cost ? { kind: 'unaffordable', cost } : null;
 }
@@ -428,20 +429,23 @@ function queueStatus(s: GameState, now: number, id: ActionId): ActionStatus {
 
 /**
  * What the actions menu shows for `id` at `now`: whether it can start, or join the queue while an
- * adult is busy or in bed (5.1). Read-only: call it on a state that has already been advanced to `now` (any
+ * adult is busy or in bed (5.1; a minigame can't wait). Read-only: call it on a state that has already been advanced to `now` (any
  * command or `advanceTo` does that).
  */
-export function actionStatus(s: GameState, now: number, id: ActionId): ActionStatus {
+export function actionStatus(s: GameState, now: number, id: ChoiceId): ActionStatus {
   if (s.phase !== 'alive') return { kind: 'unavailable', reason: 'not-alive' };
   if (!actionOffered(s, id)) return { kind: 'unavailable', reason: 'too-young' };
-  if (joinsQueue(s)) return queueStatus(s, now, id);
+  if (joinsQueue(s)) {
+    if (isMinigame(id)) return { kind: 'unavailable', reason: s.inBed ? 'asleep' : 'busy' };
+    return queueStatus(s, now, id);
+  }
   if (isBusy(s)) return { kind: 'unavailable', reason: 'busy' };
   if (isAsleep(s)) return { kind: 'unavailable', reason: 'asleep' };
   return startStatus(s, now, id);
 }
 
 /** Whether a free pet can start `id` at `now` (5.2). Greyed out is checked before every refusal, so it wins over them. */
-function startStatus(s: GameState, now: number, id: ActionId): ActionStatus {
+function startStatus(s: GameState, now: number, id: ChoiceId): ActionStatus {
   const grey = greyedOut(s, now, id);
   if (grey) return grey;
   const reason = actionRefusal(s, id);
@@ -664,10 +668,10 @@ export function abortAction(s: GameState, at: number, events: SimEvent[]): void 
 }
 
 /**
- * Once the pet is no longer busy: a collapse waiting for the action happens now, and while the player
+ * Once the pet is no longer busy (an action or a minigame has ended): a collapse waiting for it happens now, and while the player
  * is away, a tired pet goes to bed (4.5). Both clear the queue; otherwise the next waiting action starts (5.1).
  */
-function afterActionEnds(s: GameState, at: number, events: SimEvent[]): void {
+export function afterActionEnds(s: GameState, at: number, events: SimEvent[]): void {
   checkCollapse(s, at, events);
   checkAwayBedtime(s, at, events);
   if (checkHealthDeath(s, at, events)) return;
@@ -677,7 +681,7 @@ function afterActionEnds(s: GameState, at: number, events: SimEvent[]): void {
   startNextQueued(s, at, events);
 }
 
-function statChanges(before: Stats, after: Stats): Partial<Record<StatKey, number>> {
+export function statChanges(before: Stats, after: Stats): Partial<Record<StatKey, number>> {
   const changes: Partial<Record<StatKey, number>> = {};
   for (const k of Object.keys(after) as StatKey[]) {
     if (after[k] !== before[k]) changes[k] = after[k] - before[k];
@@ -791,7 +795,7 @@ export function jobLevelAt(stat: number): number {
 }
 
 /** The level of this job for the pet right now (5.8), or null if `id` is not a job. */
-export function jobLevel(s: GameState, id: ActionId): number | null {
+export function jobLevel(s: GameState, id: ChoiceId): number | null {
   if (!(id in JOB_SKILL)) return null;
   return jobLevelAt(s.stats[JOB_SKILL[id as JobId]]);
 }

@@ -32,6 +32,15 @@
 - The player can remove a waiting action. A choice made on a picture that has just changed does nothing: removing a waiting action at the moment the running one ends never removes another, and neither does Cancel stop the one that has just started.
 - Sleep the player didn't choose (a collapse, random sleep, the away bedtime), death and leaving **clear** the queue. Going to bed, waking up and a power nap don't.
 - Intelligence dropping below 4 removes the second one at that moment.
+- A minigame can't be queued, and nothing can be queued while one runs (below).
+
+**Minigames** (the board games, 5.6): the player plays with the pet, full screen, for as long as the game takes.
+- The pet is **busy**, like during an action: the menu and the bed are unavailable, at every age. It starts only when the pet is free, with nothing waiting in the queue, and is refused and greyed out like an action (5.2).
+- It has no duration, so no coffee haste and no Happiness pace (5.6), and **time keeps passing**: the stats go down as usual.
+- Its effects and its cooldown come when the game is finished, whether the player succeeds or fails.
+- **Cancelling it means nothing happened:** no cost, no effect, no cooldown. Starting again at once is a free retry. Leaving or closing the game cancels it, and so do 3 min (game time) without any input from the player. A save loaded with a minigame running cancels it too.
+- A collapse (4.5, `4-passive.md`) and a birthday cake (8.5, `8-lifecycle.md`) wait for its end, cancelled or not. A death interrupts it: nothing happened. An illness on its way strikes as usual (4.10, `4-passive.md`), and the game goes on.
+- What is random in the game is new at every start, a retry included.
 
 ### 5.2 Unavailable actions
 | Reason | Behavior |

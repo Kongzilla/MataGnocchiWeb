@@ -11,17 +11,22 @@ import {
   POWER_NAP,
   STAT_MAX,
 } from './constants';
-import { ILLNESS_STATS } from './types';
-import type { GameState, TimerKey } from './types';
+import { ILLNESS_STATS, MINIGAME_IDS } from './types';
+import type { ChoiceId, GameState, MinigameId, TimerKey } from './types';
 
 /** "Awake" means not sleeping in bed and not in a power nap. */
 export function isAsleep(s: GameState): boolean {
   return s.inBed || s.action?.id === 'powerNap';
 }
 
-/** Busy with a timed action (including the power nap and the bath). */
+/** Busy with a timed action (including the power nap and the bath) or a minigame (5.1). */
 export function isBusy(s: GameState): boolean {
-  return s.action !== null;
+  return s.action !== null || s.minigame !== null;
+}
+
+/** A menu choice that is a minigame, not a timed action (5.1). */
+export function isMinigame(id: ChoiceId): id is MinigameId {
+  return (MINIGAME_IDS as readonly ChoiceId[]).includes(id);
 }
 
 /** Adult or old: the adult birthday cake has played (8.5). The age in years doesn't matter. */

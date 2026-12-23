@@ -182,6 +182,9 @@ export interface ActiveAction {
   laborPayMalus: number;
 }
 
+/** How a minigame ended (5.1). Cancelled: by the player, by leaving, or left alone too long: nothing happened. */
+export type MinigameResult = 'success' | 'failure' | 'cancelled';
+
 /** The minigame in progress (5.1). It has no end time: the player's own end or cancel stops it. */
 export interface RunningMinigame {
   id: MinigameId;
@@ -390,6 +393,24 @@ export type SimEvent =
   | { type: 'actionUnqueued'; at: number; action: QueueItem; cause: UnqueueCause }
   /** Its turn came and the pet couldn't do it (5.1). `headShake`: false while the player is away. */
   | { type: 'queueRefused'; at: number; action: QueueItem; reason: RefusalReason; headShake: boolean }
+  | { type: 'minigameStarted'; at: number; minigame: MinigameId; game: BoardGame; seed: number }
+  /** `changes`: how each stat changed through the game's own effects (before any collapse). */
+  | {
+      type: 'minigameCompleted';
+      at: number;
+      minigame: MinigameId;
+      game: BoardGame;
+      success: boolean;
+      changes: Partial<Record<StatKey, number>>;
+    }
+  | { type: 'minigameCancelled'; at: number; minigame: MinigameId; game: BoardGame }
+  | {
+      type: 'minigameInterrupted';
+      at: number;
+      minigame: MinigameId;
+      game: BoardGame;
+      cause: 'diedOfHealth' | 'departed';
+    }
   | { type: 'bathStep'; at: number; step: number; hygiene: number }
   /** `fitnessLoss`: 0 for a free overeat (the first of a pair, 4.2). */
   | { type: 'overate'; at: number; fitnessLoss: number };
@@ -415,6 +436,8 @@ export type RefusalReason =
   | 'asleep'
   | 'cooldown'
   | 'not-busy'
+  /** The minigame to end isn't running (5.1): none is, or another one has started since. */
+  | 'not-playing'
   /**
    * The queue (5.1): no free slot; already running or waiting, and too soon to do again; nothing to remove.
    */
