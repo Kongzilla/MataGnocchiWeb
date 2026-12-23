@@ -309,6 +309,11 @@ export class GameController {
     return rpsSceneCommands({ view, layout, around, pet: appearanceFromState(this.state), realNow });
   }
 
+  /** Debug: the player's last input in the running game (game ms; its start before any), or null. */
+  lastInputAt(): number | null {
+    return this.session?.lastInputAt ?? null;
+  }
+
   /** Debug: the face the pet shows before each sign in the running game, or null. */
   gameFaces(): Readonly<Record<Sign, RpsFace>> | null {
     return this.session?.play.deal.faces ?? null;

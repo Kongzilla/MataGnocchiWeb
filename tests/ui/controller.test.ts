@@ -1343,6 +1343,17 @@ describe('playing a minigame (5.1, 9.8)', () => {
     expect(h.controller.effects.idleClock).toBe(h.real.t);
   });
 
+  it('debug: when the player last played, in the running game only', () => {
+    const h = playing();
+    const started = h.controller.state.minigame!.startedAt;
+    expect(h.controller.lastInputAt()).toBe(started);
+    wait(h, 5000);
+    h.controller.stageInput({ kind: 'key', key: 'ArrowRight' }, UPRIGHT);
+    expect(h.controller.lastInputAt()).toBe(started + 5000);
+    h.controller.endGame('cancelled');
+    expect(h.controller.lastInputAt()).toBeNull();
+  });
+
   it('debug: which face means which sign, in the running game only', () => {
     const h = playing();
     expect(h.controller.gameFaces()).toEqual(dealRps(h.controller.state.minigame!.seed).faces);

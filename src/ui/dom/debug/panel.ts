@@ -17,6 +17,7 @@ import {
   HATCH_ANIMATION_WINDOW_MS,
   HOUR_MS,
   ILLNESS_STATS,
+  MINIGAME_IDS,
   MINUTE_MS,
   PET_TYPES,
   POWER_NAP,
@@ -50,7 +51,6 @@ import {
   workoutCutState,
 } from '../../../sim';
 import type {
-  ActionId,
   BoardGame,
   DebugField,
   GameState,
@@ -68,6 +68,7 @@ import { randomSeed } from '../../../app/seed';
 import { clearGame } from '../../../app/storage';
 import type { KeyValueStore } from '../../../app/storage';
 import type { ControllerNotice, GameController } from '../../controller';
+import { SIGNS } from '../../minigame/rockPaperScissors';
 
 // Debug tools (spec 1): development and preview builds only. main.ts loads this module with a
 // dynamic import behind a build-time flag, so production builds never contain it.
@@ -234,7 +235,13 @@ function describeEvent(e: SimEvent): string {
   }
 }
 
-function describeState(s: GameState, clock: DebugClock, realNow: number, now: number): string {
+function describeState(
+  s: GameState,
+  clock: DebugClock,
+  realNow: number,
+  now: number,
+  lastInputAt: number | null,
+): string {
   const L: string[] = [];
   const minutesUntil = (minute: number) => minute - s.minutesAlive;
 
@@ -301,8 +308,16 @@ function describeState(s: GameState, clock: DebugClock, realNow: number, now: nu
     } else {
       L.push('  not busy');
     }
+    if (s.minigame) {
+      const { id, game, seed, startedAt } = s.minigame;
+      const input = lastInputAt === null ? '' : `, last input ${fmtMs(now - lastInputAt)} ago`;
+      L.push(`  minigame: ${gameName({ minigame: id, game })}, seed ${seed}, started ${fmtTime(startedAt)}${input}`);
+    } else {
+      L.push('  no minigame');
+    }
+    L.push(`  wanted board game: ${s.wantedBoardGame ? GAMES[s.wantedBoardGame] : 'none'}`);
     L.push(`  queue (${queueSlots(s)} slots): ${s.queue.length ? s.queue.join(', ') : 'empty'}`);
-    const cooling = ACTION_IDS.filter((id: ActionId) => (s.cooldownUntil[id] ?? -Infinity) > now);
+    const cooling = [...ACTION_IDS, ...MINIGAME_IDS].filter((id) => (s.cooldownUntil[id] ?? -Infinity) > now);
     L.push(
       `  cooldowns: ${cooling.length ? cooling.map((id) => `${id} ${fmtMs(s.cooldownUntil[id]! - now)}`).join(', ') : 'none'}`,
     );
@@ -531,6 +546,24 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
   const sneezeButton = button('Sneeze', () => debugChange('sneezing', debugSneeze));
   const healthyButton = button('Healthy again', () => debugChange('healthy again', debugCure));
 
+  // The running minigame (5.1): end it at once, or see which face means which sign.
+  const endButtons = (['success', 'failure'] as const).map((result) =>
+    button(`End: ${result}`, () => {
+      controller.endGame(result, 'debug');
+      refresh();
+    }),
+  );
+  const facesInput = el('input', { type: 'checkbox' });
+  const facesText = el('span');
+  function showMinigame(): void {
+    const faces = controller.gameFaces();
+    for (const b of endButtons) b.disabled = faces === null;
+    facesText.textContent =
+      facesInput.checked && faces ? SIGNS.map((sign) => `${sign}: ${faces[sign]}`).join(', ') : '';
+  }
+  facesInput.addEventListener('change', showMinigame);
+  showMinigame();
+
   // Away (4.5) without leaving the tab, to watch it at a high speed. Hiding and showing the page
   // still set it as usual (showing it marks the player present again).
   const awayLabel = () => (controller.state.away ? 'Come back (player present)' : 'Leave (player away)');
@@ -576,6 +609,7 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     row('Pet type', typeSelect, setTypeButton, newEggButton),
     row(`Look (${AGE_STEP_YEARS[0]}+)`, hairSelect, el('label', {}, [mustacheInput, 'mustache']), setLookButton),
     row('Illness', illnessSelect, fallIllButton, sneezeButton, healthyButton),
+    row('Minigame', ...endButtons, el('label', {}, [facesInput, 'Show the faces']), facesText),
     row('Player', awayButton),
     row('Theme', themeSelect),
     row('Save', wipeButton),
@@ -594,7 +628,8 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
 
   setInterval(() => {
     if (!details.open) return;
-    statePre.textContent = describeState(controller.state, clock, Date.now(), clock.now());
+    statePre.textContent = describeState(controller.state, clock, Date.now(), clock.now(), controller.lastInputAt());
+    showMinigame();
     awayButton.textContent = awayLabel();
     logPre.textContent = log.join('\n');
   }, REFRESH_MS);
