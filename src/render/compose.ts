@@ -208,11 +208,11 @@ function besideSulkLines(sulkLines: Point, turn: Turn): Point {
 
 /**
  * The cheeks: the blush comes with Happiness (7.2). The hyperphagic's puffed cheek has a version
- * without it, and the anorexic's hollow cheeks never blush (6).
+ * without it, and so have the anorexic's hollow cheeks (6).
  */
 function cheeksSprite(petType: Appearance['petType'], blush: boolean): string | null {
   if (petType === 'hyperphagic') return blush ? 'cheeks.round' : 'cheeks.round.plain';
-  if (petType === 'anorexic') return 'cheeks.hollow';
+  if (petType === 'anorexic') return blush ? 'cheeks.hollow.blush' : 'cheeks.hollow';
   return blush ? 'cheeks.blush' : null;
 }
 

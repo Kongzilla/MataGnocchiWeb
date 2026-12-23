@@ -42,7 +42,7 @@ These can combine. They also show while asleep (in bed or during a power nap), w
 |---|---|---|
 | Depressed | Happiness < 2 | Japanese-style sulking lines: vertical bluish lines floating at the upper left of its head, drawn over the pet and everything on it (accessories, raised arms, the towel), and small sad eyebrows on the face. A prop in front of the pet (furniture like the pull-up bar) covers both, as it covers the rest of the pet. Lying down, the lines stay upright, over the top of the head (7.1) |
 | Happy | Happiness ≥ 4 | Visible smile |
-| Blushing | Happiness ≥ 3 | Pink blush on the cheeks (the hyperphagic's puffed cheek is drawn with or without it; the anorexic type never blushes) |
+| Blushing | Happiness ≥ 3 | Pink blush on the cheeks (the hyperphagic's puffed cheek and the anorexic's hollow cheeks are drawn with or without it) |
 | Fit | Fitness ≥ 4 | Slightly thicker arms with tiny bulges (the trunk and legs don't change) |
 | Dirty | Hygiene < 2 | A few discreet grey dust spots on its face |
 | Tired | Energy < 2 | Discreet dark circles under its eyes |

@@ -174,18 +174,19 @@ describe('petParts: what each appearance asks for', () => {
     ]);
   });
 
-  it('the blush (7.2): pink cheeks, the puffed cheek with or without pink, the hollow cheeks never pink', () => {
+  it('the blush (7.2): pink cheeks, the puffed cheek and the hollow cheeks with or without pink', () => {
     const cheeks = (petType: Appearance['petType'], blush: boolean, frame: PoseFrame = UP) =>
       ids(look({ petType, statuses: { ...look().statuses, blush } }), frame).filter((i) => i.startsWith('cheeks:'));
     expect(cheeks('regular', true)).toEqual(['cheeks:cheeks.blush@cheeks']);
     expect(cheeks('regular', false)).toEqual([]);
     expect(cheeks('hyperphagic', true)).toEqual(['cheeks:cheeks.round@cheeks']);
     expect(cheeks('hyperphagic', false)).toEqual(['cheeks:cheeks.round.plain@cheeks']);
-    expect(cheeks('anorexic', true)).toEqual(['cheeks:cheeks.hollow@cheeks']);
+    expect(cheeks('anorexic', true)).toEqual(['cheeks:cheeks.hollow.blush@cheeks']);
     expect(cheeks('anorexic', false)).toEqual(['cheeks:cheeks.hollow@cheeks']);
     const side: PoseFrame = { ...UP, body: [{ id: 'gnocchi.side.trunk' }], view: 'side' };
     expect(cheeks('regular', true, side)).toEqual(['cheeks:cheeks.blush.side@cheeks']);
     expect(cheeks('hyperphagic', false, side)).toEqual(['cheeks:cheeks.round.plain.side@cheeks']);
+    expect(cheeks('anorexic', true, side)).toEqual(['cheeks:cheeks.hollow.blush.side@cheeks']);
   });
 
   it('the plain puffed cheek is the puffed cheek without its pink, front and side', () => {

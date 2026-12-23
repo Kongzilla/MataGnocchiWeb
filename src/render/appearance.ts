@@ -12,7 +12,7 @@ export type { AgeStage };
 export interface VisualStatuses {
   depressed: boolean;
   happy: boolean;
-  /** Pink cheeks (the anorexic type never blushes). */
+  /** Pink cheeks (the hyperphagic's puffed cheek and the anorexic's hollow ones have their own pink version). */
   blush: boolean;
   fit: boolean;
   dirty: boolean;

@@ -696,6 +696,17 @@ export const CHEEKS_HOLLOW_SIDE = defineSprite({
   ],
 });
 
+/** Anorexic, blushing: the pink just in front of the hollow, rows 18-19. */
+export const CHEEKS_HOLLOW_BLUSH_SIDE = defineSprite({
+  name: 'cheeks.hollow.blush.side',
+  origin: [2, 0],
+  rows: [
+    'sp.',
+    'sp.',
+    '.s.',
+  ],
+});
+
 // ---------- statuses (7.2) ----------
 
 /** Depressed: the near sad eyebrow, its inner (front) end up. The lines are the same sprite in every view. */
@@ -1060,6 +1071,7 @@ export const SIDE_SPRITES = [
   CHEEKS_ROUND_SIDE,
   CHEEKS_ROUND_PLAIN_SIDE,
   CHEEKS_HOLLOW_SIDE,
+  CHEEKS_HOLLOW_BLUSH_SIDE,
   SULK_BROWS_SIDE,
   DUST_SIDE,
   DARK_CIRCLES_SIDE,
