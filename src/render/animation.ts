@@ -79,6 +79,8 @@ export interface PoseFrame {
    * birthday candles). Without it, the pet's own mouth: the smile when happy, else neutral.
    */
   mouth?: 'open' | 'blow';
+  /** `sad`: the sad eyebrows, whatever the statuses (the board games' sad reaction), without the sulk lines. */
+  brows?: 'sad';
   /** Moves the whole pet (for example walking across the screen). Furniture stays. */
   offset?: Point;
   /** Seen from the side (the walk): face, trait and status layers use their `.side` sprites. */

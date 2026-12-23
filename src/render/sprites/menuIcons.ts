@@ -317,6 +317,22 @@ export const ITEM_VIDEO_GAMES = icon('icon.item.videoGames', [
   '............',
 ]);
 
+/** Board games: a white die leaning on a small checkerboard. */
+export const ITEM_BOARD_GAMES = icon('icon.item.boardGames', [
+  '............',
+  '............',
+  '......kkkkk.',
+  '.....kwwwwwk',
+  'nnnnnkwkwkgk',
+  'nrrkkkwwwwgk',
+  'nrrkkkwkwkgk',
+  'nkkrrkgggggk',
+  'nkkrrkkkkkk.',
+  'nrrkkrrn....',
+  'nrrkkrrn....',
+  'nnnnnnnn....',
+]);
+
 /** Arts: a paintbrush. */
 export const ITEM_ARTS = icon('icon.item.arts', [
   '.........kk.',
@@ -613,6 +629,7 @@ export const MENU_ICON_SPRITES: readonly Sprite[] = [
   ITEM_WASH_HANDS,
   ITEM_READING,
   ITEM_VIDEO_GAMES,
+  ITEM_BOARD_GAMES,
   ITEM_ARTS,
   ITEM_WALK,
   ITEM_GARDENING,

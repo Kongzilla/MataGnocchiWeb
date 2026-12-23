@@ -71,11 +71,11 @@ The main UI (spec 9). Pure modules (no DOM, no clock), type-checked by `tsconfig
 ## `src/render/`
 Sprites and drawing (spec 7). Reads sim state, never imported by `src/sim/`.
 
-- `constants.ts`: `FRAME_MS` 500, screen 160×144, pet cell 32×32 and origin, `PROP_MAX` 64×48, visual-status thresholds, `ART_POSES`, `IDLE_TRIP`, `SHAKE_CROSS_BESIDE_SULK_LINES`, `SCREEN_LIGHTS`
+- `constants.ts`: `FRAME_MS` 500, screen 160×144, pet cell 32×32 and origin, `PROP_MAX` 64×48, visual-status thresholds, `ART_POSES`, `IDLE_TRIP`, `SHAKE_CROSS_BESIDE_SULK_LINES`, `SCREEN_LIGHTS`, `STAGE_SCENE` (the minigame stage's room)
 - `palette.ts`: `PALETTE`, 27 colors, `RECOLORS`, `resolveColor`
 - `sprite.ts`: `defineSprite`, `validateSprite`, anchors, `buildLibrary`, `turnSprite`, `mirrorSprite`
 - `animation.ts`: `PoseFrame` with props, view, turn, flip, hides, eyes `open | closed | squint`, mouth `open`, scenery; `BodyPart.front`; `PropPart`, `SLOTS`, `frameIndex` / `frameAt` from elapsed time, `timedToAction` poses fitted to a shorter action (`fittedFrameIndex`, `poseFrameAt`: every other frame at half length), `sequence` for looping sub-sequences, `sceneryOf` (the frame's scenery, else the animation's)
-- `appearance.ts`: `appearanceFromState`: type, recolor, age stage (from the birthdays celebrated), haircut/mustache/cane, visual statuses, asleep, action, its real length (`actionLengthMs`), Art, `sneezing`, `shaking` (set by the scene); a departed pet is awake and only blushes (`FAREWELL_STATUSES`), `shownStatuses`, `birthdayAppearance` (the usual look, for the cake)
+- `appearance.ts`: `gameFaceAppearance` (the pet in a minigame: only the game's face, `minigameFace`); `appearanceFromState`: type, recolor, age stage (from the birthdays celebrated), haircut/mustache/cane, visual statuses, asleep, action, its real length (`actionLengthMs`), Art, `sneezing`, `shaking` (set by the scene); a departed pet is awake and only blushes (`FAREWELL_STATUSES`), `shownStatuses`, `birthdayAppearance` (the usual look, for the cake)
 - `compose.ts`: `LAYERS`, `petParts`, `composePet`, `composeAppearance` with `hidden` / `shift`, `pickAnimation`: the phase's pose, else the action's (its Art variant first, or the restaurant's menu, `actionPoseNames`), the bed's, or idle (with side trips unless depressed)
 - `scenery.ts`: `Scenery` layers, `scrollShift`, `sceneryCommands`
 - `light.ts`: `litEdges`: the edges a cinema screen lights, on the pet and the room
@@ -95,6 +95,7 @@ The art.
 - `lifecycle.ts`: the egg (and its squash and stretch), the pop, the grave, the ghost, `pose.egg`, `pose.hatch`, `pose.ghost`
 - `farewell.ts`: the carrying arm, the street and supermarket sceneries, the doors and coin, `pose.farewell`
 - `birthday.ts`: the blowing mouth, the table, the cake, the candles, the smoke, the balloons, `pose.birthday`
+- `boardGames.ts`: the minigame stage (milestone 11): the rock paper scissors cards (with the back and the flip), the round pips, the words (LOSE!, YAY!, AWW), the Back button, the keyboard cursor, the room (wall, floor, lamp, shelf, rug), the sparkles and the tear, `pose.boardGames.stand|happy|sad`
 - `sleep.ts`: bed, blanket, Zzz, armchair, `pose.sleep` and `pose.powerNap`
 - `sneeze.ts`: the drops, the breath and the sneeze (put into the trips' stops by `idleTrip.ts`), `pose.idle.sneeze` (depressed) and `pose.sleep.sneeze`
 - `food.ts`: the holding, raised, fork, sip and overhead arms, the food, glass, mug, ketchup and the seven food poses
@@ -155,6 +156,7 @@ Vitest.
   - `activities.test.ts` covers the 5e indoor poses (furniture in the head shake, cane, page turn, pull-ups, bench press, treadmill, sub-sequence timing, canvas stages) and reading's thought (timeline, pictures inside the bubble, never touching the pet or the bars)
   - `art-poses.test.ts` covers the Art variants (choice by Art, fallbacks, colored notes and butterflies clear of everything, the paintings)
   - `ill-pet.test.ts` covers the ill pet: green or fever, its face, and the skull and the fever in every pose
+  - `board-games.test.ts` covers the pet in a minigame (the five game faces over every type, look and illness, the illness's marks kept) and the stage art (the reactions, one size for the cards and the pips, the words)
   - `influencer.test.ts` covers the influencer (the setups by Fame and how a stream picks one, the two parts, what is put aside, nothing over the eyes or the mouth) and the stream's results around the head
   - `sneeze.test.ts` covers the sneeze: which pose, the sneezes at the trips' stops, timing, how little it moves, the drops, the bed
   - `idle-trip.test.ts` covers the idle trips (cycle shape, even spread, hash, playing order, the farthest trip clear of the screen edges and the bars, the middle where the birthday cake waits)

@@ -114,8 +114,10 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
     (FAME_LOOKS.sunglassesOn as readonly ActionId[]).includes(a.action);
 
   // Ill (7.2): no smile and no blush, whatever its Happiness. The fever is on the skin, first of its
-  // layer, so the eyes, the mouth and the type's own cheeks go over it.
+  // layer, so the eyes, the mouth and the type's own cheeks go over it. In a minigame the illness keeps
+  // its marks but not these face rules, so the game's faces read (`illFace`).
   const ill = st.ill !== null;
+  const illFace = ill && !a.minigameFace;
   if (st.ill === 'fever') slot('cheeks', 'eyes', 'cheeks.fever', 'cheeks');
 
   // Face. Shaking its head, the pet shuts its eyes; asleep too. A squint stays a squint (a sneeze in bed).
@@ -126,11 +128,11 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   slot('eyes', 'eyes', closed ? 'eyes.closed' : wide ? 'eyes.open.wide' : `eyes.${frame.eyes}`, 'eyes');
   const mouth = frame.mouth
     ? `mouth.${frame.mouth}`
-    : st.happy && !ill
+    : st.happy && !illFace
       ? ['mouth.smile', 'mouth.neutral']
       : 'mouth.neutral';
   slot('mouth', 'mouth', mouth, 'mouth');
-  const cheeks = cheeksSprite(a.petType, st.blush && !ill);
+  const cheeks = cheeksSprite(a.petType, st.blush && !illFace);
   if (cheeks) slot('cheeks', 'cheeks', cheeks, 'cheeks');
 
   // Age traits (7.3).
@@ -152,8 +154,10 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   }
 
   // Status overlays (7.2). Happy and fit are drawn by the mouth and body variants above. The sad
-  // eyebrows are on the skin; the pet frowns with them while shaking its head (5.2) and while ill too.
-  if (st.depressed || a.shaking || ill) slot('sulk', 'status', 'status.sulk.brows', 'headTop');
+  // eyebrows are on the skin; the pet frowns with them while shaking its head (5.2), while ill, and in a
+  // pose that frowns (`brows`).
+  if (st.depressed || a.shaking || illFace || frame.brows === 'sad')
+    slot('sulk', 'status', 'status.sulk.brows', 'headTop');
   if (st.dirty) slot('dust', 'status', 'status.dust', 'cheeks');
   if (st.tired && !sunglasses) slot('darkCircles', 'status', 'status.darkCircles', 'eyes');
   // The sulk lines, last of the statuses: they float over the head, over the accessories and the
