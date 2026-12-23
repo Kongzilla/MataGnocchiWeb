@@ -48,7 +48,10 @@ export interface TttView extends StageFrame {
   lit: boolean;
   /** The winning squares, from the round's end to the end of the reaction. */
   line: Line | null;
-  /** The keyboard's square, on the player's turn, when it is free and the keyboard isn't on the Back button. */
+  /**
+   * The keyboard's square, on the player's turn, when the keyboard isn't on the Back button. Always a free one: the
+   * nearest when its own is taken.
+   */
   cursor: number | null;
   /** Once the game is over, from its end word on. */
   result: GameResult | null;
@@ -99,7 +102,7 @@ export function tttView(play: TttPlay, realNow: number): TttView {
     let line: Line | null = null;
     for (;;) {
       if (realNow < t + TTT.petPauseMs) return show('pet');
-      const free = board.flatMap((mark, cell) => (mark === null ? [cell] : []));
+      const free = freeSquares(board);
       board[free[randomInt(h, 0, free.length - 1)]!] = 'pet';
       t += TTT.petPauseMs + TTT.petShownMs;
       if (realNow < t) return show('pet');
@@ -108,7 +111,8 @@ export function tttView(play: TttPlay, realNow: number): TttView {
 
       const tap = play.taps[taken];
       if (!tap || realNow < tap.at) {
-        const cursor = !play.onBack && play.cursor !== undefined && board[play.cursor] === null ? play.cursor : null;
+        const cursor =
+          play.onBack || play.cursor === undefined ? null : (nearest(freeSquares(board), play.cursor) ?? null);
         const waitMs = realNow - t;
         return show('player', { waitMs, lit: Math.floor(waitMs / STAGE_BLINK_MS) % 2 === 1, cursor });
       }
@@ -146,38 +150,51 @@ export function tttTap(play: TttPlay, cell: number, realNow: number): TttPlay {
   return { ...play, onBack: false, taps: [...play.taps, { cell, at: realNow }] };
 }
 
-/** The keyboard's square after an arrow: one square over, stopping at the edges. */
-function moved(cell: number, key: string): number {
-  const column = cell % SIDE;
-  if (key === 'ArrowLeft') return column > 0 ? cell - 1 : cell;
-  if (key === 'ArrowRight') return column < SIDE - 1 ? cell + 1 : cell;
-  if (key === 'ArrowUp') return cell >= SIDE ? cell - SIDE : cell;
-  if (key === 'ArrowDown') return cell < CELLS - SIDE ? cell + SIDE : cell;
-  return cell;
+const rowOf = (cell: number) => Math.floor(cell / SIDE);
+const columnOf = (cell: number) => cell % SIDE;
+/** How far apart two squares are, squared. */
+const gap = (a: number, b: number) => (columnOf(a) - columnOf(b)) ** 2 + (rowOf(a) - rowOf(b)) ** 2;
+
+/** The nearest of these squares to `cell`, the first one on a tie; undefined when there are none. */
+const nearest = (cells: readonly number[], cell: number): number | undefined =>
+  cells.length === 0 ? undefined : cells.reduce((best, c) => (gap(c, cell) < gap(best, cell) ? c : best));
+
+const freeSquares = (board: readonly Mark[]) => board.flatMap((mark, cell) => (mark === null ? [cell] : []));
+
+/**
+ * The free square an arrow leads to from `cell`: the next one in the same row or column, else the nearest one that
+ * way. Without any, up gives `'back'` and the others stay. On the player's turn (an odd number of marks) every free
+ * square can be reached.
+ */
+export function moved(board: readonly Mark[], cell: number, key: string): number | 'back' {
+  const forward = key === 'ArrowRight' || key === 'ArrowDown';
+  const [along, across] = key === 'ArrowLeft' || key === 'ArrowRight' ? [columnOf, rowOf] : [rowOf, columnOf];
+  const thatWay = freeSquares(board).filter((c) => (forward ? along(c) > along(cell) : along(c) < along(cell)));
+  const inLine = thatWay.filter((c) => across(c) === across(cell));
+  return nearest(inLine, cell) ?? nearest(thatWay, cell) ?? (key === 'ArrowUp' ? 'back' : cell);
 }
 
 /**
  * A key. On the player's turn: 1 to 9 play a square in reading order (from the Back button too); a first arrow
- * shows the keyboard on the middle square, the next ones move it, and Enter or Space plays there. Up goes to
- * the Back button from the top row or before any other arrow, in the words and the reaction; in the
- * pet's second and once a round ends only a keyboard already on Back answers, so an early arrow can't end up cancelling the game.
- * Any other key gives the same play.
+ * shows the keyboard on the middle square (or the nearest free one), the next ones move it over the free squares, and
+ * Enter or Space plays there. Up goes to the Back button when no square above is free or before any other arrow, and
+ * in the words and the reaction; in the pet's second and once a round ends only a keyboard already on Back answers,
+ * so an early arrow can't end up cancelling the game. Any other key gives the same play.
  */
 export function tttKey(play: TttPlay, key: string, realNow: number): TttPlay | 'cancel' {
-  const { step } = tttView(play, realNow);
+  const { step, board, cursor } = tttView(play, realNow);
   if ((step === 'pet' || step === 'roundEnd') && !play.onBack) return play;
   const turn = step === 'player';
   const middle = Math.floor(CELLS / 2);
-  if (key !== 'ArrowUp' || !turn || play.onBack || (play.cursor ?? 0) < SIDE) {
-    const back = backKey(play, key, turn ? middle : null);
-    if (back !== null) return back;
-  }
+  const to = cursor !== null && key.startsWith('Arrow') ? moved(board, cursor, key) : null;
+  if (typeof to === 'number') return to === play.cursor ? play : { ...play, cursor: to };
+  const back = backKey(play, key, turn ? middle : null);
+  if (back !== null) return back;
   if (!turn) return play;
   const number = '123456789'.indexOf(key);
   if (key.length === 1 && number >= 0) return tttTap(play, number, realNow);
   if (play.onBack) return play;
-  if (isEnter(key)) return play.cursor === undefined ? play : tttTap(play, play.cursor, realNow);
-  if (!key.startsWith('Arrow')) return play;
-  const cursor = play.cursor === undefined ? middle : moved(play.cursor, key);
-  return cursor === play.cursor ? play : { ...play, cursor };
+  // The keyboard stays where it played: the next turn looks for a free square from there.
+  if (isEnter(key)) return cursor === null ? play : tttTap({ ...play, cursor }, cursor, realNow);
+  return key.startsWith('Arrow') ? { ...play, cursor: middle } : play;
 }

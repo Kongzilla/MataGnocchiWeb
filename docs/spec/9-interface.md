@@ -105,7 +105,7 @@ What the main screen shows in each phase:
 - **Turning the phone** (or resizing the window) switches between the two shapes at once. The round goes on where it was.
 - **Playing:** a tap or a click on what blinks, or the keys: the arrows move a cursor, and Enter or Space plays what is under it. A tap that hits nothing, or that comes at any other time, does nothing. In tic tac toe and number guessing, neither does an arrow in the pet's turn, while it thinks, or while a round's result shows: a key pressed too early can't lead to the Back button. Escape always works. Some games have number keys too:
   - **Rock paper scissors:** 1, 2 and 3 pick a card, from left to right. A yellow arrow shows the cursor.
-  - **Tic tac toe:** 1 to 9 play a square, 1 at the top left, then along the rows. The cursor is a pale blue O, on a free square only.
+  - **Tic tac toe:** 1 to 9 play a square, 1 at the top left, then along the rows. The cursor is a pale blue O, always on a free square: when its own is taken it goes to the nearest one, and the arrows skip the taken squares.
   - **Number guessing:** 1 to 9 guess that number, 0 guesses 10. The arrows skip the numbers that are gone, and the number under the cursor is yellow.
   - **Mental math:** no number keys: with an answer 3 on the cards, pressing 3 could pick another one. A yellow arrow shows the cursor.
 - **Leaving:** the **Back** button, in the top right corner at any moment (up from the top row, then Enter or Space, on a keyboard), Escape, or the phone's back gesture or the browser's back button, which close the minigame and stay on the main screen. All of them cancel it, during the last word too (5.1). With a mouse, the pointer is a hand over the Back button, and over what can be played.

@@ -35,7 +35,7 @@ The art of milestone 11 (`sprites/boardGames.ts`, and a file per game added in p
 
 ## Tic tac toe (`sprites/ticTacToe.ts`)
 - **The board** (`ticTacToe.board`, 84×84): a white card with a `k` outline and 2-px grey lines (the user's choice, after trying black); squares of 24×24, 26 apart (`TTT_LAYOUT`), the first one 4 px in from the board's corner.
-- **Marks:** 16×16, in the middle of their square: the pet's X in red (`r`), the player's O in blue (`u`). The keyboard's square shows the same O in light blue (`{ u: 'c' }`), the user's idea, instead of a yellow arrow.
+- **Marks:** 16×16, in the middle of their square: the pet's X in red (`r`), the player's O in blue (`u`). The keyboard's square shows the same O in light blue (`{ u: 'c' }`), the user's idea, instead of a yellow arrow. It is always on a free square (the user's choice at the final review: it was hidden on a taken one, so at the start of most turns).
 - **The free squares** blink with a full square of `J`, the light wall's color: soft, and no body color (the mockups' cream was one).
 - **The winning line:** 4 px of gold (`t`), a sprite per direction (row, column, both diagonals), 76 px long, over the marks.
 

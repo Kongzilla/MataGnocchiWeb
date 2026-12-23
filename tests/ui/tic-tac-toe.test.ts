@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STAGE_TIMES, TTT } from '../../src/ui/constants';
-import { LINES, startTtt, tttKey, tttTap, tttView } from '../../src/ui/minigame/ticTacToe';
+import { LINES, moved, startTtt, tttKey, tttTap, tttView } from '../../src/ui/minigame/ticTacToe';
 import type { Mark, TttPlay, TttView } from '../../src/ui/minigame/ticTacToe';
 
 // Tic tac toe (milestone 11, part 2): the pet starts and plays at random, the player must lose 2 rounds of 3.
@@ -206,6 +206,8 @@ describe('the whole game', () => {
 
 describe('the keys', () => {
   const T = 3000;
+  /** How far apart two squares are, squared. */
+  const gap = (a: number, b: number) => ((a % 3) - (b % 3)) ** 2 + (Math.floor(a / 3) - Math.floor(b / 3)) ** 2;
   /** A seed where the pet starts there. */
   const petStartsAt = (cell: number) => {
     for (let seed = 1; seed < 500; seed++)
@@ -241,7 +243,8 @@ describe('the keys', () => {
     expect(press('ArrowDown')).toBe(8);
     expect(press('ArrowDown')).toBe(8);
     expect(press('ArrowLeft', 'ArrowLeft', 'ArrowLeft')).toBe(6);
-    expect(press('ArrowUp', 'ArrowUp', 'ArrowRight')).toBe(1);
+    // Above 3 is the pet's mark: the nearest free square of that row.
+    expect(press('ArrowUp', 'ArrowUp')).toBe(1);
     expect(press('ArrowUp')).toBeNull();
     expect(tttView(play, T).backFocused).toBe(true);
     expect(press('ArrowRight')).toBeNull();
@@ -260,21 +263,70 @@ describe('the keys', () => {
   });
 
   it("in the pet's second, the arrows do nothing: an early Up doesn't put Enter on Back", () => {
-    const moved = key(startTtt(1, 0), 'ArrowRight', T);
-    const cell = free(tttView(moved, T))[0]!;
-    const play = tttTap(moved, cell, T);
+    const shown = key(startTtt(1, 0), 'ArrowRight', T);
+    const cell = free(tttView(shown, T))[0]!;
+    const play = tttTap(shown, cell, T);
     expect(tttView(play, T + 100).step).toBe('pet');
     for (const k of ['ArrowUp', 'ArrowLeft', 'ArrowDown', 'Enter']) expect(tttKey(play, k, T + 100)).toBe(play);
     // During a word or a reaction, up goes to Back like in rock paper scissors.
     expect(tttKey(startTtt(1, 0), 'ArrowUp', 100)).toMatchObject({ onBack: true });
   });
 
-  it('on a taken square, no pale O shows and Enter does nothing', () => {
-    const play = key(petStartsAt(4), 'ArrowRight', T);
-    expect(play.cursor).toBe(4);
-    expect(tttView(play, T).cursor).toBeNull();
-    expect(tttKey(play, 'Enter', T)).toBe(play);
-    expect(tttKey(play, ' ', T)).toBe(play);
+  it('the keyboard is always on a free square: the nearest one when its own is taken', () => {
+    // The first arrow, when the pet opened in the middle.
+    const first = key(petStartsAt(4), 'ArrowRight', T);
+    expect(tttView(first, T).cursor).toBe(1);
+    expect(key(first, 'Enter', T).taps).toEqual([{ cell: 1, at: T }]);
+    // At every turn of many games played with Enter alone.
+    let turns = 0;
+    for (let seed = 1; seed <= 100; seed++) {
+      let play = key(startTtt(seed, 0), 'ArrowRight', T);
+      for (let t = T; t < 200_000; t += 500) {
+        const view = tttView(play, t);
+        if (view.step === 'done') break;
+        if (view.step !== 'player') continue;
+        turns++;
+        const left = free(view);
+        expect(left).toContain(view.cursor);
+        const before = play.cursor!;
+        expect(gap(view.cursor!, before)).toBe(Math.min(...left.map((cell) => gap(cell, before))));
+        play = key(play, 'Enter', t);
+        expect(play.taps.at(-1)).toEqual({ cell: view.cursor, at: t });
+      }
+    }
+    expect(turns).toBeGreaterThan(600);
+  });
+
+  it('the arrows skip the taken squares: along the row or the column first, else the nearest that way', () => {
+    const board = (rows: string): Mark[] => [...rows].map((c) => (c === '.' ? null : c === 'x' ? 'pet' : 'player'));
+    expect(moved(board('....x....'), 3, 'ArrowRight')).toBe(5);
+    expect(moved(board('....x....'), 7, 'ArrowUp')).toBe(1);
+    expect(moved(board('....xo...'), 3, 'ArrowRight')).toBe(1);
+    expect(moved(board('x..o.....'), 6, 'ArrowUp')).toBe(4);
+    // Nothing free that way: it stays, and Up goes to Back, as from the top row.
+    expect(moved(board('..x..o..x'), 4, 'ArrowRight')).toBe(4);
+    expect(moved(board('xox......'), 4, 'ArrowUp')).toBe('back');
+    expect(moved(board('......xox'), 4, 'ArrowDown')).toBe(4);
+  });
+
+  it('whatever is taken, the arrows reach every free square', () => {
+    for (let taken = 0; taken < 512; taken++) {
+      const board = Array.from({ length: 9 }, (_, cell): Mark => (taken & (1 << cell) ? 'pet' : null));
+      const all = board.flatMap((mark, cell) => (mark === null ? [cell] : []));
+      // The pet starts, so an odd number of squares are taken on the player's turn.
+      if (all.length % 2 === 1) continue;
+      for (const start of all) {
+        const seen = new Set([start]);
+        for (const cell of seen)
+          for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
+            const to = moved(board, cell, k);
+            if (to === 'back') continue;
+            expect(board[to]).toBeNull();
+            seen.add(to);
+          }
+        expect(seen.size).toBe(all.length);
+      }
+    }
   });
 
   it("right after a mark that ends the round, Up doesn't go to Back: an early Up then Enter can't cancel", () => {

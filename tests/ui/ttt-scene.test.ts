@@ -106,7 +106,8 @@ describe('the board', () => {
     const on = (cell: number, t: number) => tttView({ ...play, cursor: cell }, t);
     const taken = turn.board.indexOf('pet');
     expect(pale(on(free[0]!, TURN))).toMatchObject([{ sprite: { name: 'ticTacToe.o' }, recolor: { u: 'c' } }]);
-    expect(pale(on(taken, TURN))).toEqual([]);
+    const [o] = pale(on(taken, TURN));
+    expect(free.map((cell) => corner('upright', cell))).toContainEqual([o!.x - 4, o!.y - 4]);
     expect(pale(on(free[0]!, TURN - 1))).toEqual([]);
     expect(pale(tttView({ ...play, cursor: free[0]!, onBack: true }, TURN))).toEqual([]);
   });
