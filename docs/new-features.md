@@ -50,14 +50,14 @@ Each milestone, or part of one, gets its own branch, its own plan and its own pu
 ### Decided
 - Part 1 is built: the Board games item, its gains and refusals, the game the pet wants and rock paper scissors are in the spec (5.6, `spec/5-actions.md`), the stage in 9.8 (`spec/9-interface.md`). Part 2 adds three games to `BOARD_GAMES`, and the pet's choice then covers all four.
 - After each round, the pet plays the same happy animation if the player succeeded, or the sad one if not.
-- **When a game stops:** tic tac toe and number guessing stop as soon as their result is settled, either way, like rock paper scissors, once the round is over and the pet has reacted. Mental math always plays its 6 rounds: it is the shortest and gets harder, and 3 quick mistakes would otherwise be a fast +1 Happiness.
+- **Every round is always played,** in the four games, rock paper scissors included (changed by the user on 2026-12-23, after playing them: they stopped as soon as their result was settled).
 - **The success rates differ on purpose** (simulated 2026-12-22; careful = sensible but not thinking ahead, careless = taps anything allowed). Lengths simulated 2026-12-23, with 2 s per player move.
 
 | Game | Best play | Careful | Careless | Length |
 |---|---|---|---|---|
-| Rock paper scissors (built) | 100% | 100% | 32% | ~33 s |
-| Tic tac toe | 100% | 96% | 63% | ~36 s |
-| Number guessing | 79% | 45% | 45% | ~53 s |
+| Rock paper scissors (built) | 100% | 100% | 32% | ~55 s |
+| Tic tac toe | 100% | 96% | 63% | ~46 s |
+| Number guessing | 79% | 45% | 45% | ~66 s |
 | Mental math | 100% | 100% | 10% | ~37 s |
 
 **The same in the four games** (answers of 2026-12-23)
@@ -67,7 +67,7 @@ Each milestone, or part of one, gets its own branch, its own plan and its own pu
 
 **Tic tac toe** (the player must lose)
 - The pet always starts, and **plays at random**, even when it could win (changed 2026-12-22: the player has to steer a clumsy pet into winning). A careless player can win or draw by accident.
-- Success: lose 2 rounds out of 3. The game stops at the second loss, or once the player has won or drawn 2 rounds. A draw isn't a loss.
+- Success: lose 2 rounds out of 3. A draw isn't a loss.
 - LOSE! for 2 s. A white board like the cards, the pet a red X, the player a blue O. The pet plays in 1 s: a short pause, then its mark. Then the free squares blink softly.
 - **A round's end:** a gold line crosses the three marks for 1 s (a draw: 1 s without a line), then the reaction.
 - **Keys:** the arrows move over the squares, with a pale blue O where the player would play; 1 to 9 play a square, 1 at the top left.
@@ -85,7 +85,7 @@ Each milestone, or part of one, gets its own branch, its own plan and its own pu
 **Mental math**
 - 6 rounds: 2 additions, then 2 subtractions, of numbers from 1 to 20, then 2 multiplications of numbers from 1 to 10. Results can be negative.
 - 3 answer cards in random order: the right one, one off by 1 to 3, one off by 5 to 10, above or below. A wrong answer can be negative whatever the operation.
-- Success: 4 right answers out of 6, all 6 always played.
+- Success: 4 right answers out of 6.
 - SOLVE! for 2 s. The sum shows on a blackboard on the wall ("12 - 19 ="), and the cards 0.5 s later.
 - **After an answer:** the chosen card rises, green if right, red if wrong; the right one turns green too. 1 s, then the reaction.
 - **Keys:** arrows and Enter or Space only. 1 to 3 do nothing: with the cards 3, 12 and 7, pressing 3 would pick 7.

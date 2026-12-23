@@ -8,8 +8,8 @@ import type { Pip, StageFrame } from './stageScene';
 
 // Rock paper scissors (milestone 11): the board game of part 1. Three of the four faces are dealt to
 // rock, paper and scissors, with no hint of which is which; before each round the pet shows the face
-// of the sign it will play, twice. The player must lose 3 rounds of 6, and the game stops as soon as
-// that is settled. Everything follows from the seed and the picks: the timeline is read from the real
+// of the sign it will play, twice. The player must lose 3 rounds of 6, and all six are always
+// played. Everything follows from the seed and the picks: the timeline is read from the real
 // clock (`realNow`), like the other animations.
 
 export const SIGNS = ['rock', 'paper', 'scissors'] as const;
@@ -70,16 +70,15 @@ export interface RpsView extends StageFrame {
   petCard: 'none' | 'back' | 'flip' | Sign;
   /** The keyboard cursor's card, while the cards wait for a pick and the keyboard isn't on the Back button. */
   cursor: number | null;
-  /** Once the game is settled, from its end word on. */
+  /** Once the game is over, from its end word on. */
   result: GameResult | null;
 }
 
-/** Settled after these picks (lose 3 of 6, stop as soon as it is settled), or null. A tie uses a round. */
+/** The result of these picks (lose 3 of 6), or null before the last round. A tie uses a round. */
 export function rpsResult(deal: RpsDeal, picks: readonly { sign: Sign }[]): GameResult | null {
+  if (picks.length < RPS.rounds) return null;
   const losses = picks.filter((p, i) => beats(deal.petSigns[i]!, p.sign)).length;
-  if (losses >= RPS.lossesToSucceed) return 'success';
-  if (losses + RPS.rounds - picks.length < RPS.lossesToSucceed) return 'failure';
-  return null;
+  return losses >= RPS.lossesToSucceed ? 'success' : 'failure';
 }
 
 /** The neutral second, then the face twice, each followed by as long neutral. */
@@ -116,7 +115,7 @@ export function rpsView(play: RpsPlay, realNow: number): RpsView {
   };
   let start = play.startedAt + STAGE_TIMES.wordMs;
   if (realNow < start) return { ...base, word: 'lose' };
-  // Six rounds always settle the game, so the loop always returns.
+  // The sixth round ends the game, so the loop always returns.
   for (let round = 0; ; round++) {
     const pet = play.deal.petSigns[round]!;
     const pick = play.picks[round];

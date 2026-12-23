@@ -1151,10 +1151,10 @@ describe('playing a minigame (5.1, 9.8)', () => {
     expect(idle.controller.stageCommands(UPRIGHT)).toBeNull();
   });
 
-  it('three rounds lost by taps: finished with a success, back to the main screen', () => {
+  it('six rounds played by taps, all lost: finished with a success, back to the main screen', () => {
     const h = playing();
     wait(h, STAGE_TIMES.wordMs);
-    for (let round = 0; round < 3; round++) {
+    for (let round = 0; round < RPS.rounds; round++) {
       const losing = LOSES_TO[petSign(h, round)];
       tap(h, losing); // too early: the pet is still showing its face
       wait(h, HINT);
@@ -1175,10 +1175,10 @@ describe('playing a minigame (5.1, 9.8)', () => {
     expect(h.saves.at(-1)!.minigame).toBeNull();
   });
 
-  it('losing the game (four ties) finishes it with a failure', () => {
+  it('losing the game (six ties) finishes it with a failure', () => {
     const h = playing();
     wait(h, STAGE_TIMES.wordMs);
-    for (let round = 0; round < 4; round++) {
+    for (let round = 0; round < RPS.rounds; round++) {
       wait(h, HINT);
       tap(h, petSign(h, round));
       wait(h, REVEAL);
@@ -1299,7 +1299,7 @@ describe('playing a minigame (5.1, 9.8)', () => {
     const settled = () => {
       const h = playing();
       wait(h, STAGE_TIMES.wordMs);
-      for (let round = 0; round < 3; round++) {
+      for (let round = 0; round < RPS.rounds; round++) {
         wait(h, HINT);
         tap(h, LOSES_TO[petSign(h, round)]);
         wait(h, REVEAL);

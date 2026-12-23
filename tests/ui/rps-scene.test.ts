@@ -230,12 +230,12 @@ describe('the stage', () => {
     }
   });
 
-  it('a whole game looks exactly like it did before the games shared their code', () => {
-    // Hashes of the picture taken before the refactor of part 2.
+  it('a whole game, keyboard included, keeps its look', () => {
+    // Hashes of every picture of the game: they change only with its look or its rules (last: all six rounds played).
     const hashOf = (orientation: Orientation) => {
       const hash = createHash('sha256');
       let game = startRps(1, 0);
-      for (let t = 0; ; t += 500) {
+      for (let t = 0; t < 200_000; t += 500) {
         const view = rpsView(game, t);
         for (const c of rpsSceneCommands({ view, layout: layoutOf(orientation), pet: PET, realNow: t })) {
           hash.update(JSON.stringify([c.sprite.name, c.x, c.y, c.recolor]));
@@ -250,8 +250,8 @@ describe('the stage', () => {
       }
     };
     expect([hashOf('upright'), hashOf('sideways')]).toEqual([
-      'cff6010d8009e41ec45684fb4a0949aa13d9c85bd4ec20eded84bb632433cae7',
-      '7d049826057810abdba2763d80d98bba5f7a336fbc392617c442bf7cc6736a70',
+      '9f31fa228d8f2617125750a5b02a4e03e073bec9e08382d3e721a5528e276e31',
+      '8bb2842795b227cbef6cca50463f8fac173aa84287c751786085a50bb23c6482',
     ]);
   });
 });
