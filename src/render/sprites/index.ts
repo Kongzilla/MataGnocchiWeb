@@ -28,6 +28,7 @@ import { SIDE_SPRITES } from './side';
 import { SLEEP_ANIMATIONS, SLEEP_SPRITES } from './sleep';
 import { SNEEZE_ANIMATIONS, SNEEZE_DROPS } from './sneeze';
 import { SPA_POSE, SPA_SCENERIES, SPA_SPRITES } from './spa';
+import { MENTAL_MATH_SPRITES } from './mentalMath';
 import { NUMBER_GUESSING_SPRITES } from './numberGuessing';
 import { TIC_TAC_TOE_SPRITES } from './ticTacToe';
 import { TRAIT_SPRITES } from './traits';
@@ -70,6 +71,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...TIC_TAC_TOE_SPRITES,
   ...DIGIT_SPRITES,
   ...NUMBER_GUESSING_SPRITES,
+  ...MENTAL_MATH_SPRITES,
 ];
 export const LIBRARY = buildLibrary(ALL_SPRITES);
 

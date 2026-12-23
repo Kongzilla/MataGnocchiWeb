@@ -45,5 +45,10 @@ The art of milestone 11 (`sprites/boardGames.ts`), agreed with the user on 2026-
 - **The thought** (`numberGuessing.thought`, a 28×24 bubble and a small one toward the head) shows the "?", the "..." (`numberGuessing.thinking`, three 4×4 dots), a red arrow up, a blue arrow down (14×16) or the number. Under it, three 6×6 dots, yellow, then grey (`{ y: 'g' }`), blinking red (`{ y: 'r' }`) while the pet cries.
 - **"GUESS!"** (`boardGames.word.guess`) is in the letters of "LOSE!".
 
+## Mental math (`sprites/mentalMath.ts`)
+- **The blackboard** (`mentalMath.board`, 104×30): a brown frame (`n`) around dark slate (`x`), hung on the wall (`MATH_LAYOUT`), the sum in white with its "=".
+- **The cards** (`mentalMath.card`, 36×34, wide enough for "-29" or "100"): white, the outline their only `k`, gold when they blink. Answered, `mentalMath.card.marked` has a 2-px outline, green (`l`) or red (`r`) like its number; the chosen one rises 6 px. The keyboard's yellow arrow is the one of rock paper scissors.
+- **"SOLVE!"** (`boardGames.word.solve`) is in the letters of "LOSE!".
+
 ## The menu icon
 - `icon.item.boardGames` (decision 11b): a white die showing four, leaning on a small red and black checkerboard in a wooden frame.

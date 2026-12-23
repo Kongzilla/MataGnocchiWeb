@@ -323,3 +323,41 @@ export const GUESS_LAYOUT: Readonly<
   upright: { tiles: [4, 130], step: 23, rowStep: 33, thought: [70, 78] },
   sideways: { tiles: [98, 30], step: 22, rowStep: 33, thought: [65, 54] },
 };
+/**
+ * Mental math: a sum a round (these operations, shuffled), of numbers from 1 to `max` (`maxTimes` when
+ * multiplying); how far off the two wrong cards are; four right answers to succeed; the sum alone before its
+ * cards, then the marked answer.
+ */
+export const MATH = {
+  ops: ['+', '+', '-', '-', '×', '×'],
+  max: 20,
+  maxTimes: 10,
+  near: [1, 3],
+  far: [5, 10],
+  rightToSucceed: 4,
+  sumMs: 500,
+  answerMs: 1000,
+} as const;
+/** Its places on the stage: the blackboard's top left, the three cards', and how far the chosen one rises. */
+export const MATH_LAYOUT: Readonly<
+  Record<Orientation, { board: Point; cards: readonly [Point, Point, Point]; raise: number }>
+> = {
+  upright: {
+    board: [8, 28],
+    cards: [
+      [3, 150],
+      [41, 150],
+      [79, 150],
+    ],
+    raise: 6,
+  },
+  sideways: {
+    board: [99, 24],
+    cards: [
+      [91, 66],
+      [129, 66],
+      [167, 66],
+    ],
+    raise: 6,
+  },
+};

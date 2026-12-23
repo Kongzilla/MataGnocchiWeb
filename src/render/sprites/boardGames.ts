@@ -351,6 +351,31 @@ export const WORD_GUESS = defineSprite({
   ],
 });
 
+/** "SOLVE!", at the start of mental math. */
+export const WORD_SOLVE = defineSprite({
+  name: 'boardGames.word.solve',
+  origin: [0, 0],
+  rows: [
+    '..kkkkkkkkkk...kkkkkkkk...kkkk.........kkkk....kkkk.kkkkkkkkkkkk.kkkk', // 0
+    '..kwwwwwwwwk...kwwwwwwk...kwwk.........kwwk....kwwk.kwwwwwwwwwwk.kwwk',
+    'kkkwwwwwwwwk.kkkwwwwwwkkk.kwwk.........kwwk....kwwk.kwwwwwwwwwwk.kwwk',
+    'kwwkkkkkkkkk.kwwkkkkkkwwk.kwwk.........kwwk....kwwk.kwwkkkkkkkkk.kwwk',
+    'kwwkkkkkkkkk.kwwkkkkkkwwk.kwwk.........kwwk....kwwk.kwwkkkkkkkkk.kwwk',
+    'kwwk.........kwwk....kwwk.kwwk.........kwwk....kwwk.kwwk.........kwwk', // 5
+    'kwwkkkkkkk...kwwk....kwwk.kwwk.........kwwk....kwwk.kwwkkkkkkk...kwwk',
+    'kkkwwwwwwk...kwwk....kwwk.kwwk.........kwwk....kwwk.kwwwwwwwwk...kwwk',
+    'kkkwwwwwwkkk.kwwk....kwwk.kwwk.........kwwk....kwwk.kwwwwwwwwk...kwwk',
+    '..kkkkkkkwwk.kwwk....kwwk.kwwk.........kwwk....kwwk.kwwkkkkkkk...kwwk',
+    '..kkkkkkkwwk.kwwk....kwwk.kwwk.........kwwkkkkkkwwk.kwwkkkkkkk...kwwk', // 10
+    '........kggk.kggk....kggk.kggk.........kkkggkkggkkk.kggk.........kkkk',
+    'kkkkkkkkkggk.kggkkkkkkggk.kggkkkkkkkkk.kkkggkkggkkk.kggkkkkkkkkk.kkkk',
+    'kggggggggkkk.kkkggggggkkk.kggggggggggk...kkkggkkk...kggggggggggk.kggk',
+    'kggggggggkkk.kkkggggggkkk.kggggggggggk...kkkggkkk...kggggggggggk.kggk',
+    'kkkkkkkkkk.....kkkkkkkk...kkkkkkkkkkkk.....kkkk.....kkkkkkkkkkkk.kkkk', // 15
+    'kkkkkkkkkk.....kkkkkkkk...kkkkkkkkkkkk.....kkkk.....kkkkkkkkkkkk.kkkk',
+  ],
+});
+
 /** "YAY!", when the game is won (three rounds lost). */
 export const WORD_YAY = defineSprite({
   name: 'boardGames.word.yay',
@@ -646,6 +671,7 @@ export const BOARD_GAMES_SPRITES: readonly Sprite[] = [
   PIP_BAD,
   WORD_LOSE,
   WORD_GUESS,
+  WORD_SOLVE,
   WORD_YAY,
   WORD_AWW,
   ROOM_TILE,

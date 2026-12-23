@@ -83,7 +83,7 @@ Each milestone, or part of one, gets its own branch, its own plan and its own pu
 - **Keys:** 1 to 9 guess that number, 0 guesses 10. The arrows skip the numbers gone, and the number under the keyboard is yellow.
 
 **Mental math**
-- 6 rounds: 2 additions, then 2 subtractions, of numbers from 1 to 20, then 2 multiplications of numbers from 1 to 10. Results can be negative.
+- 6 rounds: 2 additions and 2 subtractions of numbers from 1 to 20, 2 multiplications of numbers from 1 to 10, in random order (a fixed order felt easy). Results can be negative.
 - 3 answer cards in random order: the right one, one off by 1 to 3, one off by 5 to 10, above or below. A wrong answer can be negative whatever the operation.
 - Success: 4 right answers out of 6.
 - SOLVE! for 2 s. The sum shows on a blackboard on the wall ("12 - 19 ="), and the cards 0.5 s later.
