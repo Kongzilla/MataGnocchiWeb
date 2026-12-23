@@ -150,7 +150,7 @@ export const MINIGAME_IDS = ['boardGames'] as const;
 export type MinigameId = (typeof MINIGAME_IDS)[number];
 
 /** The games of the Board games item (5.6). The pet picks one. */
-export const BOARD_GAMES = ['rockPaperScissors'] as const;
+export const BOARD_GAMES = ['rockPaperScissors', 'ticTacToe', 'numberGuessing', 'mentalMath'] as const;
 export type BoardGame = (typeof BOARD_GAMES)[number];
 
 /** What the menu can start: a timed action or a minigame. */

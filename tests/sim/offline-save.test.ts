@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ADULT_FROM_AGE,
+  BOARD_GAMES,
   MINUTE_MS,
   SAVE_VERSION,
   actionStatus,
@@ -475,7 +476,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(32);
+    expect(SAVE_VERSION).toBe(33);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -1081,10 +1082,22 @@ describe('Save / load', () => {
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
   });
 
-  it('keeps a running board game, a wanted one and the board games cooldown', () => {
+  it('migrates a version 32 save (one board game): nothing changes, a running game and the wanted one included', () => {
+    const old = adult('regular', { hunger: 4, happiness: 3, energy: 3, hygiene: 3 });
+    old.wantedBoardGame = 'rockPaperScissors';
+    const running = structuredClone(old);
+    running.minigame = { id: 'boardGames', game: 'rockPaperScissors', seed: 123, startedAt: running.lastSeenAt };
+    for (const before of [old, running]) {
+      const s = deserialize(JSON.stringify({ ...JSON.parse(serialize(before)), version: 32 }))!;
+      expect(s).toEqual(before);
+      expect(JSON.parse(serialize(s)).version).toBe(33);
+    }
+  });
+
+  it.each(BOARD_GAMES)('keeps a running board game, a wanted one and the board games cooldown (%s)', (game) => {
     const s = newborn();
-    s.minigame = { id: 'boardGames', game: 'rockPaperScissors', seed: 123, startedAt: T0 + H };
-    s.wantedBoardGame = 'rockPaperScissors';
+    s.minigame = { id: 'boardGames', game, seed: 123, startedAt: T0 + H };
+    s.wantedBoardGame = game;
     s.cooldownUntil.boardGames = T0 + 2 * H;
     expect(deserialize(serialize(s))).toEqual(s);
   });
@@ -1260,6 +1273,9 @@ describe('A save that cannot be loaded is never written over (3.1)', () => {
     const s = newborn();
     expect(readSave(serialize(s))).toEqual({ ok: true, state: s });
     expect(readSave(JSON.stringify({ version: SAVE_VERSION + 1, state: s }))).toEqual({ ok: false, reason: 'newer' });
+    // Even when it names a game this build has never heard of: the reason a new board game bumps the version.
+    const file = { version: SAVE_VERSION + 1, state: { ...s, wantedBoardGame: 'chess' } };
+    expect(readSave(JSON.stringify(file))).toEqual({ ok: false, reason: 'newer' });
     expect(readSave('{')).toEqual({ ok: false, reason: 'unreadable' });
     expect(readSave(JSON.stringify({ version: 1, state: s }))).toEqual({ ok: false, reason: 'unreadable' });
   });

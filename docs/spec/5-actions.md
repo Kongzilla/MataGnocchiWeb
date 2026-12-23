@@ -161,7 +161,7 @@ Random rolls use the seeded RNG. A roll is always made, even when it can't chang
 
 **Board games:** a minigame (5.1) in which the player plays against the pet, which counts as an activity: the refusals (5.2) and the types' extra rolls (6, `6-types.md`) apply.
 - **The gain** comes once the game is finished, won or not: +1 Happiness, or +1.5 if the player succeeds. It goes past a type's Happiness cap by 0.5 at most (depressive 3.5, hyperphagic 4.5), and the whole gain stops there. The illness's cap still wins (4.10, `4-passive.md`). Then comes the type's extra roll.
-- **The pet chooses the game,** at random among those that exist (for now, rock paper scissors). If the player cancels, it wants the same one next time, after a sleep, a birthday or a reload too. Once a game is finished, it wants none. A new pet starts with none.
+- **The pet chooses the game,** at random, each as likely: rock paper scissors, tic tac toe, number guessing or mental math. If the player cancels, it wants the same one next time, after a sleep, a birthday or a reload too. Once a game is finished, it wants none. A new pet starts with none.
 - **Every round is played,** in every game, even once the result is settled.
 
 **Rock paper scissors:** the player must **lose** 3 rounds out of 6.

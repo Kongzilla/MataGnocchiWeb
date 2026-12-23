@@ -11,6 +11,7 @@ import { pet } from '../helpers';
 
 function playing(): GameState {
   const s = pet('regular', { happiness: 3, energy: 3 });
+  s.wantedBoardGame = 'rockPaperScissors';
   const r = startAction(s, s.lastSeenAt, 'boardGames');
   if (!r.ok) throw new Error(r.reason);
   return s;

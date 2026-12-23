@@ -118,7 +118,12 @@ const REFUSALS: Record<RefusalReason, string> = {
 };
 
 const MINIGAMES: Record<MinigameId, string> = { boardGames: 'board games' };
-const GAMES: Record<BoardGame, string> = { rockPaperScissors: 'rock paper scissors' };
+const GAMES: Record<BoardGame, string> = {
+  rockPaperScissors: 'rock paper scissors',
+  ticTacToe: 'tic tac toe',
+  numberGuessing: 'number guessing',
+  mentalMath: 'mental math',
+};
 const gameName = (g: { minigame: MinigameId; game: BoardGame }) => `${MINIGAMES[g.minigame]} (${GAMES[g.game]})`;
 
 const LOG_SIZE = 200;

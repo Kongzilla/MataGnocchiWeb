@@ -28,7 +28,7 @@ import {
 import { FRAME_MS, PET_SCREEN_ORIGIN } from '../../src/render/constants';
 import { cycleLength, tripCycle } from '../../src/render/sprites/idleTrip';
 import { T0, adult, begin, pet, rigNextRoll, rigNextRolls } from '../helpers';
-import type { GameState, SimEvent } from '../../src/sim';
+import type { BoardGame, GameState, SimEvent } from '../../src/sim';
 import type { ControllerNotice } from '../../src/ui/controller';
 import { startGame } from '../../src/ui/minigame/games';
 import { SIGNS, dealRps } from '../../src/ui/minigame/rockPaperScissors';
@@ -1112,8 +1112,12 @@ describe('playing a minigame (5.1, 9.8)', () => {
   type Harness = ReturnType<typeof harness>;
 
   /** A pet in the middle of a game just started from the menu, with the notices since then. */
-  function playing(s: GameState = pet('regular', { happiness: 3, energy: 3, hygiene: 4, health: 5, hunger: 4 })) {
+  function playing(
+    s: GameState = pet('regular', { happiness: 3, energy: 3, hygiene: 4, health: 5, hunger: 4 }),
+    game: BoardGame = 'rockPaperScissors',
+  ) {
     s.hatchAnimationPending = false;
+    s.wantedBoardGame = game;
     const h = harness(s);
     h.controller.update();
     const notices: ControllerNotice[] = [];
@@ -1185,6 +1189,33 @@ describe('playing a minigame (5.1, 9.8)', () => {
     }
     wait(h, STAGE_TIMES.endWordMs);
     expect(h.events()).toContainEqual(expect.objectContaining({ type: 'minigameCompleted', success: false }));
+  });
+
+  it.each([
+    ['rockPaperScissors', ['1']],
+    ['ticTacToe', ['1', '2', '3', '4', '5', '6', '7', '8', '9']],
+    ['numberGuessing', ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']],
+    ['mentalMath', ['ArrowRight', 'Enter']],
+  ] as const)('%s starts when wanted, is wanted again after Back, gives its Happiness once finished', (game, keys) => {
+    const h = playing(undefined, game);
+    expect(h.controller.state.minigame!.game).toBe(game);
+    const [x, y] = STAGE_LAYOUT.upright.back;
+    h.controller.stageInput({ kind: 'down', x, y }, UPRIGHT);
+    expect(h.count('minigameCancelled')).toBe(1);
+    expect(h.controller.state).toMatchObject({ minigame: null, wantedBoardGame: game });
+
+    h.controller.press({ kind: 'actions' });
+    h.controller.press({ kind: 'category', id: 'activities' });
+    h.controller.press({ kind: 'item', id: 'boardGames' });
+    expect(h.controller.state.minigame!.game).toBe(game);
+    for (let t = 0; t < 3 * MINUTE_MS && h.controller.state.minigame; t += 500) {
+      for (const key of keys) h.controller.stageInput({ kind: 'key', key }, UPRIGHT);
+      wait(h, 500);
+    }
+    const done = h.events().find((e) => e.type === 'minigameCompleted');
+    expect(done).toMatchObject({ game, changes: { happiness: done?.success ? 1.5 : 1 } });
+    expect(h.controller.state).toMatchObject({ minigame: null, wantedBoardGame: null });
+    expect(h.controller.nav).toEqual(MAIN);
   });
 
   it('the Back button, Escape, and the keyboard on the Back button cancel at once', () => {

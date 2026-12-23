@@ -5,6 +5,7 @@ import type { Orientation } from '../../src/ui/constants';
 import { startGame } from '../../src/ui/minigame/games';
 import { dealRps } from '../../src/ui/minigame/rockPaperScissors';
 import type { StageLayout } from '../../src/ui/minigame/stage';
+import { WIDEST_PET } from './stage';
 
 // The interface every board game has (milestone 11, part 2): what the session and the controller rely on,
 // whichever game runs.
@@ -43,6 +44,16 @@ describe.each(BOARD_GAMES)('%s, as the controller sees it', (id) => {
     const game = startGame(id, 1, 0);
     for (const t of MOMENTS) expect(game.over(t)).toBeNull();
   });
+});
+
+it('each game has its own rules: what shows once it waits for the player', () => {
+  const layout = layoutOf('upright');
+  const own = { rockPaperScissors: 'card.back', ticTacToe: 'board', numberGuessing: 'tile', mentalMath: 'board' };
+  for (const id of BOARD_GAMES) {
+    const shown = startGame(id, 1, 0).commands({ layout, pet: WIDEST_PET, realNow: 10_000 });
+    const names = new Set(shown.map((c) => c.sprite.name));
+    expect(names).toContain(`${id === 'rockPaperScissors' ? 'boardGames' : id}.${own[id]}`);
+  }
 });
 
 describe('the solution, for the debug panel', () => {
