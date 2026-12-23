@@ -475,7 +475,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(31);
+    expect(SAVE_VERSION).toBe(32);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -643,6 +643,8 @@ describe('Save / load', () => {
       ill: null,
       immuneUntil: null,
       sneezing: null,
+      minigame: null,
+      wantedBoardGame: null,
     });
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
@@ -1061,7 +1063,46 @@ describe('Save / load', () => {
     expect(s.stats.fame).toBe(0);
     expect(s.timers.fameDecay).toBeNull();
     expect(s).toEqual(beforeFame(old));
-    expect(JSON.parse(serialize(s)).version).toBe(31);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('migrates a version 31 save (before the minigames): no game, no wanted game, nothing else changes', () => {
+    const old = adult('regular', { hunger: 4, happiness: 3, energy: 3, hygiene: 3 });
+    startAction(old, old.lastSeenAt, 'reading');
+    runTo(old, 5);
+    const file = JSON.parse(serialize(old));
+    delete file.state.minigame;
+    delete file.state.wantedBoardGame;
+    expect(deserialize(JSON.stringify(file))).toBeNull(); // required in the current version
+    const s = deserialize(JSON.stringify({ ...file, version: 31 }))!;
+    expect(s.minigame).toBeNull();
+    expect(s.wantedBoardGame).toBeNull();
+    expect(s).toEqual(old);
+    expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+  });
+
+  it('keeps a running board game, a wanted one and the board games cooldown', () => {
+    const s = newborn();
+    s.minigame = { id: 'boardGames', game: 'rockPaperScissors', seed: 123, startedAt: T0 + H };
+    s.wantedBoardGame = 'rockPaperScissors';
+    s.cooldownUntil.boardGames = T0 + 2 * H;
+    expect(deserialize(serialize(s))).toEqual(s);
+  });
+
+  it('rejects a malformed minigame or wanted game', () => {
+    const good = { id: 'boardGames', game: 'rockPaperScissors', seed: 123, startedAt: T0 };
+    const load = (fields: object) => {
+      const file = JSON.parse(serialize(newborn()));
+      Object.assign(file.state, fields);
+      return deserialize(JSON.stringify(file));
+    };
+    expect(load({ minigame: good })).not.toBeNull();
+    expect(load({ minigame: { ...good, id: 'reading' } })).toBeNull();
+    expect(load({ minigame: { ...good, game: 'chess' } })).toBeNull();
+    expect(load({ minigame: { ...good, seed: undefined } })).toBeNull();
+    expect(load({ minigame: { ...good, startedAt: 'now' } })).toBeNull();
+    expect(load({ minigame: 'boardGames' })).toBeNull();
+    expect(load({ wantedBoardGame: 'chess' })).toBeNull();
   });
 
   it('keeps an illness, an immunity and a sneezing', () => {
@@ -1469,6 +1510,8 @@ function fromV6<
   ill: null;
   immuneUntil: null;
   sneezing: null;
+  minigame: null;
+  wantedBoardGame: null;
 } {
   return {
     ...state,
@@ -1489,6 +1532,8 @@ function fromV6<
     ill: null, // v29 → v30: healthy
     immuneUntil: null, // v29 → v30: never cured
     sneezing: null, // v29 → v30: not catching anything
+    minigame: null, // v31 → v32: no game running
+    wantedBoardGame: null, // v31 → v32: none wanted
   };
 }
 
