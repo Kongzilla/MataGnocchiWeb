@@ -245,4 +245,9 @@ describe('the keyboard (decision 14, the reviews of 2026-12-23)', () => {
     expect(picked.picks).toEqual([{ sign: 'paper', at: 5000 }]);
     expect(rpsView(picked, 6000).backFocused).toBe(false);
   });
+
+  it('a tapped card takes the keyboard off the Back button', () => {
+    const back = rpsKey(startRps(1, 0), 'ArrowUp', 5000) as RpsPlay;
+    expect(rpsPick(back, 'rock', 5000)).toMatchObject({ onBack: false, picks: [{ sign: 'rock' }] });
+  });
 });

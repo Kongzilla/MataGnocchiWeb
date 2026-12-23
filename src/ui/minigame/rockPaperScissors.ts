@@ -153,7 +153,7 @@ export function rpsView(play: RpsPlay, realNow: number): RpsView {
 /** A pick: only during the pick step, else the same play. */
 export function rpsPick(play: RpsPlay, sign: Sign, realNow: number): RpsPlay {
   if (rpsView(play, realNow).step !== 'pick') return play;
-  return { ...play, picks: [...play.picks, { sign, at: realNow }] };
+  return { ...play, onBack: false, picks: [...play.picks, { sign, at: realNow }] };
 }
 
 /**
@@ -166,7 +166,7 @@ export function rpsPick(play: RpsPlay, sign: Sign, realNow: number): RpsPlay {
 export function rpsKey(play: RpsPlay, key: string, realNow: number): RpsPlay | 'cancel' {
   const picking = rpsView(play, realNow).step === 'pick';
   const number = ['1', '2', '3'].indexOf(key);
-  if (picking && number >= 0) return rpsPick({ ...play, onBack: false }, SIGNS[number]!, realNow);
+  if (picking && number >= 0) return rpsPick(play, SIGNS[number]!, realNow);
   const next = cardRowKey(play, key, SIGNS.length, picking);
   return next !== 'cancel' && 'pick' in next ? rpsPick(play, SIGNS[next.pick]!, realNow) : next;
 }
