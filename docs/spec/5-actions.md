@@ -38,7 +38,7 @@
 - The pet is **busy**, like during an action: the menu and the bed are unavailable, at every age. It starts only when the pet is free, with nothing waiting in the queue, and is refused and greyed out like an action (5.2).
 - It has no duration, so no coffee haste and no Happiness pace (5.6), and **time keeps passing**: the stats go down as usual.
 - Its effects and its cooldown come when the game is finished, whether the player succeeds or fails.
-- **Cancelling it means nothing happened:** no cost, no effect, no cooldown. Starting again at once is a free retry. Leaving or closing the game cancels it, and so do 3 min (game time) without any input from the player. A save loaded with a minigame running cancels it too.
+- **Cancelling it means nothing happened:** no cost, no effect, no cooldown. Starting again at once is a free retry. This holds until the game closes by itself, even once its result is known, won or lost: the reward is for staying to the end. Leaving or closing the game cancels it, and so do 3 min (game time) without any input from the player. A save loaded with a minigame running cancels it too.
 - A collapse (4.5, `4-passive.md`) and a birthday cake (8.5, `8-lifecycle.md`) wait for its end, cancelled or not. A death interrupts it: nothing happened. An illness on its way strikes as usual (4.10, `4-passive.md`), and the game goes on.
 - What is random in the game is new at every start, a retry included.
 

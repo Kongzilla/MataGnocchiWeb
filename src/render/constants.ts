@@ -156,8 +156,8 @@ export interface StageProp {
 
 /**
  * The minigame stage's scene (milestone 11, decision 3, picked at the review of 2026-12-23: the room, with the
- * light wallpaper): `fill` colors the page around the stage, `tile` repeats over the wall, `floor` repeats from
- * just above the pet's feet down, under its `edge` strip, and `props` (back to front, behind the pet) are placed
+ * light wallpaper): `fill` is the color behind it all, `tile` repeats over the wall, `floor` repeats from just
+ * above the pet's feet down, under its `edge` strip, all three to the edges of the window (spec 9.8), and `props` (back to front, behind the pet) are placed
  * from its origin.
  */
 export const STAGE_SCENE: {

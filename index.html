@@ -176,6 +176,19 @@
       .install-card .icon { display: inline-block; vertical-align: -4px; }
       .install-card .why { margin-top: 6px; color: var(--muted); }
 
+      /* ----- a minigame's stage (spec 9.8): the canvas draws the room over the whole page, and .stage is the
+         part that is played, clear of the notch and the home bar (the padding, read by minigame.ts, which places both). ----- */
+      .minigame {
+        position: fixed; inset: 0; z-index: 1;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        overflow: hidden;
+      }
+      .minigame[hidden] { display: none; }
+      .minigame canvas, .minigame .stage { position: absolute; display: block; }
+      .minigame .stage { touch-action: none; }
+      /* Debug builds: over the game only, so the page still scrolls down to the debug panel. */
+      body:has(#debug:not(:empty)) .minigame { position: absolute; bottom: auto; height: 100vh; height: 100dvh; }
+
       /* ----- notice shown instead of the game (spec 9.0) ----- */
       .notice {
         width: calc(100% - 32px); max-width: 340px; margin: calc(16px + env(safe-area-inset-top)) auto 0; padding: 12px;

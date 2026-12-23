@@ -40,7 +40,7 @@ import type { RpsFace, Sign } from './minigame/rockPaperScissors';
 import { rpsHit, rpsSceneCommands } from './minigame/rpsScene';
 import { idleExpired, syncSession } from './minigame/session';
 import type { MinigameSession } from './minigame/session';
-import type { StageLayout } from './minigame/stage';
+import type { Sides, StageLayout } from './minigame/stage';
 import { MAIN, back, mainButtons, normalizeNav, openCategory, toggleMenu, toggleStats } from './nav';
 import type { CategoryId, Nav } from './nav';
 import { queueMoved, queuePlaces, showsQueue } from './queue';
@@ -292,12 +292,21 @@ export class GameController {
     }
   }
 
-  /** Every sprite on the minigame's stage right now, back to front, or null when none runs. */
-  stageCommands(layout: StageLayout): ScreenCommand[] | null {
+  /** A press at stage pixel (x, y) would do something: a mouse shows a hand there. Looking isn't an input. */
+  isStageTargetAt(x: number, y: number, layout: StageLayout): boolean {
+    if (!this.session) return false;
+    return rpsHit(rpsView(this.session.play, this.deps.realNow()), layout, x, y) !== null;
+  }
+
+  /**
+   * Every sprite on the minigame's stage right now, back to front, with the room going on `around` it, or
+   * null when none runs.
+   */
+  stageCommands(layout: StageLayout, around?: Sides): ScreenCommand[] | null {
     if (!this.session) return null;
     const realNow = this.deps.realNow();
     const view = rpsView(this.session.play, realNow);
-    return rpsSceneCommands({ view, layout, pet: appearanceFromState(this.state), realNow });
+    return rpsSceneCommands({ view, layout, around, pet: appearanceFromState(this.state), realNow });
   }
 
   /** Debug: the face the pet shows before each sign in the running game, or null. */

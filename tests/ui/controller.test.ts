@@ -19,6 +19,7 @@ import {
   GHOST_RISE_MS,
   HATCH_POP_MS,
   RPS,
+  MINIGAME_IDLE_CANCEL_MS,
   RPS_LAYOUT,
   SUSPEND_GAP_MS,
 } from '../../src/ui/constants';
@@ -1289,6 +1290,47 @@ describe('playing a minigame (5.1, 9.8)', () => {
     expect(h.count('minigameInterrupted')).toBe(1);
     expect(h.controller.nav).toEqual(MAIN);
     expect(h.controller.stageCommands(UPRIGHT)).toBeNull();
+  });
+
+  it('leaving before the end cancels the game, even once the result is known', () => {
+    const settled = () => {
+      const h = playing();
+      wait(h, RPS.wordMs);
+      for (let round = 0; round < 3; round++) {
+        wait(h, HINT);
+        tap(h, LOSES_TO[petSign(h, round)]);
+        wait(h, REVEAL);
+      }
+      expect(h.controller.stageCommands(UPRIGHT)!.map((c) => c.sprite.name)).toContain('boardGames.word.yay');
+      return h;
+    };
+    const back = RPS_LAYOUT.upright.back;
+    const ways: ((h: ReturnType<typeof settled>) => void)[] = [
+      (h) => h.controller.stageInput({ kind: 'down', x: back[0], y: back[1] }, UPRIGHT),
+      (h) => h.controller.stageInput({ kind: 'key', key: 'Escape' }, UPRIGHT),
+      (h) => h.controller.setAway(true),
+    ];
+    for (const leave of ways) {
+      const h = settled();
+      leave(h);
+      expect([h.count('minigameCancelled'), h.count('minigameCompleted')]).toEqual([1, 0]);
+      expect(h.controller.state.stats.happiness).toBe(3);
+      expect(h.controller.state.cooldownUntil).toEqual({});
+    }
+  });
+
+  it('a mouse shows what can be pressed: the Back button at any moment, a card only while it can be picked', () => {
+    const h = playing();
+    const [bx, by] = RPS_LAYOUT.upright.back;
+    const [cx, cy] = RPS_LAYOUT.upright.cards[0]!;
+    const over = (x: number, y: number) => h.controller.isStageTargetAt(x, y, UPRIGHT);
+    expect([over(bx, by), over(cx + 5, cy + 5), over(1, 100)]).toEqual([true, false, false]);
+    wait(h, RPS.wordMs + HINT);
+    expect([over(bx, by), over(cx + 5, cy + 5), over(1, 100)]).toEqual([true, true, false]);
+    // Looking isn't playing: the 3 min go on.
+    wait(h, MINIGAME_IDLE_CANCEL_MS - RPS.wordMs - HINT);
+    expect(h.count('minigameCancelled')).toBe(1);
+    expect(over(bx, by)).toBe(false);
   });
 
   it('back from a game, the pet sets off again from the middle', () => {

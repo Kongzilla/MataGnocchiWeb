@@ -10,7 +10,8 @@ import { GAME_ASSETS } from '../scene';
 import type { SceneAssets, ScreenCommand } from '../scene';
 import { SIGNS } from './rockPaperScissors';
 import type { RpsView, Sign } from './rockPaperScissors';
-import type { StageLayout } from './stage';
+import { NOTHING_AROUND } from './stage';
+import type { Sides, StageLayout } from './stage';
 
 // The rock paper scissors stage (milestone 11, decisions 1b-10), as a list of sprites to draw in stage
 // pixels, back to front. Pure: the DOM draws the list, the tests read it.
@@ -18,6 +19,8 @@ import type { StageLayout } from './stage';
 export interface RpsSceneInput {
   view: RpsView;
   layout: StageLayout;
+  /** How far the wall and the floor go on around the stage, in stage pixels (none by default). */
+  around?: Sides;
   /** The pet as it looks outside the game: the stage shows only the game's face on it. */
   pet: Appearance;
   /** Real elapsed time: the pet's poses. */
@@ -36,7 +39,8 @@ const CURSOR_GAP = 1;
 const BACK = { width: 45, height: 13 } as const;
 
 /** Everything on the stage, back to front: wall, floor, room props, pet (its face or reaction pose), cards, pet's card, pips, word, Back button. */
-export function rpsSceneCommands({ view, layout, pet, realNow, assets = GAME_ASSETS }: RpsSceneInput): ScreenCommand[] {
+export function rpsSceneCommands(input: RpsSceneInput): ScreenCommand[] {
+  const { view, layout, around = NOTHING_AROUND, pet, realNow, assets = GAME_ASSETS } = input;
   const sprite = (id: string): Sprite => {
     const s = assets.library.get(id);
     if (!s) throw new Error(`Missing sprite ${id}`);
@@ -52,16 +56,19 @@ export function rpsSceneCommands({ view, layout, pet, realNow, assets = GAME_ASS
   const { tile, floor, edge, props } = STAGE_SCENE;
   const out: ScreenCommand[] = [];
 
-  // The wall and the floor, tiled from the top left; the canvas clips what hangs off the stage.
+  // The wall and the floor, tiled from the stage's top left, whatever goes on around it; the canvas clips
+  // what hangs off.
   const tiles = (id: string, top: number, once = false) => {
     const s = sprite(id);
-    for (let y = top; y < layout.height; y += s.height) {
-      for (let x = 0; x < layout.width; x += s.width) out.push(at(id, x, y));
+    const left = 0 - Math.ceil(around.left / s.width) * s.width;
+    for (let y = top; y < layout.height + around.bottom; y += s.height) {
+      for (let x = left; x < layout.width + around.right; x += s.width) out.push(at(id, x, y));
       if (once) break;
     }
   };
   const floorTop = place.pet[1] - STAGE_FLOOR_ABOVE_FEET;
-  tiles(tile, 0);
+  const wallTile = sprite(tile).height;
+  tiles(tile, 0 - Math.ceil(around.top / wallTile) * wallTile);
   tiles(floor, floorTop);
   tiles(edge, floorTop, true);
   for (const prop of props) {

@@ -151,6 +151,37 @@ describe('the stage', () => {
     }
   });
 
+  it('the wall and the floor go on around the stage, everything else stays where it was', () => {
+    const around = { left: 5, right: 21, top: 37, bottom: 40 };
+    for (const o of ORIENTATIONS) {
+      const [w, h] = STAGE_SIZE[o];
+      const layout = layoutOf(o);
+      const alone = rpsSceneCommands({ view: VIEWS.pick!, layout, pet: PET, realNow: 0 });
+      const wide = rpsSceneCommands({ view: VIEWS.pick!, layout, around, pet: PET, realNow: 0 });
+      const room = (c: ScreenCommand) => BACKGROUND.test(c.sprite.name);
+      expect(wide.filter((c) => !room(c))).toEqual(alone.filter((c) => !room(c)));
+      // The same tiles on the stage itself, and more of them around it.
+      expect(wide).toEqual(expect.arrayContaining(alone));
+
+      const part = (name: string) => wide.filter(named(`boardGames.room.${name}`));
+      const covers = (cs: readonly ScreenCommand[], area: Box) => {
+        for (let y = area.y0; y < area.y1; y++)
+          for (let x = area.x0; x < area.x1; x++)
+            if (!cs.some((c) => x >= c.x && x < c.x + c.sprite.width && y >= c.y && y < c.y + c.sprite.height))
+              return false;
+        return true;
+      };
+      const top = part('edge')[0]!.y;
+      const sides = { x0: -around.left, x1: w + around.right };
+      expect(covers(part('tile'), { ...sides, y0: -around.top, y1: top })).toBe(true);
+      expect(covers(part('edge'), { ...sides, y0: top, y1: top + 1 })).toBe(true);
+      expect(covers(part('floor'), { ...sides, y0: top, y1: h + around.bottom })).toBe(true);
+      // The floor never climbs the wall.
+      expect(Math.min(...part('floor').map((c) => c.y))).toBe(top);
+      expect(new Set(part('edge').map((c) => c.y))).toEqual(new Set([top]));
+    }
+  });
+
   it("the pet shows the round's face", () => {
     const stand = ANIMATIONS.get('pose.boardGames.stand')!.frames[0]!;
     const face = play.deal.faces[play.deal.petSigns[0]!];

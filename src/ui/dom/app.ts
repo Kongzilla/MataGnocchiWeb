@@ -24,6 +24,7 @@ import type { PlaceView, QueueView } from '../queue';
 import { ILL_BADGE } from '../view';
 import type { CategoriesView, ControlsView, ItemsView, PanelView, StatBadge, StatsView } from '../view';
 import { barCanvas, birthdayBarCanvas, iconCanvas } from './icons';
+import { mountMinigame } from './minigame';
 import { currentTheme } from './theme';
 import type { Theme } from './theme';
 
@@ -71,6 +72,8 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     el('div', { className: 'controls' }, [buttons, queue, panel, card]),
   ]);
   root.append(game);
+  // Over the game while a minigame runs (9.8).
+  const minigame = mountMinigame(root, controller, refresh);
 
   // ----- layout: the largest scale that leaves room for the controls (7.1, 9.0) -----
   let compactStats = false;
@@ -92,6 +95,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     screen.setScale(page.scale, ratio);
     compactStats = page.compactStats;
     game.style.setProperty('--tile-height', `${page.tileHeight}px`);
+    minigame.layout();
   }
 
   /** Resizing the canvas clears it, so everything is redrawn at once. */
@@ -385,6 +389,9 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     if (filter) screen.multiply(filter);
     screen.draw(glow);
     screen.draw(overlay);
+    minigame.draw();
+    // Nothing under the stage can be pressed, nor anything while the game is stopped.
+    game.inert = !running || !minigame.element.hidden;
   }
 
   /** A pointer position in game-screen pixels (inside the canvas border). */
@@ -414,6 +421,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
 
   // The next frame is asked for first, so an error in one frame doesn't stop the loop.
   let nextFrame = 0;
+  let running = false;
   function frame(): void {
     nextFrame = requestAnimationFrame(frame);
     refresh();
@@ -422,7 +430,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
   // Saves (spec 3.1): after every state change (controller), and every 30 s.
   let autosave: ReturnType<typeof setInterval> | undefined;
   function run(): void {
-    game.inert = false;
+    running = true;
     autosave = setInterval(() => {
       controller.update();
       controller.save();
@@ -431,6 +439,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
   }
 
   function stop(): void {
+    running = false;
     cancelAnimationFrame(nextFrame);
     clearInterval(autosave);
     // Nothing may change the state until it runs again, not even a button.

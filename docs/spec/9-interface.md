@@ -30,6 +30,7 @@ What the main screen shows in each phase:
 | Egg (8.1, `8-lifecycle.md`) | The wobbling bag only. Each click or tap on the bag squashes it for one frame (500 ms); the third within 1.5 s (the last less than 1.5 s after the first) hatches it at once (8.1, `8-lifecycle.md`). Slower taps never add up | None. In an iPhone or iPad browser, the install card (9.7) |
 | Hatching (8.1, `8-lifecycle.md`) | The bag jumps, stretched, then bursts (1 s). The pet appears after it | Chart, Actions |
 | Alive | The pet and the Health bar. In bed: night (5.4, `5-actions.md`) and the moon in the top corner. Busy: the busy clock (9.4) | Chart, Actions (Cancel instead for a busy young pet). From the adult cake, the queue frame |
+| Playing a minigame (5.1, `5-actions.md`) | The minigame's stage, over the whole page (9.8) | The stage's own Back button |
 | Birthday (8.5, `8-lifecycle.md`) | The pet blows out the candles of its birthday cake (about 5.5 s), and the Health bar. Its new look shows after it | Chart, Actions greyed out |
 | Departed (8.2, `8-lifecycle.md`) | The farewell (17.5 s), then the next egg. No bars | Chart, Actions greyed out |
 | Dead (8.3, `8-lifecycle.md`) | The grave and the ghost, no bars. Clicking or tapping the ghost makes it float up off the screen (3 s), then sends it to heaven. A rising ghost can't be clicked again | Chart (frozen stats), Actions greyed out |
@@ -98,3 +99,11 @@ What the main screen shows in each phase:
 - **New versions** arrive silently. The game looks for one each time it is opened or shown again, and downloads it whole in the background; a download cut short changes nothing. It switches the next time the game is opened or shown again, before anything moves and before the player counts as present (4.5, `4-passive.md`), so it never interrupts a farewell, a hatching or a birthday cake. A page that stays visible keeps its version. The pet is saved before the switch, and nothing is lost but an open menu.
 - **The Reload button** of the newer-save notice (9.0) asks the internet for the new version, switches to it, then reloads. Without internet it just reloads, and the notice stays: the offline copy is never deleted for it.
 - **Off switch:** if the part that keeps the offline copy is ever faulty, a special version can be published that deletes the copy and removes itself, so the game loads from the internet again. It never touches the pet.
+
+### 9.8 Minigames
+- **The stage** covers the whole page while a minigame runs (5.1, `5-actions.md`): a fixed pixel stage, 208×120 when the window is wider than tall, else 120×208, in the middle. It is drawn at the largest whole number of display pixels per stage pixel that fits, clear of the notch and the home bar. The room's wall and floor go on around it, to the edges of the window. The game under it can't be pressed.
+- **Turning the phone** (or resizing the window) switches between the two shapes at once. The round goes on where it was.
+- **Playing:** a tap or a click, or the keys: 1, 2 and 3 pick a card; left and right move a cursor along the cards, and Enter or Space picks the one under it. A tap that hits nothing does nothing.
+- **Leaving:** the **Back** button, in the top right corner at any moment (up, then Enter or Space, on a keyboard), Escape, or the phone's back gesture or the browser's back button, which close the minigame and stay on the main screen. All of them cancel it, during the last word too (5.1). With a mouse, the pointer is a hand over the Back button, and over the cards while they can be picked.
+- **Left alone:** 3 minutes without a tap or a key cancel it. They follow game time. So does hiding or closing the page, at once.
+- A minigame that ends, whichever way, goes back to the main screen.

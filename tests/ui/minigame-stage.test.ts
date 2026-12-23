@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STAGE_SIZE } from '../../src/ui/constants';
-import { stageLayout, toStage } from '../../src/ui/minigame/stage';
+import { placeStage, stageLayout, toStage } from '../../src/ui/minigame/stage';
 
 // The minigame stage (milestone 11, decision 1a): a fixed pixel stage, upright or sideways, at the
 // largest whole scale that fits.
@@ -21,6 +21,39 @@ describe('the stage layout', () => {
   it('never goes below one display pixel per stage pixel', () => {
     expect(stageLayout(60, 100, 1).scale).toBe(1);
     expect(stageLayout(60, 100, 2).scale).toBe(0.5);
+  });
+});
+
+describe('the stage in the page', () => {
+  const NO_SAFE_AREA = { left: 0, top: 0, right: 0, bottom: 0 };
+
+  it('is in the middle, and the room around it reaches every edge', () => {
+    // 120×208 at ×3 in 390×844: 15 px on the sides, 110 above and below.
+    const { layout, x, y, around } = placeStage(390, 844, NO_SAFE_AREA, 3);
+    expect(layout).toEqual(stageLayout(390, 844, 3));
+    expect([x, y]).toEqual([15, 110]);
+    expect(around).toEqual({ left: 5, right: 5, top: 37, bottom: 37 });
+  });
+
+  it('keeps the stage out of the safe areas, but not the room', () => {
+    const { layout, x, y, around } = placeStage(390, 844, { left: 0, top: 60, right: 0, bottom: 30 }, 3);
+    expect(layout.scale).toBe(3);
+    expect(y).toBe(60 + (844 - 90 - 208 * 3) / 2);
+    expect(x).toBe(15);
+    expect(around.top * 3).toBeGreaterThanOrEqual(y);
+    expect(around.bottom * 3).toBeGreaterThanOrEqual(844 - y - 208 * 3);
+  });
+
+  it('starts on a whole display pixel', () => {
+    for (const dpr of [1, 1.25, 2, 2.625, 3])
+      for (const width of [1265, 1280, 411.4]) {
+        const { x, y } = placeStage(width, 731, NO_SAFE_AREA, dpr);
+        for (const at of [x, y]) expect(Math.abs(at * dpr - Math.round(at * dpr))).toBeLessThan(1e-6);
+      }
+  });
+
+  it('has nothing around it in a window smaller than the stage', () => {
+    expect(placeStage(60, 100, NO_SAFE_AREA, 1).around).toEqual(NO_SAFE_AREA);
   });
 });
 
