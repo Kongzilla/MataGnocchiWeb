@@ -1,6 +1,6 @@
 # New features: agreed design and roadmap
 
-Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 10 are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
+Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 10 and part 1 of milestone 11 are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
 
 **How to use this file**
 - `docs/spec/` stays the source of truth for what the game does. When a milestone below is built, its rules move into the spec, with the code and the tests, and its section here is deleted.
@@ -21,7 +21,7 @@ Agreed with the user on 2026-12-18, after a full review against the spec as of b
 | 9, part 3 (done) | Restaurant, drinks with friends (spec 5.9, 7.1, 9.3) | The most art, and the random looks |
 | 10, part 1 (done) | Illness (spec 4.1, 4.10, 5.2, 5.7, 7.1, 7.2, 9.2, 9.3) | A new system. It needs the hospital and the vitamins |
 | 10, part 2 (done) | Fame (spec 2, 4.11, 5.8, 5.9, 8.4, 9.2, 9.3) | A new stat and a new job |
-| 11, part 1 | The shared minigame code, the Board games item, rock paper scissors | First minigame: it pays for the shared code. Rock paper scissors reuses the existing faces |
+| 11, part 1 (done) | The shared minigame code, the Board games item, rock paper scissors (spec 4.3, 4.7, 5.1, 5.2, 5.6, 6, 9.1, 9.3, 9.8) | First minigame: it pays for the shared code. Rock paper scissors reuses the existing faces |
 | 11, part 2 | Tic tac toe, number guessing, mental math | The pet's choice then covers all four games |
 | 12 | Cooking | The most new art |
 | 13 | Notifications | Needs the installed app (6) and a small server. Independent of 7 to 12, so it can move earlier |

@@ -20,6 +20,7 @@ Simulation core, pure TypeScript.
 - `fame.ts`: the influencer's chances by Fame and its one roll (`streamChances`, `streamResult`), what each result does (`FAME_CHANGE`), busking's chance of raising it (`buskingFameChance`)
 - `queue.ts`: the action queue: its slots, what cuts or clears it
 - `actions.ts`: section 5 actions: durations, cooldowns, refusals, effects, type modifiers, busy info
+- `minigames.ts`: the minigames: `beginMinigame` (the game the pet wants, the seed), `finishMinigame`, the board games' gains and cooldown
 - `simulate.ts`: `advanceTo`
 - `commands.ts`: player commands, incl. `startAction` / `cancelAction`, `setAway` and `celebrateBirthday`
 - `debug.ts`: debug-only setters
@@ -61,16 +62,19 @@ The main UI (spec 9). Pure modules (no DOM, no clock), type-checked by `tsconfig
 - `effects.ts`: head shake, the taps on the egg (`tapEgg`, `isEggSquashed`), hatching, the birthday cake (`birthdayFrame`), the ghost's rise, the action clock, the idle clock, all on real time
 - `scene.ts`: `sceneCommands`: everything drawn in the 160×144 screen; `textCommands` (the pixel font), `isIdleTrip`, `isSneezing`, `hitEgg`, `hitGhost`
 - `minigame/`: the minigames' full-screen stage (milestone 11), pure:
-  - `stage.ts`: `stageLayout` (upright or sideways, the whole-pixel scale from the window and the pixel ratio), `toStage` (css pixels to stage pixels)
+  - `stage.ts`: `stageLayout` (upright or sideways, the whole-pixel scale from the window and the pixel ratio), `placeStage` (where it goes in the page, and the room around it), `toStage` (css pixels to stage pixels)
   - `rockPaperScissors.ts`: the game: `dealRps` (the faces and signs from the seed), `startRps`, `rpsView` (what shows at a real time: word, hint, pick, reveal, reaction, end), `rpsPick`, `rpsKey` (the keys, the Back button's focus), `rpsResult`
+  - `session.ts`: `MinigameSession`: what the page knows of the running game (the play, the last input), `syncSession`, `idleExpired`
   - `rpsScene.ts`: `rpsSceneCommands` (the room, the pet's face or reaction, the cards, the cursor, the pips, the word, the Back button), `rpsHit` (what a tap hits)
-- `controller.ts`: `GameController`: owns the state, nav and effects; `update()`, `press()`, `clickScreen()` (the taps on the egg, the ghost), the save policy, `setAway` (the player leaving and returning, 4.5, and a long pause of a visible page counted as away), the lifecycle hooks (the hatching and the farewell wait while the player is away); `subscribe` / `mutate` / `replaceState` for the debug panel
+- `controller.ts`: `GameController`: owns the state, nav and effects; `update()`, `press()`, `clickScreen()` (the taps on the egg, the ghost), the save policy, `setAway` (the player leaving and returning, 4.5, and a long pause of a visible page counted as away), the lifecycle hooks (the hatching and the farewell wait while the player is away), the running minigame (`stageInput`, `stageCommands`, `endGame`); `subscribe` / `mutate` / `replaceState` for the debug panel
 - `dom/`: the DOM glue:
   - `app.ts`: canvas, HTML controls, loop (start, suspend, resume, stop), layout
+  - `minigame.ts`: `mountMinigame`: the full-screen stage over the game, its pointer and keys (spec 9.8)
+  - `minigameHistory.ts`: `MinigameHistory`: the back gesture closes the game, not the page
   - `icons.ts`: icon, bar and birthday bar canvases
   - `theme.ts`: the page's light or dark theme: `currentTheme`, and `forceTheme` for the debug panel
   - `notice.ts`: the one-line notice shown instead of the game
-  - `debug/panel.ts`: the debug tools: speed, skip hours, set stat/money/age, type, new egg, an illness, the player away, the theme, wipe, state dump, event and stat log, gallery link
+  - `debug/panel.ts`: the debug tools: speed, skip hours, set stat/money/age, type, new egg, an illness, the running minigame, the player away, the theme, wipe, state dump, event and stat log, gallery link
 
 ## `src/render/`
 Sprites and drawing (spec 7). Reads sim state, never imported by `src/sim/`.
@@ -173,7 +177,7 @@ Vitest.
   - `drinks.test.ts` covers the evening on the terrace (the order of events, the glasses, the faces of all three, the head shake)
   - `lifecycle.test.ts` covers the 5g poses (the wobble on the ground, the hatch jump, the ghost over the grave, the farewell's shots, carry, doors, coin and set-down, the street's seamless scrolling)
   - `completeness.test.ts` walks every type × status preset × age stage × situation (egg, farewell, ghost, idle, bed, each action; plus the hatching) and checks every requested sprite, pose and scenery (each frame's) exists, apart from `NOT_DRAWN_YET` (which must match exactly, and is empty since 5f) and the commented `FALLBACKS`
-- `tests/ui/*.test.ts` cover the UI's pure modules (`birthdayBar.test.ts`: the bar's line, tick and dot) and the controller (the birthdays in `controller.test.ts`; `tests/ui/helpers.ts`: `harness` with a fake game clock, a fake real clock and recorded saves; `deadPet`, `departedPet`), plus the ui purity and import-direction rules (`purity.test.ts`); `minigame-stage.test.ts` (the stage's orientation and scale, `toStage`), `rock-paper-scissors.test.ts` (the deal, the timeline, picks, the result, the keyboard) and `rps-scene.test.ts` (the hits, the Back button's target, every orientation fits, the cursor)
+- `tests/ui/*.test.ts` cover the UI's pure modules (`birthdayBar.test.ts`: the bar's line, tick and dot) and the controller (the birthdays in `controller.test.ts`; `tests/ui/helpers.ts`: `harness` with a fake game clock, a fake real clock and recorded saves; `deadPet`, `departedPet`), plus the ui purity and import-direction rules (`purity.test.ts`); `minigame-stage.test.ts` (the stage's orientation, scale and place in the page, `toStage`), `minigame-session.test.ts` (the session and the 3 min without input), `minigame-history.test.ts` (the back gesture, with a fake history), `rock-paper-scissors.test.ts` (the deal, the timeline, picks, the result, the keyboard) and `rps-scene.test.ts` (the hits, the Back button's target, every orientation fits, the cursor)
 - `tests/preview/preview.test.ts` covers the raster, the PNG encoding (CRC, chunks, pixels decoded back with `node:zlib`), the preview's layout and pets, the committed `public/og-image.png`'s size, the SVG encoding and the icons (the app icon's safe circle, the committed files equal to what the script writes), the manifest, and that the game never imports `src/preview/`, which stays pure
 
 ## Git, CI and Claude Code

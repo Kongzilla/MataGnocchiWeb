@@ -3,7 +3,7 @@
 Browser virtual pet (Tamagotchi-like). **The spec is the source of truth:** `docs/spec/`, one file per section group (`1-3-core.md`, `4-passive.md`, `5-actions.md`, `6-types.md`, `7-visuals.md`, `8-lifecycle.md`, `9-interface.md`, `10-milestones.md`), indexed in `docs/spec/README.md`. If code and spec disagree, or the spec is ambiguous, ask instead of guessing. When the user corrects a rule, update the spec, the code and the tests together.
 
 ## Status
-Milestones 1 to 10 and balance updates 1 to 12 are done (the full history is in `docs/history.md`). Next: milestones 11 to 13, agreed but not built (`docs/new-features.md`).
+Milestones 1 to 10, milestone 11 part 1 (the board games' shared code and rock paper scissors) and balance updates 1 to 12 are done (the full history is in `docs/history.md`). Next: milestone 11 part 2, then 12 and 13, agreed but not built (`docs/new-features.md`).
 
 ## Stack
 Vite + TypeScript (strict) + Vitest + Biome (format and lint). No runtime dependencies. Plain HTML canvas (no game engine), no image files: every sprite is TypeScript data. The only images, in `public/`, are generated from it (`npm run images`).
@@ -66,8 +66,8 @@ When adding to these docs, put each entry under its topic's heading (a new headi
 - `docs/sim.md`: the state shape, the timers (progress units, conditional starts, sync) and how actions are timed, ordered, rolled and tested. Read before working in `src/sim/` or `tests/sim/`.
 - `docs/save-versions.md`: every save migration so far and the old-save tests. Read before changing the save format.
 - `docs/sprites/`: the agreed conventions of the art, one file per topic: `format.md` (sprite format, anchors, layers, slots, views, sequences, scenery, adding a sprite), `pet.md` (the base gnocchi, statuses, traits, haircuts), `actions.md` (the poses of food, bath, sleep, activities, healing, work), `outings.md`, `lifecycle.md` (egg, farewell, birthday, idle trips), `boardGames.md` (the minigame stage and its room, the cards, the Back button, the game faces, the reactions). Read `format.md` and the topics a task touches before touching `src/render/` or drawing art.
-- `docs/ui.md`: the main UI's agreed conventions (layout, menu, commands, head shake, draw order, night, phases, clocks, busy pie, capped bars, saving, debug panel). Read before touching `src/ui/`.
+- `docs/ui.md`: the main UI's agreed conventions (layout, menu, commands, head shake, draw order, night, phases, clocks, busy pie, capped bars, minigames, saving, debug panel). Read before touching `src/ui/`.
 - `docs/mobile-app.md`: the phone layout, the installed app, the offline copy, updates, the off switch, and which copy of the game plays. Read before touching the page layout, the service worker, the tab lock or leaving and returning.
 - `docs/layout.md`: what every file holds, test files included. Read when looking for where something lives or which test covers it.
 - `docs/history.md`: what each milestone and balance update added. Read when you need to know when something came in.
-- `docs/new-features.md`: the agreed design and roadmap of milestones 11 to 13 (minigames, notifications), not in the game yet. Read before planning one of them.
+- `docs/new-features.md`: the agreed design and roadmap of milestone 11 part 2, 12 and 13 (minigames, notifications), not in the game yet. Read before planning one of them.
