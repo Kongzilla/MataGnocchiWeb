@@ -2,8 +2,8 @@ import { ACTION_IDS, HAIR_STYLES, PET_TYPES } from '../sim/types';
 import type { ActionId, BarStat, HairStyle, PetType, Phase } from '../sim/types';
 import { frameAt, frameIndex, sceneryOf } from '../render/animation';
 import type { Animation, PoseFrame } from '../render/animation';
-import { ageTraits, birthdayAppearance, petRecolor, shownStatuses } from '../render/appearance';
-import type { AgeStage, Appearance, Look, VisualStatuses } from '../render/appearance';
+import { ageTraits, birthdayAppearance, gameFaceAppearance, petRecolor, shownStatuses } from '../render/appearance';
+import type { AgeStage, Appearance, GameFace, Look, VisualStatuses } from '../render/appearance';
 import { PixelScreen } from '../render/canvas';
 import { LAYERS, composeAppearance, petParts, pickAnimation, resolvePart } from '../render/compose';
 import type { LayerName } from '../render/compose';
@@ -16,6 +16,7 @@ import {
   SCREEN_HEIGHT,
   SCREEN_LIGHTS,
   SCREEN_WIDTH,
+  STAGE_SCENE,
 } from '../render/constants';
 import type { IllLook } from '../render/constants';
 import { fitScale } from '../render/layout';
@@ -31,7 +32,12 @@ import { RESTAURANT_MENUS, restaurantMenu } from '../render/sprites/restaurant';
 import { headShakeOffset, isHeadShaking } from '../ui/effects';
 import { pieSprite } from '../ui/pie';
 import type { BarCaps } from '../ui/bars';
-import { BAR_OFFSET, BAR_SEGMENTS, BAR_SEGMENT_STEP, ICON_SIZE } from '../ui/constants';
+import { BAR_OFFSET, BAR_SEGMENTS, BAR_SEGMENT_STEP, ICON_SIZE, STAGE_SIZE } from '../ui/constants';
+import type { Orientation } from '../ui/constants';
+import { rpsKey, rpsPick, rpsView, startRps } from '../ui/minigame/rockPaperScissors';
+import type { RpsPlay } from '../ui/minigame/rockPaperScissors';
+import { rpsHit, rpsSceneCommands } from '../ui/minigame/rpsScene';
+import { toStage } from '../ui/minigame/stage';
 import { barCommands } from '../ui/scene';
 
 // Sprite gallery (spec 7.1): development only. Not part of the production build.
@@ -441,6 +447,7 @@ const SPRITE_GROUPS: [string, (name: string) => boolean][] = [
       n.startsWith('status.') || n.startsWith('trait.') || ['mouth.smile', 'cheeks.round', 'cheeks.hollow'].includes(n),
   ],
   ['Props (never palette-swapped)', (n) => n.startsWith('prop.')],
+  ['Board games stage (milestone 11; never palette-swapped)', (n) => n.startsWith('boardGames.')],
   ['Scenery (never palette-swapped)', (n) => n.startsWith('scenery.')],
   ['Pet', () => true],
 ];
@@ -921,6 +928,169 @@ function scenerySection(): HTMLElement {
   ]);
 }
 
+/** The board games (milestone 11): the stage in both orientations, playable, the game faces and the reactions. */
+function boardGamesSection(): HTMLElement {
+  const ORIENTATIONS: readonly Orientation[] = ['upright', 'sideways'];
+  const FACES: readonly GameFace[] = ['neutral', 'depressed', 'happy', 'tired', 'wired'];
+  const ILLS: readonly (IllLook | null)[] = [null, 'green', 'fever'];
+  const settings = {
+    petType: 'regular' as PetType,
+    mustache: false,
+    ill: null as IllLook | null,
+    seed: 1,
+  };
+  let play: RpsPlay = startRps(settings.seed, Date.now());
+  let cancelled = false;
+  const status = el('div', { className: 'caption' });
+
+  const look = (petType: PetType = settings.petType, ill: IllLook | null = settings.ill): Appearance => ({
+    ...baseAppearance(),
+    petType,
+    recolor: petRecolor(petType, ill),
+    ageStage: settings.mustache ? 'adult' : 'young',
+    hair: settings.mustache ? 'sidePart' : null,
+    mustache: settings.mustache,
+    statuses: { ...NO_STATUS, ill },
+  });
+  const restart = () => {
+    play = startRps(settings.seed, Date.now());
+    cancelled = false;
+  };
+
+  // The keys (decision 14): 1-3, the arrows and Enter or Space play; Escape cancels. Not while typing in a field.
+  document.addEventListener('keydown', (e) => {
+    if (cancelled || (e.target instanceof HTMLElement && e.target.closest('input, select, textarea'))) return;
+    if (e.key === 'Escape') {
+      cancelled = true;
+      return;
+    }
+    const next = rpsKey(play, e.key, Date.now());
+    if (next !== play) e.preventDefault();
+    if (next === 'cancel') cancelled = true;
+    else play = next;
+  });
+
+  // The stage, both orientations side by side, sharing one game.
+  const stageCards = ORIENTATIONS.map((orientation) => {
+    const [width, height] = STAGE_SIZE[orientation];
+    const st = stage(width, height, () => 3);
+    st.screen.canvas.onpointerdown = (e) => {
+      const rect = st.screen.canvas.getBoundingClientRect();
+      const layout = { orientation, width, height, scale: rect.width / width };
+      const at = toStage(layout, e.clientX - rect.left, e.clientY - rect.top);
+      if (!at || cancelled) return;
+      const now = Date.now();
+      const hit = rpsHit(rpsView(play, now), layout, at[0], at[1]);
+      if (hit === 'cancel') cancelled = true;
+      else if (hit) play = rpsPick(play, hit, now);
+    };
+    animationTicks.push((now) => {
+      const view = rpsView(play, now);
+      st.screen.clear(PALETTE[STAGE_SCENE.fill].hex);
+      st.screen.draw(
+        rpsSceneCommands({
+          view,
+          layout: { orientation, width, height, scale: 3 },
+          pet: look(),
+          realNow: now,
+        }),
+      );
+      if (orientation === 'upright')
+        status.textContent = cancelled
+          ? 'Cancelled (Back was tapped). Press Play to start again.'
+          : `step ${view.step}, round ${view.round + 1} of 6, face ${view.face}${view.result ? `, result ${view.result}` : ''}`;
+    });
+    return el('div', { className: 'card' }, [el('div', { className: 'title', textContent: orientation }), st.box]);
+  });
+
+  // The faces: every type × illness, the five faces side by side on the standing pose.
+  const stand = ANIMATIONS.get('pose.boardGames.stand')!.frames[0]!;
+  const CELL = 40;
+  const faceRows = PET_TYPES.flatMap((petType) =>
+    ILLS.map((ill) => {
+      const st = stage(CELL * FACES.length, 44, () => 3);
+      spriteRedraws.push(() => {
+        st.screen.clear();
+        FACES.forEach((face, i) => {
+          st.screen.draw(
+            composeAppearance(gameFaceAppearance(look(petType, ill), face), stand, LIBRARY, [i * CELL + 20, 38]),
+          );
+        });
+      });
+      return el('tr', {}, [el('td', { textContent: `${petType}${ill ? `, ${ill}` : ''}` }), el('td', {}, [st.box])]);
+    }),
+  );
+
+  // The reactions, looping, for the look picked above.
+  const reactions = (['happy', 'sad'] as const).map((reaction) => {
+    const anim = ANIMATIONS.get(`pose.boardGames.${reaction}`)!;
+    const st = stage(64, 52, () => 4);
+    animationTicks.push((now) => {
+      st.screen.clear();
+      st.screen.draw(composeAppearance(gameFaceAppearance(look(), null), frameAt(anim, 0, now), LIBRARY, [32, 46]));
+    });
+    return el('div', { className: 'card' }, [el('div', { className: 'title', textContent: anim.name }), st.box]);
+  });
+
+  const redrawFaces = () => {
+    for (const r of spriteRedraws) r();
+  };
+  const seedInput = el('input', { type: 'number', value: String(settings.seed), min: '0' });
+  seedInput.onchange = () => {
+    settings.seed = Math.max(0, Math.floor(Number(seedInput.value) || 0));
+  };
+  const playButton = el('button', { textContent: 'Play' });
+  playButton.onclick = restart;
+  const controls = el('div', { className: 'toolbar' }, [
+    el('label', {}, [
+      'pet type',
+      select<PetType>(
+        PET_TYPES.map((t): [PetType, string] => [t, t]),
+        settings.petType,
+        (v) => {
+          settings.petType = v;
+        },
+      ),
+    ]),
+    checkbox('mustache (and a haircut)', settings.mustache, (v) => {
+      settings.mustache = v;
+      redrawFaces();
+    }),
+    el('label', {}, [
+      'illness',
+      select<string>(
+        [
+          ['none', 'none'],
+          ['green', 'green'],
+          ['fever', 'fever'],
+        ],
+        'none',
+        (v) => {
+          settings.ill = v === 'none' ? null : (v as IllLook);
+        },
+      ),
+    ]),
+    el('label', {}, ['seed', seedInput]),
+    playButton,
+  ]);
+
+  return el('section', {}, [
+    el('h2', { textContent: 'Board games (milestone 11)' }),
+    el('p', {
+      className: 'muted',
+      textContent:
+        'Rock paper scissors on the minigame stage: tap the cards once they blink (lose 3 rounds of 6), or use 1-3, the arrows and Enter or Space; the Back button or Escape cancels. Both orientations play the same game.',
+    }),
+    controls,
+    el('div', { className: 'grid' }, stageCards),
+    status,
+    el('h3', { textContent: 'The reactions (2 s each)' }),
+    el('div', { className: 'grid' }, reactions),
+    el('h3', { textContent: 'The game faces: neutral, depressed, happy, tired, wired' }),
+    el('div', { className: 'stage-table' }, [el('table', { className: 'matrix' }, faceRows)]),
+  ]);
+}
+
 // ---------- page ----------
 
 function start(root: HTMLElement): void {
@@ -973,6 +1143,7 @@ function start(root: HTMLElement): void {
     el('h1', { textContent: 'MataGnocchi: sprite gallery' }),
     el('div', { className: 'muted' }, ['Development only. ', el('a', { href: './', textContent: 'Back to the game' })]),
     toolbar,
+    boardGamesSection(),
     composerSection(),
     matrixSection(),
     animationsSection(),
