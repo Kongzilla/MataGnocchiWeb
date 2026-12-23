@@ -1,15 +1,17 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { NO_VISUAL_STATUS, gameFaceAppearance, petRecolor } from '../../src/render/appearance';
 import type { Appearance } from '../../src/render/appearance';
 import { composeAppearance } from '../../src/render/compose';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
-import { RPS_LAYOUT, STAGE_SIZE } from '../../src/ui/constants';
+import { RPS_LAYOUT, STAGE_LAYOUT, STAGE_SIZE } from '../../src/ui/constants';
 import type { Orientation } from '../../src/ui/constants';
 import { SIGNS, rpsKey, rpsPick, rpsView, startRps } from '../../src/ui/minigame/rockPaperScissors';
 import type { RpsPlay, RpsView } from '../../src/ui/minigame/rockPaperScissors';
 import { rpsHit, rpsSceneCommands } from '../../src/ui/minigame/rpsScene';
 import type { StageLayout } from '../../src/ui/minigame/stage';
 import type { ScreenCommand } from '../../src/ui/scene';
+import { idleFrames, standsStill } from './stage';
 
 // The rock paper scissors stage (milestone 11, decision 1b): what is drawn where, and what a tap hits.
 
@@ -95,7 +97,7 @@ describe('what a tap hits', () => {
   it('the Back button answers in every step, on all of it, in at least a 48 css px box', () => {
     for (const o of ORIENTATIONS) {
       const button = LIBRARY.get('boardGames.button.back')!;
-      const [bx, by] = RPS_LAYOUT[o].back;
+      const [bx, by] = STAGE_LAYOUT[o].back;
       for (const scale of [3, 1]) {
         const layout = layoutOf(o, scale);
         for (const view of Object.values(VIEWS)) {
@@ -188,11 +190,22 @@ describe('the stage', () => {
     for (const o of ORIENTATIONS) {
       const pet = (t: number) => draw(rpsView(play, t), o).filter(isPet);
       const expected = (f: typeof face | 'neutral') =>
-        composeAppearance(gameFaceAppearance(PET, f), stand, LIBRARY, RPS_LAYOUT[o].pet).map(({ layer, ...c }) => c);
+        composeAppearance(gameFaceAppearance(PET, f), stand, LIBRARY, STAGE_LAYOUT[o].pet).map(({ layer, ...c }) => c);
       expect(pet(3000)).toEqual(expected(face));
       expect(pet(4000)).toEqual(expected(face));
       expect(pet(3500)).toEqual(expected('neutral'));
       expect(pet(2000)).toEqual(expected('neutral'));
+    }
+  });
+
+  it('the pet idles while the cards wait for a pick, and stands still while they turn', () => {
+    // The cards show 3 s into the round, after 2 s of "LOSE!".
+    for (const o of ORIENTATIONS) {
+      const shot = (p: RpsPlay) => (t: number) =>
+        rpsSceneCommands({ view: rpsView(p, t), layout: layoutOf(o), pet: PET, realNow: t });
+      expect(idleFrames(shot(play), o, 5000)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+      for (const t of [500, 2500, 3500, 4999]) expect(standsStill(shot(play)(t), o)).toBe(true);
+      for (const t of [5000, 5600, 6400]) expect(standsStill(shot(picked)(t), o)).toBe(true);
     }
   });
 
@@ -227,5 +240,30 @@ describe('the stage', () => {
       expect(cursor!.y + cursor!.sprite.height).toBeLessThanOrEqual(y);
       expect(cursors(rpsView(focused, 3000))).toEqual([]);
     }
+  });
+
+  it('a whole game, keyboard included, keeps its look', () => {
+    // Hashes of every picture of the game: they change only with its look or its rules (last: the pet idles while the cards wait).
+    const hashOf = (orientation: Orientation) => {
+      const hash = createHash('sha256');
+      let game = startRps(1, 0);
+      for (let t = 0; t < 200_000; t += 500) {
+        const view = rpsView(game, t);
+        for (const c of rpsSceneCommands({ view, layout: layoutOf(orientation), pet: PET, realNow: t })) {
+          hash.update(JSON.stringify([c.sprite.name, c.x, c.y, c.recolor]));
+        }
+        if (view.step === 'done') return hash.digest('hex');
+        if (view.step !== 'pick') continue;
+        // The keyboard goes to the cards, then to the Back button and back, before each pick.
+        if (view.cursor === null && !view.backFocused) game = rpsKey(game, 'ArrowRight', t) as RpsPlay;
+        else if (game.picks.length % 2 === 0 && !view.backFocused)
+          game = rpsKey(rpsPick(game, 'rock', t), 'ArrowUp', t) as RpsPlay;
+        else game = rpsPick({ ...game, onBack: false }, 'scissors', t);
+      }
+    };
+    expect([hashOf('upright'), hashOf('sideways')]).toEqual([
+      '9db38d11589b13ab0b1066b371130de7eb388ba5c8b2adb3e768ff7f151ac235',
+      '1e85830496807065dfe2c661a9473536950492f3495483b5d26550a18e78afbd',
+    ]);
   });
 });

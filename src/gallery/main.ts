@@ -34,9 +34,12 @@ import { pieSprite } from '../ui/pie';
 import type { BarCaps } from '../ui/bars';
 import { BAR_OFFSET, BAR_SEGMENTS, BAR_SEGMENT_STEP, ICON_SIZE, STAGE_SIZE } from '../ui/constants';
 import type { Orientation } from '../ui/constants';
-import { rpsKey, rpsPick, rpsView, startRps } from '../ui/minigame/rockPaperScissors';
-import type { RpsPlay } from '../ui/minigame/rockPaperScissors';
-import { rpsHit, rpsSceneCommands } from '../ui/minigame/rpsScene';
+import { gameStarter } from '../ui/minigame/game';
+import type { StageGame } from '../ui/minigame/game';
+import { GUESS_RULES } from '../ui/minigame/guessScene';
+import { MATH_RULES } from '../ui/minigame/mathScene';
+import { RPS_RULES } from '../ui/minigame/rpsScene';
+import { TTT_RULES } from '../ui/minigame/tttScene';
 import { toStage } from '../ui/minigame/stage';
 import { barCommands } from '../ui/scene';
 
@@ -447,7 +450,10 @@ const SPRITE_GROUPS: [string, (name: string) => boolean][] = [
       n.startsWith('status.') || n.startsWith('trait.') || ['mouth.smile', 'cheeks.round', 'cheeks.hollow'].includes(n),
   ],
   ['Props (never palette-swapped)', (n) => n.startsWith('prop.')],
-  ['Board games stage (milestone 11; never palette-swapped)', (n) => n.startsWith('boardGames.')],
+  [
+    'Board games stage (milestone 11; never palette-swapped)',
+    (n) => /^(boardGames|ticTacToe|digits|numberGuessing|mentalMath)\./.test(n),
+  ],
   ['Scenery (never palette-swapped)', (n) => n.startsWith('scenery.')],
   ['Pet', () => true],
 ];
@@ -933,14 +939,28 @@ function boardGamesSection(): HTMLElement {
   const ORIENTATIONS: readonly Orientation[] = ['upright', 'sideways'];
   const FACES: readonly GameFace[] = ['neutral', 'depressed', 'happy', 'tired', 'wired'];
   const ILLS: readonly (IllLook | null)[] = [null, 'green', 'fever'];
+  const GAMES = {
+    rockPaperScissors: { name: 'rock paper scissors', start: gameStarter(RPS_RULES), keys: '1-3, the arrows' },
+    ticTacToe: { name: 'tic tac toe', start: gameStarter(TTT_RULES), keys: '1-9, the arrows' },
+    numberGuessing: { name: 'number guessing', start: gameStarter(GUESS_RULES), keys: '1-9, 0 for 10, the arrows' },
+    mentalMath: { name: 'mental math', start: gameStarter(MATH_RULES), keys: 'the arrows' },
+  };
+  type GameId = keyof typeof GAMES;
   const settings = {
+    game: 'rockPaperScissors' as GameId,
     petType: 'regular' as PetType,
     mustache: false,
     ill: null as IllLook | null,
     seed: 1,
+    solution: false,
   };
-  let play: RpsPlay = startRps(settings.seed, Date.now());
+  const newGame = () => GAMES[settings.game].start(settings.seed, Date.now());
+  let game = newGame();
   let cancelled = false;
+  const played = (next: StageGame | 'cancel') => {
+    if (next === 'cancel') cancelled = true;
+    else game = next;
+  };
   const status = el('div', { className: 'caption' });
 
   const look = (petType: PetType = settings.petType, ill: IllLook | null = settings.ill): Appearance => ({
@@ -953,7 +973,7 @@ function boardGamesSection(): HTMLElement {
     statuses: { ...NO_STATUS, ill },
   });
   const restart = () => {
-    play = startRps(settings.seed, Date.now());
+    game = newGame();
     cancelled = false;
   };
 
@@ -964,10 +984,9 @@ function boardGamesSection(): HTMLElement {
       cancelled = true;
       return;
     }
-    const next = rpsKey(play, e.key, Date.now());
-    if (next !== play) e.preventDefault();
-    if (next === 'cancel') cancelled = true;
-    else play = next;
+    const next = game.key(e.key, Date.now());
+    if (next !== game) e.preventDefault();
+    played(next);
   });
 
   // The stage, both orientations side by side, sharing one game.
@@ -979,26 +998,15 @@ function boardGamesSection(): HTMLElement {
       const layout = { orientation, width, height, scale: rect.width / width };
       const at = toStage(layout, e.clientX - rect.left, e.clientY - rect.top);
       if (!at || cancelled) return;
-      const now = Date.now();
-      const hit = rpsHit(rpsView(play, now), layout, at[0], at[1]);
-      if (hit === 'cancel') cancelled = true;
-      else if (hit) play = rpsPick(play, hit, now);
+      played(game.tap(layout, at[0], at[1], Date.now()));
     };
     animationTicks.push((now) => {
-      const view = rpsView(play, now);
       st.screen.clear(PALETTE[STAGE_SCENE.fill].hex);
-      st.screen.draw(
-        rpsSceneCommands({
-          view,
-          layout: { orientation, width, height, scale: 3 },
-          pet: look(),
-          realNow: now,
-        }),
-      );
+      st.screen.draw(game.commands({ layout: { orientation, width, height, scale: 3 }, pet: look(), realNow: now }));
       if (orientation === 'upright')
         status.textContent = cancelled
           ? 'Cancelled (Back was tapped). Press Play to start again.'
-          : `step ${view.step}, round ${view.round + 1} of 6, face ${view.face}${view.result ? `, result ${view.result}` : ''}`;
+          : `${game.over(now) ?? 'playing'}${settings.solution ? `, solution: ${game.solution(now)}` : ''}`;
     });
     return el('div', { className: 'card' }, [el('div', { className: 'title', textContent: orientation }), st.box]);
   });
@@ -1043,6 +1051,17 @@ function boardGamesSection(): HTMLElement {
   playButton.onclick = restart;
   const controls = el('div', { className: 'toolbar' }, [
     el('label', {}, [
+      'game',
+      select<GameId>(
+        (Object.keys(GAMES) as GameId[]).map((id): [GameId, string] => [id, `${GAMES[id].name} (${GAMES[id].keys})`]),
+        settings.game,
+        (v) => {
+          settings.game = v;
+          restart();
+        },
+      ),
+    ]),
+    el('label', {}, [
       'pet type',
       select<PetType>(
         PET_TYPES.map((t): [PetType, string] => [t, t]),
@@ -1072,6 +1091,9 @@ function boardGamesSection(): HTMLElement {
     ]),
     el('label', {}, ['seed', seedInput]),
     playButton,
+    checkbox('show the solution', settings.solution, (v) => {
+      settings.solution = v;
+    }),
   ]);
 
   return el('section', {}, [
@@ -1079,7 +1101,7 @@ function boardGamesSection(): HTMLElement {
     el('p', {
       className: 'muted',
       textContent:
-        'Rock paper scissors on the minigame stage: tap the cards once they blink (lose 3 rounds of 6), or use 1-3, the arrows and Enter or Space; the Back button or Escape cancels. Both orientations play the same game.',
+        'The board games on the minigame stage: tap what blinks, or use the keys of each game with Enter or Space; the Back button or Escape cancels. Choosing a game starts it. Both orientations play the same game.',
     }),
     controls,
     el('div', { className: 'grid' }, stageCards),

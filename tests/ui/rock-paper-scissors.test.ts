@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RPS } from '../../src/ui/constants';
+import { RPS, STAGE_TIMES } from '../../src/ui/constants';
 import {
   RPS_FACES,
   SIGNS,
@@ -115,26 +115,28 @@ describe('the timeline (decisions 4, 6a-6c)', () => {
         { sign: 'paper', at: 11_500 },
       ],
     };
-    expect(rpsView(play, 12_000).pips).toEqual(['lost', 'other', 'pending', 'pending', 'pending', 'pending']);
+    expect(rpsView(play, 12_000).pips).toEqual(['good', 'bad', 'pending', 'pending', 'pending', 'pending']);
     expect(rpsView(play, 0).pips).toEqual(['pending', 'pending', 'pending', 'pending', 'pending', 'pending']);
   });
 });
 
-describe('the result: lose 3 of 6, stop as soon as it is settled', () => {
-  it('three rounds lost succeed at once', () => {
-    expect(rpsResult(rocks, picks('scissors', 'scissors'))).toBeNull();
-    expect(rpsResult(rocks, picks('scissors', 'paper', 'scissors', 'scissors'))).toBe('success');
+describe('the result: lose 3 of 6, all six rounds always played', () => {
+  it('nothing is decided before the sixth round, even once three losses are made or out of reach', () => {
+    expect(rpsResult(rocks, picks('scissors', 'scissors', 'scissors'))).toBeNull();
+    expect(rpsResult(rocks, picks('scissors', 'scissors', 'scissors', 'scissors', 'scissors'))).toBeNull();
+    expect(rpsResult(rocks, picks('paper', 'paper', 'paper', 'paper', 'paper'))).toBeNull();
   });
 
-  it('fails as soon as three losses are out of reach', () => {
-    expect(rpsResult(rocks, picks('paper', 'paper', 'paper'))).toBeNull();
-    expect(rpsResult(rocks, picks('paper', 'paper', 'paper', 'paper'))).toBe('failure');
-    expect(rpsResult(rocks, picks('scissors', 'paper', 'paper', 'paper'))).toBeNull();
-    expect(rpsResult(rocks, picks('scissors', 'paper', 'paper', 'paper', 'paper'))).toBe('failure');
+  it('three rounds lost or more succeed, two fail', () => {
+    expect(rpsResult(rocks, picks('scissors', 'paper', 'scissors', 'paper', 'paper', 'scissors'))).toBe('success');
+    expect(rpsResult(rocks, picks('scissors', 'scissors', 'scissors', 'scissors', 'scissors', 'scissors'))).toBe(
+      'success',
+    );
+    expect(rpsResult(rocks, picks('scissors', 'paper', 'paper', 'paper', 'paper', 'scissors'))).toBe('failure');
   });
 
   it('a tie uses a round and is not a loss', () => {
-    expect(rpsResult(rocks, picks('rock', 'rock', 'rock', 'rock'))).toBe('failure');
+    expect(rpsResult(rocks, picks('rock', 'rock', 'rock', 'rock', 'scissors', 'scissors'))).toBe('failure');
   });
 
   it('an attentive player always succeeds', () => {
@@ -154,19 +156,21 @@ describe('the result: lose 3 of 6, stop as soon as it is settled', () => {
     }
   });
 
-  it('the end: the word for 2 s after the settling reaction, then done', () => {
+  it('the end: six rounds, the word for 2 s after the last reaction, then done', () => {
     const lose = playThrough(3, (_v, deal, round) => loserTo(deal.petSigns[round]!));
-    const steps = lose.map(([, v]) => v.step);
-    expect(steps.slice(-3)).toEqual(['reaction', 'end', 'done']);
-    const [endAt, end] = lose.at(-2)!;
-    expect(end).toMatchObject({ word: 'yay', result: 'success', round: 2 });
-    expect(lose.at(-1)![0] - endAt).toBe(RPS.endWordMs);
-    expect(lose.at(-1)![1].result).toBe('success');
-    // Three picks, so three rounds: the rest never play.
-    expect(steps.filter((s) => s === 'pick').length).toBe(3);
-
     const win = playThrough(3, (_v, deal, round) => winnerOver(deal.petSigns[round]!));
-    expect(win.at(-2)![1]).toMatchObject({ step: 'end', word: 'aww', result: 'failure', round: 3 });
+    for (const [game, word, result] of [
+      [lose, 'yay', 'success'],
+      [win, 'aww', 'failure'],
+    ] as const) {
+      const steps = game.map(([, v]) => v.step);
+      expect(steps.filter((s) => s === 'pick')).toHaveLength(6);
+      expect(steps.slice(-3)).toEqual(['reaction', 'end', 'done']);
+      const [endAt, end] = game.at(-2)!;
+      expect(end).toMatchObject({ word, result, round: 5 });
+      expect(game.at(-1)![0] - endAt).toBe(STAGE_TIMES.endWordMs);
+      expect(game.at(-1)![1].result).toBe(result);
+    }
   });
 });
 
@@ -240,5 +244,10 @@ describe('the keyboard (decision 14, the reviews of 2026-12-23)', () => {
     const picked = press(pressed(['ArrowUp']), '2', 5000);
     expect(picked.picks).toEqual([{ sign: 'paper', at: 5000 }]);
     expect(rpsView(picked, 6000).backFocused).toBe(false);
+  });
+
+  it('a tapped card takes the keyboard off the Back button', () => {
+    const back = rpsKey(startRps(1, 0), 'ArrowUp', 5000) as RpsPlay;
+    expect(rpsPick(back, 'rock', 5000)).toMatchObject({ onBack: false, picks: [{ sign: 'rock' }] });
   });
 });

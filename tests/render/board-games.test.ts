@@ -168,13 +168,13 @@ describe('the reactions and the cards', () => {
   it('the cards and pips have one size each', () => {
     const cards = ['rock', 'paper', 'scissors', 'back', 'flip'].map((c) => LIBRARY.get(`boardGames.card.${c}`)!);
     expect(new Set(cards.map((c) => `${c.width}x${c.height}`)).size).toBe(1);
-    for (const p of ['pending', 'lost', 'other']) {
+    for (const p of ['pending', 'good', 'bad']) {
       const pip = LIBRARY.get(`boardGames.pip.${p}`)!;
       expect([pip.width, pip.height]).toEqual([7, 7]);
     }
-    for (const w of ['lose', 'yay', 'aww']) {
+    for (const w of ['lose', 'guess', 'solve', 'yay', 'aww']) {
       const word = LIBRARY.get(`boardGames.word.${w}`)!;
-      expect(word.width).toBeLessThanOrEqual(64);
+      expect(word.width).toBeLessThanOrEqual(72);
       expect(word.height).toBeLessThanOrEqual(24);
     }
   });

@@ -240,48 +240,40 @@ export const STAGE_CANCEL_TARGET_CSS = 48;
 export const STAGE_FLOOR_ABOVE_FEET = 4;
 /** Decision 12 of milestone 11: 3 min of game time without any input cancels a minigame. */
 export const MINIGAME_IDLE_CANCEL_MS = 3 * 60_000;
+/** Every board game's word at the start, the pet's reaction after a round, and the word at the end (ms). */
+export const STAGE_TIMES = { wordMs: 2000, reactionMs: 2000, endWordMs: 2000 } as const;
+/** How fast what waits for the player blinks: on and off every frame. */
+export const STAGE_BLINK_MS = FRAME_MS;
 /**
- * Rock paper scissors (decisions 4, 6a-6c, 10): the word at the start, each round's neutral second and its
- * face shown twice (500 ms each, with 500 ms neutral after each), the flip, the hold, the reaction, the word
- * at the end; six rounds, three lost to succeed.
+ * What every board game has on the stage, per orientation (decision 1b), in stage pixels: the pet's origin
+ * (where its feet stand), the discs from `pips`, `pipStep` apart, on the left, the word's top middle (the
+ * words differ in width) and the top left of the Back button, top right.
+ */
+export const STAGE_LAYOUT: Readonly<
+  Record<Orientation, { pet: Point; pips: Point; pipStep: number; word: Point; back: Point }>
+> = {
+  upright: { pet: [42, 118], pips: [4, 6], pipStep: 9, word: [60, 38], back: [72, 3] },
+  sideways: { pet: [40, 96], pips: [4, 6], pipStep: 9, word: [104, 24], back: [160, 3] },
+};
+/**
+ * Rock paper scissors (decisions 6a-6c): each round's neutral second and its face shown twice (500 ms each,
+ * with 500 ms neutral after each), the flip and the hold; six rounds, three lost to succeed.
  */
 export const RPS = {
-  wordMs: 2000,
   neutralMs: 1000,
   faceMs: 500,
   blinks: 2,
   flipMs: 500,
   holdMs: 1000,
-  reactionMs: 2000,
-  endWordMs: 2000,
   rounds: 6,
   lossesToSucceed: 3,
 } as const;
-/** How fast the cards blink while they wait for a pick: on and off every frame. */
-export const RPS_BLINK_MS = FRAME_MS;
-/**
- * Where things go on the stage, per orientation (decision 1b), in stage pixels: the top-left of each sprite,
- * but the pet's origin (where its feet stand) and the word's top middle (the words differ in width). `raise`
- * lifts the chosen card; the pips go from `pips`, `pipStep` apart, on the left; the Back button is top right.
- */
+/** Its cards' top left corners on the stage: the pet's, the player's three, and how far the chosen one rises. */
 export const RPS_LAYOUT: Readonly<
-  Record<
-    Orientation,
-    {
-      pet: Point;
-      petCard: Point;
-      cards: readonly [Point, Point, Point];
-      raise: number;
-      pips: Point;
-      pipStep: number;
-      word: Point;
-      back: Point;
-    }
-  >
+  Record<Orientation, { petCard: Point; cards: readonly [Point, Point, Point]; raise: number }>
 > = {
-  // Pips at the top left, the Back button top right, the pet in the middle with its card beside it, three cards in a row at the bottom.
+  // The pet's card beside it, three cards in a row at the bottom.
   upright: {
-    pet: [42, 118],
     petCard: [64, 78],
     cards: [
       [7, 152],
@@ -289,14 +281,9 @@ export const RPS_LAYOUT: Readonly<
       [83, 152],
     ],
     raise: 6,
-    pips: [4, 6],
-    pipStep: 9,
-    word: [60, 38],
-    back: [72, 3],
   },
   // The pet and its card on the left half, the cards on the right.
   sideways: {
-    pet: [40, 96],
     petCard: [62, 56],
     cards: [
       [105, 52],
@@ -304,9 +291,73 @@ export const RPS_LAYOUT: Readonly<
       [177, 52],
     ],
     raise: 6,
-    pips: [4, 6],
-    pipStep: 9,
-    word: [104, 24],
-    back: [160, 3],
+  },
+};
+/**
+ * Tic tac toe: the pet's turn (a short pause, then its mark alone for a moment) and how long the winning line
+ * shows; three rounds, two lost to succeed.
+ */
+export const TTT = { rounds: 3, lossesToSucceed: 2, petPauseMs: 500, petShownMs: 500, lineMs: 1000 } as const;
+/** Its board on the stage: the top left of the first square, a square's size, and from one square to the next. */
+export const TTT_LAYOUT: Readonly<Record<Orientation, { board: Point; square: number; step: number }>> = {
+  upright: { board: [22, 126], square: 24, step: 26 },
+  sideways: { board: [116, 30], square: 24, step: 26 },
+};
+/**
+ * Number guessing: the "?" at the start of a round, the "..." after a wrong guess, the number once found; five
+ * rounds, three to succeed, each in three guesses or fewer.
+ */
+export const GUESS = {
+  rounds: 5,
+  roundsToSucceed: 3,
+  numbers: 10,
+  guesses: 3,
+  thinkMs: 1000,
+  answerMs: 1000,
+  foundMs: 1000,
+} as const;
+/** Its places on the stage: the first tile's top left, from one tile to the next and from row to row, and the pet's thought. */
+export const GUESS_LAYOUT: Readonly<
+  Record<Orientation, { tiles: Point; step: number; rowStep: number; thought: Point }>
+> = {
+  upright: { tiles: [4, 130], step: 23, rowStep: 33, thought: [70, 78] },
+  sideways: { tiles: [98, 30], step: 22, rowStep: 33, thought: [65, 54] },
+};
+/**
+ * Mental math: a sum a round (these operations, shuffled), of numbers from 1 to `max` (`maxTimes` when
+ * multiplying); how far off the two wrong cards are; four right answers to succeed; the sum alone before its
+ * cards, then the marked answer.
+ */
+export const MATH = {
+  ops: ['+', '+', '-', '-', '×', '×'],
+  max: 20,
+  maxTimes: 10,
+  near: [1, 3],
+  far: [5, 10],
+  rightToSucceed: 4,
+  sumMs: 500,
+  answerMs: 1000,
+} as const;
+/** Its places on the stage: the blackboard's top left, the three cards', and how far the chosen one rises. */
+export const MATH_LAYOUT: Readonly<
+  Record<Orientation, { board: Point; cards: readonly [Point, Point, Point]; raise: number }>
+> = {
+  upright: {
+    board: [8, 28],
+    cards: [
+      [3, 150],
+      [41, 150],
+      [79, 150],
+    ],
+    raise: 6,
+  },
+  sideways: {
+    board: [99, 24],
+    cards: [
+      [91, 66],
+      [129, 66],
+      [167, 66],
+    ],
+    raise: 6,
   },
 };

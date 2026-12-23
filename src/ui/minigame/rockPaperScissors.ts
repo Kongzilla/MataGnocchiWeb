@@ -1,11 +1,15 @@
 import { randomInt } from '../../sim';
 import type { RngHolder } from '../../sim';
-import { RPS, RPS_BLINK_MS } from '../constants';
+import { RPS, STAGE_BLINK_MS, STAGE_TIMES } from '../constants';
+import type { GameResult } from './game';
+import { cardRowKey } from './keyboard';
+import type { KeyboardPlace } from './keyboard';
+import type { Pip, StageFrame } from './stageScene';
 
 // Rock paper scissors (milestone 11): the board game of part 1. Three of the four faces are dealt to
 // rock, paper and scissors, with no hint of which is which; before each round the pet shows the face
-// of the sign it will play, twice. The player must lose 3 rounds of 6, and the game stops as soon as
-// that is settled. Everything follows from the seed and the picks: the timeline is read from the real
+// of the sign it will play, twice. The player must lose 3 rounds of 6, and all six are always
+// played. Everything follows from the seed and the picks: the timeline is read from the real
 // clock (`realNow`), like the other animations.
 
 export const SIGNS = ['rock', 'paper', 'scissors'] as const;
@@ -39,16 +43,13 @@ export function beats(a: Sign, b: Sign): boolean {
   return BEATEN_BY[a] === b;
 }
 
-export interface RpsPlay {
+/** `cursor` is a card: 0 rock, 1 paper, 2 scissors. */
+export interface RpsPlay extends KeyboardPlace {
   deal: RpsDeal;
   /** Real ms the game started: the word "LOSE!" shows first. */
   startedAt: number;
   /** The player's picks, one per round played, with the real ms of the tap. */
   picks: readonly { sign: Sign; at: number }[];
-  /** The card the keyboard points at (0 rock, 1 paper, 2 scissors), once an arrow was pressed; it stays between rounds. */
-  cursor?: number;
-  /** The keyboard is on the Back button (up arrow); down goes back to the cards. */
-  onBack?: boolean;
 }
 
 export function startRps(seed: number, realNow: number): RpsPlay {
@@ -56,9 +57,8 @@ export function startRps(seed: number, realNow: number): RpsPlay {
 }
 
 export type RpsStep = 'word' | 'hint' | 'pick' | 'reveal' | 'reaction' | 'end' | 'done';
-export type Pip = 'pending' | 'lost' | 'other';
 
-export interface RpsView {
+export interface RpsView extends StageFrame {
   step: RpsStep;
   /** The round being played, from 0. */
   round: number;
@@ -68,38 +68,30 @@ export interface RpsView {
   cardsLit: boolean;
   chosen: Sign | null;
   petCard: 'none' | 'back' | 'flip' | Sign;
-  reaction: 'happy' | 'sad' | null;
-  /** ms since the reaction started, for its pose. */
-  reactionMs: number;
-  pips: readonly Pip[];
   /** The keyboard cursor's card, while the cards wait for a pick and the keyboard isn't on the Back button. */
   cursor: number | null;
-  /** The keyboard is on the Back button, at any step. */
-  backFocused: boolean;
-  word: 'lose' | 'yay' | 'aww' | null;
-  /** Once the game is settled, from its end word on. */
-  result: 'success' | 'failure' | null;
+  /** Once the game is over, from its end word on. */
+  result: GameResult | null;
 }
 
-/** Settled after these picks (lose 3 of 6, stop as soon as it is settled), or null. A tie uses a round. */
-export function rpsResult(deal: RpsDeal, picks: readonly { sign: Sign }[]): 'success' | 'failure' | null {
+/** The result of these picks (lose 3 of 6), or null before the last round. A tie uses a round. */
+export function rpsResult(deal: RpsDeal, picks: readonly { sign: Sign }[]): GameResult | null {
+  if (picks.length < RPS.rounds) return null;
   const losses = picks.filter((p, i) => beats(deal.petSigns[i]!, p.sign)).length;
-  if (losses >= RPS.lossesToSucceed) return 'success';
-  if (losses + RPS.rounds - picks.length < RPS.lossesToSucceed) return 'failure';
-  return null;
+  return losses >= RPS.lossesToSucceed ? 'success' : 'failure';
 }
 
 /** The neutral second, then the face twice, each followed by as long neutral. */
 const HINT_MS = RPS.neutralMs + 2 * RPS.blinks * RPS.faceMs;
 /** From the tap to the next round: the flip, the hold, the reaction. */
-const AFTER_PICK_MS = RPS.flipMs + RPS.holdMs + RPS.reactionMs;
+const AFTER_PICK_MS = RPS.flipMs + RPS.holdMs + STAGE_TIMES.reactionMs;
 
 /** A round's pip shows once the pet's card has turned over. */
 function pips(play: RpsPlay, realNow: number): Pip[] {
   return Array.from({ length: RPS.rounds }, (_, i) => {
     const pick = play.picks[i];
     if (!pick || realNow < pick.at + RPS.flipMs) return 'pending';
-    return beats(play.deal.petSigns[i]!, pick.sign) ? 'lost' : 'other';
+    return beats(play.deal.petSigns[i]!, pick.sign) ? 'good' : 'bad';
   });
 }
 
@@ -115,15 +107,16 @@ export function rpsView(play: RpsPlay, realNow: number): RpsView {
     petCard: 'none',
     reaction: null,
     reactionMs: 0,
+    waitMs: null,
     pips: pips(play, realNow),
     cursor: null,
     backFocused: play.onBack === true,
     word: null,
     result: null,
   };
-  let start = play.startedAt + RPS.wordMs;
+  let start = play.startedAt + STAGE_TIMES.wordMs;
   if (realNow < start) return { ...base, word: 'lose' };
-  // Six rounds always settle the game, so the loop always returns.
+  // The sixth round ends the game, so the loop always returns.
   for (let round = 0; ; round++) {
     const pet = play.deal.petSigns[round]!;
     const pick = play.picks[round];
@@ -134,9 +127,10 @@ export function rpsView(play: RpsPlay, realNow: number): RpsView {
         const face = into >= RPS.neutralMs && slot % 2 === 0 ? play.deal.faces[pet] : 'neutral';
         return { ...base, step: 'hint', round, face };
       }
-      const lit = Math.floor((into - HINT_MS) / RPS_BLINK_MS) % 2 === 1;
+      const waitMs = into - HINT_MS;
+      const lit = Math.floor(waitMs / STAGE_BLINK_MS) % 2 === 1;
       const cursor = play.onBack ? null : (play.cursor ?? null);
-      return { ...base, step: 'pick', round, cardsShown: true, cardsLit: lit, petCard: 'back', cursor };
+      return { ...base, step: 'pick', waitMs, round, cardsShown: true, cardsLit: lit, petCard: 'back', cursor };
     }
     const since = realNow - pick.at;
     const shown: RpsView = { ...base, round, cardsShown: true, chosen: pick.sign };
@@ -148,7 +142,7 @@ export function rpsView(play: RpsPlay, realNow: number): RpsView {
     }
     const result = rpsResult(play.deal, play.picks.slice(0, round + 1));
     if (result) {
-      const ending = since < AFTER_PICK_MS + RPS.endWordMs;
+      const ending = since < AFTER_PICK_MS + STAGE_TIMES.endWordMs;
       const word = ending ? (result === 'success' ? 'yay' : 'aww') : null;
       return { ...base, round, step: ending ? 'end' : 'done', word, result };
     }
@@ -159,11 +153,8 @@ export function rpsView(play: RpsPlay, realNow: number): RpsView {
 /** A pick: only during the pick step, else the same play. */
 export function rpsPick(play: RpsPlay, sign: Sign, realNow: number): RpsPlay {
   if (rpsView(play, realNow).step !== 'pick') return play;
-  return { ...play, picks: [...play.picks, { sign, at: realNow }] };
+  return { ...play, onBack: false, picks: [...play.picks, { sign, at: realNow }] };
 }
-
-/** The keys that move the cursor back or forward along the cards, round the ends. */
-const CURSOR_MOVES: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1 };
 
 /**
  * A key (decision 14 and the reviews of 2026-12-23). Up puts the keyboard on the Back button and down brings it back
@@ -173,23 +164,9 @@ const CURSOR_MOVES: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowRig
  * step, gives the same play.
  */
 export function rpsKey(play: RpsPlay, key: string, realNow: number): RpsPlay | 'cancel' {
-  if (key === 'ArrowUp') return play.onBack ? play : { ...play, onBack: true };
   const picking = rpsView(play, realNow).step === 'pick';
-  if (key === 'ArrowDown') {
-    if (!play.onBack) return play;
-    return picking ? { ...play, onBack: false, cursor: play.cursor ?? 1 } : { ...play, onBack: false };
-  }
-  const enter = key === 'Enter' || key === ' ';
-  if (play.onBack && enter) return 'cancel';
-  if (!picking) return play;
   const number = ['1', '2', '3'].indexOf(key);
-  if (number >= 0) return rpsPick({ ...play, onBack: false }, SIGNS[number]!, realNow);
-  if (play.onBack) return play;
-  const move = CURSOR_MOVES[key];
-  if (move !== undefined) {
-    const cursor = play.cursor === undefined ? 1 : (play.cursor + move + SIGNS.length) % SIGNS.length;
-    return { ...play, cursor };
-  }
-  if (enter && play.cursor !== undefined) return rpsPick(play, SIGNS[play.cursor]!, realNow);
-  return play;
+  if (picking && number >= 0) return rpsPick(play, SIGNS[number]!, realNow);
+  const next = cardRowKey(play, key, SIGNS.length, picking);
+  return next !== 'cancel' && 'pick' in next ? rpsPick(play, SIGNS[next.pick]!, realNow) : next;
 }

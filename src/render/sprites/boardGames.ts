@@ -271,9 +271,9 @@ export const PIP_PENDING = defineSprite({
   ],
 });
 
-/** A round lost (a success): a green tick. */
-export const PIP_LOST = defineSprite({
-  name: 'boardGames.pip.lost',
+/** A round the player succeeded in: a green tick. */
+export const PIP_GOOD = defineSprite({
+  name: 'boardGames.pip.good',
   origin: [0, 0],
   rows: [
     '..LLL..', // 0
@@ -286,9 +286,9 @@ export const PIP_LOST = defineSprite({
   ],
 });
 
-/** A round won or tied: a red cross. */
-export const PIP_OTHER = defineSprite({
-  name: 'boardGames.pip.other',
+/** A round they didn't: a red cross. */
+export const PIP_BAD = defineSprite({
+  name: 'boardGames.pip.bad',
   origin: [0, 0],
   rows: [
     '..RRR..', // 0
@@ -323,6 +323,56 @@ export const WORD_LOSE = defineSprite({
     'kggggggggggk.kkkggggggkkk.kggggggggkkk.kggggggggggk.kggk',
     'kkkkkkkkkkkk...kkkkkkkk...kkkkkkkkkk...kkkkkkkkkkkk.kkkk', // 15
     'kkkkkkkkkkkk...kkkkkkkk...kkkkkkkkkk...kkkkkkkkkkkk.kkkk',
+  ],
+});
+
+/** "GUESS!", at the start of number guessing. */
+export const WORD_GUESS = defineSprite({
+  name: 'boardGames.word.guess',
+  origin: [0, 0],
+  rows: [
+    '..kkkkkkkkkk.kkkk....kkkk.kkkkkkkkkkkk...kkkkkkkkkk...kkkkkkkkkk.kkkk', // 0
+    '..kwwwwwwwwk.kwwk....kwwk.kwwwwwwwwwwk...kwwwwwwwwk...kwwwwwwwwk.kwwk',
+    'kkkwwwwwwwwk.kwwk....kwwk.kwwwwwwwwwwk.kkkwwwwwwwwk.kkkwwwwwwwwk.kwwk',
+    'kwwkkkkkkkkk.kwwk....kwwk.kwwkkkkkkkkk.kwwkkkkkkkkk.kwwkkkkkkkkk.kwwk',
+    'kwwkkkkkkkkk.kwwk....kwwk.kwwkkkkkkkkk.kwwkkkkkkkkk.kwwkkkkkkkkk.kwwk',
+    'kwwk.........kwwk....kwwk.kwwk.........kwwk.........kwwk.........kwwk', // 5
+    'kwwkkkkkkkkk.kwwk....kwwk.kwwkkkkkkk...kwwkkkkkkk...kwwkkkkkkk...kwwk',
+    'kwwkkwwwwwwk.kwwk....kwwk.kwwwwwwwwk...kkkwwwwwwk...kkkwwwwwwk...kwwk',
+    'kwwkkwwwwwwk.kwwk....kwwk.kwwwwwwwwk...kkkwwwwwwkkk.kkkwwwwwwkkk.kwwk',
+    'kwwkkkkkkwwk.kwwk....kwwk.kwwkkkkkkk.....kkkkkkkwwk...kkkkkkkwwk.kwwk',
+    'kwwkkkkkkwwk.kwwk....kwwk.kwwkkkkkkk.....kkkkkkkwwk...kkkkkkkwwk.kwwk', // 10
+    'kggk....kggk.kggk....kggk.kggk.................kggk.........kggk.kkkk',
+    'kggkkkkkkggk.kggkkkkkkggk.kggkkkkkkkkk.kkkkkkkkkggk.kkkkkkkkkggk.kkkk',
+    'kkkggggggggk.kkkggggggkkk.kggggggggggk.kggggggggkkk.kggggggggkkk.kggk',
+    'kkkggggggggk.kkkggggggkkk.kggggggggggk.kggggggggkkk.kggggggggkkk.kggk',
+    '..kkkkkkkkkk...kkkkkkkk...kkkkkkkkkkkk.kkkkkkkkkk...kkkkkkkkkk...kkkk', // 15
+    '..kkkkkkkkkk...kkkkkkkk...kkkkkkkkkkkk.kkkkkkkkkk...kkkkkkkkkk...kkkk',
+  ],
+});
+
+/** "SOLVE!", at the start of mental math. */
+export const WORD_SOLVE = defineSprite({
+  name: 'boardGames.word.solve',
+  origin: [0, 0],
+  rows: [
+    '..kkkkkkkkkk...kkkkkkkk...kkkk.........kkkk....kkkk.kkkkkkkkkkkk.kkkk', // 0
+    '..kwwwwwwwwk...kwwwwwwk...kwwk.........kwwk....kwwk.kwwwwwwwwwwk.kwwk',
+    'kkkwwwwwwwwk.kkkwwwwwwkkk.kwwk.........kwwk....kwwk.kwwwwwwwwwwk.kwwk',
+    'kwwkkkkkkkkk.kwwkkkkkkwwk.kwwk.........kwwk....kwwk.kwwkkkkkkkkk.kwwk',
+    'kwwkkkkkkkkk.kwwkkkkkkwwk.kwwk.........kwwk....kwwk.kwwkkkkkkkkk.kwwk',
+    'kwwk.........kwwk....kwwk.kwwk.........kwwk....kwwk.kwwk.........kwwk', // 5
+    'kwwkkkkkkk...kwwk....kwwk.kwwk.........kwwk....kwwk.kwwkkkkkkk...kwwk',
+    'kkkwwwwwwk...kwwk....kwwk.kwwk.........kwwk....kwwk.kwwwwwwwwk...kwwk',
+    'kkkwwwwwwkkk.kwwk....kwwk.kwwk.........kwwk....kwwk.kwwwwwwwwk...kwwk',
+    '..kkkkkkkwwk.kwwk....kwwk.kwwk.........kwwk....kwwk.kwwkkkkkkk...kwwk',
+    '..kkkkkkkwwk.kwwk....kwwk.kwwk.........kwwkkkkkkwwk.kwwkkkkkkk...kwwk', // 10
+    '........kggk.kggk....kggk.kggk.........kkkggkkggkkk.kggk.........kkkk',
+    'kkkkkkkkkggk.kggkkkkkkggk.kggkkkkkkkkk.kkkggkkggkkk.kggkkkkkkkkk.kkkk',
+    'kggggggggkkk.kkkggggggkkk.kggggggggggk...kkkggkkk...kggggggggggk.kggk',
+    'kggggggggkkk.kkkggggggkkk.kggggggggggk...kkkggkkk...kggggggggggk.kggk',
+    'kkkkkkkkkk.....kkkkkkkk...kkkkkkkkkkkk.....kkkk.....kkkkkkkkkkkk.kkkk', // 15
+    'kkkkkkkkkk.....kkkkkkkk...kkkkkkkkkkkk.....kkkk.....kkkkkkkkkkkk.kkkk',
   ],
 });
 
@@ -617,9 +667,11 @@ export const BOARD_GAMES_SPRITES: readonly Sprite[] = [
   CARD_BACK,
   CARD_FLIP,
   PIP_PENDING,
-  PIP_LOST,
-  PIP_OTHER,
+  PIP_GOOD,
+  PIP_BAD,
   WORD_LOSE,
+  WORD_GUESS,
+  WORD_SOLVE,
   WORD_YAY,
   WORD_AWW,
   ROOM_TILE,

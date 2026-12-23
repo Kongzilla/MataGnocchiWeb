@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   ACTION_IDS,
   BOARD_GAME,
+  BOARD_GAMES,
   MINUTE_MS,
   actionStatus,
   advanceTo,
   bedStatus,
   busyInfo,
   cancelAction,
+  debugWantBoardGame,
   endMinigame,
   goToBed,
   isBusy,
@@ -46,22 +48,62 @@ describe('starting a minigame', () => {
     const rng = s.rng;
     const events = play(s, now);
     expect(drawsBetween(rng, s.rng)).toBe(2); // the game, then the seed
+    const game = s.wantedBoardGame!;
+    expect(BOARD_GAMES).toContain(game);
     expect(s.minigame).toEqual({
       id: 'boardGames',
-      game: 'rockPaperScissors',
+      game,
       seed: expect.any(Number),
       startedAt: now,
     });
-    expect(s.wantedBoardGame).toBe('rockPaperScissors');
     const seed = s.minigame!.seed;
-    expect(events).toEqual([
-      { type: 'minigameStarted', at: now, minigame: 'boardGames', game: 'rockPaperScissors', seed },
-    ]);
+    expect(events).toEqual([{ type: 'minigameStarted', at: now, minigame: 'boardGames', game, seed }]);
     end(s, 'cancelled');
     const again = s.rng;
     play(s);
     expect(drawsBetween(again, s.rng)).toBe(1); // the game it wants is known: only a new seed
     expect(s.minigame!.seed).not.toBe(seed);
+    expect(s.minigame!.game).toBe(game);
+  });
+
+  it('a pet that wants no game draws one of the four, equally likely', () => {
+    const seeds = 4000;
+    const counts = Object.fromEntries(BOARD_GAMES.map((g) => [g, 0]));
+    const start = pet('regular', WELL);
+    for (let seed = 0; seed < seeds; seed++) {
+      const s = structuredClone(start);
+      s.rng = seed;
+      play(s);
+      counts[s.minigame!.game]!++;
+    }
+    expect(Object.keys(counts)).toEqual(['rockPaperScissors', 'ticTacToe', 'numberGuessing', 'mentalMath']);
+    for (const n of Object.values(counts)) {
+      expect(n / seeds).toBeGreaterThan(0.22);
+      expect(n / seeds).toBeLessThan(0.28);
+    }
+  });
+
+  it.each(BOARD_GAMES)('a cancelled game is wanted again, a finished one gives way to a new draw (%s)', (game) => {
+    const s = pet('regular', WELL);
+    s.wantedBoardGame = game;
+    for (let i = 0; i < 3; i++) {
+      play(s);
+      expect(s.minigame!.game).toBe(game);
+      end(s, 'cancelled');
+      expect(s.wantedBoardGame).toBe(game);
+    }
+    play(s);
+    end(s, 'failure');
+    expect(s.wantedBoardGame).toBeNull();
+    const next = new Set<string>();
+    for (let seed = 0; seed < 100; seed++) {
+      const again = structuredClone(s);
+      again.cooldownUntil = {};
+      again.rng = seed;
+      play(again);
+      next.add(again.minigame!.game);
+    }
+    expect(next.size).toBe(BOARD_GAMES.length);
   });
 });
 
@@ -161,6 +203,7 @@ describe('while a minigame runs', () => {
 describe('ending a minigame', () => {
   it.each(['success', 'failure'] as const)('%s: completed, a 1.5 h cooldown, and nothing wanted any more', (result) => {
     const s = pet('regular', WELL);
+    s.wantedBoardGame = 'rockPaperScissors';
     play(s);
     const now = at(s, 1) + 250;
     const events = end(s, result, now);
@@ -186,6 +229,7 @@ describe('ending a minigame', () => {
 
   it('cancelled: nothing happened, and the pet still wants the same game', () => {
     const s = pet('regular', WELL);
+    s.wantedBoardGame = 'rockPaperScissors';
     play(s);
     const { minigame: _game, ...before } = structuredClone(s);
     const events = end(s, 'cancelled');
@@ -211,6 +255,7 @@ describe('ending a minigame', () => {
 
   it('leaving cancels the game, and a tired pet goes to bed', () => {
     const s = pet('regular', { ...WELL, energy: 0.5 });
+    s.wantedBoardGame = 'rockPaperScissors';
     play(s);
     const now = s.lastSeenAt + 400;
     const { events } = setAway(s, now, true);
@@ -262,5 +307,26 @@ describe('ending a minigame', () => {
       return s;
     };
     expect(run(7_000)).toEqual(run(null));
+  });
+});
+
+describe('the debug panel', () => {
+  it('chooses the next game, for one finished game, and leaves a running one alone', () => {
+    const s = pet('regular', WELL);
+    debugWantBoardGame(s, s.lastSeenAt, 'mentalMath');
+    play(s);
+    expect(s.minigame!.game).toBe('mentalMath');
+    const running = structuredClone(s.minigame);
+    debugWantBoardGame(s, s.lastSeenAt, 'ticTacToe');
+    expect(s.minigame).toEqual(running);
+    end(s, 'cancelled');
+    play(s);
+    expect(s.minigame!.game).toBe('ticTacToe');
+    end(s, 'success');
+    expect(s.wantedBoardGame).toBeNull();
+    // Null: back to a random draw.
+    debugWantBoardGame(s, s.lastSeenAt, 'numberGuessing');
+    debugWantBoardGame(s, s.lastSeenAt, null);
+    expect(s.wantedBoardGame).toBeNull();
   });
 });

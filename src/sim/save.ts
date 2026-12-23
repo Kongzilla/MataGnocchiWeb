@@ -7,7 +7,7 @@ import type { GameState } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 32;
+export const SAVE_VERSION = 33;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -219,6 +219,9 @@ const MIGRATIONS: Record<number, Migration> = {
     state.minigame = null;
     state.wantedBoardGame = null;
   },
+  // v32 → v33 (milestone 11, part 2): three more board games. No field changes, but a version 32 build would find
+  // a save that names one of them unreadable; a newer version makes it leave the save alone (3.1).
+  32: () => {},
 };
 
 interface SaveFile {

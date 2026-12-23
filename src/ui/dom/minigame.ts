@@ -8,11 +8,18 @@ import { MinigameHistory } from './minigameHistory';
 // DOM glue of the minigames (spec 9.8): the full-screen stage, its pointer and keys, and the back gesture.
 // The controller decides everything it shows and plays.
 
-/** The keys a minigame uses. The browser doesn't get them while one runs: Space and the arrows would scroll. */
+/** The keys a minigame uses, whichever game runs. The browser doesn't get them while one runs: Space and the arrows would scroll. */
 const KEYS: ReadonlySet<string> = new Set([
   '1',
   '2',
   '3',
+  '4',
+  '5',
+  '6',
+  '7',
+  '8',
+  '9',
+  '0',
   'ArrowUp',
   'ArrowDown',
   'ArrowLeft',

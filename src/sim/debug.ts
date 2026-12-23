@@ -6,7 +6,7 @@ import { trimQueue } from './queue';
 import { advanceTo } from './simulate';
 import { cutToCaps, setStat } from './stats';
 import { syncConditionalTimers } from './timers';
-import type { BarStat, GameState, HairStyle, IllnessStat, PetType, SimEvent } from './types';
+import type { BarStat, BoardGame, GameState, HairStyle, IllnessStat, PetType, SimEvent } from './types';
 
 // Debug tools (spec 1: "a way to set stats and force a pet type"). Development builds only.
 
@@ -73,6 +73,13 @@ export function debugCure(s: GameState, now: number): SimEvent[] {
   s.sneezing = null;
   s.immuneUntil = null;
   if (s.phase === 'alive') syncConditionalTimers(s);
+  return events;
+}
+
+/** The board game the pet wants next (5.6), or null for a random one. A running game goes on. */
+export function debugWantBoardGame(s: GameState, now: number, game: BoardGame | null): SimEvent[] {
+  const events = advanceTo(s, now);
+  s.wantedBoardGame = game;
   return events;
 }
 

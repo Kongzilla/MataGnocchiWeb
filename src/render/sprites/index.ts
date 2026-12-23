@@ -8,6 +8,7 @@ import { BATHING_ANIMATIONS, BATHING_SPRITES } from './bathing';
 import { BIRTHDAY_ANIMATIONS, BIRTHDAY_SPRITES } from './birthday';
 import { BOARD_GAMES_ANIMATIONS, BOARD_GAMES_SPRITES } from './boardGames';
 import { CINEMA, CINEMA_POSE, CINEMA_SPRITES } from './cinema';
+import { DIGIT_SPRITES } from './digits';
 import { DRINKS_POSE, DRINKS_SPRITES, TERRACE_SCENERIES } from './drinks';
 import { FAREWELL_ANIMATIONS, FAREWELL_SCENERIES, FAREWELL_SPRITES } from './farewell';
 import { FONT_SPRITES } from './font';
@@ -27,6 +28,9 @@ import { SIDE_SPRITES } from './side';
 import { SLEEP_ANIMATIONS, SLEEP_SPRITES } from './sleep';
 import { SNEEZE_ANIMATIONS, SNEEZE_DROPS } from './sneeze';
 import { SPA_POSE, SPA_SCENERIES, SPA_SPRITES } from './spa';
+import { MENTAL_MATH_SPRITES } from './mentalMath';
+import { NUMBER_GUESSING_SPRITES } from './numberGuessing';
+import { TIC_TAC_TOE_SPRITES } from './ticTacToe';
 import { TRAIT_SPRITES } from './traits';
 import { VITAMINS_POSE, VITAMINS_SPRITES } from './vitamins';
 import { PARK, PARK_SPRITES, WALK_ANIMATIONS } from './walk';
@@ -64,6 +68,10 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...FAREWELL_SPRITES,
   ...BIRTHDAY_SPRITES,
   ...BOARD_GAMES_SPRITES,
+  ...TIC_TAC_TOE_SPRITES,
+  ...DIGIT_SPRITES,
+  ...NUMBER_GUESSING_SPRITES,
+  ...MENTAL_MATH_SPRITES,
 ];
 export const LIBRARY = buildLibrary(ALL_SPRITES);
 

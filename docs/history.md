@@ -99,5 +99,10 @@ Milestone 9, part 2 (the outings) is done on branch `milestone-9-outings`: from 
 - A minigame isn't a timed action: it can't wait in the queue, time keeps passing, and cancelling means nothing happened. Leaving the page, the phone's back gesture, Escape and 3 min without input cancel it. The pet keeps wanting the same board game until one is finished (save v32).
 - The anorexic pet now blushes like the others, on its hollow cheeks.
 
+## Milestone 11, part 2
+- Milestone 11, part 2 (more board games) is done on branch `milestone-11-more-board-games`: the pet chooses among four games at random (save v33). Tic tac toe: lose 2 rounds of 3 to a pet that plays at random. Number guessing: find its number from 1 to 10 in 3 guesses or fewer, in 3 rounds of 5. Mental math: 4 right answers out of 6.
+- Every game plays all its rounds, rock paper scissors too (it used to stop once settled), and the pet idles while the player chooses.
+- The games share one interface (`GameRules`) and one stage. The debug panel chooses the next game and shows the solution of the running one.
+
 ## Next
-Next: milestone 11, part 2 (the three other board games), then 12 and 13 (`new-features.md`).
+Next: milestones 12 (cooking) and 13 (notifications) (`new-features.md`).
