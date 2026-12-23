@@ -48,7 +48,7 @@ The service worker (spec 9.7), a program of its own, never imported by the game 
 ## `src/ui/`
 The main UI (spec 9). Pure modules (no DOM, no clock), type-checked by `tsconfig.ui.json`.
 
-- `constants.ts`: every UI number: screen positions, icon/bar/pie sizes, head-shake timings, the hatching and farewell lengths (from their poses), the ghost's rise, autosave, page layout, the pixel font's spacing and the minutes-left position; the minigame stage (`STAGE_SIZE`, `STAGE_LAYOUT`, `STAGE_TIMES`, `STAGE_BLINK_MS`, `STAGE_CANCEL_TARGET_CSS`, `MINIGAME_IDLE_CANCEL_MS`), rock paper scissors' timeline (`RPS`) and its places (`RPS_LAYOUT`)
+- `constants.ts`: every UI number: screen positions, icon/bar/pie sizes, head-shake timings, the hatching and farewell lengths (from their poses), the ghost's rise, autosave, page layout, the pixel font's spacing and the minutes-left position; the minigame stage (`STAGE_SIZE`, `STAGE_LAYOUT`, `STAGE_TIMES`, `STAGE_BLINK_MS`, `STAGE_CANCEL_TARGET_CSS`, `MINIGAME_IDLE_CANCEL_MS`), and each board game's numbers and places (`RPS`, `TTT`, `GUESS`, `MATH`, and `*_LAYOUT`)
 - `bars.ts`: `barSegments` with the caps, `barCaps`, `STAT_ROWS` with icons and bar colors
 - `format.ts`: `formatCountdown`, `minutesLeft`, `formatMoney`
 - `pie.ts`: `pieSprite`: the busy clock, generated in 60 steps
@@ -70,6 +70,13 @@ The main UI (spec 9). Pure modules (no DOM, no clock), type-checked by `tsconfig
   - `rockPaperScissors.ts`: the game: `dealRps` (the faces and signs from the seed), `startRps`, `rpsView` (what shows at a real time: word, hint, pick, reveal, reaction, end), `rpsPick`, `rpsKey` (the keys, the Back button's focus), `rpsResult`
   - `session.ts`: `MinigameSession`: what the page knows of the running game (the play, the last input), `syncSession`, `idleExpired`
   - `rpsScene.ts`: `rpsSceneCommands` (the room, the pet's face or reaction, the cards, the cursor, the pips, the word, the Back button), `rpsHit` (what a tap hits)
+  - `ticTacToe.ts`: the game: `startTtt`, `tttView` (the board, whose turn, the winning line), `tttTap`, `tttKey`, `LINES`
+  - `tttScene.ts`: `tttSceneCommands` (the board, the marks, the line), `tttHit`, `TTT_RULES`
+  - `numberGuessing.ts`: the game: `startGuess`, `guessView` (the numbers left, the pet's thought, the dots), `guessNumber`, `guessKey`
+  - `guessScene.ts`: `guessSceneCommands` (the tiles, the thought, the dots), `guessHit`, `GUESS_RULES`
+  - `mentalMath.ts`: the game: `dealMath` (the six sums and their cards), `startMath`, `mathView`, `mathPick`, `mathKey`
+  - `mathScene.ts`: `mathSceneCommands` (the blackboard, the cards), `mathHit`, `MATH_RULES`
+  - `digits.ts`: `textCommands`: numbers and signs in big digits, centred
 - `controller.ts`: `GameController`: owns the state, nav and effects; `update()`, `press()`, `clickScreen()` (the taps on the egg, the ghost), the save policy, `setAway` (the player leaving and returning, 4.5, and a long pause of a visible page counted as away), the lifecycle hooks (the hatching and the farewell wait while the player is away), the running minigame (`stageInput`, `stageCommands`, `endGame`); `subscribe` / `mutate` / `replaceState` for the debug panel
 - `dom/`: the DOM glue:
   - `app.ts`: canvas, HTML controls, loop (start, suspend, resume, stop), layout
@@ -107,7 +114,11 @@ The art.
 - `lifecycle.ts`: the egg (and its squash and stretch), the pop, the grave, the ghost, `pose.egg`, `pose.hatch`, `pose.ghost`
 - `farewell.ts`: the carrying arm, the street and supermarket sceneries, the doors and coin, `pose.farewell`
 - `birthday.ts`: the blowing mouth, the table, the cake, the candles, the smoke, the balloons, `pose.birthday`
-- `boardGames.ts`: the minigame stage (milestone 11): the rock paper scissors cards (with the back and the flip), the round pips, the words (LOSE!, YAY!, AWW), the Back button, the keyboard cursor, the room (wall, floor, lamp, shelf, rug), the sparkles and the tear, `pose.boardGames.stand|happy|sad`
+- `boardGames.ts`: the minigame stage (milestone 11): the rock paper scissors cards (with the back and the flip), the round pips, the words (LOSE!, GUESS!, SOLVE!, YAY!, AWW), the Back button, the keyboard cursor, the room (wall, floor, lamp, shelf, rug), the sparkles and the tear, `pose.boardGames.stand|happy|sad`
+- `ticTacToe.ts`: tic tac toe's board, X, O, free square and winning lines
+- `digits.ts`: the big digits and signs (`digits.*`)
+- `numberGuessing.ts`: the tile, the pet's thought, its arrows and "...", the dot of a guess
+- `mentalMath.ts`: the blackboard, the card and its marked version
 - `sleep.ts`: bed, blanket, Zzz, armchair, `pose.sleep` and `pose.powerNap`
 - `sneeze.ts`: the drops, the breath and the sneeze (put into the trips' stops by `idleTrip.ts`), `pose.idle.sneeze` (depressed) and `pose.sleep.sneeze`
 - `food.ts`: the holding, raised, fork, sip and overhead arms, the food, glass, mug, ketchup and the seven food poses
@@ -136,7 +147,7 @@ The art.
   - `encode.ts`: `encodePng` with the caller's deflate, `crc32`, `encodeSvg`: one crisp rectangle per run of a row
   - `images.ts`: `PREVIEW` layout, `MIDDLE_PET` and `SCREENS`, made-up pets through the debug setters and `startAction` or `goToBed`, `screenRaster` from `sceneLayers` (night filter included), `petRaster`, `previewLayout`, `previewRaster`, `ICONS`, `iconRaster` (the favicon), `appIconRaster` (the app icon: the pet as big as a round crop allows), `previewFiles`
 - `public/`: copied as is into `dist`: `og-image.png`, `favicon.svg` and the app icon (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`), written by `npm run images` and committed; `manifest.webmanifest` (spec 9.7), written by hand
-- `gallery.html`, `src/gallery/main.ts`: sprite gallery (development only): the Board games section first (rock paper scissors played on both stages, upright and sideways, with the pointer and the keys; the reactions; every type's game faces), then composer with the pose player (pose picker, the lifecycle poses, the Art variants and the idle trips included, play/pause, time scrubber, head shake), combinations matrix (every type × a few looks, blushing and wired ones included, at the player's pose and time), animations, sceneries, sprites with anchors, palette; scale and background selectors
+- `gallery.html`, `src/gallery/main.ts`: sprite gallery (development only): the Board games section first (any of the four games, played on both stages, upright and sideways, with the pointer and the keys; the reactions; every type's game faces), then composer with the pose player (pose picker, the lifecycle poses, the Art variants and the idle trips included, play/pause, time scrubber, head shake), combinations matrix (every type × a few looks, blushing and wired ones included, at the player's pose and time), animations, sceneries, sprites with anchors, palette; scale and background selectors
 
 ## Build and scripts
 - `netlify.toml`: Netlify deploy (Node 22, runs `npm run build`, publishes `dist`). Production (`main`) is the game only. Branch deploys and deploy previews set `VITE_GALLERY=1`, so they also get the gallery and the debug tools.
@@ -181,7 +192,9 @@ Vitest.
   - `drinks.test.ts` covers the evening on the terrace (the order of events, the glasses, the faces of all three, the head shake)
   - `lifecycle.test.ts` covers the 5g poses (the wobble on the ground, the hatch jump, the ghost over the grave, the farewell's shots, carry, doors, coin and set-down, the street's seamless scrolling)
   - `completeness.test.ts` walks every type × status preset × age stage × situation (egg, farewell, ghost, idle, bed, each action; plus the hatching) and checks every requested sprite, pose and scenery (each frame's) exists, apart from `NOT_DRAWN_YET` (which must match exactly, and is empty since 5f) and the commented `FALLBACKS`
-- `tests/ui/*.test.ts` cover the UI's pure modules (`birthdayBar.test.ts`: the bar's line, tick and dot) and the controller (the birthdays in `controller.test.ts`; `tests/ui/helpers.ts`: `harness` with a fake game clock, a fake real clock and recorded saves; `deadPet`, `departedPet`), plus the ui purity and import-direction rules (`purity.test.ts`); `minigame-stage.test.ts` (the stage's orientation, scale and place in the page, `toStage`), `minigame-session.test.ts` (the session and the 3 min without input), `minigame-history.test.ts` (the back gesture, with a fake history), `rock-paper-scissors.test.ts` (the deal, the timeline, picks, the result, the keyboard) and `rps-scene.test.ts` (the hits, the Back button's target, every orientation fits, the cursor)
+- `tests/ui/*.test.ts` cover the UI's pure modules (`birthdayBar.test.ts`: the bar's line, tick and dot) and the controller (the birthdays in `controller.test.ts`; `tests/ui/helpers.ts`: `harness` with a fake game clock, a fake real clock and recorded saves; `deadPet`, `departedPet`), plus the ui purity and import-direction rules (`purity.test.ts`); `minigame-stage.test.ts` (the stage's orientation, scale and place in the page, `toStage`), `minigame-session.test.ts` (the session and the 3 min without input), `minigame-history.test.ts` (the back gesture, with a fake history), `rock-paper-scissors.test.ts` (the deal, the timeline, picks, the result, the keyboard) and `rps-scene.test.ts` (the hits, the Back button's target, every orientation fits, the cursor, the whole game's look)
+  - `minigame-game.test.ts`: what every board game must do, whichever runs
+  - `tic-tac-toe.test.ts`, `number-guessing.test.ts`, `mental-math.test.ts`: each game's rules, timeline and keys; `ttt-scene.test.ts`, `guess-scene.test.ts`, `math-scene.test.ts`: its scene and hits; `stage.ts`: what the scene tests share
 - `tests/preview/preview.test.ts` covers the raster, the PNG encoding (CRC, chunks, pixels decoded back with `node:zlib`), the preview's layout and pets, the committed `public/og-image.png`'s size, the SVG encoding and the icons (the app icon's safe circle, the committed files equal to what the script writes), the manifest, and that the game never imports `src/preview/`, which stays pure
 
 ## Git, CI and Claude Code

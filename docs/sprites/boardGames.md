@@ -1,6 +1,6 @@
 # Board games: the minigame stage
 
-The art of milestone 11 (`sprites/boardGames.ts`), agreed with the user on 2026-12-23 (the questions page). It is drawn on the full-screen stage of a minigame, not on the 160×144 game screen.
+The art of milestone 11 (`sprites/boardGames.ts`, and a file per game added in part 2), agreed with the user on 2026-12-23 (the questions page). It is drawn on the full-screen stage of a minigame, not on the 160×144 game screen.
 
 ## The stage and its room
 - **The room (decision 3, picked at the review of 2026-12-23 over bold stripes and six other wallpapers):** a cosy game night. `STAGE_SCENE` (`render/constants.ts`) names its `fill` (`J`, the color behind it all), its wall `tile` (repeated over the whole stage, and around it to the window's edges and under the notch, like the floor; `around` in `stageScene.ts`), its `floor` tile (repeated from just above the pet's feet down), the floor's `edge` (a strip along its top) and its `props` (behind the pet, placed from its origin).
@@ -31,7 +31,7 @@ The art of milestone 11 (`sprites/boardGames.ts`), agreed with the user on 2026-
 
 ## The keyboard cursor
 - `boardGames.cursor` (added at the review of 2026-12-23, with the arrow keys): a small yellow arrow pointing down, centred 1 px above the card the left and right arrows point at, shown only while the cards wait for a pick and the keyboard isn't on the Back button.
-- The up arrow puts the keyboard on the Back button, at any step: the button turns yellow (`{ w: 'y', g: 't' }`, the cursor's colors) and the card cursor hides. The down arrow brings it back to the card it left (the middle one if none yet). Enter or Space on the button cancels the game, like a tap.
+- The up arrow puts the keyboard on the Back button (when it answers: spec 9.8): the button turns yellow (`{ w: 'y', g: 't' }`, the cursor's colors) and the card cursor hides. The down arrow brings it back to the card it left (the middle one if none yet). Enter or Space on the button cancels the game, like a tap.
 
 ## Tic tac toe (`sprites/ticTacToe.ts`)
 - **The board** (`ticTacToe.board`, 84×84): a white card with a `k` outline and 2-px grey lines (the user's choice, after trying black); squares of 24×24, 26 apart (`TTT_LAYOUT`), the first one 4 px in from the board's corner.
