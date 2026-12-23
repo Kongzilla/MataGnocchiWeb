@@ -93,5 +93,11 @@ Milestone 9, part 2 (the outings) is done on branch `milestone-9-outings`: from 
 - The influencer, the fourth job, from the adult cake (8 min, 1 h cooldown, 0.5 Hunger and 0.5 Hygiene): it pays floor(Fame), then one roll goes viral (+1), climbs (+0.5), gets a bad buzz (−0.5, from Fame 1) or does nothing; at Fame 5, burnout costs 0.5 Happiness. Busking can raise the Fame too, 5% + 2% per 0.5 Art.
 - The stream at a gaming desk, at home below Fame 2, with a ring light and LED panels from 2, in a studio from 4; its result back home (thumbs and subscribers, stars when it goes viral). From Fame 3 the busking crowd films the pet; at 5 it wears sunglasses at the restaurant and the drinks.
 
+## Milestone 11, part 1
+- Milestone 11, part 1 (board games) is done on branch `milestone-11-board-games`: the Board games item, from birth, the first minigame. The player plays with the pet, full screen, for as long as the game takes: +1 Happiness, +1.5 on a success, half a point past a type's cap at most, with a 1.5 h cooldown (1 h at first).
+- Rock paper scissors: lose 3 rounds of 6 by finding out which of the pet's faces goes with which sign. It is played with taps or keys on a pixel stage, upright or sideways, in a game-night room that runs to the window's edges.
+- A minigame isn't a timed action: it can't wait in the queue, time keeps passing, and cancelling means nothing happened. Leaving the page, the phone's back gesture, Escape and 3 min without input cancel it. The pet keeps wanting the same board game until one is finished (save v32).
+- The anorexic pet now blushes like the others, on its hollow cheeks.
+
 ## Next
-Next: milestones 11 to 13 (`new-features.md`).
+Next: milestone 11, part 2 (the three other board games), then 12 and 13 (`new-features.md`).

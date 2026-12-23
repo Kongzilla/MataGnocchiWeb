@@ -147,3 +147,33 @@ export const FAME_LOOKS = {
   sunglassesFrom: 5,
   sunglassesOn: ['restaurant', 'drinks'],
 } as const;
+
+/** A prop of the minigame stage's room, placed from the pet's origin (where its feet stand), in stage pixels. */
+export interface StageProp {
+  id: string;
+  at: readonly [number, number];
+}
+
+/**
+ * The minigame stage's scene (milestone 11, decision 3, picked at the review of 2026-12-23: the room, with the
+ * light wallpaper): `fill` is the color behind it all, `tile` repeats over the wall, `floor` repeats from just
+ * above the pet's feet down, under its `edge` strip, all three to the edges of the window (spec 9.8), and `props` (back to front, behind the pet) are placed
+ * from its origin.
+ */
+export const STAGE_SCENE: {
+  fill: PaletteKey;
+  tile: string;
+  floor: string;
+  edge: string;
+  props: readonly StageProp[];
+} = {
+  fill: 'J',
+  tile: 'boardGames.room.tile',
+  floor: 'boardGames.room.floor',
+  edge: 'boardGames.room.edge',
+  props: [
+    { id: 'boardGames.room.shelf', at: [30, -44] },
+    { id: 'boardGames.room.lamp', at: [-32, 0] },
+    { id: 'boardGames.room.rug', at: [0, 2] },
+  ],
+};

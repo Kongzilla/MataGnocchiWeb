@@ -165,7 +165,7 @@ export const CHEEKS_ROUND_PLAIN = defineSprite({
   ],
 });
 
-/** Anorexic: no blush, a shaded hollow under each cheekbone (rows 18-20). */
+/** Anorexic: a shaded hollow under each cheekbone (rows 18-20), without the blush. */
 export const CHEEKS_HOLLOW = defineSprite({
   name: 'cheeks.hollow',
   origin: [6, 0],
@@ -173,6 +173,17 @@ export const CHEEKS_HOLLOW = defineSprite({
     's..........s',
     's..........s',
     '.s........s.',
+  ],
+});
+
+/** Anorexic, blushing (Happiness ≥ 3): the pink on rows 18-19, just outside each hollow, at the blush's outer columns. */
+export const CHEEKS_HOLLOW_BLUSH = defineSprite({
+  name: 'cheeks.hollow.blush',
+  origin: [7, 0],
+  rows: [
+    'ps..........sp',
+    'ps..........sp',
+    '..s........s..',
   ],
 });
 
@@ -565,6 +576,7 @@ export const TRAIT_SPRITES: readonly Sprite[] = [
   CHEEKS_ROUND,
   CHEEKS_ROUND_PLAIN,
   CHEEKS_HOLLOW,
+  CHEEKS_HOLLOW_BLUSH,
   TRAIT_GLASSES,
   TRAIT_GLASSES_WIDE,
   TRAIT_SUNGLASSES,

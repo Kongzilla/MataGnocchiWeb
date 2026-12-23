@@ -145,6 +145,17 @@ export const ACTION_IDS = [
 ] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
+/** The minigames (5.1): played by the player for as long as they take, so never a timed action. */
+export const MINIGAME_IDS = ['boardGames'] as const;
+export type MinigameId = (typeof MINIGAME_IDS)[number];
+
+/** The games of the Board games item (5.6). The pet picks one. */
+export const BOARD_GAMES = ['rockPaperScissors'] as const;
+export type BoardGame = (typeof BOARD_GAMES)[number];
+
+/** What the menu can start: a timed action or a minigame. */
+export type ChoiceId = ActionId | MinigameId;
+
 /** How a stream went (5.8): its one roll, or null (nothing happened). */
 export type FameResult = 'viral' | 'climb' | 'badBuzz';
 
@@ -169,6 +180,19 @@ export interface ActiveAction {
   bathSteps: number;
   /** Manual labor only: coins taken off the pay, from the Energy at the start (5.8). */
   laborPayMalus: number;
+}
+
+/** How a minigame ended (5.1). Cancelled: by the player, by leaving, or left alone too long: nothing happened. */
+export type MinigameResult = 'success' | 'failure' | 'cancelled';
+
+/** The minigame in progress (5.1). It has no end time: the player's own end or cancel stops it. */
+export interface RunningMinigame {
+  id: MinigameId;
+  game: BoardGame;
+  /** Everything random in the game follows from it: a new one at every start. */
+  seed: number;
+  /** Wall-clock ms. */
+  startedAt: number;
 }
 
 export interface GameState {
@@ -213,13 +237,17 @@ export interface GameState {
   birthdaysCelebrated: number;
   /** The action in progress (the pet is busy), or null. */
   action: ActiveAction | null;
+  /** The minigame in progress (the pet is busy too), or null. Never at the same time as `action`. */
+  minigame: RunningMinigame | null;
+  /** The board game the pet wants (5.6), or null: drawn at a start, kept on a cancel, cleared once completed. */
+  wantedBoardGame: BoardGame | null;
   /**
    * What waits for the running action to end, or for the pet to wake up, the next one first (5.1): at
    * most `queueSlots`. Empty before the adult cake, and once dead or departed.
    */
   queue: QueueItem[];
-  /** Wall-clock ms at which each action's cooldown ends. Missing = no cooldown. */
-  cooldownUntil: Partial<Record<ActionId, number>>;
+  /** Wall-clock ms at which each action's or minigame's cooldown ends. Missing = no cooldown. */
+  cooldownUntil: Partial<Record<ChoiceId, number>>;
   /** Wall-clock ms of the last cake that got the +0.5 Happiness bonus (once per 6 h). */
   cakeBonusAt: number | null;
   /** Wall-clock ms of the last salad that got the +0.5 Health bonus (once per 6 h). */
@@ -286,8 +314,8 @@ type NumericField = {
 
 /**
  * The top-level `GameState` fields that hold wall-clock ms (a time, a time or null, or a list of
- * times), all moved back when the clock moves back (3.1). `action`, `cooldownUntil`, `sneezing` and
- * `lastSeenAt` are handled on their own. A test checks every field of the state is classified.
+ * times), all moved back when the clock moves back (3.1). `action`, `minigame`, `cooldownUntil`,
+ * `sneezing` and `lastSeenAt` are handled on their own. A test checks every field of the state is classified.
  */
 export const WALL_CLOCK_FIELDS = [
   'eggStartedAt',
@@ -365,6 +393,24 @@ export type SimEvent =
   | { type: 'actionUnqueued'; at: number; action: QueueItem; cause: UnqueueCause }
   /** Its turn came and the pet couldn't do it (5.1). `headShake`: false while the player is away. */
   | { type: 'queueRefused'; at: number; action: QueueItem; reason: RefusalReason; headShake: boolean }
+  | { type: 'minigameStarted'; at: number; minigame: MinigameId; game: BoardGame; seed: number }
+  /** `changes`: how each stat changed through the game's own effects (before any collapse). */
+  | {
+      type: 'minigameCompleted';
+      at: number;
+      minigame: MinigameId;
+      game: BoardGame;
+      success: boolean;
+      changes: Partial<Record<StatKey, number>>;
+    }
+  | { type: 'minigameCancelled'; at: number; minigame: MinigameId; game: BoardGame }
+  | {
+      type: 'minigameInterrupted';
+      at: number;
+      minigame: MinigameId;
+      game: BoardGame;
+      cause: 'diedOfHealth' | 'departed';
+    }
   | { type: 'bathStep'; at: number; step: number; hygiene: number }
   /** `fitnessLoss`: 0 for a free overeat (the first of a pair, 4.2). */
   | { type: 'overate'; at: number; fitnessLoss: number };
@@ -390,6 +436,8 @@ export type RefusalReason =
   | 'asleep'
   | 'cooldown'
   | 'not-busy'
+  /** The minigame to end isn't running (5.1): none is, or another one has started since. */
+  | 'not-playing'
   /**
    * The queue (5.1): no free slot; already running or waiting, and too soon to do again; nothing to remove.
    */

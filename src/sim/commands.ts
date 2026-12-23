@@ -7,14 +7,25 @@ import {
   startNextQueued,
   statusRefusal,
 } from './actions';
+import { isMinigame } from './conditions';
 import { TIRED_WAKE_HAPPINESS, TIRED_WAKE_MAX_ENERGY, WAKE_MIN_ENERGY } from './constants';
 import { seeSneezing } from './illness';
 import { birthdayPending, hatch, lookStage, startNextGeneration } from './lifecycle';
+import { beginMinigame, finishMinigame } from './minigames';
 import { advanceTo } from './simulate';
 import { checkAwayBedtime, enterBed, leaveBed } from './sleep';
 import { changeStat } from './stats';
 import { syncConditionalTimers } from './timers';
-import type { ActionId, CommandResult, GameState, PetType, QueueItem, RefusalReason, SimEvent } from './types';
+import type {
+  ChoiceId,
+  CommandResult,
+  GameState,
+  MinigameResult,
+  PetType,
+  QueueItem,
+  RefusalReason,
+  SimEvent,
+} from './types';
 
 // Player commands. Each one first catches the simulation up to `now`, then applies.
 
@@ -31,6 +42,7 @@ const NO_HEAD_SHAKE: ReadonlySet<RefusalReason> = new Set<RefusalReason>([
   'not-enough-money',
   'too-young',
   'not-busy',
+  'not-playing',
   'queue-full',
   'already-queued',
   'not-queued',
@@ -95,13 +107,14 @@ export function wakeUp(s: GameState, now: number): CommandResult {
 
 /**
  * Start an action (section 5), or add it to the queue while an adult is busy or in bed (5.1). Costs and effects
- * apply when it completes.
+ * apply when it completes. A minigame starts too, but never waits: `endMinigame` ends it.
  */
-export function startAction(s: GameState, now: number, id: ActionId): CommandResult {
+export function startAction(s: GameState, now: number, id: ChoiceId): CommandResult {
   const events = advanceTo(s, now);
   const status = actionStatus(s, now, id);
   if (status.kind !== 'available') return refuse(statusRefusal(status), events);
-  if (joinsQueue(s)) enqueue(s, now, id, events);
+  if (isMinigame(id)) beginMinigame(s, id, now, events);
+  else if (joinsQueue(s)) enqueue(s, now, id, events);
   else beginAction(s, id, now, events);
   return { ok: true, events };
 }
@@ -139,8 +152,20 @@ export function cancelAction(s: GameState, now: number, shownStart?: number): Co
 }
 
 /**
+ * End the running minigame (5.1) with its result: the player finished it, or cancelled it. `startedAt` is
+ * the start of the game the player saw: if it has ended since, nothing happens.
+ */
+export function endMinigame(s: GameState, now: number, startedAt: number, result: MinigameResult): CommandResult {
+  const events = advanceTo(s, now);
+  if (s.phase !== 'alive') return refuse('not-alive', events);
+  if (s.minigame?.startedAt !== startedAt) return refuse('not-playing', events);
+  finishMinigame(s, now, result, events);
+  return { ok: true, events };
+}
+
+/**
  * The player leaves (`away` true: the page is hidden or closed) or returns (false). Never refused.
- * Leaving puts a tired pet to bed at once (Energy ≤ 0.5, awake, not busy, 4.5), and an action held by
+ * Leaving cancels a running minigame (5.1), puts a tired pet to bed at once (Energy ≤ 0.5, awake, not busy, 4.5), and an action held by
  * a waiting cake (8.5) starts then (5.1). Returning lets an illness on its way strike (4.10).
  */
 export function setAway(s: GameState, now: number, away: boolean): CommandResult {
@@ -148,6 +173,7 @@ export function setAway(s: GameState, now: number, away: boolean): CommandResult
   s.away = away;
   if (!away) seeSneezing(s, now);
   if (away && s.phase === 'alive') {
+    finishMinigame(s, now, 'cancelled', events);
     checkAwayBedtime(s, now, events);
     syncConditionalTimers(s);
     startNextQueued(s, now, events);

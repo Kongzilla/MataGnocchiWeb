@@ -14,6 +14,7 @@ export {
   startAction,
   unqueueAction,
   cancelAction,
+  endMinigame,
   setAway,
   isHeadShake,
 } from './commands';
@@ -56,6 +57,7 @@ export {
 export {
   isAsleep,
   isBusy,
+  isMinigame,
   healthRegenAmount,
   currentPeriod,
   inCoffeeRush,
@@ -65,6 +67,7 @@ export {
 } from './conditions';
 export { buskingFameChance, streamChances, streamResult, FAME_CHANGE } from './fame';
 export { queueSlots } from './queue';
+export { nextUint32, randomInt, type RngHolder } from './rng';
 export { energyCap, energyCapAt, hungerMax, hungerMaxAt, illnessCap, statShown } from './stats';
 export { timerInfo, ALL_TIMERS, type TimerInfo } from './timers';
 export { serialize, deserialize, readSave, SAVE_VERSION, type ReadSave } from './save';

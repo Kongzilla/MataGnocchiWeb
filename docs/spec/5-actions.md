@@ -32,6 +32,15 @@
 - The player can remove a waiting action. A choice made on a picture that has just changed does nothing: removing a waiting action at the moment the running one ends never removes another, and neither does Cancel stop the one that has just started.
 - Sleep the player didn't choose (a collapse, random sleep, the away bedtime), death and leaving **clear** the queue. Going to bed, waking up and a power nap don't.
 - Intelligence dropping below 4 removes the second one at that moment.
+- A minigame can't be queued, and nothing can be queued while one runs (below).
+
+**Minigames** (the board games, 5.6): the player plays with the pet, full screen, for as long as the game takes.
+- The pet is **busy**, like during an action: the menu and the bed are unavailable, at every age. It starts only when the pet is free, with nothing waiting in the queue, and is refused and greyed out like an action (5.2).
+- It has no duration, so no coffee haste and no Happiness pace (5.6), and **time keeps passing**: the stats go down as usual.
+- Its effects and its cooldown come when the game is finished, whether the player succeeds or fails.
+- **Cancelling it means nothing happened:** no cost, no effect, no cooldown. Starting again at once is a free retry. This holds until the game closes by itself, even once its result is known, won or lost: the reward is for staying to the end. Leaving or closing the game cancels it, and so do 3 min (game time) without any input from the player. A save loaded with a minigame running cancels it too.
+- A collapse (4.5, `4-passive.md`) and a birthday cake (8.5, `8-lifecycle.md`) wait for its end, cancelled or not. A death interrupts it: nothing happened. An illness on its way strikes as usual (4.10, `4-passive.md`), and the game goes on.
+- What is random in the game is new at every start, a retry included.
 
 ### 5.2 Unavailable actions
 | Reason | Behavior |
@@ -43,7 +52,7 @@
 
 **Food (the restaurant included, 5.9) is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ its cap (its Happiness, never below 2, 4.2, `4-passive.md`), OR (ill, meals only) Hunger at the most its illness allows (3, 4.10, `4-passive.md`).
 
-**Other refusals (head shake):** power nap at Energy ≥ 4 (≥ 1 during a coffee rush, 4.5, `4-passive.md`), doctor and hospital at Health 5 (not an ill pet, nor for the doctor a sneezing one), therapy at Happiness 5, or at the most an illness allows (3, 4.10, `4-passive.md`), video games for the artistic type, working out at Hunger < 2 (every type, 4.6, `4-passive.md`), reading, video games, arts and meditation for the active type at Energy > 3 ("too energetic"), activities, work and outings at Hygiene 0 (artistic: except arts and busking, see 4.4, `4-passive.md`), going to bed at Energy ≥ 3 (≥ 1 during a coffee rush), waking up (or cancelling a power nap) at Energy 0.
+**Other refusals (head shake):** power nap at Energy ≥ 4 (≥ 1 during a coffee rush, 4.5, `4-passive.md`), doctor and hospital at Health 5 (not an ill pet, nor for the doctor a sneezing one), therapy at Happiness 5, or at the most an illness allows (3, 4.10, `4-passive.md`), video games for the artistic type, working out at Hunger < 2 (every type, 4.6, `4-passive.md`), reading, video games, board games, arts and meditation for the active type at Energy > 3 ("too energetic"), activities, work and outings at Hygiene 0 (artistic: except arts and busking, see 4.4, `4-passive.md`), going to bed at Energy ≥ 3 (≥ 1 during a coffee rush), waking up (or cancelling a power nap) at Energy 0.
 
 A cooldown is checked first, then the money, then these refusals: a button on cooldown is greyed out even if the action would also be refused, and so is a button the pet can't afford (a burger at Hunger 5 with no money is greyed out, not a head shake). Type refusals are checked before the Hygiene-0 refusal.
 
@@ -116,13 +125,14 @@ All-or-nothing: cancelling has no effect.
 |---|---|---|---|---|
 | Reading | 12 min | 4 h | +0.5 Intelligence, +0.5 Happiness | Reads in the armchair, turning a page every 2 s, a thought bubble showing what the book is about |
 | Video games | 6 min | 1.5 h | One roll at completion: 40% +1.5 Happiness, 60% +1 (nerd: see 6, `6-types.md`). The type caps apply | Sits in a gaming chair with a controller, in front of a slowly flashing screen |
+| Board games | As long as the player plays | 1.5 h | A minigame (5.1), from birth. +1 Happiness, +0.5 more if the player succeeds, see below. Restarts the old pet's Intelligence decay (4.7, `4-passive.md`). Free, no other effect | Full screen, see below |
 | Working out | 10 min | 6 h (4 h after a burger, 5.3) | +0.5 Fitness (see 4.6, `4-passive.md`), Energy, Hunger and Hygiene costs by Fitness and type (4.6, `4-passive.md`). Resets the fitness decay timer. Refused at Hunger < 2 | Loops between pull-ups, bench press and treadmill |
 | Arts | 8 min | 2 h | A chance of +0.5 Art that drops as Art rises (one roll at completion, see below). No costs (no Energy), no Happiness, no Intelligence, no coins (except the type rolls of 6, `6-types.md`) | Loops between playing the guitar and painting |
 | Go for a walk | 3 min | 1 h | A chance of +1 Happiness, else +0.5 at most once per 3 h (one roll at completion, see below). No costs, no Fitness, not exercise (4.6, `4-passive.md`) | The gnocchi is seen from the side, walking in a park. Trees, flowers, rocks and benches scroll past in both the background and the foreground |
 | Gardening | 6 min | 2 h | Only from the old birthday cake (8.5, `8-lifecycle.md`): before it, the menu doesn't show it. +0.5 Health, +0.5 Happiness. No costs, not exercise (4.6, `4-passive.md`) | Waters and digs in a garden full of plants, see below |
 | Meditation | 20 min | 3 h | Only from the old birthday cake, like gardening. +1 Health, +1 Happiness, past the depressive and hyperphagic caps (6, `6-types.md`). Restarts the old pet's Intelligence decay (4.7, `4-passive.md`). No costs | Sits cross-legged on a cushion, floating up a little now and then, see below |
 
-**Happiness changes how long an activity takes** (not work, and never the cooldowns). It is measured when the activity starts, and applied after the type durations (6, `6-types.md`: the nerd's +5 min, the active type's 3-min workout, the artistic type's 15-min arts): at Happiness ≥ 4 the duration is × 0.75, rounded down to a whole minute; at Happiness < 2 it is × 1.3, rounded up. The coffee haste (5.1) then halves the result. In minutes, without it:
+**Happiness changes how long an activity takes** (not work, never the cooldowns, nor the board games, which have no duration). It is measured when the activity starts, and applied after the type durations (6, `6-types.md`: the nerd's +5 min, the active type's 3-min workout, the artistic type's 15-min arts): at Happiness ≥ 4 the duration is × 0.75, rounded down to a whole minute; at Happiness < 2 it is × 1.3, rounded up. The coffee haste (5.1) then halves the result. In minutes, without it:
 
 | Activity | Happiness < 2 | Happiness 2 to 3.5 | Happiness ≥ 4 | Nerd, < 2 | Nerd, 2 to 3.5 | Nerd, ≥ 4 |
 |---|---|---|---|---|---|---|
@@ -149,6 +159,16 @@ Art 5 is the maximum: the roll is still made (below), at the same chance as 4.5 
 
 Random rolls use the seeded RNG. A roll is always made, even when it can't change anything (for example Art already 5). An action's own roll (video games, arts, walk) is drawn first, then the type's extra activity roll (depressive or nerd, see 6, `6-types.md`).
 
+**Board games:** a minigame (5.1) in which the player plays against the pet, which counts as an activity: the refusals (5.2) and the types' extra rolls (6, `6-types.md`) apply.
+- **The gain** comes once the game is finished, won or not: +1 Happiness, or +1.5 if the player succeeds. It goes past a type's Happiness cap by 0.5 at most (depressive 3.5, hyperphagic 4.5), and the whole gain stops there. The illness's cap still wins (4.10, `4-passive.md`). Then comes the type's extra roll.
+- **The pet chooses the game,** at random among those that exist (for now, rock paper scissors). If the player cancels, it wants the same one next time, after a sleep, a birthday or a reload too. Once a game is finished, it wants none. A new pet starts with none.
+
+**Rock paper scissors:** the player must **lose** 3 rounds out of 6.
+- **The faces:** 3 of the 4 game faces (depressed, happy, tired, wired) are drawn at the start, each tied to one sign for the whole game. The player isn't told which means which: finding out is the game. The pet's sign is drawn each round, all three equally likely.
+- **A round:** the pet is neutral for 1 s, shows the face of the sign it will play for 0.5 s, twice, each time followed by 0.5 s neutral. Then the three cards show, blinking together, until the player picks one: earlier taps do nothing, and a round takes only one pick. The card rises, the pet's card flips (0.5 s), stays for 1 s, and the pet reacts for 2 s: happy if the player lost the round, sad otherwise.
+- **A tie** uses up a round, and the pet is sad.
+- **The game stops** as soon as it is settled: at the third loss (success), or once 3 losses are out of reach (failure).
+
 **What they look like** (nothing covers the eyes or the mouth; furniture stays still in the head shake):
 - **Reading** (24 s loop): the pet sits in the power nap's red armchair (5.4), raised like in the nap, an open book on its lap, lying flat, wider than the body, held by its outer edges, the hands over it. The book is slim: one row of pages at the edges, three near the spine, a grey crease in the middle, a blue cover. Every 2 s a page turns: it peels up at the right edge, arches over the spine to the right, then to the left, then a rest. The page is 2 px thick, white with a grey underside, no outline, and never rises above the mouth. The pet blinks every 8 s. Every 6 s a thought rises from the head, up and to the right: a dot, a second dot, then a thought bubble (a white ellipse with an outline, like therapy's) showing what the book is about for 4 s, then the bubble pops (short strokes bursting out) and a pause. The thought never touches the pet, its hair or its accessories, and stays clear of the bars and the busy clock. No reading glasses (the nerd keeps its own). The cane is put aside. The four topics, in order:
   - **Science:** E=mc² in blue ink beside a round flask of green liquid; a bubble rises from its neck every other frame.
@@ -156,6 +176,10 @@ Random rolls use the seeded RNG. A roll is always made, even when it can't chang
   - **Love story:** a couple dancing the tango, cheek to cheek, their joined hands held out: her in a red dress, him in a black suit. Her back leg stretches out on the floor, then kicks up behind her. Beside them, a heart cracks, breaks in two, cracks again as it mends, and is whole again with two yellow sparkles.
   - **Fairy tale:** a knight in silver armor and a blue surcoat with a gold belt, a red plume, his lance raised with a red pennant, gallops a bay horse (black mane, tail and lower legs; a blue saddle cloth with a gold trim) toward a castle on a green hill; the castle's flag flaps.
 - **Video games:** the pet sits in a black racing chair with red stripes (the headrest above its head, a star base on wheels), a controller seen from above in both hands, grips toward it, a button lit every other frame. A flat TV on a low wooden cabinet stands at the right, its right side nearer and taller. The screen changes color every 1 s (blue, green, purple, light blue) with a little game on it, and a dotted patch of the same light sits on the floor. The pet leans 1 px left once and blinks once per 4 s loop.
+- **Board games:** on the full-screen stage of the minigames (9.8, `9-interface.md`), a cosy game-night room: a light wallpaper with small olive diamonds, a wooden floor, a shelf with game boxes, a floor lamp and a violet rug. The pet stays visible all along.
+  - **Rock paper scissors:** three white cards with bold pictures and no text (a grey rock, a sheet of lined paper, red-handled scissors); their outline turns gold when they blink. The pet's card waits face down, a violet lattice. "LOSE!" in big blocky letters for 2 s at the start; "YAY!" or "AWW" for 2 s at the end. Six discs at the top left, one per round: grey, then a green tick for a round the player lost, or a red cross.
+  - **Only the game's faces show:** neutral is the plain face, whatever the pet's statuses. An ill pet keeps its marks (green body, fever, skull) but not the illness's sad face. The body color and the accessories of its type stay.
+  - **Reactions:** happy, it hops twice, eyes screwed shut and mouth open, with two yellow sparkles; sad, it sinks a little, eyes closed, with sad eyebrows and a tear rolling down.
 - **Working out** (12 s loop, 4 s each):
   - **Pull-ups** (front view): a bar on two posts, in front of the pet and of everything on it, the sulk lines included. The pet hangs, pulls up halfway, then gets its chin over the bar, where only its screwed-shut eyes show; its mouth is behind the bar. The hands stay on the same spot of the bar and the pet goes straight up.
   - **Bench press** (side view, lying on its back, head on the left): on a red padded bench, pushing a barbell seen end-on (a plate in its hand) up and down. A depressed pet's sulk lines stand upright over the top of its head (on the left), just touching it.

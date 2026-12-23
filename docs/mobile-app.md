@@ -44,6 +44,7 @@ Picked by the user, with what was left aside:
 | 1280×900 | 1 | a whole-number scale, as before |
 
 - The tiles were cramped at 76 px on a real phone (the user's Pixel 8a), though most phones have room to spare under two rows: they grow with that room, up to 88 px. A taller fixed size would have made the menu scroll on a phone held sideways, and cost some phones a step of scale.
+- A minigame's stage (spec 9.8) covers the display, notch and home bar included: the room's wall and floor go on to the edges, and the stage itself is centered in the safe area, so its Back button is never under the notch. Turning the phone in the middle of a round only draws it in the other shape: the round isn't part of the layout. Two-finger zoom doesn't start on the stage (`touch-action: none`), only around it.
 - The debug panel stays under the game in debug builds, so there the page scrolls to reach it. Production has nothing below the game.
 - The iPhone card is HTML in the controls' place. Detection lives in `dom/`; the pure view gets a flag. Safari's default layout since iOS 26 puts Share behind "⋯", hence the card's wording.
 - The longest information line ("Lv 2  2h 05m") needs about 71 px at 11 px; a tile in the narrowest column (288 px) has about 78.

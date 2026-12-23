@@ -45,7 +45,7 @@ export function advanceTo(s: GameState, now: number): SimEvent[] {
 
 /**
  * Move every stored wall-clock time back by `byMs` (3.1): the fields of `WALL_CLOCK_FIELDS`, the
- * running action, the cooldowns and the illness on its way. `lastSeenAt` becomes the new, earlier time.
+ * running action or minigame, the cooldowns and the illness on its way. `lastSeenAt` becomes the new, earlier time.
  */
 function shiftWallClock(s: GameState, byMs: number): void {
   const times: Record<WallClockField, number | null | number[]> = s;
@@ -58,6 +58,7 @@ function shiftWallClock(s: GameState, byMs: number): void {
     s.action.startedAt -= byMs;
     s.action.endsAt -= byMs;
   }
+  if (s.minigame) s.minigame.startedAt -= byMs;
   if (s.sneezing) s.sneezing.strikesAt -= byMs;
   for (const id of Object.keys(s.cooldownUntil) as (keyof typeof s.cooldownUntil)[]) {
     s.cooldownUntil[id]! -= byMs;

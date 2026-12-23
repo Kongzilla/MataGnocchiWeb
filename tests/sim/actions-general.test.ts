@@ -317,8 +317,22 @@ describe('3.1 Clock moved backward during an action', () => {
     expect(s.workoutCutStored).toBe(false);
   });
 
+  it('moves a running minigame back, and keeps its game and its seed', () => {
+    const s = pet();
+    const startedAt = at(s, 1) + 500;
+    s.minigame = { id: 'boardGames', game: 'rockPaperScissors', seed: 42, startedAt };
+    advanceTo(s, at(s, 10));
+    advanceTo(s, s.lastSeenAt - HOUR_MS);
+    expect(s.minigame).toEqual({
+      id: 'boardGames',
+      game: 'rockPaperScissors',
+      seed: 42,
+      startedAt: startedAt - HOUR_MS,
+    });
+  });
+
   it('classifies every field of the state: a new one fails here until it says whether it holds a time', () => {
-    const special = ['action', 'cooldownUntil', 'lastSeenAt', 'sneezing'];
+    const special = ['action', 'cooldownUntil', 'lastSeenAt', 'minigame', 'sneezing'];
     const notTimes = [
       'rng',
       'generation',
@@ -340,6 +354,7 @@ describe('3.1 Clock moved backward during an action', () => {
       'queue',
       'away',
       'ill',
+      'wantedBoardGame',
     ];
     const classified = [...WALL_CLOCK_FIELDS, ...special, ...notTimes].sort();
     expect(new Set(classified).size).toBe(classified.length);

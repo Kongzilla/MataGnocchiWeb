@@ -1,6 +1,6 @@
 # New features: agreed design and roadmap
 
-Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 10 are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
+Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 10 and part 1 of milestone 11 are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
 
 **How to use this file**
 - `docs/spec/` stays the source of truth for what the game does. When a milestone below is built, its rules move into the spec, with the code and the tests, and its section here is deleted.
@@ -21,7 +21,8 @@ Agreed with the user on 2026-12-18, after a full review against the spec as of b
 | 9, part 3 (done) | Restaurant, drinks with friends (spec 5.9, 7.1, 9.3) | The most art, and the random looks |
 | 10, part 1 (done) | Illness (spec 4.1, 4.10, 5.2, 5.7, 7.1, 7.2, 9.2, 9.3) | A new system. It needs the hospital and the vitamins |
 | 10, part 2 (done) | Fame (spec 2, 4.11, 5.8, 5.9, 8.4, 9.2, 9.3) | A new stat and a new job |
-| 11 | Board games | First minigames: they pay for the shared minigame code. Start with rock paper scissors, which reuses the existing faces |
+| 11, part 1 (done) | The shared minigame code, the Board games item, rock paper scissors (spec 4.3, 4.7, 5.1, 5.2, 5.6, 6, 9.1, 9.3, 9.8) | First minigame: it pays for the shared code. Rock paper scissors reuses the existing faces |
+| 11, part 2 | Tic tac toe, number guessing, mental math | The pet's choice then covers all four games |
 | 12 | Cooking | The most new art |
 | 13 | Notifications | Needs the installed app (6) and a small server. Independent of 7 to 12, so it can move earlier |
 
@@ -32,39 +33,36 @@ Each milestone, or part of one, gets its own branch, its own plan and its own pu
 ## Minigames (milestones 11 and 12): shared rules
 
 ### Decided
-- Minigames can't be queued (5.1).
+- The rules every minigame shares are in the spec (5.1, `spec/5-actions.md`): never queued, time passes, a cancel is a free retry, the 3 min without input, what waits for its end and what interrupts it.
 - **Full screen,** big objects and bold one-word commands in the look of WarioWare, with much more visual detail than the rest of the game. The pace stays calm, and **the pet stays visible**.
 - The scene animates at the game's 500 ms per frame. Only what the player moves is smooth.
 - **Three gestures:** tap, drag onto a target, rub back and forth.
 - **Only the current step's items** are on screen, the next one blinking. No shelf.
-- Time keeps passing. Cancelling, leaving or closing the game means nothing happened: no cost, no effect, no cooldown.
 
 ### Approach
-- **Simulation:** a "minigame running" state. The pet is busy, with no duration, so it can't doze off and a birthday cake waits. Leaving the page is already a simulation event, and it cancels the minigame. Starting draws one seed from the RNG. One command ends it, with the result.
+- **Simulation (built):** `minigames.ts` and the `minigame` save field (`docs/sim.md`, Actions). Cooking needs its id in `MINIGAME_IDS` and its own rules at the end.
 - **UI:** each minigame is a pure module with its own small generator from that seed, tested like the other pure modules. Drag input comes from Pointer Events, and lives in `dom/`.
-- **Needs:** a save migration, and a check of every place that assumes "busy" means "a timed action".
 
 ---
 
-## Milestone 11: board games
+## Milestone 11, part 2: the three other board games
 
 ### Decided
-- One item in Activities, available from birth. Free, 1 h cooldown.
-- **+1 Happiness** at the end, **+0.5 more if the player succeeds.** It can go past a type's Happiness cap **by 0.5 at most** (depressive 3.5, hyperphagic 4.5): the player's attention gets through.
-- It counts as an **activity**: the type rolls and refusals apply. The artistic type can play.
-- It restarts the old pet's Intelligence timer (spec 4.7), like reading and video games.
-- No coffee haste or Happiness pace, since it has no duration.
-- **The pet chooses the game,** at random. If the player cancels, it wants the same one next time.
-- After each round, the pet plays a happy animation if the player succeeded, a sad one if not.
+- Part 1 is built: the Board games item, its gains and refusals, the game the pet wants and rock paper scissors are in the spec (5.6, `spec/5-actions.md`), the stage in 9.8 (`spec/9-interface.md`). Part 2 adds three games to `BOARD_GAMES`, and the pet's choice then covers all four.
+- After each round, the pet plays the same happy animation if the player succeeded, or the sad one if not.
+- **When a game stops:** tic tac toe and number guessing stop as soon as their result is settled, either way, like rock paper scissors. Mental math always plays its 6 rounds: it is the shortest and gets harder, and 3 quick mistakes would otherwise be a fast +1 Happiness.
+- **The success rates differ on purpose** (simulated 2026-12-22; careful = sensible but not thinking ahead, careless = taps anything allowed). Lengths are estimates, with 500 ms frames, 2 s per player move and a 2 s reaction after each round.
 
-**Rock paper scissors** (the player must lose)
-- The pet uses 3 expressions out of 4, drawn for the game: depressed, happy (blush and smile), tired, wired. Each is tied to one sign for the whole game.
-- Each round, the pet starts neutral, blinks the expression twice, **then** the player picks a card, and the pet plays its sign.
-- Success: lose 3 rounds out of 6. A tie uses up a round. The game stops at the third loss.
+| Game | Best play | Careful | Careless | Length |
+|---|---|---|---|---|
+| Rock paper scissors (built) | 100% | 100% | 32% | ~33 s |
+| Tic tac toe | 100% | 96% | 63% | ~29 s |
+| Number guessing | 79% | 45% | 45% | ~49 s |
+| Mental math | 100% | 100% | 10% | ~38 s |
 
 **Tic tac toe** (the player must lose)
-- The pet always starts. It takes a winning square when it has one, and otherwise plays at random.
-- Success: lose 2 rounds out of 3. The game stops if the player wins the first 2. A draw isn't a loss.
+- The pet always starts, and **plays at random**, even when it could win (changed 2026-12-22: the player has to steer a clumsy pet into winning). A careless player can win or draw by accident.
+- Success: lose 2 rounds out of 3. The game stops at the second loss, or once the player has won or drawn 2 rounds. A draw isn't a loss.
 
 **Number guessing**
 - The pet thinks of a number from 1 to 10. It is drawn after the first guess, so the first guess is never right.
@@ -75,15 +73,7 @@ Each milestone, or part of one, gets its own branch, its own plan and its own pu
 **Mental math**
 - 6 rounds: 2 additions and 2 subtractions of numbers from 1 to 20, then 2 multiplications of numbers from 1 to 10. Results can be negative.
 - 3 answer cards in random order: the right one, one off by 1 to 3, one off by 5 to 10.
-- Success: 4 right answers out of 6.
-
-### To confirm
-
-| Gap | Suggested default |
-|---|---|
-| The active type at Energy > 3 | Refuses, like video games |
-| Tic tac toe after 2 losses, or when success is out of reach | Stops at once, like rock paper scissors |
-| Does the player see which expression means which sign | No: finding out is the game |
+- Success: 4 right answers out of 6, all 6 always played.
 
 ---
 

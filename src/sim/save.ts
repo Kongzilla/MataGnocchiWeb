@@ -1,13 +1,13 @@
 import { AGE_STEP_YEARS, STAT_MAX, STAT_STEP } from './constants';
 import { ALL_TIMERS, UNCONDITIONAL_TIMERS } from './timers';
-import { ACTION_IDS, BAR_STATS, HAIR_STYLES, ILLNESS_STATS, PET_TYPES } from './types';
+import { ACTION_IDS, BAR_STATS, BOARD_GAMES, HAIR_STYLES, ILLNESS_STATS, MINIGAME_IDS, PET_TYPES } from './types';
 import type { GameState } from './types';
 
 /**
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 31;
+export const SAVE_VERSION = 32;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -214,6 +214,11 @@ const MIGRATIONS: Record<number, Migration> = {
     if (isRecord(state.stats)) state.stats.fame = 0;
     if (isRecord(state.timers)) state.timers.fameDecay = null;
   },
+  // v31 → v32 (milestone 11): no minigame running, no board game wanted.
+  31: (state) => {
+    state.minigame = null;
+    state.wantedBoardGame = null;
+  },
 };
 
 interface SaveFile {
@@ -278,6 +283,9 @@ const isStat = (v: unknown): boolean => isNum(v) && v >= 0 && v <= STAT_MAX && N
 
 const isActionId = (v: unknown): boolean => (ACTION_IDS as readonly unknown[]).includes(v);
 
+const isMinigameId = (v: unknown): boolean => (MINIGAME_IDS as readonly unknown[]).includes(v);
+const isBoardGame = (v: unknown): boolean => (BOARD_GAMES as readonly unknown[]).includes(v);
+
 function isActiveAction(v: unknown): boolean {
   return (
     isRecord(v) &&
@@ -287,6 +295,10 @@ function isActiveAction(v: unknown): boolean {
     isNum(v.bathSteps) &&
     isNum(v.laborPayMalus)
   );
+}
+
+function isRunningMinigame(v: unknown): boolean {
+  return isRecord(v) && isMinigameId(v.id) && isBoardGame(v.game) && isNum(v.seed) && isNum(v.startedAt);
 }
 
 function isSneezing(v: unknown): boolean {
@@ -320,10 +332,12 @@ function isGameState(v: unknown): v is GameState {
     (v.birthdaysCelebrated as number) >= 0 &&
     (v.birthdaysCelebrated as number) <= AGE_STEP_YEARS.length &&
     (v.action === null || isActiveAction(v.action)) &&
+    (v.minigame === null || isRunningMinigame(v.minigame)) &&
+    (v.wantedBoardGame === null || isBoardGame(v.wantedBoardGame)) &&
     Array.isArray(v.queue) &&
     v.queue.every((id) => id === 'bed' || isActionId(id)) &&
     isRecord(v.cooldownUntil) &&
-    Object.entries(v.cooldownUntil).every(([k, t]) => isActionId(k) && isNum(t)) &&
+    Object.entries(v.cooldownUntil).every(([k, t]) => (isActionId(k) || isMinigameId(k)) && isNum(t)) &&
     isNumOrNull(v.cakeBonusAt) &&
     isNumOrNull(v.saladBonusAt) &&
     isNumOrNull(v.walkConsolationAt) &&

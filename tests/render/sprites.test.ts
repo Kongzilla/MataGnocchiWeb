@@ -57,7 +57,7 @@ describe('every sprite', () => {
     for (const row of sprite.rows) expect(row).toHaveLength(sprite.width);
     expect(sprite.rows).toHaveLength(sprite.height);
     for (const row of sprite.rows) {
-      for (const c of row) expect(c === TRANSPARENT || isPaletteKey(c), `'${c}'`).toBe(true);
+      expect([...row].filter((c) => c !== TRANSPARENT && !isPaletteKey(c))).toEqual([]);
     }
     const inside = ([x, y]: readonly [number, number]) => x >= 0 && y >= 0 && x < sprite.width && y < sprite.height;
     expect(inside(sprite.origin)).toBe(true);
@@ -182,15 +182,22 @@ describe('props and scenery', () => {
     }
   });
 
-  it('props, scenery, the egg, the pop and the grave never use the gnocchi body colors', () => {
+  it('props, scenery, the minigame stage, the egg, the pop and the grave never use the gnocchi body colors', () => {
     // The pale swap only recolors the pet: a prop using a body color would look different from a
     // pale (depressive) pet, and could reveal the type (the egg before hatching, the carried bag).
     const bodyKeys = /[bshBSH]/;
     const lifecycle = ['egg', 'egg.squash', 'egg.stretch', 'grave', 'ghost'];
     const checked = ALL_SPRITES.filter(
-      (s) => isProp(s.name) || isScenery(s.name) || lifecycle.includes(s.name) || s.name.startsWith('fx.'),
+      (s) =>
+        isProp(s.name) ||
+        isScenery(s.name) ||
+        lifecycle.includes(s.name) ||
+        s.name.startsWith('fx.') ||
+        s.name.startsWith('boardGames.'),
     );
-    expect(checked.map((s) => s.name)).toEqual(expect.arrayContaining([...lifecycle, 'fx.pop']));
+    expect(checked.map((s) => s.name)).toEqual(
+      expect.arrayContaining([...lifecycle, 'fx.pop', 'boardGames.card.rock', 'boardGames.room.tile']),
+    );
     for (const s of checked) for (const row of s.rows) expect(row, s.name).not.toMatch(bodyKeys);
   });
 });

@@ -6,6 +6,7 @@ import { ACTIVITY_ANIMATIONS, ACTIVITY_SPRITES } from './activities';
 import { BARBERSHOP, BARBER_POSE, BARBER_SPRITES } from './barber';
 import { BATHING_ANIMATIONS, BATHING_SPRITES } from './bathing';
 import { BIRTHDAY_ANIMATIONS, BIRTHDAY_SPRITES } from './birthday';
+import { BOARD_GAMES_ANIMATIONS, BOARD_GAMES_SPRITES } from './boardGames';
 import { CINEMA, CINEMA_POSE, CINEMA_SPRITES } from './cinema';
 import { DRINKS_POSE, DRINKS_SPRITES, TERRACE_SCENERIES } from './drinks';
 import { FAREWELL_ANIMATIONS, FAREWELL_SCENERIES, FAREWELL_SPRITES } from './farewell';
@@ -62,6 +63,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...SPA_SPRITES,
   ...FAREWELL_SPRITES,
   ...BIRTHDAY_SPRITES,
+  ...BOARD_GAMES_SPRITES,
 ];
 export const LIBRARY = buildLibrary(ALL_SPRITES);
 
@@ -89,6 +91,7 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   ...LIFECYCLE_ANIMATIONS,
   ...FAREWELL_ANIMATIONS,
   ...BIRTHDAY_ANIMATIONS,
+  ...BOARD_GAMES_ANIMATIONS,
 ];
 export const ANIMATIONS: ReadonlyMap<string, Animation> = new Map(ALL_ANIMATIONS.map((a) => [a.name, a]));
 

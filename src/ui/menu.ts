@@ -1,13 +1,13 @@
-import { actionOffered, actionPriceRange, actionStatus, bedStatus, isBusy, jobLevel, queueSlots } from '../sim';
-import type { ActionId, GameState } from '../sim';
+import { actionOffered, actionPriceRange, actionStatus, bedStatus, jobLevel, queueSlots } from '../sim';
+import type { ChoiceId, GameState } from '../sim';
 import { formatCountdown, formatJobLevel } from './format';
 import type { CategoryId } from './nav';
 
 // The actions menu (9.3): categories, their items, and what each button shows. Every state
-// comes from the simulation (actionStatus, bedStatus, actionPriceRange, jobLevel, isBusy, inBed): no rule is decided here.
+// comes from the simulation (actionStatus, bedStatus, actionPriceRange, jobLevel, action, inBed): no rule is decided here.
 
-/** A menu item: an action, or the bed (Sleep in bed / Wake up, see goToBed and wakeUp). */
-export type MenuItemId = ActionId | 'bed';
+/** A menu item: an action, a minigame, or the bed (Sleep in bed / Wake up, see goToBed and wakeUp). */
+export type MenuItemId = ChoiceId | 'bed';
 
 export interface Category {
   id: CategoryId;
@@ -29,7 +29,7 @@ export const CATEGORIES: readonly Category[] = [
     id: 'activities',
     label: 'Activities',
     icon: 'icon.activities',
-    items: ['reading', 'videoGames', 'workout', 'arts', 'walk', 'gardening', 'meditation'],
+    items: ['reading', 'videoGames', 'boardGames', 'workout', 'arts', 'walk', 'gardening', 'meditation'],
   },
   { id: 'healing', label: 'Healing', icon: 'icon.healing', items: ['doctor', 'therapy', 'vitamins', 'hospital'] },
   { id: 'work', label: 'Work', icon: 'icon.coin', items: ['deskJob', 'manualLabor', 'busking', 'influencer'] },
@@ -40,7 +40,7 @@ export function category(id: CategoryId): Category {
   return CATEGORIES.find((c) => c.id === id)!;
 }
 
-export const ACTION_LABELS: Readonly<Record<ActionId, string>> = {
+export const ACTION_LABELS: Readonly<Record<ChoiceId, string>> = {
   burger: 'Burger',
   cake: 'Cake',
   salad: 'Salad bowl',
@@ -53,6 +53,7 @@ export const ACTION_LABELS: Readonly<Record<ActionId, string>> = {
   washHands: 'Wash hands',
   reading: 'Reading',
   videoGames: 'Video games',
+  boardGames: 'Board games',
   workout: 'Working out',
   arts: 'Arts',
   walk: 'Go for a walk',
@@ -73,8 +74,8 @@ export const ACTION_LABELS: Readonly<Record<ActionId, string>> = {
   spa: 'Spa',
 };
 
-/** Icon of each action. The burger and the workout share the Hunger and Fitness stat icons. */
-export const ACTION_ICONS: Readonly<Record<ActionId, string>> = {
+/** Icon of each action and minigame. The burger and the workout share the Hunger and Fitness stat icons. */
+export const ACTION_ICONS: Readonly<Record<ChoiceId, string>> = {
   burger: 'icon.hunger',
   cake: 'icon.item.cake',
   salad: 'icon.item.salad',
@@ -87,6 +88,7 @@ export const ACTION_ICONS: Readonly<Record<ActionId, string>> = {
   washHands: 'icon.item.washHands',
   reading: 'icon.item.reading',
   videoGames: 'icon.item.videoGames',
+  boardGames: 'icon.item.boardGames',
   workout: 'icon.fitness',
   arts: 'icon.item.arts',
   walk: 'icon.item.walk',
@@ -198,7 +200,7 @@ export interface CategoryView {
   icon: string;
   /**
    * False when none of its items is offered (a young pet asleep in bed: only Sleeping is). Always true
-   * for an adult that is busy or in bed: the queue greys out actions, not categories (9.3).
+   * for an adult that is busy with an action or in bed: the queue greys out actions, not categories (9.3).
    */
   enabled: boolean;
   /** A small skull on the tile: one of its items heals the illness the pet has (4.10, 9.3). */
@@ -220,7 +222,7 @@ function heals(s: GameState, id: MenuItemId): boolean {
 
 /** The categories (9.3), without one that has nothing for this pet yet: Outings before the adult cake. */
 export function categoryViews(s: GameState, now: number): CategoryView[] {
-  const canQueue = (isBusy(s) || s.inBed) && queueSlots(s) > 0;
+  const canQueue = (s.action !== null || s.inBed) && queueSlots(s) > 0;
   return CATEGORIES.filter((c) => offeredItems(s, c).length > 0).map((c) => ({
     id: c.id,
     label: c.label,

@@ -12,14 +12,14 @@ export type { AgeStage };
 export interface VisualStatuses {
   depressed: boolean;
   happy: boolean;
-  /** Pink cheeks (the anorexic type never blushes). */
+  /** Pink cheeks (the hyperphagic's puffed cheek and the anorexic's hollow ones have their own pink version). */
   blush: boolean;
   fit: boolean;
   dirty: boolean;
   tired: boolean;
   /** In a coffee rush (5.3): the open eyes are 1 px taller. */
   wired: boolean;
-  /** Ill (4.10): green or feverish, with a skull; it neither smiles nor blushes, whatever `happy` and `blush` say. */
+  /** Ill (4.10): green or feverish, with a skull; it neither smiles nor blushes, whatever `happy` and `blush` say (but in a minigame, `minigameFace`). */
   ill: IllLook | null;
 }
 
@@ -71,6 +71,11 @@ export interface Appearance {
   shaking: boolean;
   /** About to fall ill (4.10): it sneezes while it is free or in bed (7.1). */
   sneezing: boolean;
+  /**
+   * In a minigame, showing only the game's face (`gameFaceAppearance`): the illness keeps its marks (the
+   * green, the fever, the skull) but not its face rules (no smile, no blush, sad eyebrows).
+   */
+  minigameFace?: boolean;
 }
 
 /** The look rolled when the egg appeared (7.3). */
@@ -116,6 +121,39 @@ export const BIRTHDAY_STATUSES: VisualStatuses = { ...NO_VISUAL_STATUS, happy: t
 /** This pet blowing out its candles (8.5): its birthday statuses and its usual colors, even ill or sneezing. */
 export function birthdayAppearance(a: Appearance): Appearance {
   return { ...a, statuses: BIRTHDAY_STATUSES, recolor: petRecolor(a.petType), shaking: false, sneezing: false };
+}
+
+/** The faces the pet makes in a board game (decision 7a of milestone 11): neutral, or one of four statuses. */
+export type GameFace = 'neutral' | 'depressed' | 'happy' | 'tired' | 'wired';
+
+/** A game face's statuses (the happy face blushes too). */
+const GAME_FACE_STATUSES: Record<GameFace, Partial<VisualStatuses>> = {
+  neutral: {},
+  depressed: { depressed: true },
+  happy: { happy: true, blush: true },
+  tired: { tired: true },
+  wired: { wired: true },
+};
+
+/**
+ * The pet in a minigame (decisions 7a-7c of milestone 11): only the game's face, whatever its own statuses;
+ * null shows no status at all (the reaction poses draw the face). Fitness and the illness are kept: the
+ * illness keeps its marks, not its face rules (`minigameFace`). Awake, out of bed, with no action.
+ */
+export function gameFaceAppearance(base: Appearance, face: GameFace | null): Appearance {
+  const own = face === null ? {} : GAME_FACE_STATUSES[face];
+  return {
+    ...base,
+    statuses: { ...NO_VISUAL_STATUS, ...own, fit: base.statuses.fit, ill: base.statuses.ill },
+    asleep: false,
+    inBed: false,
+    action: null,
+    actionStartedAt: null,
+    actionLengthMs: undefined,
+    shaking: false,
+    sneezing: false,
+    minigameFace: true,
+  };
 }
 
 /** The statuses drawn: all of them, except in the farewell, which shows only the blush (8.2). */

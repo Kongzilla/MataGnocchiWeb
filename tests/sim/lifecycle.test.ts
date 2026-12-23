@@ -775,6 +775,7 @@ describe('8.3 Death from health / 8.4 Reset', () => {
 
   it('sending the ghost to heaven resets everything and starts a new egg', () => {
     const s = deadPet();
+    s.wantedBoardGame = 'rockPaperScissors';
     const now = at(s, 360) + 5 * MINUTE_MS;
     const result = sendGhostToHeaven(s, now);
     expect(result.ok).toBe(true);
@@ -798,6 +799,8 @@ describe('8.3 Death from health / 8.4 Reset', () => {
       fitnessBonusActive: false,
       naturalDeathAtMinute: null,
       hatchAnimationPending: false,
+      minigame: null,
+      wantedBoardGame: null, // the pet's, not the player's
     });
     expect(s.stats).toEqual(startingStats(s.petType)); // money back to 5
     expect(s.timers).toEqual(freshTimers());

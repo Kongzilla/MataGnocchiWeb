@@ -70,7 +70,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
   - Actions only (food, activities, work): ketchup (−0.5), the nerd's bad walk (−0.5, which in practice can't overdraw: the walk always succeeds at Happiness 0, and at 0.5 the loss lands on 0), the artistic type's desk job and manual labor (−1), the nerd's manual labor (−0.5). Not the tired wake (4.5) nor any passive decay.
   - The anorexic type's food is exempt (ketchup and its own hunger-overflow loss), not its activities or work.
   - The desk job's pay is computed before its costs, so it uses the Intelligence from before the loss.
-- **Type caps (6, `6-types.md`):** the depressive type's Happiness gains are capped at 3, the hyperphagic type's at 4. A gain that would cross the cap is clamped to it, and a gain while at or above the cap has no effect. Losses are not affected. Each type has its own cap-exempt sources, and the drinks with friends raise the depressive cap to 4 (see 6, `6-types.md`).
+- **Type caps (6, `6-types.md`):** the depressive type's Happiness gains are capped at 3, the hyperphagic type's at 4. A gain that would cross the cap is clamped to it, and a gain while at or above the cap has no effect. Losses are not affected. Each type has its own cap-exempt sources. The drinks with friends raise the depressive cap to 4, and the board games go past either cap by 0.5 at most: up to 3.5 and 4.5 (see 6, `6-types.md`).
 
 ### 4.4 Hygiene
 | Rule | Condition | Effect | Period |
@@ -150,7 +150,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 |---|---|---|---|
 | Intelligence decay | From the old cake (8.5, `8-lifecycle.md`), nothing trained it in the period | −0.5 Intelligence | 12 h awake |
 
-- **The old pet's decay** starts from zero at the old cake, and stops at Intelligence 0. A completed reading, completed video games (which give no Intelligence, but keep the mind busy), a completed meditation or a nerd's extra roll that succeeds (6, `6-types.md`) restarts the 12 h, at any Intelligence. No other activity does, nor work. The timer is **paused** while the pet sleeps (in bed or in a power nap): it keeps its progress and goes on when the pet wakes.
+- **The old pet's decay** starts from zero at the old cake, and stops at Intelligence 0. A completed reading, completed video games (which give no Intelligence, but keep the mind busy), a completed meditation, a finished board game (won or lost, 5.6, `5-actions.md`) or a nerd's extra roll that succeeds (6, `6-types.md`) restarts the 12 h, at any Intelligence. No other activity does, nor work. The timer is **paused** while the pet sleeps (in bed or in a power nap): it keeps its progress and goes on when the pet wakes.
 - Intelligence is increased by reading and, for the nerd type, a 10% roll after every completed activity (6, `6-types.md`). It decreases only through the Happiness overdraft (4.3) and the old pet's decay. The desk job's pay (5.8, `5-actions.md`) and the inheritance (8.4, `8-lifecycle.md`) read it as it is at that moment.
 - Art never decreases. Increased only by arts (a random roll, see 5.6, `5-actions.md`). It raises the busking pay (5.8, `5-actions.md`).
 
