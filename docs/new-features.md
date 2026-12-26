@@ -47,27 +47,60 @@ Each milestone, or part of one, gets its own branch, its own plan and its own pu
 
 ## Milestone 12: cooking
 
-### Decided
-- One item in Food, available from birth. **The player chooses the recipe,** and small surprises happen inside it (a tomato rolls away, the pot boils over).
-- **Cost:** 1 coin, 2 from the adult cake, and −0.5 Energy. **1 h cooldown.**
-- **3 steps.** After each one the food is shown on a plate, with an **Eat** button. Going on with the next step hides it.
-- **Hunger:** 1.5 after step 1, 2.5 after step 2, 3.5 after step 3.
-- **It is a meal:** all the meal rules apply. Its Hygiene cost is the usual one (−1, then −0.5 30 min later), not added on top.
-- Eating starts an ordinary meal action, with the dish and the existing bite animation.
+Agreed with the user on 2026-12-26.
 
-| Step | Spaghetti al pomodoro | Burger | Fried rice |
+### Decided: the rules
+- **One item in Food,** Cooking, after the salad bowl, available from birth. It opens a minigame (spec 5.1): the player picks one of three recipes on its first page, then cooks it in 3 steps.
+- **After each step the food is on a plate,** with an **Eat** button and its price. The next step's first item blinks beside it: using it hides the plate and goes on. After step 3, only Eat.
+- **What a plate gives and costs,** the total and not a sum of the plates. The three recipes are equal:
+
+| Eaten after | Hunger, young | Coins, young | Hunger, from the adult cake | Coins, from the adult cake | Eating takes |
+|---|---|---|---|---|---|
+| Step 1 | +1.5 | 1 | +1.5 | 1 | 10 s |
+| Step 2 | +2.5 | 1 | +3 | 2 | 20 s |
+| Step 3 | +3.5 | 2 | +3.5 | 3 | 30 s |
+
+- **A finished recipe (step 3)** also costs 0.5 Energy, and takes 2 h off the workout cooldown by the burger's rules (spec 5.3): at most once per cooldown, bought and cooked meals together. All three recipes do it, so they stay equal.
+- **Money:** 1 coin is enough to start. When the pet can't pay for the next plate, only Eat shows. The menu shows "1-2", or "1-3" from the adult cake, greyed out below 1 coin.
+- **It is a meal:** all the meal rules apply, with the usual Hygiene cost. It is not an activity: no type rolls, and no type refuses it.
+- **Eating is an ordinary action,** on the normal screen, with the dish and the existing bite animation. The coffee haste applies to it, not to the cooking. The coins, the Energy, the 1 h cooldown and the effects come when it is finished. Cancelling it costs nothing and loses the dish: a young pet's Cancel asks first ("Cancel?").
+- **The refusals** are checked when the cooking starts, not at Eat.
+- **It starts right at Eat:** a waiting birthday cake or collapse comes after the meal, so the price can't change in between. Leaving before Eat cancels everything, like the board games.
+- **The craving (part 2):** a thought bubble on the recipe page shows the dish the pet wants, drawn at random. Finishing that recipe gives +0.5 Happiness (a normal gain: the types' caps apply). The next craving comes 6 h later.
+
+### Decided: the recipes
+T: tap, D: drag onto a target, R: rub back and forth. **×2** and **×3** are that many gestures.
+
+| Step | Spaghetti al pomodoro (12) | Burger (15) | Fried rice (14) |
 |---|---|---|---|
-| 1 | Pour water in the pot, turn on the stove (boils at once), put the pasta in. 2 s later: a plate of plain spaghetti | Turn on the stove, put the steak in the pan (cooked in 2 s), sauce in the buns, steak in the buns | Pour water in the rice cooker, then the rice, turn it on (cooked in 2 s) |
-| 2 | Open a can of tomato sauce and pour it in the pot (1 tap), turn on the stove. Hot in 2 s: bubbles, a bit of steam | Tomato on the chopping board, chop (2 taps), add the cheese, add the tomato | Turn on the stove under the wok, pour the oil, stir with the spatula, pour the eggs, stir |
-| 3 | Grate parmesan over it, pick basil leaves and put them on top | Lettuce on the chopping board, chop (3 taps), put it in the burger, add sauce | Pour the vegetables (carrot bits and peas), stir, chop the scallions (2 taps), put it all on the plated rice |
+| 1 | Water in the pot (D), stove (T), pasta (D), 2 s, drain it on the plate (D) | Stove (T), steak in the pan (D), 2 s, sauce on the bun (D), steak on the bun (D) | Water in the rice cooker (D), rice (D), button (T), 2 s |
+| 2 | Open and pour the can (T), stove (T), stir (R), 2 s, pour it over the pasta (D) | Tomato on the board (D), chop (T ×2), cheese (D), tomato (D) | Stove under the wok (T), oil (D), eggs (D), stir (R), the rice in the wok (D), stir (R) |
+| 3 | Grate parmesan (R), basil leaves one by one (D ×3) | Lettuce on the board (D), chop (T ×3), lettuce (D), sauce (D) | Carrots and peas (D), stir (R), chop the scallions (T ×2), serve (D) |
 
-### To confirm
+- **No failing:** a wrong gesture does nothing, and an item dropped in the wrong place slides back.
+- **A free moment in each recipe,** only for the look and never saved: as much parmesan as the player likes, the burger's sauce line drawn with a finger, the wok tossed.
+- **Surprises,** 40% each, so 0 to 2 per meal: the recipe's own (the pot boils over: tap the stove; the tomato rolls away: tap it; the wok flames up: drag the lid on), and the pet taking a bite, in any recipe (tap it).
 
-| Gap | Suggested default |
-|---|---|
-| When the coins, the Energy and the cooldown apply | When the meal is finished, like every action. Cancelling it while eating costs nothing |
-| How long eating takes | 20 s, like the salad |
-| When the food refusals are checked | When the cooking starts |
+### Decided: playing
+- **Command words** (POUR!, HEAT!, ADD!, CHOP!, STIR!, GRATE!, SERVE!, CATCH!) stay until the gesture is done.
+- **The Hunger bar under the plate:** orange for what the pet has, green for what the plate adds, and a small yellow star centred on what the last step adds, so it sits across two points when that starts on a half point. Past the maximum, it stays on the last point.
+- **Mouse and touch** always need the real gesture. **Keyboard:** Enter or Space does what blinks, left and right in turn rub, the arrows choose a recipe or Eat.
+- **Backspace leaves a minigame,** like Escape, in the board games too.
+- Nothing to drag starts near the screen's side edges, where phones have their back gesture.
+
+### Decided: the look
+- **More realistic than the rest of the game** (the user, 2026-12-26): shades and highlights, light from the upper left, cast shadows, the worktop seen from above in perspective. Not isometric: the pet faces us.
+- **The pet** watches from behind the worktop in a chef's hat (the béret and the headband put aside), with its usual look and statuses. It reacts to the surprises and the plates.
+- **Eat and every other button** use the bold letters of the Back button.
+- **Outlines:** each object in a darker shade of its own color. The pet and the buttons keep black.
+- **The dishes:** the spaghetti is a loose nest of thin strands, in bundles that cross at different slants, under plenty of sauce that drips a little down the sides, with parmesan and basil leaves turned different ways. The fried rice has carrot cubes, peas and omelette flakes spread up to the edge and a small, uneven handful of scallions on top, in a white bowl with a blue traditional Chinese pattern.
+- **The kitchen:** a bottle of oil and one of wine stand with the spices on the wall shelves. The knife is a chef's knife, lying on the board with its handle towards us, its point away and its cutting edge on the left.
+- The cooking stage gets its own shaded colors, an exception to spec 7.1 (one shade and one highlight per material), like the Mona Lisa. The dish the pet eats on the normal screen keeps the style of the other meals.
+
+### Decided: the work
+- **Part 1:** the shared code (dragging, rubbing, Backspace), the kitchen, the rules, the save (version 34: the dish being eaten and its step) and spaghetti, with no recipe page. Spaghetti is first built with plain rectangles, for the user to try on a phone, before any art.
+- **Part 2:** the burger, fried rice, the recipe page and the craving.
+- Dragging needs two things the stage doesn't have (`dom/minigame.ts`): the end of a drag outside the stage, and `pointercancel`.
 
 ---
 
