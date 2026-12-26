@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { gameFaceAppearance, petRecolor } from '../../src/render/appearance';
 import type { Appearance } from '../../src/render/appearance';
+import { spriteColor } from '../../src/render/sprite';
+import { LIBRARY } from '../../src/render/sprites';
 import { HAIR_STYLES, PET_TYPES } from '../../src/sim';
 import type { CookedDish } from '../../src/sim';
 import { DRAG, KITCHEN_LAYOUT, KITCHEN_SIZES, STAGE_SIZE } from '../../src/ui/constants';
@@ -517,6 +519,30 @@ describe('the stove', () => {
       expect(bubbles(p, t + 1000)).toBe(true);
     }
     expect(bubbles(spilled, pot.t + DRAG.slideBackMs / 2)).toBe(false);
+  });
+
+  it.each(['pot', 'pan'] as const)('its bubbles stay on what cooks in the %s, over its whole surface', (cooker) => {
+    const { p, t } = heating('upright', cooker === 'pot' ? 'pasta' : 'spoon');
+    const [x, y] = KITCHEN_LAYOUT.upright.items[cooker];
+    const colors = (id: string) => {
+      const s = LIBRARY.get(`cooking.${id}`)!;
+      return s.rows.flatMap((row, j) =>
+        [...row].map((c, i) => [`${x + i},${y + j}`, c === '.' ? '' : spriteColor(s, c, null)] as const),
+      );
+    };
+    // The surface is what the liquid changes of the empty pot.
+    const empty = new Map(colors(`${cooker}.empty`));
+    const filled = colors(cooker === 'pot' ? 'pot.water' : 'pan.sauce');
+    const surface = new Set<string>(filled.filter(([px, c]) => empty.get(px) !== c).map(([px]) => px));
+    const rows = [...surface].map((px) => Number(px.split(',')[1]));
+    const middleRow = (Math.min(...rows) + Math.max(...rows)) / 2;
+    for (const at of [t, t + 500]) {
+      const bubbles = [...painted(draw(p, at, 'upright').filter(named('cooking.boil', 'cooking.simmer')))];
+      expect(bubbles.length).toBeGreaterThan(20);
+      expect(bubbles.filter((px) => !surface.has(px))).toEqual([]);
+      const behind = bubbles.filter((px) => Number(px.split(',')[1]) < middleRow).length;
+      expect(behind / bubbles.length).toBeGreaterThan(0.2);
+    }
   });
 });
 
