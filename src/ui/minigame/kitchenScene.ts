@@ -4,10 +4,10 @@ import { composeAppearance } from '../../render/compose';
 import { FRAME_MS } from '../../render/constants';
 import { kitchenRoom } from '../../render/kitchen';
 import type { Recolor } from '../../render/palette';
-import { haloOf } from '../../render/sprite';
+import { haloOf, shineOf } from '../../render/sprite';
 import type { Point } from '../../render/sprite';
 import type { CookedStep } from '../../sim';
-import { COOK, KITCHEN_LAYOUT, KITCHEN_SIZES, STAGE_LAYOUT } from '../constants';
+import { COOK, KITCHEN_LAYOUT, KITCHEN_SIZES, STAGE_LAYOUT, STAR_SHINE } from '../constants';
 import { GAME_ASSETS } from '../scene';
 import type { ScreenCommand } from '../scene';
 import { cookKey, cookView, gratesFreely, plateBar, settle, taskNow } from './cooking';
@@ -305,8 +305,22 @@ function barCommands(p: CookPlay, view: CookView, { layout, hunger, assets }: St
   }
   // Empty until the recipe is finished, even when an earlier plate already fills the bar up to it.
   const star = stageSprite(view.step === 3 ? 'cooking.star' : 'cooking.star.empty', assets);
-  out.push(at(star.name, left + Math.round(bar.star * BAR.step) - star.origin[0], top + 4 - star.origin[1]));
+  const lit = at(star.name, left + Math.round(bar.star * BAR.step) - star.origin[0], top + 4 - star.origin[1]);
+  out.push(lit);
+  if (view.step === 3) out.push(...starShine(lit, view.plateMs ?? 0));
   return out;
+}
+
+/** The star of the finished recipe: a thin white shine crosses it from left to right, again and again (9.8). */
+function starShine(star: ScreenCommand, plateMs: number): ScreenCommand[] {
+  const { afterMs, sweepMs, everyMs, width } = STAR_SHINE;
+  const ms = (plateMs - afterMs) % everyMs;
+  if (ms < 0 || ms >= sweepMs) return [];
+  const { sprite } = star;
+  // It leans, so it starts further left than the bottom row's edge.
+  const from = -width - Math.floor(sprite.height / 2);
+  const at = from + 1 + Math.floor((ms / sweepMs) * (sprite.width - from - 1));
+  return [{ ...star, sprite: shineOf(sprite, at, width) }];
 }
 
 /** The rules of a dish being cooked. Its play starts with what the plates give, so it has no `start` from a seed alone. */

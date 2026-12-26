@@ -120,6 +120,27 @@ export function haloOf(sprite: Sprite): Sprite {
   return halo;
 }
 
+const shines = new WeakMap<Sprite, Map<number, Sprite>>();
+
+/**
+ * A white band across the sprite, leaning like a `/`, `width` px wide: its left edge is at column `at` on the bottom
+ * row. Drawn over the sprite, it covers its outline too. Cached.
+ */
+export function shineOf(sprite: Sprite, at: number, width: number): Sprite {
+  const byPlace = shines.get(sprite) ?? new Map<number, Sprite>();
+  shines.set(sprite, byPlace);
+  const key = at * 100 + width;
+  const cached = byPlace.get(key);
+  if (cached) return cached;
+  const rows = sprite.rows.map((row, y) => {
+    const left = at + Math.floor((sprite.height - 1 - y) / 2);
+    return [...row].map((c, x) => (c !== TRANSPARENT && x >= left && x < left + width ? 'w' : TRANSPARENT)).join('');
+  });
+  const shine = defineSprite({ name: `shine.${sprite.name}`, rows, origin: sprite.origin });
+  byPlace.set(key, shine);
+  return shine;
+}
+
 /** A quarter turn, clockwise or counterclockwise (on screen, y pointing down). */
 export type Turn = 'cw' | 'ccw';
 

@@ -382,6 +382,11 @@ export const COOK = { boilOverAtMs: 1000, surpriseChance: 40, flakesMax: 24, pet
  * and of anything else shows, how long the food cooks by itself, the strokes of the spoon and of the parmesan, and the leaves of basil.
  */
 export const RECIPE = { pourMs: 1000, heatMs: 1000, doneMs: 500, cookMs: 2000, strokes: 6, leaves: 3 } as const;
+/**
+ * The white shine on the star once the recipe is finished (9.8): how long after the plate it starts, how long it
+ * takes to cross, from one start to the next, and its width in stage pixels.
+ */
+export const STAR_SHINE = { afterMs: 400, sweepMs: 1400, everyMs: 3000, width: 3 } as const;
 /** How far the spoon in the hand moves from its place, sideways and up or down, in stage pixels. */
 export const TOOL_REACH: Point = [14, 6];
 /** The size of each thing of the kitchen, in stage pixels. The pet's is from its hat to the food. */

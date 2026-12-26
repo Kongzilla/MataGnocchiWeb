@@ -5,7 +5,7 @@ import { spriteColor } from '../../src/render/sprite';
 import { LIBRARY } from '../../src/render/sprites';
 import { HAIR_STYLES, PET_TYPES } from '../../src/sim';
 import type { CookedDish } from '../../src/sim';
-import { DRAG, KITCHEN_LAYOUT, KITCHEN_SIZES, STAGE_SIZE } from '../../src/ui/constants';
+import { DRAG, KITCHEN_LAYOUT, KITCHEN_SIZES, STAGE_SIZE, STAR_SHINE } from '../../src/ui/constants';
 import type { Orientation } from '../../src/ui/constants';
 import { cookView, startCooking, tasksOf } from '../../src/ui/minigame/cooking';
 import type { CookPlay } from '../../src/ui/minigame/cooking';
@@ -543,6 +543,49 @@ describe('the stove', () => {
       const behind = bubbles.filter((px) => Number(px.split(',')[1]) < middleRow).length;
       expect(behind / bubbles.length).toBeGreaterThan(0.2);
     }
+  });
+});
+
+describe('the finished recipe (9.8)', () => {
+  /** The columns, in stage pixels, that the shine lights at `ms` after the plate came. */
+  const shine = (step: 2 | 3, ms: number, o: Orientation) => {
+    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), atPlate(step), layoutOf(o));
+    const commands = draw(p, t + ms, o).filter(named('shine.'));
+    return { commands, xs: [...painted(commands)].map((px) => Number(px.split(',')[0])) };
+  };
+
+  it.each(ORIENTATIONS)(
+    'a thin white shine crosses the star from left to right, over its outline too, then again, %s',
+    (o) => {
+      const { afterMs, sweepMs, everyMs, width } = STAR_SHINE;
+      const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), atPlate(3), layoutOf(o));
+      const star = draw(p, t, o).find(named('cooking.star'))!;
+      const outline = painted([star]);
+      for (const start of [afterMs, afterMs + everyMs]) {
+        const sweep = Array.from({ length: 20 }, (_, i) => shine(3, start + (sweepMs * i) / 20, o)).filter(
+          ({ xs }) => xs.length > 0, // it starts and ends just beside the star
+        );
+        expect(sweep.length).toBeGreaterThan(12);
+        const middles = sweep.map(({ xs }) => xs.reduce((a, b) => a + b, 0) / xs.length);
+        expect(middles).toEqual([...middles].sort((a, b) => a - b));
+        expect(middles[0]).toBeLessThan(star.x + 4);
+        expect(middles.at(-1)).toBeGreaterThan(star.x + star.sprite.width - 5);
+        const lit = new Set<string>();
+        for (const { commands } of sweep) {
+          expect(commands.map((c) => c.sprite.name)).toEqual(['shine.cooking.star']);
+          for (const row of commands[0]!.sprite.rows)
+            expect(row.replaceAll('.', '')).toMatch(new RegExp(`^w{0,${width}}$`));
+          for (const px of painted(commands)) lit.add(px);
+        }
+        for (const px of lit) expect(outline.has(px)).toBe(true);
+      }
+      for (const still of [0, afterMs - 1, afterMs + sweepMs, afterMs + everyMs - 1])
+        expect(shine(3, still, o).commands).toEqual([]);
+    },
+  );
+
+  it('not before the recipe is finished', () => {
+    for (let ms = 0; ms < 5000; ms += 100) expect(shine(2, ms, 'upright').commands).toEqual([]);
   });
 });
 
