@@ -386,7 +386,8 @@ export const RECIPE = { pourMs: 1000, heatMs: 1000, doneMs: 500, cookMs: 2000, s
 export const TOOL_REACH: Point = [14, 6];
 /** The size of each thing of the kitchen, in stage pixels. The pet's is from its hat to the food. */
 export const KITCHEN_SIZES = {
-  hob: [76, 60],
+  hob: [76, 62],
+  burner: [54, 30],
   knob: [14, 10],
   pot: [54, 44],
   pan: [54, 30],
@@ -398,7 +399,7 @@ export const KITCHEN_SIZES = {
   parmesan: [24, 18],
   basil: [30, 34],
   leaf: [12, 9],
-  plate: [86, 36],
+  plate: [90, 47],
   bar: [76, 16],
   eat: [52, 16],
   clock: [17, 17],
@@ -415,11 +416,15 @@ export const KITCHEN_LAYOUT: Readonly<
     Orientation,
     {
       top: number;
+      /** On the wall: the shelf with the oil, and the one with the wine. */
+      shelves: readonly [Point, Point];
       pet: Point;
       /** The pet's origin on the worktop, behind the plate it eats from. */
       petEats: Point;
       word: Point;
       hob: Point;
+      /** Under the pot and the pan. */
+      burner: Point;
       /** Where each thing lies until it is used. */
       items: Readonly<Record<KitchenItem, Point>>;
       /** The can and the grater once they have been dragged there, in the middle of the pan and of the plate. */
@@ -438,12 +443,17 @@ export const KITCHEN_LAYOUT: Readonly<
 > = {
   upright: {
     top: 80,
+    shelves: [
+      [4, 30],
+      [81, 30],
+    ],
     pet: [60, 90],
-    petEats: [60, 108],
+    petEats: [60, 102],
     word: [60, 20],
-    hob: [22, 88],
+    hob: [22, 86],
+    burner: [33, 103],
     items: {
-      knob: [53, 136],
+      knob: [53, 133],
       pot: [33, 86],
       pan: [33, 98],
       spoon: [56, 90],
@@ -460,21 +470,26 @@ export const KITCHEN_LAYOUT: Readonly<
       [9, 11],
     ],
     overPan: [48, 82],
-    overPlate: [49, 82],
-    serve: [17, 164],
-    plate: [17, 100],
+    overPlate: [49, 69],
+    serve: [15, 155],
+    plate: [15, 92],
     bar: [22, 143],
     eat: [10, 176],
     eatAlone: [34, 176],
   },
   sideways: {
     top: 50,
+    shelves: [
+      [130, 16],
+      [167, 16],
+    ],
     pet: [104, 60],
-    petEats: [55, 80],
+    petEats: [55, 77],
     word: [49, 17],
-    hob: [10, 56],
+    hob: [8, 54],
+    burner: [21, 71],
     items: {
-      knob: [41, 104],
+      knob: [35, 101],
       pot: [21, 54],
       pan: [21, 66],
       spoon: [44, 58],
@@ -491,9 +506,9 @@ export const KITCHEN_LAYOUT: Readonly<
       [9, 11],
     ],
     overPan: [36, 52],
-    overPlate: [44, 54],
-    serve: [108, 74],
-    plate: [12, 72],
+    overPlate: [44, 44],
+    serve: [106, 67],
+    plate: [10, 67],
     bar: [112, 56],
     eat: [110, 90],
     eatAlone: [124, 90],

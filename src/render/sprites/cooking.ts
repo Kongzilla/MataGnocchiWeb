@@ -4,14 +4,94 @@ import type { PaletteKey } from '../palette';
 import { defineSprite } from '../sprite';
 import type { Point, Sprite } from '../sprite';
 import { boldWord, eatButton } from './boldLetters';
+import * as ART from './cookingArt';
+import type { Drawing } from './cookingArt';
 import { IDLE, LEGS, TRUNK } from './gnocchi';
 
-// The kitchen (milestone 12). Plain shapes for now, at their final sizes: a black outline and flat colors.
+// The kitchen (milestone 12): what its shaded drawings (cookingArt.ts) are called and where they hang from, the
+// shadows, the bar, the words, and the pet's poses. The room is render/kitchen.ts.
 
-type Part = readonly [x: number, y: number, width: number, height: number, color: PaletteKey | typeof TRANSPARENT];
+/** The pictures of one thing, named `<prefix>.<state>`. */
+const drawn = (prefix: string, { rows, colors }: Drawing, origin: Point = [0, 0]): Sprite[] =>
+  Object.entries(rows).map(([state, picture]) =>
+    defineSprite({ name: state === 'plain' ? prefix : `${prefix}.${state}`, rows: picture, origin, colors }),
+  );
+
+const THINGS: readonly Sprite[] = [
+  ...drawn('cooking.shelf', ART.SHELF_OIL),
+  ...drawn('cooking.shelf', ART.SHELF_WINE),
+  ...drawn('cooking.hob', ART.HOB),
+  ...drawn('cooking.burner', ART.BURNER),
+  ...drawn('cooking.knob', ART.KNOB),
+  ...drawn('cooking.pot', ART.POT),
+  ...drawn('cooking.boil', ART.BOIL),
+  ...drawn('cooking.pan', ART.PAN),
+  ...drawn('cooking.simmer', ART.SIMMER),
+  ...drawn('cooking.spoon', ART.SPOON),
+  ...drawn('cooking.jug', ART.JUG),
+  ...drawn('cooking.pasta', ART.PASTA),
+  ...drawn('cooking.can', ART.CAN),
+  ...drawn('cooking.stream', ART.STREAM),
+  ...drawn('cooking.grater', ART.GRATER),
+  ...drawn('cooking.parmesan', ART.PARMESAN),
+  ...drawn('cooking.basil', ART.BASIL),
+  ...drawn('cooking.leaf', ART.LEAF),
+  ...drawn('cooking.flake', ART.FLAKE),
+  ...drawn('cooking.plate', ART.PLATE),
+];
+
+// ---------- the shadows ----------
+
+/** See-through, a little lighter at the edge. */
+const SHADE = { 0: '#3a1a0c3b', 1: '#3a1a0c6b' };
+/** An oval shadow on the worktop. */
+function shadow(name: string, [width, height]: Point): Sprite {
+  const rows = Array.from({ length: height }, (_, y) =>
+    Array.from({ length: width }, (_, x) => {
+      const far = ((2 * x + 1) / width - 1) ** 2 + ((2 * y + 1) / height - 1) ** 2;
+      return far > 1 ? TRANSPARENT : far > 0.72 ? '0' : '1';
+    }).join(''),
+  );
+  return defineSprite({ name: `cooking.shadow.${name}`, rows, origin: [0, 0], colors: SHADE });
+}
+/** The shape of a sprite, for what lies flat with slanted sides. */
+const silhouette = (name: string, rows: readonly string[]): Sprite =>
+  defineSprite({
+    name: `cooking.shadow.${name}`,
+    rows: rows.map((row) => row.replace(/[^.]/g, '1')),
+    origin: [0, 0],
+    colors: SHADE,
+  });
+/** A straight one, for what lies flat. */
+const flatShadow = (name: string, [width, height]: Point): Sprite =>
+  defineSprite({
+    name: `cooking.shadow.${name}`,
+    rows: Array.from({ length: height }, () => '1'.repeat(width)),
+    origin: [0, 0],
+    colors: SHADE,
+  });
+const SHADOWS = [
+  shadow('pet', [34, 5]),
+  shadow('plate', [91, 36]),
+  shadow('pot', [48, 16]),
+  shadow('standing', [26, 8]),
+  shadow('small', [20, 6]),
+  ...Object.entries(ART.HOB.rows).map(([orientation, rows]) => silhouette(`hob.${orientation}`, rows)),
+  flatShadow('pasta', [12, 42]),
+];
+
+// ---------- the plate's bar ----------
+
+type Part = readonly [x: number, y: number, width: number, height: number, color: string];
 
 /** A box with an outline, and the parts painted in it. */
-function block(name: string, [width, height]: Point, fill: PaletteKey, ...parts: Part[]): Sprite {
+function block(
+  name: string,
+  [width, height]: Point,
+  fill: string,
+  colors: Readonly<Record<string, string>>,
+  ...parts: Part[]
+): Sprite {
   const topFirst = [...parts].reverse();
   const rows = Array.from({ length: height }, (_, y) =>
     Array.from({ length: width }, (_, x) => {
@@ -19,107 +99,40 @@ function block(name: string, [width, height]: Point, fill: PaletteKey, ...parts:
       return part ? part[4] : x === 0 || y === 0 || x === width - 1 || y === height - 1 ? 'k' : fill;
     }).join(''),
   );
-  return defineSprite({ name, rows, origin: [0, 0] });
+  return defineSprite({ name, rows, origin: [0, 0], colors });
 }
-/** A flat color, no outline. */
-const flat = (name: string, [width, height]: Point, fill: PaletteKey): Sprite =>
-  block(name, [width, height], fill, [0, 0, width, height, fill]);
-
-// ---------- the room ----------
-
-const WALL = block('cooking.wall', [16, 16], 'e', [0, 0, 16, 16, 'e'], [0, 15, 16, 1, 'w'], [15, 0, 1, 16, 'w']);
-const WORKTOP = flat('cooking.worktop', [16, 16], 'n');
-const EDGE = block('cooking.edge', [16, 2], 'k', [0, 1, 16, 1, 'N']);
-
-// ---------- what cooks ----------
-
-const HOB: Point = [76, 60];
-const RING: Part[] = [
-  [16, 10, 44, 34, 'k'],
-  [18, 12, 40, 30, 'G'],
-];
-const HOB_OFF = block('cooking.hob.off', HOB, 'G', ...RING);
-const HOB_ON = block('cooking.hob.on', HOB, 'G', [16, 10, 44, 34, 'r'], [18, 12, 40, 30, 'o']);
-const KNOB = block('cooking.knob', [14, 10], 'r', [6, 1, 2, 4, 'w']);
-
-const POT: Point = [54, 44];
-/** The pot's inside, seen from above. */
-const INSIDE: Part = [5, 3, 44, 14, 'k'];
-const POTS = [
-  block('cooking.pot.empty', POT, 'g', INSIDE, [6, 4, 42, 12, 'G']),
-  block('cooking.pot.water', POT, 'g', INSIDE, [6, 4, 42, 12, 'c']),
-  block('cooking.pot.pasta', POT, 'g', INSIDE, [6, 4, 42, 12, 'c'], [14, 6, 26, 2, 'y'], [10, 10, 30, 2, 'y']),
-  block('cooking.pot.foam', POT, 'g', [1, 1, 52, 22, 'w'], [8, 23, 8, 8, 'w'], [34, 23, 10, 14, 'w'], [12, 6, 30, 8, 'c']),
-];
-const PAN: Point = [54, 30];
-const PANS = [
-  block('cooking.pan.empty', PAN, 'G', [4, 4, 46, 18, 'k']),
-  block('cooking.pan.sauce', PAN, 'G', [4, 4, 46, 18, 'r'], [10, 7, 12, 3, 'o']),
-];
-const SPOON = block('cooking.spoon', [8, 34], 'n', [1, 24, 6, 9, 'e']);
-
-// ---------- what goes in ----------
-
-const JUG = block('cooking.jug', [24, 32], 'w', [1, 10, 22, 21, 'c']);
-const JUG_POUR = block('cooking.jug.pour', [32, 24], 'w', [1, 8, 20, 15, 'c']);
-const PASTA = block('cooking.pasta', [14, 44], 'y', [1, 20, 12, 5, 'r']);
-const CAN = block('cooking.can', [24, 38], 'g', [1, 8, 22, 22, 'r'], [7, 13, 10, 10, 'w']);
-const CAN_POUR = block('cooking.can.pour', [38, 24], 'g', [8, 1, 22, 22, 'r'], [13, 7, 10, 10, 'w']);
-const GRATER = block(
-  'cooking.grater',
-  [22, 38],
-  'g',
-  [7, 3, 8, 3, 'G'],
-  ...[10, 16, 22, 28].flatMap((y): Part[] => [4, 10, 16].map((x) => [x, y, 2, 2, 'k'])),
-);
-/** A block of it, with its rind. */
-const PARMESAN = block('cooking.parmesan', [24, 18], 'e', [1, 14, 22, 3, 'o']);
-/** A small plant in its pot. The leaves to pick lie over it. */
-const BASIL = block(
-  'cooking.basil',
-  [30, 34],
-  'L',
-  [0, 20, 30, 1, 'k'],
-  [0, 21, 30, 13, TRANSPARENT],
-  [6, 21, 18, 13, 'k'],
-  [7, 22, 16, 11, 'o'],
-);
-const LEAF = block('cooking.leaf', [12, 9], 'l', [2, 4, 8, 1, 'L']);
-const FLAKE = flat('cooking.flake', [3, 1], 'w');
-
-// ---------- the plate and its bar ----------
-
-const PLATE: Point = [86, 36];
-const PLATES = [
-  block('cooking.plate.empty', PLATE, 'w', [12, 6, 62, 20, 'g'], [13, 7, 60, 18, 'w']),
-  block('cooking.plate.pasta', PLATE, 'w', [12, 6, 62, 20, 'o'], [13, 7, 60, 18, 'y']),
-  block('cooking.plate.sauce', PLATE, 'w', [12, 6, 62, 20, 'o'], [13, 7, 60, 18, 'y'], [22, 8, 42, 13, 'r']),
-];
-const BAR = block('cooking.bar', [76, 16], 'w', [1, 13, 74, 2, 'g']);
-const BAR_POINT = block('cooking.bar.point', [12, 9], 'w');
-/** Half a point: what the pet has, what the plate adds. */
-const BAR_HAVE = flat('cooking.bar.have', [5, 7], 'o');
-const BAR_GAIN = flat('cooking.bar.gain', [5, 7], 'l');
+const BAR = block('cooking.bar', [76, 16], 'w', { 1: '#cfd4de' }, [1, 13, 74, 2, '1']);
+const BAR_POINT = block('cooking.bar.point', [12, 9], 'w', { 1: '#e8eaf0' }, [1, 1, 10, 1, '1']);
+/** Half a point, lit above and darker below: what the pet has, what the plate adds. */
+const half = (name: string, fill: PaletteKey, lit: string, dark: string) =>
+  block(name, [5, 7], fill, { 1: lit, 2: dark }, [0, 0, 5, 7, fill], [0, 0, 5, 1, '1'], [0, 6, 5, 1, '2']);
+const BAR_HAVE = half('cooking.bar.have', 'o', '#ffb35c', '#c96a12');
+const BAR_GAIN = half('cooking.bar.gain', 'l', '#8fe07a', '#2e7d32');
 const STAR_ROWS = [
-    '....kkk....',
-    '....kyk....',
-    '...kkykk...',
-    'kkkkyyykkkk',
-    'kyyyyyyyyyk',
-    '.kyyyyyyyk.',
-    '..kyyyyyk..',
-    '..kyyyyyk..',
-    '.kyykkkyyk.',
-    '.kykk.kkyk.',
-    '.kkk...kkk.',
+  '....kkk....',
+  '....k1k....',
+  '...kk1kk...',
+  'kkkk111kkkk',
+  'k111yyyyyyk',
+  '.kyyyyyyyk.',
+  '..kyyyyyk..',
+  '..kyyy22k..',
+  '.ky2kkk22k.',
+  '.k2kk.kk2k.',
+  '.kkk...kkk.',
 ];
 /** What finishing the recipe earns: empty before. */
-const STAR = defineSprite({ name: 'cooking.star', origin: [5, 5], rows: STAR_ROWS });
-
+const STAR = defineSprite({
+  name: 'cooking.star',
+  origin: [5, 5],
+  rows: STAR_ROWS,
+  colors: { 1: '#fff3a8', 2: '#e0a514' },
+});
 const STAR_EMPTY = defineSprite({
   name: 'cooking.star.empty',
   origin: [5, 5],
-  rows: STAR_ROWS.map((row) => row.replaceAll('y', 'w')),
+  rows: STAR_ROWS.map((row) => row.replace(/[1y]/g, 'w').replaceAll('2', '3')),
+  colors: { 3: '#d5dbe6' },
 });
 
 /** Eat, with each price a plate can have. */
@@ -164,33 +177,9 @@ const CLOCK = defineSprite({
 
 // ---------- the pet ----------
 
-/** The chef's hat: a puffed top on a band, down to the forehead. */
-const HAT = defineSprite({
-  name: 'prop.cooking.hat',
-  origin: [12, 16],
-  rows: [
-    '....kkkkk..kkkkkkk......',
-    '..kkwwwwwkkwwwwwwwkkk...',
-    '.kwwwwwwwwwwwwwwwwwwwkk.',
-    'kwwwwwwwwwwwwwwwwwwwwwwk',
-    'kwwwwwwwwwwwwwwwwwwwwwwk',
-    'kwwwwwwwwwwwwwwwwwwwwwgk',
-    'kwwwwwwwwwwwwwwwwwwwwwgk',
-    '.kwwwwwwwwwwwwwwwwwwwgk.',
-    '..kkwwwwwwwwwwwwwwwgkk..',
-    '...kwwwgwwwwgwwwwgwgk...',
-    '...kwwwgwwwwgwwwwgwgk...',
-    '...kwwwgwwwwgwwwwgwgk...',
-    '...kwwwgwwwwgwwwwgwgk...',
-    '...kggggggggggggggggk...',
-    '...kwwwwwwwwwwwwwwwgk...',
-    '...kwwwwwwwwwwwwwwwgk...',
-    '...kwwwwwwwwwwwwwwwgk...',
-    '...kkkkkkkkkkkkkkkkkk...',
-  ],
-});
+const [HAT] = drawn('prop.cooking.hat', ART.HAT, [12, 18]) as [Sprite];
 
-/** Both hands on the edge of the plate it eats from. */
+/** Both hands down, behind the plate it eats from. */
 const ARMS_GRAB = defineSprite({
   name: 'gnocchi.arms.grab',
   origin: [16, 31],
@@ -209,32 +198,11 @@ const ARMS_GRAB = defineSprite({
     ...Array.from({ length: 5 }, () => '.'.repeat(32)),
   ],
 });
-/** Spaghetti from its mouth down to the plate, swinging as it slurps. */
-const STRANDS = ['yo.yo', '.yoyo'].map((row, i) =>
-  defineSprite({ name: `prop.cooking.strand.${i + 1}`, origin: [2, 0], rows: Array.from({ length: 15 }, () => row) }),
-);
+const STRANDS = drawn('prop.cooking.strand', ART.STRAND, [2, 0]);
 
 export const COOKING_SPRITES: readonly Sprite[] = [
-  WALL,
-  WORKTOP,
-  EDGE,
-  HOB_OFF,
-  HOB_ON,
-  KNOB,
-  ...POTS,
-  ...PANS,
-  SPOON,
-  JUG,
-  JUG_POUR,
-  PASTA,
-  CAN,
-  CAN_POUR,
-  GRATER,
-  PARMESAN,
-  BASIL,
-  LEAF,
-  FLAKE,
-  ...PLATES,
+  ...THINGS,
+  ...SHADOWS,
   BAR,
   BAR_POINT,
   BAR_HAVE,
@@ -259,7 +227,7 @@ const chef = (frame: PoseFrame): PoseFrame => ({
 const STILL = IDLE.frames[0]!;
 const hop = (up: boolean): PoseFrame => chef({ ...STILL, eyes: 'squint', mouth: 'open', ...(up ? { offset: [0, -2] } : {}) });
 
-/** `sunk`: the body goes down a pixel, the hands stay on the plate. */
+/** `sunk`: the body goes down a pixel, the hands stay. */
 const slurp = (sunk: 0 | 1): PoseFrame => {
   const frame = chef({
     ...STILL,
@@ -277,6 +245,6 @@ export const COOKING_ANIMATIONS: readonly Animation[] = [
   { name: 'pose.cooking.happy', frames: [hop(true), hop(false), hop(true), hop(false)] },
   /** The pot boils over: it jumps, its mouth open. */
   { name: 'pose.cooking.surprised', frames: [chef({ ...STILL, mouth: 'open', offset: [0, -2] }), chef({ ...STILL, mouth: 'open' })] },
-  /** On the worktop, eating from the plate, its hands on the edge. */
+  /** On the worktop, eating from the plate. */
   { name: 'pose.cooking.bite', frames: [slurp(0), slurp(1)] },
 ];

@@ -62,7 +62,7 @@ export function placer(assets?: SceneAssets) {
  * One sprite tiled across the stage and the room that goes on around it, from `top` down to the bottom (or
  * `once`: a single row). From the stage's left edge, so the pattern stays put; the canvas clips what hangs off.
  */
-export function tiled(id: string, top: number, draw: StageDraw, once = false): ScreenCommand[] {
+function tiled(id: string, top: number, draw: StageDraw, once = false): ScreenCommand[] {
   const { layout, around = NOTHING_AROUND, assets } = draw;
   const at = placer(assets);
   const { width, height } = stageSprite(id, assets);
@@ -76,7 +76,7 @@ export function tiled(id: string, top: number, draw: StageDraw, once = false): S
 }
 
 /** The top of a wall tiled with this sprite, above the stage: whole tiles, one of them at the stage's top. */
-export function wallTop(id: string, { around = NOTHING_AROUND, assets }: StageDraw): number {
+function wallTop(id: string, { around = NOTHING_AROUND, assets }: StageDraw): number {
   const { height } = stageSprite(id, assets);
   return 0 - Math.ceil(around.top / height) * height;
 }

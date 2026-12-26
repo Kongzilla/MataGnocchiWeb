@@ -90,7 +90,7 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 - **It starts right at Eat:** a birthday cake or a collapse that waits for the pet to be free comes after the meal.
 - **The steps of the spaghetti:** (1) water in the pot, the stove, the pasta, 2 s of cooking, then onto the plate; (2) the can of tomatoes over the pan, then opened, the stove, stirring, 2 s, then over the pasta; (3) the grater over the plate, parmesan rubbed against it, then three leaves picked from the basil plant, one by one. The stove takes 1 s to heat.
 - **No failing:** a wrong gesture does nothing, and an item dropped in the wrong place slides back.
-- **Two surprises,** 40% each, new at every start: the pot boils over in the middle of the 2 s (tap the stove), and the pet climbs on the worktop to eat from one of the three plates, its hands on the plate's edge, just before Eat shows (tap the pet).
+- **Two surprises,** 40% each, new at every start: the pot boils over in the middle of the 2 s (tap the stove), and the pet climbs on the worktop to eat from one of the three plates (it stands behind it, a little hidden by the food), just before Eat shows (tap the pet).
 
 **Burger and the workout:** a burger, or a finished recipe, takes 2 h off a workout cooldown, at most once per cooldown. Every type alike.
 - When a burger completes while the workout cooldown is running and that cooldown hasn't had a cut, the cooldown ends 2 h earlier, but never before the burger's completion: the rest of the 2 h is lost.
