@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STAGE_SIZE } from '../../src/ui/constants';
-import { placeStage, stageLayout, toStage } from '../../src/ui/minigame/stage';
+import { placeStage, stageLayout, stagePixel, toStage } from '../../src/ui/minigame/stage';
 
 // The minigame stage (milestone 11, decision 1a): a fixed pixel stage, upright or sideways, at the
 // largest whole scale that fits.
@@ -66,5 +66,14 @@ describe('a point on the stage', () => {
     expect(toStage(layout, 31, 62)).toEqual([10, 20]);
     expect(toStage(layout, -1, 10)).toBeNull();
     expect(toStage(layout, 10, h * 3)).toBeNull();
+  });
+});
+
+describe('a point outside the stage', () => {
+  it('has its stage pixel too, for a drag that goes on out there', () => {
+    const layout = stageLayout(390, 750, 3);
+    expect(stagePixel(layout, 31, 62)).toEqual([10, 20]);
+    expect(stagePixel(layout, -1, 624)).toEqual([-1, 208]);
+    expect(toStage(layout, -1, 624)).toBeNull();
   });
 });

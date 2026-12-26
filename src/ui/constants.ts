@@ -242,6 +242,13 @@ export const STAGE_FLOOR_ABOVE_FEET = 4;
 export const MINIGAME_IDLE_CANCEL_MS = 3 * 60_000;
 /** Every board game's word at the start, the pet's reaction after a round, and the word at the end (ms). */
 export const STAGE_TIMES = { wordMs: 2000, reactionMs: 2000, endWordMs: 2000 } as const;
+/**
+ * Dragging on the stage (milestone 12): how far beside its target a drop still counts, in stage pixels, how
+ * long a missed item takes to slide back, and the least a finger gets to press, in css px.
+ */
+export const DRAG = { dropMargin: 8, slideBackMs: 200, touchCss: 48 } as const;
+/** Rubbing on the stage: a move of this many stage pixels one way is a stroke. */
+export const RUB = { strokePx: 10 } as const;
 /** How fast what waits for the player blinks: on and off every frame. */
 export const STAGE_BLINK_MS = FRAME_MS;
 /**

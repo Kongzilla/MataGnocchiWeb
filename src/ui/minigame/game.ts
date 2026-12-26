@@ -19,6 +19,9 @@ export interface StageDraw {
   assets?: SceneAssets;
 }
 
+/** What the pointer that tapped does next, in stage pixels: it may leave the stage. `cancel`: the browser took it away. */
+export type HoldEvent = { kind: 'move' | 'up'; x: number; y: number } | { kind: 'cancel' };
+
 /** The rules of one game. `P` is its play: what happened so far, never changed in place. */
 export interface GameRules<P> {
   start(seed: number, realNow: number): P;
@@ -28,6 +31,8 @@ export interface GameRules<P> {
   key(play: P, key: string, realNow: number): P | 'cancel';
   /** A tap at stage pixel (x, y). The same play when it does nothing. */
   tap(play: P, layout: StageLayout, x: number, y: number, realNow: number): P | 'cancel';
+  /** The pointer moves or is let go after a tap: for the games with something to drag or rub. */
+  hold?(play: P, layout: StageLayout, e: HoldEvent, realNow: number): P;
   /** A tap at stage pixel (x, y) would do something. */
   isTarget(play: P, layout: StageLayout, x: number, y: number, realNow: number): boolean;
   /** Everything on the stage, back to front. */
@@ -41,6 +46,7 @@ export interface StageGame {
   over(realNow: number): GameResult | null;
   key(key: string, realNow: number): StageGame | 'cancel';
   tap(layout: StageLayout, x: number, y: number, realNow: number): StageGame | 'cancel';
+  hold(layout: StageLayout, e: HoldEvent, realNow: number): StageGame;
   isTarget(layout: StageLayout, x: number, y: number, realNow: number): boolean;
   commands(draw: StageDraw): ScreenCommand[];
   solution(realNow: number): string;
@@ -51,14 +57,13 @@ export function stageGame<P>(rules: GameRules<P>, play: P): StageGame {
     over: (realNow) => rules.over(play, realNow),
     key: (key, realNow) => after(rules.key(play, key, realNow)),
     tap: (layout, x, y, realNow) => after(rules.tap(play, layout, x, y, realNow)),
+    hold: (layout, e, realNow) => (rules.hold ? played(rules.hold(play, layout, e, realNow)) : game),
     isTarget: (layout, x, y, realNow) => rules.isTarget(play, layout, x, y, realNow),
     commands: (draw) => rules.commands(play, draw),
     solution: (realNow) => rules.solution(play, realNow),
   };
-  const after = (next: P | 'cancel'): StageGame | 'cancel' => {
-    if (next === 'cancel') return 'cancel';
-    return next === play ? game : stageGame(rules, next);
-  };
+  const played = (next: P): StageGame => (next === play ? game : stageGame(rules, next));
+  const after = (next: P | 'cancel'): StageGame | 'cancel' => (next === 'cancel' ? 'cancel' : played(next));
   return game;
 }
 

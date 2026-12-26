@@ -1268,6 +1268,16 @@ describe('playing a minigame (5.1, 9.8)', () => {
     expect(h.controller.nav).toEqual(MAIN);
   });
 
+  it('a held pointer keeps the game alive, wherever it is let go', () => {
+    const h = playing();
+    for (const input of [{ kind: 'move', x: 130, y: -4 }, { kind: 'up', x: -5, y: 250 }, { kind: 'cancel' }] as const) {
+      wait(h, 2 * MINUTE_MS);
+      h.controller.stageInput(input, UPRIGHT);
+      expect(h.controller.lastInputAt()).toBe(h.clock.t);
+    }
+    expect(h.controller.state.minigame).not.toBeNull();
+  });
+
   it('a device clock moved back during a game changes nothing for the player', () => {
     const h = playing();
     wait(h, 2 * MINUTE_MS);

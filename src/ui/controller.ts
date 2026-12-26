@@ -35,7 +35,7 @@ import { actionClock, idleClock, noEffects, tapEgg } from './effects';
 import type { Effects } from './effects';
 import { ACTION_LABELS, BED_LABELS } from './menu';
 import type { MenuItemId } from './menu';
-import type { StageGame } from './minigame/game';
+import type { HoldEvent, StageGame } from './minigame/game';
 import { idleExpired, syncSession } from './minigame/session';
 import type { MinigameSession } from './minigame/session';
 import type { Sides, StageLayout } from './minigame/stage';
@@ -95,8 +95,11 @@ export type Press =
   /** The frame's +: open the actions menu. */
   | { kind: 'add' };
 
-/** What the player does on a minigame's stage (9.8): the pointer, in stage pixels, or a key (its `KeyboardEvent.key`). */
-export type StageInput = { kind: 'down' | 'move' | 'up'; x: number; y: number } | { kind: 'key'; key: string };
+/**
+ * What the player does on a minigame's stage (9.8): a press, what the same pointer does until it is let go, or a
+ * key (its `KeyboardEvent.key`).
+ */
+export type StageInput = { kind: 'down'; x: number; y: number } | HoldEvent | { kind: 'key'; key: string };
 
 /** The keys that leave any minigame, at any step (9.8). */
 const LEAVE_KEYS: ReadonlySet<string> = new Set(['Escape', 'Backspace']);
@@ -285,6 +288,7 @@ export class GameController {
     let next: StageGame | 'cancel' = session.game;
     if (input.kind === 'key') next = LEAVE_KEYS.has(input.key) ? 'cancel' : session.game.key(input.key, real);
     else if (input.kind === 'down') next = session.game.tap(layout, input.x, input.y, real);
+    else next = session.game.hold(layout, input, real);
     if (next === 'cancel') this.endGame('cancelled');
     else session.game = next;
   }
