@@ -52,7 +52,7 @@ export interface StageGame {
   solution(realNow: number): string;
 }
 
-export function stageGame<P>(rules: GameRules<P>, play: P): StageGame {
+export function stageGame<P>(rules: Omit<GameRules<P>, 'start'>, play: P): StageGame {
   const game: StageGame = {
     over: (realNow) => rules.over(play, realNow),
     key: (key, realNow) => after(rules.key(play, key, realNow)),
