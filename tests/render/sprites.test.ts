@@ -5,8 +5,10 @@ import {
   ANCHOR_NAMES,
   buildLibrary,
   defineSprite,
+  haloOf,
   mirrorAround,
   mirrorSprite,
+  spriteColor,
   turnAround,
   turnSprite,
   validateSprite,
@@ -158,6 +160,63 @@ describe('sprite validation', () => {
   it('defineSprite throws, and buildLibrary rejects duplicate names', () => {
     expect(() => defineSprite({ ...ok, rows: ['kk', 'k'] })).toThrow(/Sprite t/);
     expect(() => buildLibrary([defineSprite(ok), defineSprite(ok)])).toThrow(/Duplicate/);
+  });
+});
+
+describe('a sprite with colors of its own (7.1, the kitchen)', () => {
+  const own: SpriteDef = {
+    name: 't',
+    origin: [1, 0],
+    rows: ['1kr', '.2b'],
+    colors: { 1: '#a3adb8', 2: '#3a1a0c66', r: '#d93a2c' },
+  };
+
+  it("a sprite's own color wins, and the palette still serves the rest", () => {
+    const s = defineSprite(own);
+    expect(['1', '2', 'r', 'k'].map((c) => spriteColor(s, c, null))).toEqual([
+      '#a3adb8',
+      '#3a1a0c66',
+      '#d93a2c',
+      PALETTE.k.hex,
+    ]);
+    expect(spriteColor(s, 'b', RECOLORS.pale)).toBe(PALETTE.B.hex);
+    expect(spriteColor(s, 'r', { r: 'y' })).toBe('#d93a2c');
+  });
+
+  it('an unknown character is still refused', () => {
+    expect(validateSprite(own)).toEqual([]);
+    expect(validateSprite({ ...own, rows: ['1k3', '.2b'] })).toEqual(["unknown color '3' at 2,0"]);
+  });
+
+  it('a bad hex or a bad key is refused', () => {
+    for (const hex of ['#fff', 'red', '#12345g', '#1234567'])
+      expect(validateSprite({ ...own, colors: { ...own.colors, 1: hex } }), hex).toEqual([`bad color '1': ${hex}`]);
+    expect(validateSprite({ ...own, colors: { ...own.colors, '.': '#ffffff' } })).toEqual(["bad color '.': #ffffff"]);
+    expect(validateSprite({ ...own, colors: { ...own.colors, ab: '#ffffff' } })).toEqual(["bad color 'ab': #ffffff"]);
+  });
+
+  it('keeps its colors turned and mirrored', () => {
+    const s = defineSprite(own);
+    expect(turnSprite(s, 'cw').colors).toEqual(own.colors);
+    expect(mirrorSprite(s).colors).toEqual(own.colors);
+  });
+
+  it("the halo is one pixel wider on each side and leaves the sprite's own pixels empty", () => {
+    const s = defineSprite({ name: 't', origin: [0, 0], rows: ['kk.', 'k..'] });
+    const halo = haloOf(s);
+    expect(halo.rows).toEqual(['.yy..', 'y..y.', 'y.y..', '.y...']);
+    expect(halo.origin).toEqual([1, 1]);
+    expect(haloOf(s)).toBe(halo);
+  });
+
+  it('the halo goes around the thing, not around its shadow', () => {
+    const s = defineSprite({ name: 't', origin: [0, 0], rows: ['k2'], colors: { 2: '#3a1a0c66' } });
+    expect(haloOf(s).rows).toEqual(['.y..', 'y.y.', '.y..']);
+  });
+
+  it('only cooking sprites have colors of their own', () => {
+    const shaded = ALL_SPRITES.filter((s) => s.colors).map((s) => s.name);
+    expect(shaded.filter((name) => !/^(prop\.)?cooking\./.test(name))).toEqual([]);
   });
 });
 

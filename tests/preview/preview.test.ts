@@ -58,6 +58,13 @@ describe('raster', () => {
     expect(r.pixel(2, 2)).toEqual([...hexToRgb(resolveColor('w')), 255]);
   });
 
+  it("draws a sprite's own colors, a see-through one mixed with what is under it", () => {
+    const s = defineSprite({ name: 't', origin: [0, 0], rows: ['12'], colors: { 1: '#102030', 2: '#00000080' } });
+    const r = new Raster(2, 1).fill('#c86432').draw([{ sprite: s, x: 0, y: 0, recolor: null }]);
+    expect(r.pixel(0, 0)).toEqual([16, 32, 48, 255]);
+    expect(r.pixel(1, 0)).toEqual([100, 50, 25, 255]);
+  });
+
   it('multiplies opaque pixels by a color (the night filter), leaves transparent ones', () => {
     const r = new Raster(2, 1);
     r.setPixel(0, 0, [255, 128, 10]);

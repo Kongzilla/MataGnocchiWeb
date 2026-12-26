@@ -1,7 +1,8 @@
 import type { DrawCommand } from './compose';
 import { TRANSPARENT } from './constants';
-import { resolveColor } from './palette';
-import type { PaletteKey, Recolor } from './palette';
+import { hexToRgba } from './palette';
+import type { Recolor } from './palette';
+import { spriteColor } from './sprite';
 import type { Sprite } from './sprite';
 
 // Canvas drawing: the only file of src/render that touches the DOM. Everything it draws is
@@ -11,11 +12,6 @@ const cache = new WeakMap<Sprite, Map<string, HTMLCanvasElement>>();
 
 function recolorKey(recolor: Recolor | null): string {
   return recolor ? JSON.stringify(Object.entries(recolor).sort()) : '';
-}
-
-function hexToRgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
 /** The sprite drawn at 1 pixel per pixel into a small canvas, cached per palette swap. */
@@ -37,12 +33,7 @@ export function spriteCanvas(sprite: Sprite, recolor: Recolor | null = null): HT
   sprite.rows.forEach((row, y) => {
     [...row].forEach((c, x) => {
       if (c === TRANSPARENT) return;
-      const [r, g, b] = hexToRgb(resolveColor(c as PaletteKey, recolor));
-      const i = (y * sprite.width + x) * 4;
-      img.data[i] = r;
-      img.data[i + 1] = g;
-      img.data[i + 2] = b;
-      img.data[i + 3] = 255;
+      img.data.set(hexToRgba(spriteColor(sprite, c, recolor)), (y * sprite.width + x) * 4);
     });
   });
   ctx.putImageData(img, 0, 0);
