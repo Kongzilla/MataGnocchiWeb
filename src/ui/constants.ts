@@ -15,6 +15,7 @@ import {
   FAME_VIRAL_1,
   FAME_VIRAL_2,
 } from '../render/sprites/influencer';
+import type { KitchenItem } from './minigame/recipes';
 
 // Every number of the main UI (spec 9 and the layout agreed for milestone 4). Sprite and pet
 // numbers of spec 7 stay in src/render/constants.ts. Positions are in game-screen pixels
@@ -366,5 +367,135 @@ export const MATH_LAYOUT: Readonly<
       [167, 66],
     ],
     raise: 6,
+  },
+};
+
+// ---------- cooking (milestone 12) ----------
+
+/**
+ * When the pot boils over in its wait, the chance (in %) of each surprise, the most parmesan drawn, and how long
+ * the pet is happy at a plate.
+ */
+export const COOK = { boilOverAtMs: 1000, surpriseChance: 40, flakesMax: 24, petReactMs: 2000 } as const;
+/**
+ * What the gestures of the recipes ask for and take (5.3): how long the result of a pour, of the stove heating up
+ * and of anything else shows, how long the food cooks by itself, and the strokes of the spoon and of the parmesan.
+ */
+export const RECIPE = { pourMs: 1000, heatMs: 1000, doneMs: 500, cookMs: 2000, strokes: 6 } as const;
+/** How far the spoon in the hand moves from its place, sideways and up or down, in stage pixels. */
+export const TOOL_REACH: Point = [14, 6];
+/** The size of each thing of the kitchen, in stage pixels. The pet's is from its hat to the food. */
+export const KITCHEN_SIZES = {
+  hob: [76, 60],
+  knob: [14, 10],
+  pot: [54, 44],
+  pan: [54, 30],
+  spoon: [8, 34],
+  jug: [24, 32],
+  pasta: [14, 44],
+  can: [24, 38],
+  grater: [22, 38],
+  parmesan: [24, 18],
+  basil: [30, 34],
+  leaf: [12, 9],
+  plate: [86, 36],
+  bar: [76, 16],
+  eat: [52, 16],
+  clock: [17, 17],
+  petEating: [32, 44],
+} as const satisfies Record<string, Point>;
+/**
+ * The kitchen, per orientation, in stage pixels: the worktop's far edge, the pet's origin behind it, the word's top
+ * middle, and top left corners. Upright it is a column: the pet, the hob or the plate, then what to use. Sideways,
+ * the hob or the plate is on the left, what to use on the right, and the pet in the middle. What starts a drag is
+ * away from the sides, where phones have their back gesture.
+ */
+export const KITCHEN_LAYOUT: Readonly<
+  Record<
+    Orientation,
+    {
+      top: number;
+      pet: Point;
+      /** The pet's origin on the worktop, behind the plate it eats from. */
+      petEats: Point;
+      word: Point;
+      hob: Point;
+      /** Where each thing lies until it is used. */
+      items: Readonly<Record<KitchenItem, Point>>;
+      /** The can and the grater once they have been dragged there, in the middle of the pan and of the plate. */
+      overPan: Point;
+      overPlate: Point;
+      /** The leaves to pick, from the corner of the basil's plant. */
+      leaves: readonly [Point, Point, Point];
+      /** The plate that waits for the pot or the pan, and the one to eat or to finish. */
+      serve: Point;
+      plate: Point;
+      bar: Point;
+      eat: Point;
+      eatAlone: Point;
+    }
+  >
+> = {
+  upright: {
+    top: 80,
+    pet: [60, 90],
+    petEats: [60, 108],
+    word: [60, 20],
+    hob: [22, 88],
+    items: {
+      knob: [53, 136],
+      pot: [33, 86],
+      pan: [33, 98],
+      spoon: [56, 90],
+      jug: [80, 162],
+      pasta: [22, 158],
+      can: [82, 164],
+      grater: [82, 164],
+      parmesan: [84, 170],
+      basil: [22, 158],
+    },
+    leaves: [
+      [1, 3],
+      [17, 2],
+      [9, 11],
+    ],
+    overPan: [48, 82],
+    overPlate: [49, 82],
+    serve: [17, 164],
+    plate: [17, 100],
+    bar: [22, 143],
+    eat: [10, 176],
+    eatAlone: [34, 176],
+  },
+  sideways: {
+    top: 50,
+    pet: [104, 60],
+    petEats: [55, 80],
+    word: [49, 17],
+    hob: [10, 56],
+    items: {
+      knob: [41, 104],
+      pot: [21, 54],
+      pan: [21, 66],
+      spoon: [44, 58],
+      jug: [164, 72],
+      pasta: [106, 64],
+      can: [172, 76],
+      grater: [172, 76],
+      parmesan: [170, 82],
+      basil: [106, 64],
+    },
+    leaves: [
+      [1, 3],
+      [17, 2],
+      [9, 11],
+    ],
+    overPan: [36, 52],
+    overPlate: [44, 54],
+    serve: [108, 74],
+    plate: [12, 72],
+    bar: [112, 56],
+    eat: [110, 90],
+    eatAlone: [124, 90],
   },
 };

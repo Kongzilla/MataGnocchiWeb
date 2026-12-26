@@ -71,19 +71,19 @@ Agreed with the user on 2026-12-26.
 ### Decided: the recipes
 T: tap, D: drag onto a target, R: rub back and forth. **×2** and **×3** are that many gestures.
 
-| Step | Spaghetti al pomodoro (12) | Burger (15) | Fried rice (14) |
+| Step | Spaghetti al pomodoro (14) | Burger (15) | Fried rice (14) |
 |---|---|---|---|
 | 1 | Water in the pot (D), stove (T), pasta (D), 2 s, drain it on the plate (D) | Stove (T), steak in the pan (D), 2 s, sauce on the bun (D), steak on the bun (D) | Water in the rice cooker (D), rice (D), button (T), 2 s |
-| 2 | Open and pour the can (T), stove (T), stir (R), 2 s, pour it over the pasta (D) | Tomato on the board (D), chop (T ×2), cheese (D), tomato (D) | Stove under the wok (T), oil (D), eggs (D), stir (R), the rice in the wok (D), stir (R) |
-| 3 | Grate parmesan (R), basil leaves one by one (D ×3) | Lettuce on the board (D), chop (T ×3), lettuce (D), sauce (D) | Carrots and peas (D), stir (R), chop the scallions (T ×2), serve (D) |
+| 2 | The can over the pan (D), open it (T), stove (T), stir (R), 2 s, pour it over the pasta (D) | Tomato on the board (D), chop (T ×2), cheese (D), tomato (D) | Stove under the wok (T), oil (D), eggs (D), stir (R), the rice in the wok (D), stir (R) |
+| 3 | The grater over the plate (D), rub the parmesan on it (R), basil leaves picked from the plant (D ×3) | Lettuce on the board (D), chop (T ×3), lettuce (D), sauce (D) | Carrots and peas (D), stir (R), chop the scallions (T ×2), serve (D) |
 
 - **No failing:** a wrong gesture does nothing, and an item dropped in the wrong place slides back.
 - **A free moment in each recipe,** only for the look and never saved: as much parmesan as the player likes, the burger's sauce line drawn with a finger, the wok tossed.
-- **Surprises,** 40% each, so 0 to 2 per meal: the recipe's own (the pot boils over: tap the stove; the tomato rolls away: tap it; the wok flames up: drag the lid on), and the pet taking a bite, in any recipe (tap it).
+- **Surprises,** 40% each, so 0 to 2 per meal: the recipe's own (the pot boils over: tap the stove; the tomato rolls away: tap it; the wok flames up: drag the lid on), and the pet taking a bite, in any recipe: it climbs on the worktop and eats, its hands on the edge of the dish (tap it).
 
 ### Decided: playing
-- **Command words** (POUR!, HEAT!, ADD!, CHOP!, STIR!, GRATE!, SERVE!, CATCH!) stay until the gesture is done.
-- **The Hunger bar under the plate:** orange for what the pet has, green for what the plate adds, and a small yellow star centred on what the last step adds, so it sits across two points when that starts on a half point. Past the maximum, it stays on the last point.
+- **Command words** (POUR!, HEAT!, ADD!, CHOP!, STIR!, GRATE!, SERVE!, OPEN!) stay until the gesture is done. SAVE! for the recipe's surprise, CATCH! for the pet's bite.
+- **The Hunger bar under the plate:** orange for what the pet has, green for what the plate adds, and a small star where the finished recipe would bring it, empty until the recipe is finished, then yellow (changed after the first trials, 2026-12-26). Past the maximum, it stays on the last point.
 - **Mouse and touch** always need the real gesture. **Keyboard:** Enter or Space does what blinks, left and right in turn rub, the arrows choose a recipe or Eat.
 - **Backspace leaves a minigame,** like Escape, in the board games too.
 - Nothing to drag starts near the screen's side edges, where phones have their back gesture.
@@ -94,6 +94,7 @@ T: tap, D: drag onto a target, R: rub back and forth. **×2** and **×3** are th
 - **Eat and every other button** use the bold letters of the Back button.
 - **Outlines:** each object in a darker shade of its own color. The pet and the buttons keep black.
 - **The dishes:** the spaghetti is a loose nest of thin strands, in bundles that cross at different slants, under plenty of sauce that drips a little down the sides, with parmesan and basil leaves turned different ways. The fried rice has carrot cubes, peas and omelette flakes spread up to the edge and a small, uneven handful of scallions on top, in a white bowl with a blue traditional Chinese pattern.
+- **The parmesan** is a wedge with its rind, rubbed on a standing grater. **The basil** grows in a small pot.
 - **The kitchen:** a bottle of oil and one of wine stand with the spices on the wall shelves. The knife is a chef's knife, lying on the board with its handle towards us, its point away and its cutting edge on the left.
 - The cooking stage gets its own shaded colors, an exception to spec 7.1 (one shade and one highlight per material), like the Mona Lisa. The dish the pet eats on the normal screen keeps the style of the other meals.
 

@@ -1,8 +1,9 @@
+import type { CookedDish } from '../../sim';
 import type { Appearance } from '../../render/appearance';
 import type { SceneAssets, ScreenCommand } from '../scene';
 import type { Sides, StageLayout } from './stage';
 
-// What every board game is for the session and the controller (milestone 11, part 2). A game is a pure set
+// What every minigame is for the session and the controller (milestone 11, part 2). A game is a pure set
 // of rules over its own play (the seed, the inputs and when they came); they never know which one runs.
 
 export type GameResult = 'success' | 'failure';
@@ -14,6 +15,8 @@ export interface StageDraw {
   around?: Sides;
   /** The pet as it looks outside the game: the stage shows only the game's face on it. */
   pet: Appearance;
+  /** The pet's Hunger now and its hard cap, for a plate's bar. */
+  hunger?: { value: number; max: number };
   /** Real elapsed time. */
   realNow: number;
   assets?: SceneAssets;
@@ -25,8 +28,8 @@ export type HoldEvent = { kind: 'move' | 'up'; x: number; y: number } | { kind: 
 /** The rules of one game. `P` is its play: what happened so far, never changed in place. */
 export interface GameRules<P> {
   start(seed: number, realNow: number): P;
-  /** The result once the last word has shown, else null. */
-  over(play: P, realNow: number): GameResult | null;
+  /** The result once the last word has shown, or the dish the player chose to eat; null while it goes on. */
+  over(play: P, realNow: number): GameResult | CookedDish | null;
   /** A key (its `KeyboardEvent.key`). The same play when it does nothing. */
   key(play: P, key: string, realNow: number): P | 'cancel';
   /** A tap at stage pixel (x, y). The same play when it does nothing. */
@@ -43,7 +46,7 @@ export interface GameRules<P> {
 
 /** A game being played, whatever it is. Never changes: an input gives another one, or itself when it does nothing. */
 export interface StageGame {
-  over(realNow: number): GameResult | null;
+  over(realNow: number): GameResult | CookedDish | null;
   key(key: string, realNow: number): StageGame | 'cancel';
   tap(layout: StageLayout, x: number, y: number, realNow: number): StageGame | 'cancel';
   hold(layout: StageLayout, e: HoldEvent, realNow: number): StageGame;

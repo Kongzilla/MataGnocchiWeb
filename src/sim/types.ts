@@ -153,6 +153,24 @@ export type MinigameId = (typeof MINIGAME_IDS)[number];
 export const BOARD_GAMES = ['rockPaperScissors', 'ticTacToe', 'numberGuessing', 'mentalMath'] as const;
 export type BoardGame = (typeof BOARD_GAMES)[number];
 
+/** What the pet can cook (5.3). */
+export const RECIPES = ['spaghetti'] as const;
+export type Recipe = (typeof RECIPES)[number];
+/** How many of a recipe's three steps are cooked: each one ends on a plate the pet can eat. */
+export type CookedStep = 1 | 2 | 3;
+/** A cooked dish: the recipe, eaten after this step. */
+export interface CookedDish {
+  recipe: Recipe;
+  step: CookedStep;
+}
+/** What a plate would give and cost now. */
+export interface PlateOffer {
+  step: CookedStep;
+  hunger: number;
+  cost: number;
+  affordable: boolean;
+}
+
 /** What the menu can start: a timed action or a minigame. */
 export type ChoiceId = ActionId | MinigameId;
 

@@ -264,7 +264,7 @@ export class GameController {
   private runMinigame(): void {
     if (!this.session) return;
     const result = this.session.game.over(this.deps.realNow());
-    if (result) this.endGame(result);
+    if (typeof result === 'string') this.endGame(result);
     else if (idleExpired(this.session, this.now())) this.endGame('cancelled', 'no input for 3 min');
   }
 
