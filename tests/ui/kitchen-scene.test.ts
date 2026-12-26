@@ -323,6 +323,30 @@ it('the parmesan spreads over the food from the first strokes', () => {
   expect(flakes(9).slice(0, 8)).toEqual(flakes(4));
 });
 
+it.each(ORIENTATIONS)('the oil pours from the side onto the food, which shines from then on, %s', (o) => {
+  const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), (q, at) => cookView(q, at).waits === 'oil', layoutOf(o));
+  const seen = (q: CookPlay, at: number) => draw(q, at, o);
+  const now = [...names(seen(p, t))];
+  expect(now.filter((n) => /cooking\.(leaf|oil|shine)/.test(n)).sort()).toEqual([
+    'cooking.leaf.1',
+    'cooking.leaf.2',
+    'cooking.leaf.3',
+    'cooking.oil',
+  ]);
+  const poured = gesture(p, t, layoutOf(o));
+  const commands = seen(poured, t + 300);
+  const one = (id: string) => commands.find((c) => c.sprite.name === `cooking.${id}`)!;
+  const [bottle, stream, plate, shine] = [one('oil.pour'), one('stream.oil'), one('plate.sauce'), one('shine')];
+  const middle = plate.x + plate.sprite.width / 2;
+  expect(bottle.x + bottle.sprite.width / 2 - middle).toBeGreaterThanOrEqual(6);
+  expect(Math.abs(stream.x + stream.sprite.width / 2 - middle)).toBeLessThanOrEqual(8);
+  // It falls in the food, and all the shine is on the dish.
+  const dish = painted([plate, ...commands.filter(named('cooking.leaf.', 'cooking.flake.'))]);
+  expect([...painted([stream])].some((px) => dish.has(px))).toBe(true);
+  expect([...painted([shine, one('shine.top')])].filter((px) => !dish.has(px))).toEqual([]);
+  expect(names(seen(poured, ready(poured, t)))).toContain('cooking.shine');
+});
+
 it('the parmesan and the basil reach the top of the sauce', () => {
   const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), atPlate(3));
   const commands = draw({ ...p, flakes: 24 }, t, 'upright');

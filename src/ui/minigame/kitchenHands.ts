@@ -1,6 +1,6 @@
 import type { Point } from '../../render/sprite';
 import { KITCHEN_LAYOUT, KITCHEN_SIZES, TOOL_REACH } from '../constants';
-import { act, cookView, settle, stroke, taskNow } from './cooking';
+import { act, cookView, settle, stroke, taskNow, tasksOf } from './cooking';
 import type { CookPlay } from './cooking';
 import type { HoldEvent } from './game';
 import { droppedOn, heldAt, rubTo, touchBox } from './gestures';
@@ -76,9 +76,12 @@ export function kitchenTap(
 
 /** The leaves of basil still to pick. */
 export function leavesLeft(p: CookPlay): number {
-  const task = p.phase === 'cook' ? taskNow(p) : null;
   if (p.step !== 3 || p.phase !== 'cook') return 0;
-  return task?.kind === 'drag' && task.item === 'basil' ? task.times - p.count : 3;
+  const tasks = tasksOf(p.step);
+  const at = tasks.findIndex((t) => t.kind === 'drag' && t.item === 'basil');
+  const basil = tasks[at];
+  if (basil?.kind !== 'drag' || p.task > at) return 0;
+  return basil.times - (p.task === at ? p.count : 0);
 }
 
 /** What is in the hand, now: under the finger, but the spoon stays in the pan. */

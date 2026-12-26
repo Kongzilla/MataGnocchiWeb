@@ -379,9 +379,9 @@ export const MATH_LAYOUT: Readonly<
 export const COOK = { boilOverAtMs: 1000, surpriseChance: 40, flakesMax: 24, petReactMs: 2000 } as const;
 /**
  * What the gestures of the recipes ask for and take (5.3): how long the result of a pour, of the stove heating up
- * and of anything else shows, how long the food cooks by itself, and the strokes of the spoon and of the parmesan.
+ * and of anything else shows, how long the food cooks by itself, the strokes of the spoon and of the parmesan, and the leaves of basil.
  */
-export const RECIPE = { pourMs: 1000, heatMs: 1000, doneMs: 500, cookMs: 2000, strokes: 6 } as const;
+export const RECIPE = { pourMs: 1000, heatMs: 1000, doneMs: 500, cookMs: 2000, strokes: 6, leaves: 3 } as const;
 /** How far the spoon in the hand moves from its place, sideways and up or down, in stage pixels. */
 export const TOOL_REACH: Point = [14, 6];
 /** The size of each thing of the kitchen, in stage pixels. The pet's is from its hat to the food. */
@@ -399,6 +399,7 @@ export const KITCHEN_SIZES = {
   parmesan: [24, 18],
   basil: [30, 34],
   leaf: [12, 9],
+  oil: [14, 38],
   plate: [90, 47],
   bar: [76, 16],
   eat: [52, 16],
@@ -463,6 +464,7 @@ export const KITCHEN_LAYOUT: Readonly<
       grater: [82, 164],
       parmesan: [84, 170],
       basil: [22, 158],
+      oil: [61, 154],
     },
     leaves: [
       [1, 3],
@@ -499,6 +501,7 @@ export const KITCHEN_LAYOUT: Readonly<
       grater: [172, 76],
       parmesan: [170, 82],
       basil: [106, 64],
+      oil: [146, 62],
     },
     leaves: [
       [1, 3],

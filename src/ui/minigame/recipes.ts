@@ -5,7 +5,8 @@ import { RECIPE } from '../constants';
 // kitchen's rules knows one recipe from another.
 
 /** What the player can press in the kitchen. */
-export type KitchenItem = 'jug' | 'pasta' | 'pot' | 'knob' | 'can' | 'spoon' | 'pan' | 'grater' | 'parmesan' | 'basil';
+export type KitchenItem =
+  'jug' | 'pasta' | 'pot' | 'knob' | 'can' | 'spoon' | 'pan' | 'grater' | 'parmesan' | 'basil' | 'oil';
 /** The command words, which stay until the gesture is done. */
 export type CookWord = 'pour' | 'heat' | 'add' | 'stir' | 'grate' | 'serve' | 'open' | 'save' | 'catch';
 
@@ -41,7 +42,8 @@ export const SPAGHETTI: { id: Recipe; steps: readonly [readonly Task[], readonly
       { kind: 'drag', item: 'grater', onto: 'plate', word: 'grate', times: 1, doneMs: 0 },
       // The basil can be used at once: the parmesan goes on for as long as the player holds it.
       { kind: 'rub', item: 'parmesan', word: 'grate', strokes: STROKES, doneMs: 0 },
-      { kind: 'drag', item: 'basil', onto: 'plate', word: 'add', times: 3, doneMs: DONE_MS },
+      { kind: 'drag', item: 'basil', onto: 'plate', word: 'add', times: RECIPE.leaves, doneMs: DONE_MS },
+      { kind: 'drag', item: 'oil', onto: 'plate', word: 'pour', times: 1, doneMs: POUR_MS },
     ],
   ],
 };

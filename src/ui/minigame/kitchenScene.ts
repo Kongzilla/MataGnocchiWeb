@@ -31,7 +31,9 @@ const halo = ({ sprite, x, y }: ScreenCommand): ScreenCommand => ({
   recolor: null,
 });
 /** The shadow of each thing that leaves its place, from its corner, and how much further it falls once in the hand. */
-const SHADOWS: Readonly<Record<'jug' | 'pasta' | 'pot' | 'pan' | 'can' | 'grater' | 'parmesan', [string, Point]>> = {
+const SHADOWS: Readonly<
+  Record<'jug' | 'pasta' | 'pot' | 'pan' | 'can' | 'grater' | 'parmesan' | 'oil', [string, Point]>
+> = {
   jug: ['standing', [2, 26]],
   pasta: ['pasta', [3, 3]],
   pot: ['pot', [7, 31]],
@@ -39,12 +41,19 @@ const SHADOWS: Readonly<Record<'jug' | 'pasta' | 'pot' | 'pan' | 'can' | 'grater
   can: ['standing', [2, 32]],
   grater: ['standing', [1, 32]],
   parmesan: ['small', [5, 13]],
+  oil: ['small', [1, 33]],
 };
 /** Where each stream starts, from the corner of what is tipped. */
-const STREAM_FROM: Readonly<Record<string, Point>> = { 'stream.water': [-1, 14], 'stream.sauce': [2, 18] };
+const STREAM_FROM: Readonly<Record<string, Point>> = {
+  'stream.water': [-1, 14],
+  'stream.sauce': [2, 18],
+  'stream.oil': [1, 24],
+};
 const IN_HAND: Point = [3, 5];
 /** How far to the side the jug and the can stand while they pour. */
 const ASIDE = 13;
+/** The bottle of oil is held this far above the plate, so its thin stream shows. */
+const OIL_ABOVE = 32;
 /** What is on the stove stands on it, with no shadow of its own. */
 const ON_STOVE: readonly string[] = ['pot', 'pan'];
 /** Where each leaf of basil falls on the plate, from the plate's corner. */
@@ -117,15 +126,15 @@ export function kitchenCommands(play: CookPlay, draw: StageDraw): ScreenCommand[
   };
   const plate = (food: string, [x, y]: Point) => [put('shadow.plate', [x + 3, y + 12]), put(`plate.${food}`, [x, y])];
   /** Turned over a target, its middle on the target's far edge, or `aside` of it. */
-  const over = (id: string, [x, y]: Point, width: number, aside = 0): ScreenCommand => {
+  const over = (id: string, [x, y]: Point, width: number, aside = 0, above?: number): ScreenCommand => {
     const s = stageSprite(`cooking.${id}`, assets);
     const left = x + Math.floor((width - s.width) / 2) + aside;
-    return put(id, [left, Math.max(place.top + 2, y - Math.floor(s.height / 2))]);
+    return put(id, [left, above ? y - above : Math.max(place.top + 2, y - Math.floor(s.height / 2))]);
   };
 
   /** Tipped on the right of a target, so what falls from its left end goes in the middle. */
-  const pours = (id: string, stream: string, onto: Point, width: number): ScreenCommand[] => {
-    const tipped = over(id, onto, width, ASIDE);
+  const pours = (id: string, stream: string, onto: Point, width: number, above?: number): ScreenCommand[] => {
+    const tipped = over(id, onto, width, ASIDE, above);
     const [dx, dy] = STREAM_FROM[stream]!;
     return [put(stream, [tipped.x + dx, tipped.y + dy]), tipped];
   };
@@ -223,6 +232,9 @@ export function kitchenCommands(play: CookPlay, draw: StageDraw): ScreenCommand[
   } else {
     out.push(...plateFood(p, place.plate, put));
     if (eats) out.push(...pet.filter(isStrand));
+    if (result === 'oil') {
+      out.push(...pours('oil.pour', 'stream.oil', place.plate, KITCHEN_SIZES.plate[0], OIL_ABOVE));
+    }
     if (p.step === 3 && p.phase === 'cook') {
       if (task < 1) out.push(...item('grater'));
       else if (task < 2 || gratesFreely(p)) out.push(...item('grater', 'grater', place.overPlate), ...parmesan());
@@ -236,6 +248,7 @@ export function kitchenCommands(play: CookPlay, draw: StageDraw): ScreenCommand[
       );
       out.push(...thing('basil', put('basil', place.items.basil), ...leaves));
       if (picked) out.push(...item('basil', `leaf.${left}`, leafAt(orientation, left - 1)));
+      out.push(...item('oil'));
     }
   }
 
@@ -258,9 +271,11 @@ export function kitchenCommands(play: CookPlay, draw: StageDraw): ScreenCommand[
   return out;
 }
 
-/** The plate of this step, with the parmesan and the basil the player has put on it. */
+/** The plate of this step, with the parmesan and the basil the player has put on it, and the shine of the oil at the end. */
 function plateFood(p: CookPlay, [x, y]: Point, put: (id: string, at: Point) => ScreenCommand): ScreenCommand[] {
   const out = [put('shadow.plate', [x + 3, y + 12]), put(p.step === 1 ? 'plate.pasta' : 'plate.sauce', [x, y])];
+  const oiled = p.step === 3 && p.phase !== 'cook';
+  if (oiled) out.push(put('shine', [x, y]));
   FLAKES.slice(0, p.flakes * FLAKES_A_STROKE).forEach(([dx, dy], i) => {
     out.push(put(`flake.${(i % 2) + 1}`, [x + dx, y + dy]));
   });
@@ -269,6 +284,7 @@ function plateFood(p: CookPlay, [x, y]: Point, put: (id: string, at: Point) => S
   LEAVES_ON_PLATE.slice(0, leaves).forEach(([dx, dy], i) => {
     out.push(put(`leaf.${LEAVES_ON_PLATE.length - i}`, [x + dx, y + dy]));
   });
+  if (oiled) out.push(put('shine.top', [x, y]));
   return out;
 }
 

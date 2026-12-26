@@ -71,11 +71,11 @@ Agreed with the user on 2026-12-26.
 ### Decided: the recipes
 T: tap, D: drag onto a target, R: rub back and forth. **×2** and **×3** are that many gestures.
 
-| Step | Spaghetti al pomodoro (14) | Burger (15) | Fried rice (14) |
+| Step | Spaghetti al pomodoro (15) | Burger (15) | Fried rice (14) |
 |---|---|---|---|
 | 1 | Water in the pot (D), stove (T), pasta (D), 2 s, drain it on the plate (D) | Stove (T), steak in the pan (D), 2 s, sauce on the bun (D), steak on the bun (D) | Water in the rice cooker (D), rice (D), button (T), 2 s |
 | 2 | The can over the pan (D), open it (T), stove (T), stir (R), 2 s, pour it over the pasta (D) | Tomato on the board (D), chop (T ×2), cheese (D), tomato (D) | Stove under the wok (T), oil (D), eggs (D), stir (R), the rice in the wok (D), stir (R) |
-| 3 | The grater over the plate (D), rub the parmesan on it (R), basil leaves picked from the plant (D ×3) | Lettuce on the board (D), chop (T ×3), lettuce (D), sauce (D) | Carrots and peas (D), stir (R), chop the scallions (T ×2), serve (D) |
+| 3 | The grater over the plate (D), rub the parmesan on it (R), basil leaves picked from the plant (D ×3), olive oil (D) | Lettuce on the board (D), chop (T ×3), lettuce (D), sauce (D) | Carrots and peas (D), stir (R), chop the scallions (T ×2), serve (D) |
 
 - **No failing:** a wrong gesture does nothing, and an item dropped in the wrong place slides back.
 - **A free moment in each recipe,** only for the look and never saved: as much parmesan as the player likes, the burger's sauce line drawn with a finger, the wok tossed.

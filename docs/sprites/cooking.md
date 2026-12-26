@@ -21,6 +21,7 @@ The art of milestone 12, from the drafts the user approved on 2026-12-26. It is 
 - **The spoon** stands in the sauce, its end hidden under it.
 - **Pouring:** the jug and the can are tipped on the right of the pot or the pan, not over its middle, so their short stream (`stream`) falls in the middle and is seen. The can stands in the middle of the pan only until it is opened. The pot and the pan are turned upside down over the plate.
 - **The plate** is the approved draft at its full size: the nest of spaghetti is a mound that rises well above the plate's far edge (box 90×47). The pet that takes a bite stands behind it, a little hidden by the food, its hands too, and its face clear above it; only the strand it slurps is drawn over the food.
+- **The oil** (`oil`, `oil.pour`) ends the recipe: held above the plate, on its right, so its thin stream shows. The dish shines from then on: `shine`, under the flakes (white highlights on the sauce and the strands, a short, thin trace against the pasta), and `shine.top`, on the leaves. Only a little (the user's wish): the sauce keeps its color.
 - **The grater** stands on the food, its base at the middle of the sauce. It hides part of the pet, like the can: the user doesn't mind (2026-12-26).
 - **The parmesan** is a wedge (the user's wish): a pale cut face, its rind on the right. The flakes cover the sauce up to its top. The leaves of basil are lighter than their plant, each turned its own way; on the plate they meet at the top of the sauce, one up and one to each side.
 

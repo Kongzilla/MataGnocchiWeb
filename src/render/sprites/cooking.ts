@@ -37,7 +37,9 @@ const THINGS: readonly Sprite[] = [
   ...drawn('cooking.basil', ART.BASIL),
   ...drawn('cooking.leaf', ART.LEAF),
   ...drawn('cooking.flake', ART.FLAKE),
+  ...drawn('cooking.oil', ART.OIL),
   ...drawn('cooking.plate', ART.PLATE),
+  ...drawn('cooking.shine', ART.SHINE),
 ];
 
 // ---------- the shadows ----------
