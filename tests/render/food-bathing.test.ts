@@ -91,6 +91,26 @@ describe('food and bathing poses (5.3, 5.5)', () => {
     });
   });
 
+  it('the three plates of a dish look different whole, and shrink at each bite, down to a last mouthful (5.3)', () => {
+    const rows = (step: number, stage: string) => LIBRARY.get(`prop.spaghetti.${step}.${stage}`)!.rows;
+    const stages = ['full', 'eaten.1', 'eaten.2', 'eaten.3'];
+    expect(new Set([1, 2, 3].map((step) => rows(step, 'full').join())).size).toBe(3);
+    for (const step of [1, 2, 3]) {
+      // The food lies over the plate, whose rim is the first row all black.
+      const food = stages.map((stage) => {
+        const picture = rows(step, stage);
+        const rim = picture.findIndex((row) => /^k+$/.test(row));
+        return picture.slice(0, rim).join('').replaceAll('.', '').length;
+      });
+      expect(food.at(-1), `plate ${step}`).toBeGreaterThan(0);
+      expect(
+        [...food].sort((a, b) => b - a),
+        `plate ${step}`,
+      ).toEqual(food);
+      expect(new Set(food).size, `plate ${step}`).toBe(4);
+    }
+  });
+
   it('exactly the poses as long as their action are timed to it (and fit a shorter action)', () => {
     const timed = [...ANIMATIONS.values()].filter((a) => a.timedToAction).map((a) => a.name);
     expect(timed.sort()).toEqual(
