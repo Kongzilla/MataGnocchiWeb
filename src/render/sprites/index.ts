@@ -13,6 +13,7 @@ import { DIGIT_SPRITES } from './digits';
 import { DRINKS_POSE, DRINKS_SPRITES, TERRACE_SCENERIES } from './drinks';
 import { FAREWELL_ANIMATIONS, FAREWELL_SCENERIES, FAREWELL_SPRITES } from './farewell';
 import { FONT_SPRITES } from './font';
+import { COOKED_MEAL_ANIMATIONS, COOKED_MEAL_SPRITES } from './cookedMeals';
 import { FOOD_ANIMATIONS, FOOD_SPRITES } from './food';
 import { GARDEN, GARDENING_POSE, GARDENING_SPRITES } from './gardening';
 import { GNOCCHI_ANIMATIONS, GNOCCHI_SPRITES } from './gnocchi';
@@ -50,6 +51,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...SLEEP_SPRITES,
   SNEEZE_DROPS,
   ...FOOD_SPRITES,
+  ...COOKED_MEAL_SPRITES,
   ...BATHING_SPRITES,
   ...SIDE_SPRITES,
   ...PARK_SPRITES,
@@ -83,6 +85,7 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   ...SLEEP_ANIMATIONS,
   ...SNEEZE_ANIMATIONS,
   ...FOOD_ANIMATIONS,
+  ...COOKED_MEAL_ANIMATIONS,
   ...BATHING_ANIMATIONS,
   ...WALK_ANIMATIONS,
   ...ACTIVITY_ANIMATIONS,

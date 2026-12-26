@@ -14,6 +14,7 @@ import {
   CAKE_HAPPINESS_BONUS,
   CAKE_OVERINDULGENCE,
   CINEMA,
+  COOKING,
   COFFEE_ENERGY,
   COFFEE_HASTE,
   COFFEE_OVERDOSE,
@@ -78,6 +79,10 @@ import type {
   ActionId,
   ActionStatus,
   ActiveAction,
+  CookedDish,
+  CookedStep,
+  PlateOffer,
+  RunningActionId,
   ChoiceId,
   EveningMood,
   FameResult,
@@ -93,13 +98,13 @@ import type {
 
 type FoodId = keyof typeof FOOD;
 
-function isFood(id: ChoiceId): id is FoodId {
+function isFood(id: ChoiceId | RunningActionId): id is FoodId {
   return id in FOOD;
 }
 
-/** Meals (4.2, 5.3): food that isn't a drink, and the restaurant (5.9). They cost Hygiene and can overflow. */
-function isMeal(id: ChoiceId): boolean {
-  return id === 'restaurant' || (isFood(id) && !FOOD[id].drink);
+/** Meals (4.2, 5.3): food that isn't a drink, what the pet cooks, and the restaurant (5.9). They cost Hygiene and can overflow. */
+function isMeal(id: ChoiceId | RunningActionId): boolean {
+  return id === 'restaurant' || id === 'cooking' || id === 'cookedMeal' || (isFood(id) && !FOOD[id].drink);
 }
 
 /** Activities (5.6): the actions the depressive and nerd types' extra rolls and the nerd's longer durations apply to. */
@@ -135,7 +140,26 @@ export function actionDurationMs(s: GameState, id: ActionId, at: number): number
   const typed = isActivity(id)
     ? pacedDurationMs(s.petType === 'nerd' ? base + NERD_ACTIVITY_EXTRA_MS : base, s.stats.happiness)
     : base;
-  return !WORK.has(id) && inCoffeeHaste(s, at) ? typed * COFFEE_HASTE.durationFactor : typed;
+  return WORK.has(id) ? typed : hastedMs(s, typed, at);
+}
+
+/** The coffee haste (5.1) on a length. */
+function hastedMs(s: GameState, ms: number, at: number): number {
+  return inCoffeeHaste(s, at) ? ms * COFFEE_HASTE.durationFactor : ms;
+}
+
+/** A cooked dish eaten after this step (5.3), at the pet's age. */
+function cookedPlate(s: GameState, step: CookedStep): { durationMs: number; hunger: number; cost: number } {
+  const { durationMs, hunger, costByAgeStep } = COOKING.plates[step - 1]!;
+  return { durationMs, hunger: hunger[s.birthdaysCelebrated]!, cost: costByAgeStep[s.birthdaysCelebrated]! };
+}
+
+/** What each plate gives and costs (5.3), and whether the pet can pay for it. */
+export function plateOffers(s: GameState): PlateOffer[] {
+  return ([1, 2, 3] as const).map((step) => {
+    const { hunger, cost } = cookedPlate(s, step);
+    return { step, hunger, cost, affordable: s.stats.money >= cost };
+  });
 }
 
 /**
@@ -277,6 +301,8 @@ export function actionCost(s: GameState, id: ChoiceId): number {
   // 'food: one price per age step' in actions-food.test.ts and 'doctor: one price per age step
   // reached' in actions-activities-work.test.ts.
   if (isFood(id)) return FOOD[id].costByAgeStep[s.birthdaysCelebrated]!;
+  // The cheapest plate: with less, there is nothing to eat (5.3).
+  if (id === 'cooking') return cookedPlate(s, 1).cost;
   if (id === 'doctor') return DOCTOR.costByAgeStep[s.birthdaysCelebrated]!;
   if (id === 'therapy') return THERAPY.cost;
   if (id === 'vitamins') return VITAMINS.cost;
@@ -288,9 +314,10 @@ export function actionCost(s: GameState, id: ChoiceId): number {
   return 0;
 }
 
-/** The lowest and the highest price of an action (9.3): the same, but for the drinks with friends. */
+/** The lowest and the highest price of an action (9.3): the same, but for the drinks with friends and the plates of cooking. */
 export function actionPriceRange(s: GameState, id: ChoiceId): readonly [number, number] {
   if (id === 'drinks') return DRINKS.cost;
+  if (id === 'cooking') return [cookedPlate(s, 1).cost, cookedPlate(s, COOKING.finishedStep).cost];
   const cost = actionCost(s, id);
   return [cost, cost];
 }
@@ -399,12 +426,13 @@ function turnOutlook(s: GameState, now: number, id: ActionId): { tooSoon: boolea
   let turn = now;
   let readyAt = s.inBed ? 0 : (s.cooldownUntil[id] ?? 0);
   let mayEarn = false;
-  const pass = (item: ActionId, end: number): void => {
+  const pass = (item: RunningActionId, end: number): void => {
     turn = end;
-    if (WORK.has(item)) mayEarn = true;
-    // A burger takes its 2 h off the running workout cooldown, unless it has had a cut (5.3).
+    if (item !== 'cookedMeal' && WORK.has(item)) mayEarn = true;
+    // A burger, or a finished recipe, takes its 2 h off the running workout cooldown, unless it has had a cut (5.3).
+    const cuts = item === 'burger' || (item === 'cookedMeal' && s.action?.dish?.step === COOKING.finishedStep);
     const uncut = readyAt === s.cooldownUntil.workout && readyAt !== s.workoutCutCooldownEnd;
-    if (item === 'burger' && id === 'workout' && uncut) readyAt -= BURGER_WORKOUT_CUT_MS;
+    if (cuts && id === 'workout' && uncut) readyAt -= BURGER_WORKOUT_CUT_MS;
     if (item === id) readyAt = end + actionCooldownMs(s, id);
   };
   if (s.action) pass(s.action.id, s.action.endsAt);
@@ -495,7 +523,7 @@ export function statusRefusal(status: Exclude<ActionStatus, { kind: 'available' 
 }
 
 export interface BusyInfo {
-  action: ActionId;
+  action: RunningActionId;
   startedAt: number;
   endsAt: number;
   remainingMs: number;
@@ -577,12 +605,29 @@ export function manualLaborCooldownMs(fitness: number): number {
 
 /** Start an action at `at`. The caller has checked `actionStatus` is available. */
 export function beginAction(s: GameState, id: ActionId, at: number, events: SimEvent[]): void {
+  run(s, id, actionDurationMs(s, id, at), null, at, events);
+}
+
+/** The pet starts eating what it cooked (5.3). The caller has checked that it can pay for it. */
+export function beginCookedMeal(s: GameState, dish: CookedDish, at: number, events: SimEvent[]): void {
+  run(s, 'cookedMeal', hastedMs(s, cookedPlate(s, dish.step).durationMs, at), dish, at, events);
+}
+
+function run(
+  s: GameState,
+  id: RunningActionId,
+  lengthMs: number,
+  dish: CookedDish | null,
+  at: number,
+  events: SimEvent[],
+): void {
   const action: ActiveAction = {
     id,
     startedAt: at,
-    endsAt: at + actionDurationMs(s, id, at),
+    endsAt: at + lengthMs,
     bathSteps: 0,
     laborPayMalus: id === 'manualLabor' ? manualLaborMalus(s.stats.energy) : 0,
+    dish,
   };
   s.action = action;
   events.push({ type: 'actionStarted', at, action: id, endsAt: action.endsAt });
@@ -646,8 +691,11 @@ function completeAction(s: GameState, at: number, events: SimEvent[]): void {
   s.action = null;
   const before = { ...s.stats };
   const { evening, fame } = applyEffects(s, a, at, events);
-  const cooldown = actionCooldownMs(s, a.id);
-  if (cooldown > 0) s.cooldownUntil[a.id] = at + cooldown;
+  if (a.id === 'cookedMeal') s.cooldownUntil.cooking = at + COOKING.cooldownMs;
+  else {
+    const cooldown = actionCooldownMs(s, a.id);
+    if (cooldown > 0) s.cooldownUntil[a.id] = at + cooldown;
+  }
   if (a.id === 'workout' && s.workoutCutStored) {
     // The stored cut is used: this cooldown counts as cut (5.3).
     s.workoutCutStored = false;
@@ -940,6 +988,16 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
   });
 }
 
+/** The end of a cooked dish (5.3): a meal, and after a finished recipe its Energy and the burger's cut. */
+function eatDish(s: GameState, { step }: CookedDish, at: number, events: SimEvent[], c: Completion): void {
+  const { hunger, cost } = cookedPlate(s, step);
+  takeFood(s, { hunger, cost, meal: true }, at, events, c, () => {
+    if (step !== COOKING.finishedStep) return;
+    changeStat(s, 'energy', COOKING.finishedEnergy);
+    cutWorkoutCooldown(s, at);
+  });
+}
+
 /**
  * What every meal and drink at home does (4.2, 4.4, 5.3). `own`: the item's own effects, after its Hunger and
  * before the overflow.
@@ -1122,6 +1180,10 @@ function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEven
     eat(s, a.id, at, events, c);
     return c;
   }
+  if (a.id === 'cookedMeal') {
+    eatDish(s, a.dish!, at, events, c);
+    return c;
+  }
   applyActionEffects(s, a, at, events, c);
   if (isActivity(a.id)) activityTypeRoll(s);
   return c;
@@ -1130,7 +1192,7 @@ function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEven
 function applyActionEffects(s: GameState, a: ActiveAction, at: number, events: SimEvent[], c: Completion): void {
   const type = s.petType;
   const id = a.id;
-  if (isFood(id)) return;
+  if (isFood(id) || id === 'cookedMeal') return;
   switch (id) {
     case 'powerNap':
       changeStat(s, 'energy', POWER_NAP.energy);

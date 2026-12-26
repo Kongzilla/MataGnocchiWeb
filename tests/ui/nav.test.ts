@@ -16,7 +16,7 @@ describe('main buttons (9.1)', () => {
   it('busy: Cancel replaces Actions (5.1), power nap included', () => {
     const s = pet('regular', { energy: 2 });
     begin(s, s.lastSeenAt, 'powerNap');
-    expect(mainButtons(s).primary).toEqual({ kind: 'cancel' });
+    expect(mainButtons(s).primary).toEqual({ kind: 'cancel', question: null });
   });
 
   it('asleep in bed: Actions stays usable (for Wake up)', () => {

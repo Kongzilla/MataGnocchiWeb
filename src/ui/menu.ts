@@ -1,5 +1,5 @@
 import { actionOffered, actionPriceRange, actionStatus, bedStatus, jobLevel, queueSlots } from '../sim';
-import type { ChoiceId, GameState } from '../sim';
+import type { ActiveAction, ChoiceId, GameState, Recipe } from '../sim';
 import { formatCountdown, formatJobLevel } from './format';
 import type { CategoryId } from './nav';
 
@@ -21,7 +21,7 @@ export const CATEGORIES: readonly Category[] = [
     id: 'food',
     label: 'Food',
     icon: 'icon.food',
-    items: ['burger', 'cake', 'salad', 'potato', 'ketchup', 'coffee', 'water'],
+    items: ['burger', 'cake', 'salad', 'cooking', 'potato', 'ketchup', 'coffee', 'water'],
   },
   { id: 'sleeping', label: 'Sleeping', icon: 'icon.sleeping', items: ['bed', 'powerNap'] },
   { id: 'bathing', label: 'Bathing', icon: 'icon.bathing', items: ['bath', 'washHands'] },
@@ -44,6 +44,7 @@ export const ACTION_LABELS: Readonly<Record<ChoiceId, string>> = {
   burger: 'Burger',
   cake: 'Cake',
   salad: 'Salad bowl',
+  cooking: 'Cooking',
   potato: 'Potato',
   ketchup: 'Ketchup',
   coffee: 'Coffee',
@@ -79,6 +80,7 @@ export const ACTION_ICONS: Readonly<Record<ChoiceId, string>> = {
   burger: 'icon.hunger',
   cake: 'icon.item.cake',
   salad: 'icon.item.salad',
+  cooking: 'icon.item.cooking',
   potato: 'icon.item.potato',
   ketchup: 'icon.item.ketchup',
   coffee: 'icon.item.coffee',
@@ -108,6 +110,14 @@ export const ACTION_ICONS: Readonly<Record<ChoiceId, string>> = {
   barber: 'icon.item.barber',
   spa: 'icon.item.spa',
 };
+
+const RECIPE_LABELS: Readonly<Record<Recipe, string>> = { spaghetti: 'Spaghetti' };
+
+/** The name and the icon of what the pet is doing: its dish, under the icon of cooking, when it eats one (5.3). */
+export function runningAction({ id, dish }: ActiveAction): { label: string; icon: string } {
+  if (id === 'cookedMeal') return { label: RECIPE_LABELS[dish!.recipe], icon: ACTION_ICONS.cooking };
+  return { label: ACTION_LABELS[id], icon: ACTION_ICONS[id] };
+}
 
 export const BED_LABELS = { sleep: 'Sleep in bed', wake: 'Wake up' } as const;
 export const BED_ICONS = { sleep: 'icon.item.bed', wake: 'icon.item.wakeUp' } as const;

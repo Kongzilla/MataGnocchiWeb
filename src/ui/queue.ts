@@ -1,7 +1,7 @@
 import { queueSlots } from '../sim';
 import type { GameState, QueueItem } from '../sim';
 import { CANCEL_QUESTION, WAKE_QUESTION } from './constants';
-import { ACTION_ICONS, ACTION_LABELS, BED_ICONS, BED_LABELS } from './menu';
+import { ACTION_ICONS, ACTION_LABELS, BED_ICONS, BED_LABELS, runningAction } from './menu';
 
 // The queue frame under the main buttons (9.1): the running action, then the waiting ones (5.1). Pure.
 
@@ -43,7 +43,8 @@ const EMPTY: PlaceView = { kind: 'empty' };
 
 function currentPlace(s: GameState): PlaceView {
   if (s.action) {
-    return { kind: 'item', name: `Cancel ${ACTION_LABELS[s.action.id]}`, icon: ACTION_ICONS[s.action.id] };
+    const { label, icon } = runningAction(s.action);
+    return { kind: 'item', name: `Cancel ${label}`, icon };
   }
   return s.phase === 'alive' && s.inBed ? { kind: 'item', name: BED_LABELS.wake, icon: BED_ICONS.sleep } : EMPTY;
 }

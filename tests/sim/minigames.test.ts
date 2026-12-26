@@ -74,7 +74,7 @@ describe('starting a minigame', () => {
       const s = structuredClone(start);
       s.rng = seed;
       play(s);
-      counts[s.minigame!.game]!++;
+      counts[s.minigame!.game!]!++;
     }
     expect(Object.keys(counts)).toEqual(['rockPaperScissors', 'ticTacToe', 'numberGuessing', 'mentalMath']);
     for (const n of Object.values(counts)) {
@@ -101,7 +101,7 @@ describe('starting a minigame', () => {
       again.cooldownUntil = {};
       again.rng = seed;
       play(again);
-      next.add(again.minigame!.game);
+      next.add(again.minigame!.game!);
     }
     expect(next.size).toBe(BOARD_GAMES.length);
   });

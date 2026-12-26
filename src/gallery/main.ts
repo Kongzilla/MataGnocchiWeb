@@ -1,6 +1,17 @@
-import { ACTION_IDS, HAIR_STYLES, PET_TYPES } from '../sim/types';
+import { ACTION_IDS, HAIR_STYLES, PET_TYPES, RECIPES } from '../sim/types';
+import { plateOffers } from '../sim/actions';
+import { createGame } from '../sim/lifecycle';
 import { hungerMaxAt } from '../sim/stats';
-import type { ActionId, BarStat, CookedStep, HairStyle, PetType, Phase, PlateOffer } from '../sim/types';
+import type {
+  ActionId,
+  BarStat,
+  CookedDish,
+  HairStyle,
+  PetType,
+  Phase,
+  PlateOffer,
+  RunningActionId,
+} from '../sim/types';
 import { frameAt, frameIndex, sceneryOf } from '../render/animation';
 import type { Animation, PoseFrame } from '../render/animation';
 import { ageTraits, birthdayAppearance, gameFaceAppearance, petRecolor, shownStatuses } from '../render/appearance';
@@ -122,7 +133,9 @@ interface PoseChoice {
   /** The pose it plays, when `name` isn't its name (the evenings with friends, 5.9). */
   pose?: string;
   phase: Phase;
-  action: ActionId | null;
+  action: RunningActionId | null;
+  /** What it eats of its own cooking (5.3). */
+  dish?: CookedDish;
   inBed: boolean;
   /** The pet's Art, for the poses that change with it (`ART_POSES`). */
   art?: number;
@@ -151,6 +164,18 @@ const RESTAURANT_CHOICES: PoseChoice[] = RESTAURANT_MENUS.map((menu) => {
   const label = `restaurant (${menu})`;
   return { name: `pose.restaurant.${menu}`, label, phase: 'alive', action: 'restaurant', inBed: false, startedAt };
 });
+
+/** Every plate of every cooked dish (5.3). */
+const DISH_CHOICES: PoseChoice[] = RECIPES.flatMap((recipe) =>
+  ([1, 2, 3] as const).map((step) => ({
+    name: `pose.cookedMeal.${recipe}.${step}`,
+    label: `cooked ${recipe} (plate ${step})`,
+    phase: 'alive' as const,
+    action: 'cookedMeal' as const,
+    inBed: false,
+    dish: { recipe, step },
+  })),
+);
 
 /** The evenings with friends (5.9): two on each terrace, with other friends and drinks. */
 const DRINKS_CHOICES: PoseChoice[] = TERRACES.flatMap((terrace) => {
@@ -189,6 +214,7 @@ const POSE_CHOICES: PoseChoice[] = [
         ? DRINKS_CHOICES
         : [{ name: `pose.${id}`, label: id, phase: 'alive' as const, action: id, inBed: false }, ...artVariants(id)],
   ),
+  ...DISH_CHOICES,
   { name: 'pose.egg', label: 'egg (8.1)', phase: 'egg', action: null, inBed: false },
   { name: 'pose.hatch', label: 'hatching (8.1)', phase: 'alive', action: null, inBed: false, direct: true },
   // Played by the UI when a birthday is waiting (8.5), with only the smile and the blush.
@@ -200,7 +226,7 @@ const POSE_CHOICES: PoseChoice[] = [
 /** The situation fields of an appearance for a pose name (any pose not in the list: idle). */
 function situation(
   poseName: string,
-): Pick<Appearance, 'phase' | 'action' | 'actionStartedAt' | 'inBed' | 'asleep' | 'art'> {
+): Pick<Appearance, 'phase' | 'action' | 'actionStartedAt' | 'inBed' | 'asleep' | 'art' | 'dish'> {
   const choice = POSE_CHOICES.find((c) => c.name === poseName);
   const action = choice?.action ?? null;
   const inBed = choice?.inBed ?? false;
@@ -212,6 +238,7 @@ function situation(
     inBed,
     asleep: inBed || action === 'powerNap',
     art: choice?.art ?? 0,
+    dish: choice?.dish,
   };
 }
 
@@ -950,29 +977,16 @@ function boardGamesSection(): HTMLElement {
     mentalMath: { name: 'mental math', start: gameStarter(MATH_RULES), keys: 'the arrows' },
     cooking: {
       name: 'cooking spaghetti',
-      start: (seed: number, now: number) => stageGame(COOKING_RULES, startCooking(seed, now, plateOffers())),
+      start: (seed: number, now: number) => stageGame(COOKING_RULES, startCooking(seed, now, settingsOffers())),
       keys: 'Enter, left and right',
     },
   };
-  /** What the plates give and cost at this age, with this money (docs/new-features.md, milestone 12). */
-  const plateOffers = (): PlateOffer[] => {
-    const plates = settings.adult
-      ? [
-          [1.5, 1],
-          [3, 2],
-          [3.5, 3],
-        ]
-      : [
-          [1.5, 1],
-          [2.5, 1],
-          [3.5, 2],
-        ];
-    return plates.map(([hunger, cost], i) => ({
-      step: (i + 1) as CookedStep,
-      hunger: hunger!,
-      cost: cost!,
-      affordable: settings.money >= cost!,
-    }));
+  /** What the plates give and cost at this age, with this money (5.3). */
+  const settingsOffers = (): PlateOffer[] => {
+    const s = createGame(1, 0);
+    s.birthdaysCelebrated = settings.adult ? 1 : 0;
+    s.stats.money = settings.money;
+    return plateOffers(s);
   };
   type GameId = keyof typeof GAMES;
   const settings = {

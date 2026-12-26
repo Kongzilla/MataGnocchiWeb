@@ -148,7 +148,8 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
       );
     }
     if (primary?.kind === 'cancel') {
-      const what = view.busy ? [iconCanvas(view.busy.icon), `Cancel ${view.busy.label}`] : ['Cancel'];
+      const text = primary.question ?? (view.busy ? `Cancel ${view.busy.label}` : 'Cancel');
+      const what = view.busy ? [iconCanvas(view.busy.icon), text] : [text];
       out.push(button(what, press({ kind: 'cancel' }), { className: 'cancel' }));
     }
     return out;
@@ -361,7 +362,10 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     const shown = panelId(view.panel);
     const scrollTop = shown === lastPanel ? (panel.querySelector('.scroll')?.scrollTop ?? 0) : 0;
     lastPanel = shown;
+    // The keyboard focus stays on Cancel: a cooked meal's asks first, then takes a second press (9.1).
+    const onCancel = document.activeElement?.matches('.buttons > .cancel') ?? false;
     buttons.replaceChildren(...renderButtons(view));
+    if (onCancel) buttons.querySelector<HTMLElement>('.cancel')?.focus({ preventScroll: true });
     panel.replaceChildren(...renderPanel(view, theme));
     card.replaceChildren(...(view.installCard ? [renderInstallCard()] : []));
     const list = panel.querySelector('.scroll');

@@ -21,7 +21,7 @@
 - Every action can wait, the power nap and going to bed included. The bed can wait only once, and not while the pet is in bed. The same action can wait twice (two salads).
 - What the pet would refuse at that moment (a burger at Hunger 5 during a workout, the bed at Energy 4) can still be added: refusals are checked when its turn comes.
 - Only an action that can't possibly work when its turn comes is greyed out (5.2):
-  - **Cooldown:** it will still be running at its turn. Its turn comes after what is left of the running action and the lengths of those waiting before it, as they would be now. An action already running or waiting counts with the cooldown it will start, and a burger before a workout takes its 2 h off (5.3). Nobody knows how long the pet sleeps, so behind the bed no cooldown counts.
+  - **Cooldown:** it will still be running at its turn. Its turn comes after what is left of the running action and the lengths of those waiting before it, as they would be now. An action already running or waiting counts with the cooldown it will start, and a burger, or a finished recipe being eaten, before a workout takes its 2 h off (5.3). Nobody knows how long the pet sleeps, so behind the bed no cooldown counts.
   - **Money:** it costs more than the pet has at that moment, and no job (5.8) is running or waiting before it. The price of the running action, or of one already waiting, isn't counted.
 - **Its turn** comes at the very moment the running action ends or is cancelled, or the pet wakes up (the player or the auto-wake, 4.5, `4-passive.md`). It then starts like any action: its duration, its price and the refusals follow the pet at that moment.
 - An action that can't be done when its turn comes (refused, or too expensive by then) is removed with a head shake (5.2), and the one after it gets its turn at once.
@@ -34,10 +34,10 @@
 - Intelligence dropping below 4 removes the second one at that moment.
 - A minigame can't be queued, and nothing can be queued while one runs (below).
 
-**Minigames** (the board games, 5.6): the player plays with the pet, full screen, for as long as the game takes.
+**Minigames** (the board games, 5.6, and cooking, 5.3): the player plays with the pet, full screen, for as long as the game takes.
 - The pet is **busy**, like during an action: the menu and the bed are unavailable, at every age. It starts only when the pet is free, with nothing waiting in the queue, and is refused and greyed out like an action (5.2).
 - It has no duration, so no coffee haste and no Happiness pace (5.6), and **time keeps passing**: the stats go down as usual.
-- Its effects and its cooldown come when the game is finished, whether the player succeeds or fails.
+- Its effects and its cooldown come when the game is finished, whether the player succeeds or fails. Cooking has neither success nor failure: it ends when the player chooses to eat, and its effects come with the meal (5.3).
 - **Cancelling it means nothing happened:** no cost, no effect, no cooldown. Starting again at once is a free retry. This holds until the game closes by itself, even once its result is known, won or lost: the reward is for staying to the end. Leaving or closing the game cancels it, and so do 3 min (game time) without any input from the player. A save loaded with a minigame running cancels it too.
 - A collapse (4.5, `4-passive.md`) and a birthday cake (8.5, `8-lifecycle.md`) wait for its end, cancelled or not. A death interrupts it: nothing happened. An illness on its way strikes as usual (4.10, `4-passive.md`), and the game goes on.
 - What is random in the game is new at every start, a retry included.
@@ -50,7 +50,7 @@
 | Queue full, or an action already running or waiting that would come too soon after itself (5.1) | Button greyed out. Selecting it does nothing |
 | Any other reason (full, refused, not allowed by type) | Button still selectable. Selecting it plays a short "no" head shake with no other effect |
 
-**Food (the restaurant included, 5.9) is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ its cap (its Happiness, never below 2, 4.2, `4-passive.md`), OR (ill, meals only) Hunger at the most its illness allows (3, 4.10, `4-passive.md`).
+**Food (cooking, 5.3, and the restaurant, 5.9, included) is refused when:** Hunger = 5 (meals only: drinks are allowed), OR (Happiness ≤ 1 AND Hunger ≥ 1), OR (anorexic) Hunger ≥ its cap (its Happiness, never below 2, 4.2, `4-passive.md`), OR (ill, meals only) Hunger at the most its illness allows (3, 4.10, `4-passive.md`).
 
 **Other refusals (head shake):** power nap at Energy ≥ 4 (≥ 1 during a coffee rush, 4.5, `4-passive.md`), doctor and hospital at Health 5 (not an ill pet, nor for the doctor a sneezing one), therapy at Happiness 5, or at the most an illness allows (3, 4.10, `4-passive.md`), video games for the artistic type, working out at Hunger < 2 (every type, 4.6, `4-passive.md`), reading, video games, board games, arts and meditation for the active type at Energy > 3 ("too energetic"), activities, work and outings at Hygiene 0 (artistic: except arts and busking, see 4.4, `4-passive.md`), going to bed at Energy ≥ 3 (≥ 1 during a coffee rush), waking up (or cancelling a power nap) at Energy 0.
 
@@ -64,16 +64,35 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 | Burger | Meal | 30 s | 3 (from the adult cake: 4) | None | +3.5 Hunger. Takes 2 h off the workout cooldown (see below) |
 | Cake | Meal | 10 s | 2 (from the adult cake: 3) | None | +1.5 Hunger. +0.5 Happiness, at most once per 6 h (the cake itself stays available). The 6 h count starts at the cake that got the bonus, even if Happiness was already at its cap. −0.5 Fitness from the 3rd cake within 12 h (see below) |
 | Salad bowl | Meal | 20 s | 1 (from the adult cake: 2) | None | +2.5 Hunger. +0.5 Health, at most once per 6 h (the salad itself stays available). The 6 h count starts at the salad that got the bonus, even if Health was already 5 |
+| Cooking | Meal | 10, 20 or 30 s to eat, once cooked | 1 to 2 (from the adult cake: 1 to 3) | 1 h | A minigame: the player cooks, then the pet eats. The effects depend on how far the recipe went (see **Cooking** below) |
 | Potato | Meal | 8 s | 1 | None | +1.5 Hunger. Only from the adult birthday cake (see below) |
 | Ketchup | Meal | 5 s | Free | None | +1 Hunger, −0.5 Happiness (below 0, also −0.5 Intelligence, 4.3, `4-passive.md`; not for the anorexic type) |
 | Coffee | Drink | 5 s | 5 | None | Only from the adult birthday cake (see below). +0.5 Hunger, +1 Energy. For 1.5 h, the actions started take half the time (the coffee haste, 5.1). From the 4th coffee within 24 h, a 6 h coffee rush; from the 5th, −0.5 Health (see below) |
 | Water | Drink | 5 s | Free | 4 h | +1 Hunger |
 
-**Food prices** go up with the adult birthday cake (8.5, `8-lifecycle.md`): burger, cake and salad cost 1 coin more from it to the end of the pet's life. A pet that is 20 but whose cake is still waiting pays the young prices. Coffee, water and ketchup keep their price, and the potato always costs 1. The price is checked at the start and charged at completion; a cake only plays when the pet is free, so both are the same.
+**Food prices** go up with the adult birthday cake (8.5, `8-lifecycle.md`): burger, cake and salad cost 1 coin more from it to the end of the pet's life, and so do the last two plates of cooking. A pet that is 20 but whose cake is still waiting pays the young prices. Coffee, water and ketchup keep their price, and the potato always costs 1. The price is checked at the start and charged at completion; a cake only plays when the pet is free, so both are the same.
 
 **Adult food:** coffee and the potato are offered only from the adult birthday cake (8.5, `8-lifecycle.md`): before it, they are not in the menu at all, not even greyed out. A pet that is 20 but whose cake is still waiting doesn't have them yet. It is checked at the start only: one already running still completes.
 
-**Burger and the workout:** a burger takes 2 h off a workout cooldown, at most once per cooldown. Every type alike.
+**Cooking:** from birth, the player cooks a recipe in 3 steps, in a minigame (5.1, 9.8, `9-interface.md`), then the pet eats it. One recipe: spaghetti al pomodoro.
+- After each step the food is on a plate, with **Eat** and its price: the player eats it, or goes on with the next step. After step 3, only Eat is left. The plate chosen gives and costs, in all and not on top of the ones before:
+
+| Eaten after | Hunger, young | Coins, young | Hunger, from the adult cake | Coins, from the adult cake | Eating takes |
+|---|---|---|---|---|---|
+| Step 1 | +1.5 | 1 | +1.5 | 1 | 10 s |
+| Step 2 | +2.5 | 1 | +3 | 2 | 20 s |
+| Step 3 | +3.5 | 2 | +3.5 | 3 | 30 s |
+
+- **A finished recipe** (step 3) also costs 0.5 Energy, and takes 2 h off the workout cooldown like a burger (below): at most once per cooldown, bought and cooked meals together.
+- **Money:** 1 coin is enough to start. When the pet can't pay for the next plate, only Eat shows.
+- **It is a meal:** the usual refusals, Hygiene cost, overeating and hunger overflow apply. It is not an activity: no type rolls, and no type or Hygiene 0 refuses it. The refusals are checked when the cooking starts, not at Eat.
+- **Eating is an action,** on the main screen. The coffee haste applies to it, not to the cooking. The coins, the effects and the 1 h cooldown come when it is finished. Cancelling it costs nothing and loses the dish.
+- **It starts right at Eat:** a birthday cake or a collapse that waits for the pet to be free comes after the meal.
+- **The steps of the spaghetti:** (1) water in the pot, the stove, the pasta, 2 s of cooking, then onto the plate; (2) the can of tomatoes over the pan, then opened, the stove, stirring, 2 s, then over the pasta; (3) the grater over the plate, parmesan rubbed against it, then three leaves picked from the basil plant, one by one. The stove takes 1 s to heat.
+- **No failing:** a wrong gesture does nothing, and an item dropped in the wrong place slides back.
+- **Two surprises,** 40% each, new at every start: the pot boils over in the middle of the 2 s (tap the stove), and the pet climbs on the worktop to eat from one of the three plates, its hands on the plate's edge, just before Eat shows (tap the pet).
+
+**Burger and the workout:** a burger, or a finished recipe, takes 2 h off a workout cooldown, at most once per cooldown. Every type alike.
 - When a burger completes while the workout cooldown is running and that cooldown hasn't had a cut, the cooldown ends 2 h earlier, but never before the burger's completion: the rest of the 2 h is lost.
 - When a burger completes with no workout cooldown running, it stores the cut. The next completed workout then gets a 4 h cooldown instead of 6 h, and that cooldown counts as already cut.
 - A burger does nothing to the workout while a cut is stored, or once the running cooldown has had its cut.
@@ -88,6 +107,7 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 
 **What they look like** (front view, no table; the food never covers the eyes or the mouth):
 - **Meals** (burger, cake, salad, potato): the food is held in both hands. Every 2 s the pet raises it to just under its mouth and takes a bite with its mouth wide open (a chomp, flat on top), then lowers it and chews (its body bobs once). The food shrinks at a few bites (whole, then three eaten stages), and the last bite finishes it. For the last 2 s the hands are free and a few crumbs fall. The salad is a bowl in the left hand and a fork in the right, which brings a leaf up to the mouth. The potato is a plain boiled potato, small and round, brown with a few darker spots, nothing else; its bites show its yellow inside, and its 8 s make three bites, so it has two eaten stages. The cane is put aside while the hands are busy.
+- **A cooked dish:** like the salad, the plate in the left hand and the fork in the right, as far as the recipe went: plain pasta, with its sauce, or with the parmesan and the basil.
 - **Coffee:** a white mug held by its handle in the left hand, at the side, steam rising from it. The pet raises it under its mouth for two sips. The right hand keeps the cane.
 - **Water:** a glass held in both hands, raised for two sips, the water level dropping at each one.
 - **Ketchup:** the pet holds the red bottle upside down over its head with both hands, its arms in front of the haircut and every accessory, and squeezes it twice into its open mouth with its eyes screwed shut ("> <"), then shivers.

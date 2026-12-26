@@ -12,6 +12,7 @@ import {
   createGame,
   debugSetField,
   deserialize,
+  eatCooked,
   finishDeparture,
   goToBed,
   readSave,
@@ -457,7 +458,7 @@ describe('Save / load', () => {
     const s = loaded!;
     const old = JSON.parse(V2_SAVE).state;
     expect(s.stats).toEqual({ ...old.stats, art: 0, fame: 0 });
-    expect(s.action).toEqual({ ...v20ActionToV21(old.action), laborPayMalus: 0 });
+    expect(s.action).toEqual({ ...v20ActionToV21(old.action), laborPayMalus: 0, dish: null });
     expect(s.cooldownUntil).toEqual(old.cooldownUntil);
     expect(s.timers).toEqual(fromV6Timers(v3TimersToV4(old.timers))); // then through the v3 → v4 migration
     expect(s.coffeeLog).toEqual([]); // and v4 → v5
@@ -476,7 +477,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(33);
+    expect(SAVE_VERSION).toBe(34);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -510,7 +511,7 @@ describe('Save / load', () => {
     const old = JSON.parse(V4_SAVE).state;
     expect(s.coffeeLog).toEqual([]);
     expect({ ...s, coffeeLog: null }).toEqual(
-      fromV6({ ...old, action: v20ActionToV21(old.action), coffeeLog: null, ...V6_LOOK }),
+      fromV6({ ...old, action: { ...v20ActionToV21(old.action), dish: null }, coffeeLog: null, ...V6_LOOK }),
     );
 
     // The reading started under the old rules (8 min) still ends at its stored time,
@@ -1090,8 +1091,65 @@ describe('Save / load', () => {
     for (const before of [old, running]) {
       const s = deserialize(JSON.stringify({ ...JSON.parse(serialize(before)), version: 32 }))!;
       expect(s).toEqual(before);
-      expect(JSON.parse(serialize(s)).version).toBe(33);
+      expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
     }
+  });
+
+  it('migrates a version 33 save (before cooking): a running action goes on with no dish, a running game is kept', () => {
+    const reading = adult('regular', { hunger: 4, happiness: 3, energy: 3, hygiene: 3 });
+    startAction(reading, reading.lastSeenAt, 'reading');
+    const playing = adult('regular', { hunger: 4, happiness: 3, energy: 3, hygiene: 3 });
+    startAction(playing, playing.lastSeenAt, 'boardGames');
+    for (const before of [reading, playing]) {
+      const file = JSON.parse(serialize(before));
+      if (file.state.action) {
+        delete file.state.action.dish;
+        expect(deserialize(JSON.stringify(file))).toBeNull(); // required in the current version
+      }
+      const s = deserialize(JSON.stringify({ ...file, version: 33 }))!;
+      expect(s).toEqual(before);
+      expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+    }
+    expect(reading.action).toMatchObject({ id: 'reading', dish: null });
+  });
+
+  it.each([1, 2, 3] as const)('keeps the kitchen, a dish being eaten and its step (%i)', (step) => {
+    const s = adult('regular', { hunger: 1, happiness: 3, energy: 3, hygiene: 3, money: 5 });
+    startAction(s, s.lastSeenAt, 'cooking');
+    expect(deserialize(serialize(s))).toEqual(s);
+    eatCooked(s, s.lastSeenAt, s.minigame!.startedAt, { recipe: 'spaghetti', step });
+    s.cooldownUntil.cooking = s.lastSeenAt + H;
+    const loaded = deserialize(serialize(s))!;
+    expect(loaded).toEqual(s);
+    expect(loaded.action!.dish).toEqual({ recipe: 'spaghetti', step });
+  });
+
+  it('rejects a dish on another action, a cooked meal without a real one, and a queued one', () => {
+    const load = (id: string, dish: unknown, queue: string[] = []) => {
+      const s = adult('regular', { hunger: 1, happiness: 3, energy: 3, hygiene: 3 });
+      startAction(s, s.lastSeenAt, 'reading');
+      const file = JSON.parse(serialize(s));
+      Object.assign(file.state.action, { id, dish });
+      file.state.queue = queue;
+      return deserialize(JSON.stringify(file));
+    };
+    const dish = { recipe: 'spaghetti', step: 2 };
+    expect(load('cookedMeal', dish)).not.toBeNull();
+    expect(load('reading', null)).not.toBeNull();
+    expect(load('reading', dish)).toBeNull();
+    expect(load('cooking', dish)).toBeNull();
+    for (const bad of [
+      null,
+      undefined,
+      'spaghetti',
+      { ...dish, step: 0 },
+      { ...dish, step: '2' },
+      { ...dish, recipe: 'pizza' },
+    ]) {
+      expect(load('cookedMeal', bad), JSON.stringify(bad)).toBeNull();
+    }
+    expect(load('reading', null, ['cookedMeal'])).toBeNull();
+    expect(load('reading', null, ['cooking'])).toBeNull();
   });
 
   it.each(BOARD_GAMES)('keeps a running board game, a wanted one and the board games cooldown (%s)', (game) => {
@@ -1111,6 +1169,10 @@ describe('Save / load', () => {
     };
     expect(load({ minigame: good })).not.toBeNull();
     expect(load({ minigame: { ...good, id: 'reading' } })).toBeNull();
+    // The kitchen has no board game, and a board game always has one.
+    expect(load({ minigame: { ...good, id: 'cooking', game: null } })).not.toBeNull();
+    expect(load({ minigame: { ...good, id: 'cooking' } })).toBeNull();
+    expect(load({ minigame: { ...good, game: null } })).toBeNull();
     expect(load({ minigame: { ...good, game: 'chess' } })).toBeNull();
     expect(load({ minigame: { ...good, seed: undefined } })).toBeNull();
     expect(load({ minigame: { ...good, startedAt: 'now' } })).toBeNull();

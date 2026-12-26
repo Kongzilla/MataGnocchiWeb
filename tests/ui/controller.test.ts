@@ -474,7 +474,7 @@ describe('actions menu and head shake (5.1, 5.2)', () => {
     const r = h.controller.press({ kind: 'item', id: 'bath' });
     expect(r?.ok).toBe(true);
     expect(h.controller.nav).toEqual({ screen: 'main' });
-    expect(h.controller.view().buttons.primary).toEqual({ kind: 'cancel' });
+    expect(h.controller.view().buttons.primary).toEqual({ kind: 'cancel', question: null });
     expect(h.controller.view().busy).toEqual({ label: 'Bath', icon: 'icon.item.bath' });
     expect(h.controller.effects.headShakeAt).toBeNull();
   });
@@ -1404,7 +1404,7 @@ describe('playing a minigame (5.1, 9.8)', () => {
   it('debug: the solution, in the running game only', () => {
     const h = playing();
     const { game, seed } = h.controller.state.minigame!;
-    expect(h.controller.gameSolution()).toBe(startGame(game, seed, 0).solution(0));
+    expect(h.controller.gameSolution()).toBe(startGame(game!, seed, 0).solution(0));
     h.controller.endGame('cancelled');
     expect(h.controller.gameSolution()).toBeNull();
   });

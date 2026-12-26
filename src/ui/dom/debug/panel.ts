@@ -119,14 +119,15 @@ const REFUSALS: Record<RefusalReason, string> = {
   'too-dirty': 'Hygiene 0: too dirty for activities and work',
 };
 
-const MINIGAMES: Record<MinigameId, string> = { boardGames: 'board games' };
+const MINIGAMES: Record<MinigameId, string> = { boardGames: 'board games', cooking: 'cooking' };
 const GAMES: Record<BoardGame, string> = {
   rockPaperScissors: 'rock paper scissors',
   ticTacToe: 'tic tac toe',
   numberGuessing: 'number guessing',
   mentalMath: 'mental math',
 };
-const gameName = (g: { minigame: MinigameId; game: BoardGame }) => `${MINIGAMES[g.minigame]} (${GAMES[g.game]})`;
+const gameName = (g: { minigame: MinigameId; game: BoardGame | null }) =>
+  MINIGAMES[g.minigame] + (g.game ? ` (${GAMES[g.game]})` : '');
 
 const LOG_SIZE = 200;
 const REFRESH_MS = 200;
@@ -232,6 +233,8 @@ function describeEvent(e: SimEvent): string {
       return `Completed ${gameName(e)}, ${e.success ? 'success' : 'failure'}: ${fmtChanges(e.changes)}`;
     case 'minigameCancelled':
       return `Cancelled ${gameName(e)}: no effect, no cooldown`;
+    case 'mealCooked':
+      return `Cooked ${e.dish.recipe}, plate ${e.dish.step}`;
     case 'minigameInterrupted':
       return `${gameName(e)} interrupted by ${e.cause === 'departed' ? 'the natural death' : 'the health death'}`;
     case 'bathStep':
@@ -307,6 +310,7 @@ function describeState(
       const done = Math.round((1 - busy.fractionRemaining) * cells);
       let extra = '';
       if (s.action.id === 'bath') extra = `   (${s.action.bathSteps} bath steps)`;
+      if (s.action.dish) extra = `   (${s.action.dish.recipe}, plate ${s.action.dish.step})`;
       L.push(
         `  busy: ${busy.action}   [${'#'.repeat(done)}${'.'.repeat(cells - done)}]   ` +
           `${fmtMs(busy.remainingMs)} left of ${fmtMs(busy.endsAt - busy.startedAt)}${extra}`,
@@ -563,10 +567,17 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     debugChange(`next board game: ${game ? GAMES[game] : 'random'}`, (s, now) => debugWantBoardGame(s, now, game));
   });
 
-  // The running minigame (5.1): end it at once, or see its solution.
+  // The running minigame (5.1): end it at once, a board game with its result and the kitchen with a plate (5.3), or
+  // see its solution.
   const endButtons = (['success', 'failure'] as const).map((result) =>
     button(`End: ${result}`, () => {
       controller.endGame(result, 'debug');
+      refresh();
+    }),
+  );
+  const eatButtons = ([1, 2, 3] as const).map((step) =>
+    button(`Eat plate ${step}`, () => {
+      controller.eatDish({ recipe: 'spaghetti', step }, 'debug');
       refresh();
     }),
   );
@@ -576,7 +587,9 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     const wanted = controller.state.wantedBoardGame ?? '';
     if (nextGameSelect.value !== wanted) nextGameSelect.value = wanted;
     const solution = controller.gameSolution();
-    for (const b of endButtons) b.disabled = solution === null;
+    const running = controller.state.minigame?.id;
+    for (const b of endButtons) b.disabled = running !== 'boardGames';
+    for (const b of eatButtons) b.disabled = running !== 'cooking';
     solutionText.textContent = solutionInput.checked ? (solution ?? '') : '';
   }
   solutionInput.addEventListener('change', showMinigame);
@@ -628,6 +641,7 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     row(`Look (${AGE_STEP_YEARS[0]}+)`, hairSelect, el('label', {}, [mustacheInput, 'mustache']), setLookButton),
     row('Illness', illnessSelect, fallIllButton, sneezeButton, healthyButton),
     row('Minigame', el('label', {}, ['Next game ', nextGameSelect]), ...endButtons),
+    row('Cooking', ...eatButtons),
     row('', el('label', {}, [solutionInput, 'Show the solution']), solutionText),
     row('Player', awayButton),
     row('Theme', themeSelect),

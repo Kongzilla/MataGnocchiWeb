@@ -1,5 +1,6 @@
 import { queueSlots } from '../sim';
 import type { GameState } from '../sim';
+import { CANCEL_QUESTION } from './constants';
 
 // Which screen of the UI is open (9.1–9.3), and which main buttons show. Pure.
 
@@ -16,8 +17,11 @@ export const MAIN: Nav = { screen: 'main' };
 export const STATS: Nav = { screen: 'stats' };
 const MINIGAME: Nav = { screen: 'minigame' };
 
-/** The big button next to the chart: Actions, or Cancel while a young pet is busy (5.1). */
-export type PrimaryButton = { kind: 'actions'; enabled: boolean } | { kind: 'cancel' };
+/**
+ * The big button next to the chart: Actions, or Cancel while a young pet is busy (5.1). `question`: what Cancel asks
+ * before it stops a dish the player has cooked (9.1), once pressed.
+ */
+export type PrimaryButton = { kind: 'actions'; enabled: boolean } | { kind: 'cancel'; question: string | null };
 
 export interface MainButtons {
   /** The chart button (9.1). Hidden during the egg phase (8.1: no information shown). */
@@ -31,10 +35,19 @@ function menuBlocked(s: GameState): boolean {
   return s.action !== null && queueSlots(s) === 0;
 }
 
-/** `birthday`: a birthday cake is playing (8.5), which greys out Actions. So does a minigame, under its stage. */
-export function mainButtons(s: GameState, birthday = false): MainButtons {
+/** The young pet's Cancel asks first (9.1): only for what the player has cooked, everything else stops at once. */
+export function cancelAsks(s: GameState): boolean {
+  return s.action?.id === 'cookedMeal';
+}
+
+/**
+ * `birthday`: a birthday cake is playing (8.5), which greys out Actions. So does a minigame, under its stage.
+ * `asking`: Cancel has been pressed once.
+ */
+export function mainButtons(s: GameState, birthday = false, asking = false): MainButtons {
   if (s.phase === 'egg') return { chart: false, primary: null };
-  if (menuBlocked(s)) return { chart: true, primary: { kind: 'cancel' } };
+  if (menuBlocked(s))
+    return { chart: true, primary: { kind: 'cancel', question: asking && cancelAsks(s) ? CANCEL_QUESTION : null } };
   const enabled = s.phase === 'alive' && !birthday && s.minigame === null;
   return { chart: true, primary: { kind: 'actions', enabled } };
 }
