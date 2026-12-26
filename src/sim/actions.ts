@@ -907,54 +907,68 @@ function hungerOverflow(s: GameState, c: Completion): void {
 }
 
 function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Completion): void {
-  const food = FOOD[id];
-  const meal = isMeal(id);
+  const food = { hunger: FOOD[id].hunger, cost: actionCost(s, id), meal: isMeal(id) };
+  takeFood(s, food, at, events, c, () => {
+    switch (id) {
+      case 'coffee':
+        changeStat(s, 'energy', COFFEE_ENERGY);
+        drinkCoffee(s, at);
+        break;
+      case 'cake':
+        if (bonusAvailable(s.cakeBonusAt, at, FOOD_BONUS_WINDOW_MS)) {
+          gainHappiness(s, CAKE_HAPPINESS_BONUS);
+          s.cakeBonusAt = at;
+        }
+        eatCake(s, at);
+        break;
+      case 'salad':
+        if (bonusAvailable(s.saladBonusAt, at, FOOD_BONUS_WINDOW_MS)) {
+          changeStat(s, 'health', SALAD_HEALTH_BONUS);
+          s.saladBonusAt = at;
+        }
+        break;
+      case 'ketchup':
+        loseHappiness(s, KETCHUP_HAPPINESS, c);
+        break;
+      case 'burger':
+        cutWorkoutCooldown(s, at);
+        break;
+      case 'potato':
+      case 'water':
+        break;
+    }
+  });
+}
+
+/**
+ * What every meal and drink at home does (4.2, 4.4, 5.3). `own`: the item's own effects, after its Hunger and
+ * before the overflow.
+ */
+function takeFood(
+  s: GameState,
+  food: { hunger: number; cost: number; meal: boolean },
+  at: number,
+  events: SimEvent[],
+  c: Completion,
+  own: () => void,
+): void {
   // The anorexic maximum is its cap before the meal's own effects. The hard cap still applies
   // afterwards: a Happiness loss below (ketchup, the overflow) cuts Hunger to the new cap. So does the
   // illness's cap (4.10), which the meal rules don't look at.
   const max = hungerMaxAt(s.petType, s.stats.happiness);
-  pay(s, -actionCost(s, id));
-  if (meal) mealHygiene(s, at);
+  pay(s, -food.cost);
+  if (food.meal) mealHygiene(s, at);
 
   const hunger = s.stats.hunger;
   const target = hunger + food.hunger;
   // Overeating only counts against a maximum of 5: below it, the anorexic cap just cuts the meal.
   // Meals only: a drink is allowed at Hunger 5 and never costs Fitness (4.2).
-  if (meal && max === STAT_MAX && target >= max + OVEREAT.margin) {
+  if (food.meal && max === STAT_MAX && target >= max + OVEREAT.margin) {
     events.push({ type: 'overate', at, fitnessLoss: overeatFitnessLoss(s, at) });
   }
   changeStat(s, 'hunger', Math.max(hunger, Math.min(target, max)) - hunger);
-
-  switch (id) {
-    case 'coffee':
-      changeStat(s, 'energy', COFFEE_ENERGY);
-      drinkCoffee(s, at);
-      break;
-    case 'cake':
-      if (bonusAvailable(s.cakeBonusAt, at, FOOD_BONUS_WINDOW_MS)) {
-        gainHappiness(s, CAKE_HAPPINESS_BONUS);
-        s.cakeBonusAt = at;
-      }
-      eatCake(s, at);
-      break;
-    case 'salad':
-      if (bonusAvailable(s.saladBonusAt, at, FOOD_BONUS_WINDOW_MS)) {
-        changeStat(s, 'health', SALAD_HEALTH_BONUS);
-        s.saladBonusAt = at;
-      }
-      break;
-    case 'ketchup':
-      loseHappiness(s, KETCHUP_HAPPINESS, c);
-      break;
-    case 'burger':
-      cutWorkoutCooldown(s, at);
-      break;
-    case 'potato':
-    case 'water':
-      break;
-  }
-
-  if (meal && target > max) hungerOverflow(s, c);
+  own();
+  if (food.meal && target > max) hungerOverflow(s, c);
 }
 
 /**
