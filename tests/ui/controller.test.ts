@@ -474,7 +474,7 @@ describe('actions menu and head shake (5.1, 5.2)', () => {
     const r = h.controller.press({ kind: 'item', id: 'bath' });
     expect(r?.ok).toBe(true);
     expect(h.controller.nav).toEqual({ screen: 'main' });
-    expect(h.controller.view().buttons.primary).toEqual({ kind: 'cancel' });
+    expect(h.controller.view().buttons.primary).toEqual({ kind: 'cancel', question: null });
     expect(h.controller.view().busy).toEqual({ label: 'Bath', icon: 'icon.item.bath' });
     expect(h.controller.effects.headShakeAt).toBeNull();
   });
@@ -1218,11 +1218,12 @@ describe('playing a minigame (5.1, 9.8)', () => {
     expect(h.controller.nav).toEqual(MAIN);
   });
 
-  it('the Back button, Escape, and the keyboard on the Back button cancel at once', () => {
+  it('the Back button, Escape, Backspace, and the keyboard on the Back button cancel at once', () => {
     const [bx, by] = STAGE_LAYOUT.upright.back;
     const cancels: ((h: Harness | ReturnType<typeof playing>) => void)[] = [
       (h) => h.controller.stageInput({ kind: 'down', x: bx + 5, y: by + 5 }, UPRIGHT),
       (h) => h.controller.stageInput({ kind: 'key', key: 'Escape' }, UPRIGHT),
+      (h) => h.controller.stageInput({ kind: 'key', key: 'Backspace' }, UPRIGHT),
       (h) => {
         h.controller.stageInput({ kind: 'key', key: 'ArrowUp' }, UPRIGHT);
         expect(h.controller.state.minigame).not.toBeNull();
@@ -1235,6 +1236,7 @@ describe('playing a minigame (5.1, 9.8)', () => {
       expect(h.count('minigameCancelled')).toBe(1);
       expect(h.controller.nav).toEqual(MAIN);
       expect(h.controller.state.cooldownUntil).toEqual({});
+      expect(h.controller.state.wantedBoardGame).toBe('rockPaperScissors');
       expect(h.controller.endGame('cancelled')).toBeNull(); // nothing left to end
     }
   });
@@ -1266,6 +1268,16 @@ describe('playing a minigame (5.1, 9.8)', () => {
     expect(h.controller.nav).toEqual(MAIN);
   });
 
+  it('a held pointer keeps the game alive, wherever it is let go', () => {
+    const h = playing();
+    for (const input of [{ kind: 'move', x: 130, y: -4 }, { kind: 'up', x: -5, y: 250 }, { kind: 'cancel' }] as const) {
+      wait(h, 2 * MINUTE_MS);
+      h.controller.stageInput(input, UPRIGHT);
+      expect(h.controller.lastInputAt()).toBe(h.clock.t);
+    }
+    expect(h.controller.state.minigame).not.toBeNull();
+  });
+
   it('a device clock moved back during a game changes nothing for the player', () => {
     const h = playing();
     wait(h, 2 * MINUTE_MS);
@@ -1291,12 +1303,12 @@ describe('playing a minigame (5.1, 9.8)', () => {
     expect(h.controller.effects.birthdayStartedAt).toBe(h.real.t);
   });
 
-  it('leaving the page cancels the game', () => {
+  it('hiding the page keeps the game (minigame-away.test.ts)', () => {
     const h = playing();
     h.controller.setAway(true);
-    expect(h.count('minigameCancelled')).toBe(1);
     h.controller.setAway(false);
-    expect(h.controller.nav).toEqual(MAIN);
+    expect(h.count('minigameCancelled')).toBe(0);
+    expect(h.controller.nav).toEqual({ screen: 'minigame' });
   });
 
   it('a game in a loaded save is cancelled where it was left, before anything else', () => {
@@ -1342,7 +1354,7 @@ describe('playing a minigame (5.1, 9.8)', () => {
     const ways: ((h: ReturnType<typeof settled>) => void)[] = [
       (h) => h.controller.stageInput({ kind: 'down', x: back[0], y: back[1] }, UPRIGHT),
       (h) => h.controller.stageInput({ kind: 'key', key: 'Escape' }, UPRIGHT),
-      (h) => h.controller.setAway(true),
+      (h) => h.controller.stageInput({ kind: 'key', key: 'Backspace' }, UPRIGHT),
     ];
     for (const leave of ways) {
       const h = settled();
@@ -1391,7 +1403,7 @@ describe('playing a minigame (5.1, 9.8)', () => {
   it('debug: the solution, in the running game only', () => {
     const h = playing();
     const { game, seed } = h.controller.state.minigame!;
-    expect(h.controller.gameSolution()).toBe(startGame(game, seed, 0).solution(0));
+    expect(h.controller.gameSolution()).toBe(startGame(game!, seed, 0).solution(0));
     h.controller.endGame('cancelled');
     expect(h.controller.gameSolution()).toBeNull();
   });

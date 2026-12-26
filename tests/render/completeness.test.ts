@@ -6,8 +6,8 @@ import { actionPoseNames, petParts, pickAnimation } from '../../src/render/compo
 import { ART_POSES, FAME_LOOKS } from '../../src/render/constants';
 import { ANIMATIONS, LIBRARY, SCENERIES } from '../../src/render/sprites';
 import { RESTAURANT_MENUS, restaurantMenu } from '../../src/render/sprites/restaurant';
-import { ACTION_IDS, HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
-import type { ActionId, Phase, PetType } from '../../src/sim/types';
+import { ACTION_IDS, HAIR_STYLES, PET_TYPES, RECIPES } from '../../src/sim/types';
+import type { CookedDish, Phase, PetType, RunningActionId } from '../../src/sim/types';
 
 // Milestone 5: every sprite, pose and scenery the game can ask for exists. The test walks every
 // pet type × status preset × age stage × haircut × situation (egg, the farewell, the ghost, idle,
@@ -71,13 +71,15 @@ const RESTAURANT_STARTS = RESTAURANT_MENUS.map((menu) => {
 const AGE_STAGES: AgeStage[] = ['young', 'adult', 'old'];
 type Situation = {
   phase: Phase;
-  action: ActionId | null;
+  action: RunningActionId | null;
+  dish?: CookedDish;
   inBed: boolean;
   asleep: boolean;
   art?: number;
   fame?: number;
   startedAt?: number;
 };
+const DISHES: CookedDish[] = RECIPES.flatMap((recipe) => ([1, 2, 3] as const).map((step) => ({ recipe, step })));
 const SITUATIONS: Situation[] = [
   { phase: 'egg', action: null, inBed: false, asleep: false },
   { phase: 'dead', action: null, inBed: false, asleep: false },
@@ -86,6 +88,14 @@ const SITUATIONS: Situation[] = [
   { phase: 'alive', action: null, inBed: false, asleep: false },
   { phase: 'alive', action: null, inBed: true, asleep: true },
   ...ACTION_IDS.map((action) => ({ phase: 'alive' as const, action, inBed: false, asleep: action === 'powerNap' })),
+  // Every plate of every cooked dish (5.3).
+  ...DISHES.map((dish) => ({
+    phase: 'alive' as const,
+    action: 'cookedMeal' as const,
+    inBed: false,
+    asleep: false,
+    dish,
+  })),
   // The poses that change with Art (5.6, 5.8), at each level.
   ...ART_POSES.actions.flatMap((action) =>
     ART_POSES.fromArt.map((art) => ({ phase: 'alive' as const, action, inBed: false, asleep: false, art })),
@@ -148,6 +158,7 @@ function appearance(
     asleep: sit.asleep,
     inBed: sit.inBed,
     action: sit.action,
+    dish: sit.dish,
     actionStartedAt: sit.action ? (sit.startedAt ?? 0) : null,
     art: sit.art ?? 0,
     fame: sit.fame ?? 0,
@@ -160,6 +171,7 @@ function appearance(
 function requestedIds(): Set<string> {
   const ids = new Set<string>();
   for (const action of ACTION_IDS) for (const name of actionPoseNames(action, 5, 0)) ids.add(name);
+  for (const dish of DISHES) for (const name of actionPoseNames('cookedMeal', 0, 0, 0, dish)) ids.add(name);
   for (const menu of RESTAURANT_MENUS) ids.add(`pose.restaurant.${menu}`);
   for (const pose of ['pose.sleep', 'pose.egg', 'pose.hatch', 'pose.farewell', 'pose.ghost']) ids.add(pose);
   for (const frame of ANIMATIONS.get('pose.hatch')?.frames ?? []) for (const p of frame.props ?? []) ids.add(p.id);

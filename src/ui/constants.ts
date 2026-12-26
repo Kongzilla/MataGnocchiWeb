@@ -15,6 +15,7 @@ import {
   FAME_VIRAL_1,
   FAME_VIRAL_2,
 } from '../render/sprites/influencer';
+import type { KitchenItem } from './minigame/recipes';
 
 // Every number of the main UI (spec 9 and the layout agreed for milestone 4). Sprite and pet
 // numbers of spec 7 stay in src/render/constants.ts. Positions are in game-screen pixels
@@ -242,6 +243,13 @@ export const STAGE_FLOOR_ABOVE_FEET = 4;
 export const MINIGAME_IDLE_CANCEL_MS = 3 * 60_000;
 /** Every board game's word at the start, the pet's reaction after a round, and the word at the end (ms). */
 export const STAGE_TIMES = { wordMs: 2000, reactionMs: 2000, endWordMs: 2000 } as const;
+/**
+ * Dragging on the stage (milestone 12): how far beside its target a drop still counts, in stage pixels, how
+ * long a missed item takes to slide back, and the least a finger gets to press, in css px.
+ */
+export const DRAG = { dropMargin: 8, slideBackMs: 200, touchCss: 48 } as const;
+/** Rubbing on the stage: a move of this many stage pixels one way is a stroke. */
+export const RUB = { strokePx: 10 } as const;
 /** How fast what waits for the player blinks: on and off every frame. */
 export const STAGE_BLINK_MS = FRAME_MS;
 /**
@@ -359,5 +367,158 @@ export const MATH_LAYOUT: Readonly<
       [167, 66],
     ],
     raise: 6,
+  },
+};
+
+// ---------- cooking (milestone 12) ----------
+
+/**
+ * When the pot boils over in its wait, the chance (in %) of each surprise, the most parmesan drawn, and how long
+ * the pet is happy at a plate.
+ */
+export const COOK = { boilOverAtMs: 1000, surpriseChance: 40, flakesMax: 24, petReactMs: 2000 } as const;
+/**
+ * What the gestures of the recipes ask for and take (5.3): how long the result of a pour, of the stove heating up
+ * and of anything else shows, how long the food cooks by itself, the strokes of the spoon and of the parmesan, and the leaves of basil.
+ */
+export const RECIPE = { pourMs: 1000, heatMs: 1000, doneMs: 500, cookMs: 2000, strokes: 6, leaves: 3 } as const;
+/**
+ * The white shine on the star once the recipe is finished (9.8): how long after the plate it starts, how long it
+ * takes to cross, from one start to the next, and its width in stage pixels.
+ */
+export const STAR_SHINE = { afterMs: 400, sweepMs: 1400, everyMs: 3000, width: 3 } as const;
+/** How far the spoon in the hand moves from its place, sideways and up or down, in stage pixels. */
+export const TOOL_REACH: Point = [14, 6];
+/** The size of each thing of the kitchen, in stage pixels. The pet's is from its hat to the food. */
+export const KITCHEN_SIZES = {
+  hob: [76, 62],
+  burner: [54, 30],
+  knob: [14, 10],
+  pot: [54, 44],
+  pan: [54, 30],
+  spoon: [8, 34],
+  jug: [24, 32],
+  pasta: [14, 44],
+  can: [24, 38],
+  grater: [22, 38],
+  parmesan: [24, 18],
+  basil: [30, 34],
+  leaf: [12, 9],
+  oil: [14, 38],
+  plate: [90, 47],
+  bar: [76, 16],
+  eat: [52, 16],
+  clock: [17, 17],
+  petEating: [32, 44],
+} as const satisfies Record<string, Point>;
+/**
+ * The kitchen, per orientation, in stage pixels: the worktop's far edge, the pet's origin behind it, the word's top
+ * middle, and top left corners. Upright it is a column: the pet, the hob or the plate, then what to use. Sideways,
+ * the hob or the plate is on the left, what to use on the right, and the pet in the middle. What starts a drag is
+ * away from the sides, where phones have their back gesture.
+ */
+export const KITCHEN_LAYOUT: Readonly<
+  Record<
+    Orientation,
+    {
+      top: number;
+      /** On the wall: the shelf with the oil, and the one with the wine. */
+      shelves: readonly [Point, Point];
+      pet: Point;
+      /** The pet's origin on the worktop, behind the plate it eats from. */
+      petEats: Point;
+      word: Point;
+      hob: Point;
+      /** Under the pot and the pan. */
+      burner: Point;
+      /** Where each thing lies until it is used. */
+      items: Readonly<Record<KitchenItem, Point>>;
+      /** The can and the grater once they have been dragged there, in the middle of the pan and of the plate. */
+      overPan: Point;
+      overPlate: Point;
+      /** The leaves to pick, from the corner of the basil's plant. */
+      leaves: readonly [Point, Point, Point];
+      /** The plate that waits for the pot or the pan, and the one to eat or to finish. */
+      serve: Point;
+      plate: Point;
+      bar: Point;
+      eat: Point;
+      eatAlone: Point;
+    }
+  >
+> = {
+  upright: {
+    top: 80,
+    shelves: [
+      [4, 30],
+      [81, 30],
+    ],
+    pet: [60, 90],
+    petEats: [60, 102],
+    word: [60, 20],
+    hob: [22, 86],
+    burner: [33, 103],
+    items: {
+      knob: [53, 133],
+      pot: [33, 86],
+      pan: [33, 98],
+      spoon: [56, 90],
+      jug: [80, 162],
+      pasta: [22, 158],
+      can: [82, 164],
+      grater: [82, 164],
+      parmesan: [84, 170],
+      basil: [22, 158],
+      oil: [61, 154],
+    },
+    leaves: [
+      [1, 3],
+      [17, 2],
+      [9, 11],
+    ],
+    overPan: [48, 82],
+    overPlate: [49, 69],
+    serve: [15, 155],
+    plate: [15, 92],
+    bar: [22, 143],
+    eat: [10, 176],
+    eatAlone: [34, 176],
+  },
+  sideways: {
+    top: 50,
+    shelves: [
+      [130, 16],
+      [167, 16],
+    ],
+    pet: [104, 60],
+    petEats: [55, 77],
+    word: [49, 17],
+    hob: [8, 54],
+    burner: [21, 71],
+    items: {
+      knob: [35, 101],
+      pot: [21, 54],
+      pan: [21, 66],
+      spoon: [44, 58],
+      jug: [164, 72],
+      pasta: [106, 64],
+      can: [172, 76],
+      grater: [172, 76],
+      parmesan: [170, 82],
+      basil: [106, 64],
+      oil: [146, 62],
+    },
+    leaves: [
+      [1, 3],
+      [17, 2],
+      [9, 11],
+    ],
+    overPan: [36, 52],
+    overPlate: [44, 44],
+    serve: [106, 67],
+    plate: [10, 67],
+    bar: [112, 56],
+    eat: [110, 90],
+    eatAlone: [124, 90],
   },
 };

@@ -8,9 +8,9 @@ import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
 import { BATH_POSE, TOWEL, WASH_HANDS_POSE } from '../../src/render/sprites/bathing';
 import { ARMS_OVERHEAD, ARMS_SIP, KETCHUP_POSE } from '../../src/render/sprites/food';
 import { ARMS } from '../../src/render/sprites/gnocchi';
-import { FOOD, WASH_HANDS } from '../../src/sim/constants';
+import { COOKING, FOOD, WASH_HANDS } from '../../src/sim/constants';
 import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
-import type { ActionId, GameState } from '../../src/sim/types';
+import type { GameState } from '../../src/sim/types';
 import { noEffects } from '../../src/ui/effects';
 import { sceneLayers } from '../../src/ui/scene';
 import { begin, pet } from '../helpers';
@@ -60,9 +60,10 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
   };
 }
 
-const pose = (action: ActionId): Animation => ANIMATIONS.get(`pose.${action}`)!;
+const pose = (action: string): Animation => ANIMATIONS.get(`pose.${action}`)!;
 const MEALS = ['burger', 'cake', 'salad', 'potato'] as const;
 const FOOD_POSES = ['burger', 'cake', 'salad', 'potato', 'coffee', 'water', 'ketchup'] as const;
+const DISH_POSES = [1, 2, 3].map((step) => `cookedMeal.spaghetti.${step}`);
 const POSES_5D = [...FOOD_POSES, 'bath', 'washHands'] as const;
 const armsOf = (f: PoseFrame) => f.body.find((b) => b.id.startsWith('gnocchi.arms'))!.id;
 /** The screen pixels a command paints, as "x,y". */
@@ -80,9 +81,41 @@ describe('food and bathing poses (5.3, 5.5)', () => {
     expect(BATH_POSE.frames).toHaveLength(8); // a 4 s loop for the whole bath
   });
 
+  it('each plate of a cooked dish has its pose, exactly as long as eating it (5.3)', () => {
+    COOKING.plates.forEach(({ durationMs }, i) => {
+      const { frames } = pose(DISH_POSES[i]!);
+      expect(frames.length * FRAME_MS, DISH_POSES[i]).toBe(durationMs);
+      // It starts with a full plate of its own, and ends with free hands.
+      expect(frames[0]!.props!.map((p) => p.id)).toContain(`prop.spaghetti.${i + 1}.full`);
+      expect(frames.at(-1)!.props).toEqual([]);
+    });
+  });
+
+  it('the three plates of a dish look different whole, and shrink at each bite, down to a last mouthful (5.3)', () => {
+    const rows = (step: number, stage: string) => LIBRARY.get(`prop.spaghetti.${step}.${stage}`)!.rows;
+    const stages = ['full', 'eaten.1', 'eaten.2', 'eaten.3'];
+    expect(new Set([1, 2, 3].map((step) => rows(step, 'full').join())).size).toBe(3);
+    for (const step of [1, 2, 3]) {
+      // The food lies over the plate, whose rim is the first row all black.
+      const food = stages.map((stage) => {
+        const picture = rows(step, stage);
+        const rim = picture.findIndex((row) => /^k+$/.test(row));
+        return picture.slice(0, rim).join('').replaceAll('.', '').length;
+      });
+      expect(food.at(-1), `plate ${step}`).toBeGreaterThan(0);
+      expect(
+        [...food].sort((a, b) => b - a),
+        `plate ${step}`,
+      ).toEqual(food);
+      expect(new Set(food).size, `plate ${step}`).toBe(4);
+    }
+  });
+
   it('exactly the poses as long as their action are timed to it (and fit a shorter action)', () => {
     const timed = [...ANIMATIONS.values()].filter((a) => a.timedToAction).map((a) => a.name);
-    expect(timed.sort()).toEqual([...FOOD_POSES, 'washHands', 'vitamins'].map((a) => `pose.${a}`).sort());
+    expect(timed.sort()).toEqual(
+      [...FOOD_POSES, 'washHands', 'vitamins', ...DISH_POSES].map((a) => `pose.${a}`).sort(),
+    );
   });
 
   it('on screen, a meal half as long shows every other frame: at 0.5 s, what 1 s of the full meal shows', () => {

@@ -89,6 +89,7 @@ async function start(): Promise<RunningGame | null> {
     },
     lastText: () => lastText,
     unsaved: () => unsaved,
+    midGame: () => controller.minigameGoesOn(),
   };
 }
 

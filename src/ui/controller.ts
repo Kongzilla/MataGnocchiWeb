@@ -4,10 +4,12 @@ import {
   birthdayPending,
   cancelAction,
   celebrateBirthday,
+  eatCooked,
   endMinigame,
   finishDeparture,
   goToBed,
   hatchNow,
+  hungerMax,
   isBusy,
   sendGhostToHeaven,
   setAway,
@@ -19,13 +21,14 @@ import { appearanceFromState } from '../render/appearance';
 import { pickAnimation } from '../render/compose';
 import { ANIMATIONS } from '../render/sprites';
 import { idleTripInMiddle } from '../render/sprites/idleTrip';
-import type { CommandResult, GameState, MinigameResult, SimEvent } from '../sim';
+import type { CommandResult, CookedDish, GameState, MinigameResult, SimEvent } from '../sim';
 import {
   BIRTHDAY_MS,
   CLOSED_GAP_MS,
   DEPARTURE_MS,
   GHOST_RISE_MS,
   HATCH_POP_MS,
+  MINIGAME_IDLE_CANCEL_MS,
   QUEUE_CONFIRM_MS,
   QUEUE_JOIN_MS,
   QUEUE_TAP_BLOCK_MS,
@@ -35,11 +38,11 @@ import { actionClock, idleClock, noEffects, tapEgg } from './effects';
 import type { Effects } from './effects';
 import { ACTION_LABELS, BED_LABELS } from './menu';
 import type { MenuItemId } from './menu';
-import type { StageGame } from './minigame/game';
-import { idleExpired, syncSession } from './minigame/session';
+import type { GameResult, HoldEvent, StageGame } from './minigame/game';
+import { idleEndsAt, idleExpired, syncSession } from './minigame/session';
 import type { MinigameSession } from './minigame/session';
 import type { Sides, StageLayout } from './minigame/stage';
-import { MAIN, back, mainButtons, normalizeNav, openCategory, toggleMenu, toggleStats } from './nav';
+import { MAIN, back, cancelAsks, mainButtons, normalizeNav, openCategory, toggleMenu, toggleStats } from './nav';
 import type { CategoryId, Nav } from './nav';
 import { queueMoved, queuePlaces, showsQueue } from './queue';
 import type { QueuePlaces } from './queue';
@@ -85,7 +88,8 @@ export type Press =
   | { kind: 'back' }
   | { kind: 'close' }
   /**
-   * Cancel, on the young pet's button, or on the frame's running action, which asks first (9.1).
+   * Cancel, on the young pet's button (which asks first for a dish it cooked), or on the frame's running action,
+   * which always asks first (9.1).
    * `startedAt`: the start of the action the frame showed, null for the bed (the pet wakes up); left
    * out by the button.
    */
@@ -95,8 +99,14 @@ export type Press =
   /** The frame's +: open the actions menu. */
   | { kind: 'add' };
 
-/** What the player does on a minigame's stage (9.8): the pointer, in stage pixels, or a key (its `KeyboardEvent.key`). */
-export type StageInput = { kind: 'down' | 'move' | 'up'; x: number; y: number } | { kind: 'key'; key: string };
+/**
+ * What the player does on a minigame's stage (9.8): a press, what the same pointer does until it is let go, or a
+ * key (its `KeyboardEvent.key`).
+ */
+export type StageInput = { kind: 'down'; x: number; y: number } | HoldEvent | { kind: 'key'; key: string };
+
+/** The keys that leave any minigame, at any step (9.8). */
+const LEAVE_KEYS: ReadonlySet<string> = new Set(['Escape', 'Backspace']);
 
 export class GameController {
   nav: Nav = MAIN;
@@ -108,7 +118,7 @@ export class GameController {
   /** What the queue frame holds, and when its icons last moved (real-time ms): taps wait a little then (9.1). */
   private places: QueuePlaces;
   private placesMovedAt = -Infinity;
-  /** When the frame's running action was tapped a first time (real-time ms), until it is answered (9.1). */
+  /** When the frame's running action, or Cancel on a dish, was tapped a first time (real-time ms), until it is answered (9.1). */
   private askedAt: number | null = null;
   /** The last action that joined the queue, and when (real-time ms): its icon hops (9.1). */
   private joined: { index: number; at: number } | null = null;
@@ -205,7 +215,7 @@ export class GameController {
     if (this.lastWall === null || this.state.away || wall - this.lastWall <= SUSPEND_GAP_MS) return;
     const leftAt = this.state.lastSeenAt;
     this.command('Player left (long pause)', (s) => setAway(s, leftAt, true));
-    this.command('Player returned', (s, now) => setAway(s, now, false));
+    this.comeBack();
     // The player saw nothing during the pause.
     this.restartLifecycleAnimations();
   }
@@ -254,12 +264,18 @@ export class GameController {
     }
   }
 
-  /** The running minigame (5.1): over once its last word has shown, or cancelled when left alone too long. */
+  /**
+   * The running minigame (5.1): over once its last word has shown, or once the player eats what they cooked (5.3),
+   * or cancelled when left alone too long. A dish the pet can't pay for closes the kitchen: only the debug panel can
+   * take its money away, and the kitchen would ask again at every frame.
+   */
   private runMinigame(): void {
     if (!this.session) return;
     const result = this.session.game.over(this.deps.realNow());
-    if (result) this.endGame(result);
-    else if (idleExpired(this.session, this.now())) this.endGame('cancelled', 'no input for 3 min');
+    if (typeof result === 'string') this.endGame(result);
+    else if (result) {
+      if (!this.eatDish(result)?.ok) this.endGame('cancelled', 'the plate was refused');
+    } else if (idleExpired(this.session, this.now())) this.endGame('cancelled', 'no input for 3 min');
   }
 
   /**
@@ -273,6 +289,14 @@ export class GameController {
     return this.command(why ? `${label} (${why})` : label, (s, now) => endMinigame(s, now, game.startedAt, result));
   }
 
+  /** Eat this plate (5.3): the kitchen closes and the meal starts. Null when no minigame runs. */
+  eatDish(dish: CookedDish, why?: string): CommandResult | null {
+    const game = this.state.minigame;
+    if (!game) return null;
+    const label = `Eat ${dish.recipe}, plate ${dish.step}`;
+    return this.command(why ? `${label} (${why})` : label, (s, now) => eatCooked(s, now, game.startedAt, dish));
+  }
+
   /** The player's input on the stage (9.8): any of it keeps the game alive, a tap or a key plays. */
   stageInput(input: StageInput, layout: StageLayout): void {
     const { session } = this;
@@ -280,8 +304,9 @@ export class GameController {
     session.lastInputAt = this.now();
     const real = this.deps.realNow();
     let next: StageGame | 'cancel' = session.game;
-    if (input.kind === 'key') next = input.key === 'Escape' ? 'cancel' : session.game.key(input.key, real);
+    if (input.kind === 'key') next = LEAVE_KEYS.has(input.key) ? 'cancel' : session.game.key(input.key, real);
     else if (input.kind === 'down') next = session.game.tap(layout, input.x, input.y, real);
+    else next = session.game.hold(layout, input, real);
     if (next === 'cancel') this.endGame('cancelled');
     else session.game = next;
   }
@@ -301,6 +326,7 @@ export class GameController {
       layout,
       around,
       pet: appearanceFromState(this.state),
+      hunger: { value: this.state.stats.hunger, max: hungerMax(this.state) },
       realNow: this.deps.realNow(),
     });
   }
@@ -391,7 +417,44 @@ export class GameController {
     if (this.state.away === away) return;
     // Here too, not only in update(): a hidden page doesn't update at all.
     this.restartLifecycleAnimations();
-    this.command(away ? 'Player left' : 'Player returned', (s, now) => setAway(s, now, away));
+    if (away) this.command('Player left', (s, now) => setAway(s, now, true));
+    else this.comeBack();
+  }
+
+  /**
+   * The player is back. A minigame they left goes on (5.1), and coming back counts as an input. Past its 3 min it
+   * ended before the rest of the catch-up, so a tired pet has gone to bed since (4.5): cancelled at their end, or
+   * finished when they left if nothing was left to play.
+   */
+  private comeBack(): void {
+    const { session } = this;
+    const game = this.state.minigame;
+    if (session && game && idleExpired(session, this.now())) {
+      const result = this.settledResult(session);
+      const label = `${ACTION_LABELS[game.id]} ${result ? 'finished' : 'cancelled (no input for 3 min)'}`;
+      this.command(label, (s) =>
+        endMinigame(
+          s,
+          result ? s.lastSeenAt : Math.max(s.lastSeenAt, idleEndsAt(session)),
+          game.startedAt,
+          result ?? 'cancelled',
+        ),
+      );
+    }
+    this.command('Player returned', (s, now) => setAway(s, now, false));
+    if (this.session) this.session.lastInputAt = this.now();
+  }
+
+  /** The result of a board game that ends without another input: only its last words are left to show. */
+  private settledResult(session: MinigameSession): GameResult | null {
+    const result = session.game.over(this.deps.realNow() + MINIGAME_IDLE_CANCEL_MS);
+    return typeof result === 'string' ? result : null;
+  }
+
+  /** A minigame runs, and coming back now finds it or its result (5.1): nothing may reload the page. */
+  minigameGoesOn(): boolean {
+    const { session } = this;
+    return session !== null && (!idleExpired(session, this.now()) || this.settledResult(session) !== null);
   }
 
   /**
@@ -471,12 +534,13 @@ export class GameController {
         break;
       case 'cancel': {
         const { startedAt } = p;
-        if (startedAt === undefined) return this.command('Cancel', cancelAction);
-        if (this.frameHeld()) return null;
-        if (!asking) {
+        const button = startedAt === undefined;
+        if (!button && this.frameHeld()) return null;
+        if (!asking && (!button || cancelAsks(this.state))) {
           this.askedAt = this.deps.realNow();
           return null;
         }
+        if (button) return this.command('Cancel', cancelAction);
         if (startedAt === null) return this.command(BED_LABELS.wake, wakeUp);
         return this.command('Cancel', (s, now) => cancelAction(s, now, startedAt));
       }
@@ -493,7 +557,7 @@ export class GameController {
     return showsQueue(this.state) && this.deps.realNow() - this.placesMovedAt < QUEUE_TAP_BLOCK_MS;
   }
 
-  /** The frame's running action has been tapped once, and waits for the second tap (9.1). */
+  /** The frame's running action, or Cancel on a dish, has been tapped once, and waits for the second tap (9.1). */
   private asking(): boolean {
     return this.askedAt !== null && this.deps.realNow() - this.askedAt < QUEUE_CONFIRM_MS;
   }

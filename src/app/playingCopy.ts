@@ -46,6 +46,8 @@ export interface RunningGame {
   lastText(): string | null;
   /** The last write failed: memory holds the only good copy. */
   unsaved(): boolean;
+  /** A minigame waits for the player (spec 5.1): only this page has it, so a reload would lose it. */
+  midGame(): boolean;
 }
 
 export interface CopyDeps {
@@ -280,8 +282,9 @@ export class PlayingCopy {
     const settled = this.returning && new Promise<void>((resolve) => this.deps.later(SAVE_SETTLE_MS, resolve));
     this.returning = false;
     try {
-      // With an unsaved game, an update would lose it: no switch, so no reload.
-      const newVersion = !this.game?.unsaved() && (await this.deps.beforePlay());
+      // An update would lose an unsaved game, or a minigame: no switch, so no reload. It waits for the next return.
+      const keeps = this.game !== null && (this.game.unsaved() || this.game.midGame());
+      const newVersion = !keeps && (await this.deps.beforePlay());
       if (attempt !== this.attempt) return;
       if (newVersion) {
         this.reload();

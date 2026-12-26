@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { BOARD_GAMES } from '../../src/sim';
 import { STAGE_LAYOUT, STAGE_SIZE, STAGE_TIMES } from '../../src/ui/constants';
 import type { Orientation } from '../../src/ui/constants';
+import { gameStarter } from '../../src/ui/minigame/game';
+import type { GameRules, StageGame } from '../../src/ui/minigame/game';
 import { startGame } from '../../src/ui/minigame/games';
 import { dealRps } from '../../src/ui/minigame/rockPaperScissors';
 import type { StageLayout } from '../../src/ui/minigame/stage';
@@ -40,6 +42,16 @@ describe.each(BOARD_GAMES)('%s, as the controller sees it', (id) => {
     }
   });
 
+  it('ignores a held pointer: a board game is played by taps', () => {
+    const game = startGame(id, 1, 0);
+    for (const o of ORIENTATIONS)
+      for (const t of MOMENTS) {
+        expect(game.hold(layoutOf(o), { kind: 'move', x: 60, y: 100 }, t)).toBe(game);
+        expect(game.hold(layoutOf(o), { kind: 'up', x: -5, y: 250 }, t)).toBe(game);
+        expect(game.hold(layoutOf(o), { kind: 'cancel' }, t)).toBe(game);
+      }
+  });
+
   it('is not over before its first round is played', () => {
     const game = startGame(id, 1, 0);
     for (const t of MOMENTS) expect(game.over(t)).toBeNull();
@@ -54,6 +66,24 @@ it('each game has its own rules: what shows once it waits for the player', () =>
     const names = new Set(shown.map((c) => c.sprite.name));
     expect(names).toContain(`${id === 'rockPaperScissors' ? 'boardGames' : id}.${own[id]}`);
   }
+});
+
+it('a game with rules for it follows a held pointer', () => {
+  const rules: GameRules<string> = {
+    start: () => '',
+    over: () => null,
+    key: (play) => play,
+    tap: (play, _layout, x, y) => `${play} down ${x},${y}`,
+    hold: (play, _layout, e) => (e.kind === 'cancel' ? `${play} cancel` : `${play} ${e.kind} ${e.x},${e.y}`),
+    isTarget: () => false,
+    commands: () => [],
+    solution: (play) => play,
+  };
+  const layout = layoutOf('upright');
+  const down = gameStarter(rules)(1, 0).tap(layout, 1, 2, 0) as StageGame;
+  const held = down.hold(layout, { kind: 'move', x: 3, y: 4 }, 10).hold(layout, { kind: 'up', x: -5, y: 250 }, 20);
+  expect(held.solution(30)).toBe(' down 1,2 move 3,4 up -5,250');
+  expect(down.hold(layout, { kind: 'cancel' }, 10).solution(30)).toBe(' down 1,2 cancel');
 });
 
 describe('the solution, for the debug panel', () => {

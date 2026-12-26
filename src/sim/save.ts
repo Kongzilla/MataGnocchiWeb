@@ -1,13 +1,22 @@
 import { AGE_STEP_YEARS, STAT_MAX, STAT_STEP } from './constants';
 import { ALL_TIMERS, UNCONDITIONAL_TIMERS } from './timers';
-import { ACTION_IDS, BAR_STATS, BOARD_GAMES, HAIR_STYLES, ILLNESS_STATS, MINIGAME_IDS, PET_TYPES } from './types';
+import {
+  ACTION_IDS,
+  BAR_STATS,
+  BOARD_GAMES,
+  HAIR_STYLES,
+  ILLNESS_STATS,
+  MINIGAME_IDS,
+  PET_TYPES,
+  RECIPES,
+} from './types';
 import type { GameState } from './types';
 
 /**
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 33;
+export const SAVE_VERSION = 34;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -222,6 +231,10 @@ const MIGRATIONS: Record<number, Migration> = {
   // v32 → v33 (milestone 11, part 2): three more board games. No field changes, but a version 32 build would find
   // a save that names one of them unreadable; a newer version makes it leave the save alone (3.1).
   32: () => {},
+  // v33 → v34 (milestone 12): cooking. A running action is no cooked dish.
+  33: (state) => {
+    if (isRecord(state.action)) state.action.dish = null;
+  },
 };
 
 interface SaveFile {
@@ -289,10 +302,14 @@ const isActionId = (v: unknown): boolean => (ACTION_IDS as readonly unknown[]).i
 const isMinigameId = (v: unknown): boolean => (MINIGAME_IDS as readonly unknown[]).includes(v);
 const isBoardGame = (v: unknown): boolean => (BOARD_GAMES as readonly unknown[]).includes(v);
 
+function isDish(v: unknown): boolean {
+  return isRecord(v) && (RECIPES as readonly unknown[]).includes(v.recipe) && [1, 2, 3].includes(v.step as number);
+}
+
 function isActiveAction(v: unknown): boolean {
   return (
     isRecord(v) &&
-    isActionId(v.id) &&
+    (v.id === 'cookedMeal' ? isDish(v.dish) : isActionId(v.id) && v.dish === null) &&
     isNum(v.startedAt) &&
     isNum(v.endsAt) &&
     isNum(v.bathSteps) &&
@@ -301,7 +318,13 @@ function isActiveAction(v: unknown): boolean {
 }
 
 function isRunningMinigame(v: unknown): boolean {
-  return isRecord(v) && isMinigameId(v.id) && isBoardGame(v.game) && isNum(v.seed) && isNum(v.startedAt);
+  return (
+    isRecord(v) &&
+    isMinigameId(v.id) &&
+    (v.id === 'cooking' ? v.game === null : isBoardGame(v.game)) &&
+    isNum(v.seed) &&
+    isNum(v.startedAt)
+  );
 }
 
 function isSneezing(v: unknown): boolean {

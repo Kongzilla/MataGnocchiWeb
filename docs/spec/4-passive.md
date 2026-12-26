@@ -77,7 +77,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 |---|---|---|---|
 | Decay | Always (awake and asleep) | −0.5 | 90 min |
 
-- Eating a meal (the restaurant included, 5.9, `5-actions.md`) costs −1 Hygiene when it completes, then −0.5 more 30 min later. Drinks (coffee, water) don't count as meals. The later loss counts as a passive loss: it is applied in the minute step whose end reaches it (3.3, `1-3-core.md`), awake or asleep, one for each meal, and a reset clears the ones still waiting (8.4, `8-lifecycle.md`).
+- Eating a meal (what the pet cooks, 5.3, and the restaurant, 5.9, included, `5-actions.md`) costs −1 Hygiene when it completes, then −0.5 more 30 min later. Drinks (coffee, water) don't count as meals. The later loss counts as a passive loss: it is applied in the minute step whose end reaches it (3.3, `1-3-core.md`), awake or asleep, one for each meal, and a reset clears the ones still waiting (8.4, `8-lifecycle.md`).
 - Working out costs −2 Hygiene, or −2.5 for the active type from Fitness 1 to 2.5 (4.6).
 - Work costs Hygiene, every type (5.8, `5-actions.md`): −1.5 for the desk job and busking, −2.5 for manual labor.
 - So do two outings (5.9, `5-actions.md`): −1 for the cinema, −1.5 for the drinks with friends.

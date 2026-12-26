@@ -85,6 +85,7 @@ function browser({ withLocks = true, refused = false } = {}) {
       /** Writing fails (storage full). */
       full: false,
       unsaved: false,
+      midGame: false,
       beforePlay: async () => false,
       /** What `start()` waits for. */
       ready: Promise.resolve(),
@@ -116,6 +117,7 @@ function browser({ withLocks = true, refused = false } = {}) {
       abandon: () => log.push('abandon'),
       lastText: () => page.text,
       unsaved: () => page.unsaved,
+      midGame: () => page.midGame,
     };
     /** The page is unloaded: the browser frees its lock. */
     let unload = () => {};
@@ -843,6 +845,26 @@ describe('before playing (9.7)', () => {
     await pass(10_000);
     a.did();
     a.beforePlay = async () => true;
+    await a.shown();
+    await a.hidden();
+    expect(a.did()).toEqual(['reload']);
+  });
+
+  it('a new version waits while a minigame goes on (5.1)', async () => {
+    const { copy, pass } = browser();
+    const a = copy('a');
+    await a.shown();
+    await a.hidden();
+    await pass(10_000);
+    a.did();
+    a.beforePlay = async () => true;
+    a.midGame = true;
+    await a.shown();
+    await pass(10_000);
+    expect(a.did()).toEqual(['resume']);
+    a.midGame = false;
+    await a.hidden();
+    a.did();
     await a.shown();
     await a.hidden();
     expect(a.did()).toEqual(['reload']);

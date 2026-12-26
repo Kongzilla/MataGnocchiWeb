@@ -8,10 +8,12 @@ import { BATHING_ANIMATIONS, BATHING_SPRITES } from './bathing';
 import { BIRTHDAY_ANIMATIONS, BIRTHDAY_SPRITES } from './birthday';
 import { BOARD_GAMES_ANIMATIONS, BOARD_GAMES_SPRITES } from './boardGames';
 import { CINEMA, CINEMA_POSE, CINEMA_SPRITES } from './cinema';
+import { COOKING_ANIMATIONS, COOKING_SPRITES } from './cooking';
 import { DIGIT_SPRITES } from './digits';
 import { DRINKS_POSE, DRINKS_SPRITES, TERRACE_SCENERIES } from './drinks';
 import { FAREWELL_ANIMATIONS, FAREWELL_SCENERIES, FAREWELL_SPRITES } from './farewell';
 import { FONT_SPRITES } from './font';
+import { COOKED_MEAL_ANIMATIONS, COOKED_MEAL_SPRITES } from './cookedMeals';
 import { FOOD_ANIMATIONS, FOOD_SPRITES } from './food';
 import { GARDEN, GARDENING_POSE, GARDENING_SPRITES } from './gardening';
 import { GNOCCHI_ANIMATIONS, GNOCCHI_SPRITES } from './gnocchi';
@@ -49,6 +51,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...SLEEP_SPRITES,
   SNEEZE_DROPS,
   ...FOOD_SPRITES,
+  ...COOKED_MEAL_SPRITES,
   ...BATHING_SPRITES,
   ...SIDE_SPRITES,
   ...PARK_SPRITES,
@@ -72,6 +75,7 @@ export const ALL_SPRITES: readonly Sprite[] = [
   ...DIGIT_SPRITES,
   ...NUMBER_GUESSING_SPRITES,
   ...MENTAL_MATH_SPRITES,
+  ...COOKING_SPRITES,
 ];
 export const LIBRARY = buildLibrary(ALL_SPRITES);
 
@@ -81,6 +85,7 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   ...SLEEP_ANIMATIONS,
   ...SNEEZE_ANIMATIONS,
   ...FOOD_ANIMATIONS,
+  ...COOKED_MEAL_ANIMATIONS,
   ...BATHING_ANIMATIONS,
   ...WALK_ANIMATIONS,
   ...ACTIVITY_ANIMATIONS,
@@ -100,6 +105,7 @@ export const ALL_ANIMATIONS: readonly Animation[] = [
   ...FAREWELL_ANIMATIONS,
   ...BIRTHDAY_ANIMATIONS,
   ...BOARD_GAMES_ANIMATIONS,
+  ...COOKING_ANIMATIONS,
 ];
 export const ANIMATIONS: ReadonlyMap<string, Animation> = new Map(ALL_ANIMATIONS.map((a) => [a.name, a]));
 

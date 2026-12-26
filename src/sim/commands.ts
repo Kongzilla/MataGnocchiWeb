@@ -2,8 +2,10 @@ import {
   abortAction,
   actionStatus,
   beginAction,
+  beginCookedMeal,
   bedStatus,
   joinsQueue,
+  plateOffers,
   startNextQueued,
   statusRefusal,
 } from './actions';
@@ -19,6 +21,7 @@ import { syncConditionalTimers } from './timers';
 import type {
   ChoiceId,
   CommandResult,
+  CookedDish,
   GameState,
   MinigameResult,
   PetType,
@@ -153,19 +156,38 @@ export function cancelAction(s: GameState, now: number, shownStart?: number): Co
 
 /**
  * End the running minigame (5.1) with its result: the player finished it, or cancelled it. `startedAt` is
- * the start of the game the player saw: if it has ended since, nothing happens.
+ * the start of the game the player saw: if it has ended since, nothing happens. The kitchen has no result: it is
+ * cancelled here, or `eatCooked` serves its dish.
  */
 export function endMinigame(s: GameState, now: number, startedAt: number, result: MinigameResult): CommandResult {
   const events = advanceTo(s, now);
   if (s.phase !== 'alive') return refuse('not-alive', events);
-  if (s.minigame?.startedAt !== startedAt) return refuse('not-playing', events);
+  const game = s.minigame;
+  if (game?.startedAt !== startedAt || (game.id === 'cooking' && result !== 'cancelled')) {
+    return refuse('not-playing', events);
+  }
   finishMinigame(s, now, result, events);
   return { ok: true, events };
 }
 
 /**
+ * Eat what is on the plate (5.3): the kitchen closes, and the pet starts eating at the same moment, so nothing that
+ * waits for it to be free (a birthday cake, a collapse) comes in between. `startedAt`: as for `endMinigame`.
+ */
+export function eatCooked(s: GameState, now: number, startedAt: number, dish: CookedDish): CommandResult {
+  const events = advanceTo(s, now);
+  if (s.phase !== 'alive') return refuse('not-alive', events);
+  if (s.minigame?.id !== 'cooking' || s.minigame.startedAt !== startedAt) return refuse('not-playing', events);
+  if (!plateOffers(s)[dish.step - 1]!.affordable) return refuse('not-enough-money', events);
+  s.minigame = null;
+  events.push({ type: 'mealCooked', at: now, dish });
+  beginCookedMeal(s, dish, now, events);
+  return { ok: true, events };
+}
+
+/**
  * The player leaves (`away` true: the page is hidden or closed) or returns (false). Never refused.
- * Leaving cancels a running minigame (5.1), puts a tired pet to bed at once (Energy ≤ 0.5, awake, not busy, 4.5), and an action held by
+ * Leaving doesn't cancel a running minigame: the UI does, after 3 min without input (5.1). It puts a tired pet to bed at once (Energy ≤ 0.5, awake, not busy, 4.5), and an action held by
  * a waiting cake (8.5) starts then (5.1). Returning lets an illness on its way strike (4.10).
  */
 export function setAway(s: GameState, now: number, away: boolean): CommandResult {
@@ -173,7 +195,6 @@ export function setAway(s: GameState, now: number, away: boolean): CommandResult
   s.away = away;
   if (!away) seeSneezing(s, now);
   if (away && s.phase === 'alive') {
-    finishMinigame(s, now, 'cancelled', events);
     checkAwayBedtime(s, now, events);
     syncConditionalTimers(s);
     startNextQueued(s, now, events);

@@ -1,5 +1,6 @@
 import { TRANSPARENT } from './constants';
-import { isPaletteKey } from './palette';
+import { isPaletteKey, resolveColor } from './palette';
+import type { PaletteKey, Recolor } from './palette';
 
 /** [x, y] in pixels. In a sprite: from its top-left corner. */
 export type Point = readonly [number, number];
@@ -24,6 +25,11 @@ export interface SpriteDef {
   /** The point placed on the anchor (or on the pet origin) the sprite is attached to. */
   origin: Point;
   anchors?: Partial<Record<AnchorName, Point>>;
+  /**
+   * Colors of this sprite alone, by character: `#rrggbb`, or `#rrggbbaa` for a shadow or steam. They win over
+   * the palette, and no palette swap changes them. Only the kitchen has them (spec 7.1).
+   */
+  colors?: Readonly<Record<string, string>>;
 }
 
 export interface Sprite {
@@ -33,11 +39,14 @@ export interface Sprite {
   rows: readonly string[];
   origin: Point;
   anchors: Readonly<Partial<Record<AnchorName, Point>>>;
+  colors?: Readonly<Record<string, string>>;
 }
 
 function inBounds([x, y]: Point, width: number, height: number): boolean {
   return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < width && y < height;
 }
+
+const isOwnColor = (colors: SpriteDef['colors'], c: string) => colors !== undefined && Object.hasOwn(colors, c);
 
 /** Everything wrong with a sprite definition (empty when it is valid). */
 export function validateSprite(def: SpriteDef): string[] {
@@ -48,9 +57,14 @@ export function validateSprite(def: SpriteDef): string[] {
   def.rows.forEach((row, y) => {
     if (row.length !== width) problems.push(`row ${y} is ${row.length} wide, expected ${width}`);
     [...row].forEach((c, x) => {
-      if (c !== TRANSPARENT && !isPaletteKey(c)) problems.push(`unknown color '${c}' at ${x},${y}`);
+      if (c !== TRANSPARENT && !isPaletteKey(c) && !isOwnColor(def.colors, c))
+        problems.push(`unknown color '${c}' at ${x},${y}`);
     });
   });
+  for (const [c, hex] of Object.entries(def.colors ?? {})) {
+    if ([...c].length !== 1 || c === TRANSPARENT || !/^#([0-9a-f]{6}|[0-9a-f]{8})$/.test(hex))
+      problems.push(`bad color '${c}': ${hex}`);
+  }
   if (!inBounds(def.origin, width, height))
     problems.push(`origin ${def.origin.join(',')} is outside ${width}×${height}`);
   for (const [name, p] of Object.entries(def.anchors ?? {})) {
@@ -71,7 +85,60 @@ export function defineSprite(def: SpriteDef): Sprite {
     rows: def.rows,
     origin: def.origin,
     anchors: def.anchors ?? {},
+    ...(def.colors && { colors: def.colors }),
   };
+}
+
+/** The color of one of the sprite's characters: its own colors first, then the palette with the swap. */
+export function spriteColor(sprite: Sprite, key: string, recolor: Recolor | null): string {
+  return isOwnColor(sprite.colors, key) ? sprite.colors![key]! : resolveColor(key as PaletteKey, recolor);
+}
+
+const halos = new WeakMap<Sprite, Sprite>();
+
+/**
+ * A 1 px yellow line around the sprite, drawn under it when it blinks: with colors of its own, its outline isn't
+ * the `k` that a palette swap can light up. It leaves out what is see-through (a shadow). Cached.
+ */
+export function haloOf(sprite: Sprite): Sprite {
+  const cached = halos.get(sprite);
+  if (cached) return cached;
+  const solid = (x: number, y: number) => {
+    const c = sprite.rows[y]?.[x] ?? TRANSPARENT;
+    return c !== TRANSPARENT && spriteColor(sprite, c, null).length === 7;
+  };
+  const rows = Array.from({ length: sprite.height + 2 }, (_, row) =>
+    Array.from({ length: sprite.width + 2 }, (_, column) => {
+      const [x, y] = [column - 1, row - 1];
+      const beside = solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1);
+      return beside && !solid(x, y) ? 'y' : TRANSPARENT;
+    }).join(''),
+  );
+  const [originX, originY] = sprite.origin;
+  const halo = defineSprite({ name: `halo.${sprite.name}`, rows, origin: [originX + 1, originY + 1] });
+  halos.set(sprite, halo);
+  return halo;
+}
+
+const shines = new WeakMap<Sprite, Map<number, Sprite>>();
+
+/**
+ * A white band across the sprite, leaning like a `/`, `width` px wide: its left edge is at column `at` on the bottom
+ * row. Drawn over the sprite, it covers its outline too. Cached.
+ */
+export function shineOf(sprite: Sprite, at: number, width: number): Sprite {
+  const byPlace = shines.get(sprite) ?? new Map<number, Sprite>();
+  shines.set(sprite, byPlace);
+  const key = at * 100 + width;
+  const cached = byPlace.get(key);
+  if (cached) return cached;
+  const rows = sprite.rows.map((row, y) => {
+    const left = at + Math.floor((sprite.height - 1 - y) / 2);
+    return [...row].map((c, x) => (c !== TRANSPARENT && x >= left && x < left + width ? 'w' : TRANSPARENT)).join('');
+  });
+  const shine = defineSprite({ name: `shine.${sprite.name}`, rows, origin: sprite.origin });
+  byPlace.set(key, shine);
+  return shine;
 }
 
 /** A quarter turn, clockwise or counterclockwise (on screen, y pointing down). */
@@ -116,6 +183,7 @@ export function turnSprite(sprite: Sprite, turn: Turn): Sprite {
     rows,
     origin: turnPixel(sprite.origin, w, h, turn),
     anchors,
+    ...(sprite.colors && { colors: sprite.colors }),
   };
   turnedSprites.set(sprite, { ...turnedSprites.get(sprite), [turn]: turned });
   return turned;
@@ -146,6 +214,7 @@ export function mirrorSprite(sprite: Sprite): Sprite {
     anchors: Object.fromEntries(
       Object.entries(sprite.anchors).map(([name, p]) => [name, flipX(p!)]),
     ) as Sprite['anchors'],
+    ...(sprite.colors && { colors: sprite.colors }),
   };
   mirroredSprites.set(sprite, mirrored);
   return mirrored;

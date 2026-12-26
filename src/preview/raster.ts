@@ -1,6 +1,7 @@
 import { TRANSPARENT } from '../render/constants';
-import { resolveColor } from '../render/palette';
-import type { PaletteKey, Recolor } from '../render/palette';
+import { hexToRgba } from '../render/palette';
+import type { Recolor } from '../render/palette';
+import { spriteColor } from '../render/sprite';
 import type { Sprite } from '../render/sprite';
 
 // An RGBA pixel buffer the preview images are drawn into, without a canvas: the same sprites and
@@ -58,13 +59,25 @@ export class Raster {
     this.data.set([r, g, b, 255], (y * this.width + x) * 4);
   }
 
+  /** The same with an opacity: a see-through color is mixed with the pixel under it, like the canvas does. */
+  private mixPixel(x: number, y: number, [r, g, b, opacity]: readonly [number, number, number, number]): void {
+    if (x < 0 || y < 0 || x >= this.width || y >= this.height) return;
+    const under = this.pixel(x, y);
+    const top = opacity / 255;
+    const left = (under[3] / 255) * (1 - top);
+    const all = top + left;
+    if (all === 0) return;
+    const mix = (over: number, below: number) => Math.round((over * top + below * left) / all);
+    const mixed = [mix(r, under[0]), mix(g, under[1]), mix(b, under[2]), Math.round(all * 255)];
+    this.data.set(mixed, (y * this.width + x) * 4);
+  }
+
   /** Draws the sprites in order, back to front, at 1 pixel per pixel, moved by (dx, dy). */
   draw(commands: readonly Placed[], dx = 0, dy = 0): this {
     for (const { sprite, x, y, recolor } of commands) {
       sprite.rows.forEach((row, sy) => {
         [...row].forEach((c, sx) => {
-          if (c !== TRANSPARENT)
-            this.setPixel(dx + x + sx, dy + y + sy, hexToRgb(resolveColor(c as PaletteKey, recolor)));
+          if (c !== TRANSPARENT) this.mixPixel(dx + x + sx, dy + y + sy, hexToRgba(spriteColor(sprite, c, recolor)));
         });
       });
     }

@@ -3,7 +3,7 @@ import type { BarStat, GameState } from '../sim';
 import { STAT_ROWS, barCaps, barSegments } from './bars';
 import type { Segment } from './bars';
 import { formatMoney } from './format';
-import { ACTION_ICONS, ACTION_LABELS, category, categoryViews, itemViews } from './menu';
+import { category, categoryViews, itemViews, runningAction } from './menu';
 import type { CategoryView, MenuItemView } from './menu';
 import { mainButtons } from './nav';
 import type { CategoryId, MainButtons, Nav } from './nav';
@@ -148,17 +148,17 @@ export interface ControlsOptions {
   birthday?: boolean;
   /** This browser needs the install card (9.7, `needsInstallCard`). */
   installCard?: boolean;
-  /** What the queue frame's taps have set going (9.1). */
+  /** What the taps on the queue frame, or on the young pet's Cancel, have set going (9.1). */
   queue?: Pick<QueueOptions, 'asking' | 'joined'>;
 }
 
 export function controlsView(s: GameState, nav: Nav, now: number, opts: ControlsOptions = {}): ControlsView {
   const a = s.action;
-  const buttons = mainButtons(s, opts.birthday ?? false);
+  const buttons = mainButtons(s, opts.birthday ?? false, opts.queue?.asking ?? false);
   const canAdd = buttons.primary?.kind === 'actions' && buttons.primary.enabled;
   return {
     buttons,
-    busy: a ? { label: ACTION_LABELS[a.id], icon: ACTION_ICONS[a.id] } : null,
+    busy: a ? runningAction(a) : null,
     queue: queueView(s, { canAdd, ...opts.queue }),
     playing: nav.screen === 'minigame',
     open: nav.screen === 'stats' || nav.screen === 'menu' ? nav.screen : null,

@@ -397,6 +397,21 @@ export const GARDENING = {
 } as const;
 export const MEDITATION = { durationMs: 20 * MINUTE_MS, cooldownMs: 3 * HOUR_MS, health: 1, happiness: 1 } as const;
 /**
+ * Cooking (5.3): what each plate gives and costs in all, by birthday cakes played (like the food), and how long it
+ * takes to eat. The cooldown starts once a plate is eaten. A finished recipe, the third plate, also costs Energy
+ * and cuts the workout cooldown like a burger.
+ */
+export const COOKING = {
+  cooldownMs: HOUR_MS,
+  plates: [
+    { durationMs: 10 * SECOND_MS, hunger: [1.5, 1.5, 1.5], costByAgeStep: [1, 1, 1] },
+    { durationMs: 20 * SECOND_MS, hunger: [2.5, 3, 3], costByAgeStep: [1, 2, 2] },
+    { durationMs: 30 * SECOND_MS, hunger: [3.5, 3.5, 3.5], costByAgeStep: [2, 3, 3] },
+  ],
+  finishedStep: 3,
+  finishedEnergy: -0.5,
+} as const;
+/**
  * The board games (5.6): no duration, a minigame lasts as long as the player plays. A success adds
  * `successHappiness`, and the gain goes past a type's Happiness cap by `capOverflow` at most.
  */

@@ -71,6 +71,12 @@ export function isPaletteKey(c: string): c is PaletteKey {
   return Object.hasOwn(PALETTE, c);
 }
 
+/** Red, green, blue and opacity (0 to 255) of a `#rrggbb` or `#rrggbbaa` color. */
+export function hexToRgba(hex: string): [number, number, number, number] {
+  const part = (i: number) => Number.parseInt(hex.slice(i, i + 2), 16);
+  return [part(1), part(3), part(5), hex.length > 7 ? part(7) : 255];
+}
+
 /** The hex color a key is drawn with, after an optional palette swap. */
 export function resolveColor(key: PaletteKey, recolor: Recolor | null = null): string {
   return PALETTE[recolor?.[key] ?? key].hex;

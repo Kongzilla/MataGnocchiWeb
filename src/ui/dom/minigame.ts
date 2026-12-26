@@ -2,6 +2,8 @@ import { PixelScreen } from '../../render/canvas';
 import { STAGE_SCENE } from '../../render/constants';
 import { resolveColor } from '../../render/palette';
 import type { GameController, StageInput } from '../controller';
+import { trackPointer } from '../minigame/pointer';
+import type { RawPointer } from '../minigame/pointer';
 import { NOTHING_AROUND, placeStage, toStage } from '../minigame/stage';
 import { MinigameHistory } from './minigameHistory';
 
@@ -27,6 +29,7 @@ const KEYS: ReadonlySet<string> = new Set([
   'Enter',
   ' ',
   'Escape',
+  'Backspace',
 ]);
 
 export interface MinigameStage {
@@ -34,6 +37,8 @@ export interface MinigameStage {
   draw(): void;
   /** The window's size or its pixel ratio changed. `draw` must follow: resizing the canvas clears it. */
   layout(): void;
+  /** The game stops (the page is hidden): what is in the hand goes home, and nothing can be pressed until `draw`. */
+  pause(): void;
   element: HTMLElement;
 }
 
@@ -86,9 +91,13 @@ export function mountMinigame(root: HTMLElement, controller: GameController, cha
   /** Where the mouse is over the stage, in the window's css px; null for a finger, or outside. */
   let mouse: { clientX: number; clientY: number } | null = null;
 
-  function stagePoint(e: { clientX: number; clientY: number }): [number, number] | null {
+  /** The id of the pointer that plays, from its press to its release; null without one. */
+  let held: number | null = null;
+
+  /** In css px from the stage's top left. */
+  function fromStage(e: { clientX: number; clientY: number }): [number, number] {
     const box = touch.getBoundingClientRect();
-    return toStage(place.layout, e.clientX - box.left, e.clientY - box.top);
+    return [e.clientX - box.left, e.clientY - box.top];
   }
 
   const history = new MinigameHistory(window.history, () => {
@@ -103,6 +112,8 @@ export function mountMinigame(root: HTMLElement, controller: GameController, cha
     history.sync(playing);
     if (element.hidden === playing) {
       element.hidden = !playing;
+      // A pointer still down when a game ends has nothing to do in the next one.
+      held = null;
       layout();
     }
     const { layout: stage, around } = place;
@@ -112,28 +123,33 @@ export function mountMinigame(root: HTMLElement, controller: GameController, cha
     // The canvas starts at the window's corner, the commands at the stage's.
     screen.draw(commands.map((c) => ({ ...c, x: c.x + around.left, y: c.y + around.top })));
     // At every draw: the cards show and go under a mouse that doesn't move.
-    const at = mouse && stagePoint(mouse);
+    const at = mouse && toStage(stage, ...fromStage(mouse));
     touch.style.cursor = at && controller.isStageTargetAt(at[0], at[1], stage) ? 'pointer' : '';
   }
 
   function input(event: StageInput): void {
     controller.stageInput(event, place.layout);
-    changed();
+    // A move can come several times a frame, and the page is drawn at every one.
+    if (event.kind !== 'move') changed();
   }
 
-  /** A pointer on the stage; outside it, nothing. */
-  const pointer = (kind: 'down' | 'move' | 'up') => (e: PointerEvent) => {
+  const pointer = (kind: RawPointer['kind']) => (e: PointerEvent) => {
     mouse = e.pointerType === 'mouse' ? { clientX: e.clientX, clientY: e.clientY } : null;
-    // One finger, or the mouse's main button. A mouse that moves without a press isn't playing.
-    if (!e.isPrimary || (kind === 'down' && e.button !== 0) || (kind === 'move' && e.buttons === 0)) return;
-    const at = stagePoint(e);
-    if (!at) return;
+    const [x, y] = fromStage(e);
+    const raw = { kind, id: e.pointerId, primary: e.isPrimary, button: e.button, buttons: e.buttons, x, y };
+    const next = trackPointer(held, raw, place.layout);
+    held = next.held;
+    if (!next.input) return;
+    // Its moves and its release come here even outside the stage.
     if (kind === 'down') touch.setPointerCapture(e.pointerId);
-    input({ kind, x: at[0], y: at[1] });
+    input(next.input);
   };
   touch.addEventListener('pointerdown', pointer('down'));
   touch.addEventListener('pointermove', pointer('move'));
   touch.addEventListener('pointerup', pointer('up'));
+  // The browser took the gesture, or something else took the pointer. After a release too, where it says nothing.
+  touch.addEventListener('pointercancel', pointer('cancel'));
+  touch.addEventListener('lostpointercapture', pointer('cancel'));
   touch.addEventListener('pointerleave', () => {
     mouse = null;
   });
@@ -143,7 +159,7 @@ export function mountMinigame(root: HTMLElement, controller: GameController, cha
 
   window.addEventListener('keydown', (e) => {
     // `hidden` and not the controller: it is what the player sees.
-    if (element.hidden || !element.isConnected || !KEYS.has(e.key)) return;
+    if (element.hidden || element.inert || !element.isConnected || !KEYS.has(e.key)) return;
     // The browser's own shortcuts (Alt+Left, Ctrl+1), and the debug panel's fields and buttons.
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     const fields =
@@ -154,5 +170,12 @@ export function mountMinigame(root: HTMLElement, controller: GameController, cha
     if (!e.repeat) input({ kind: 'key', key: e.key });
   });
 
-  return { draw, layout, element };
+  function pause(): void {
+    // Straight to the controller: `changed` would run the game, which has stopped.
+    if (held !== null) controller.stageInput({ kind: 'cancel' }, place.layout);
+    held = null;
+    element.inert = true;
+  }
+
+  return { draw, layout, pause, element };
 }

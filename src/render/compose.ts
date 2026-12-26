@@ -1,6 +1,6 @@
 import type { Animation, PoseFrame, PropAnchor, Slot } from './animation';
 import type { Appearance } from './appearance';
-import type { ActionId } from '../sim/types';
+import type { CookedDish, RunningActionId } from '../sim/types';
 import { ART_POSES, FAME_LOOKS, SHAKE_CROSS_BESIDE_SULK_LINES } from './constants';
 import { RECOLORS } from './palette';
 import type { Recolor } from './palette';
@@ -111,7 +111,7 @@ export function petParts(a: Appearance, frame: PoseFrame): PartRequest[] {
   const sunglasses =
     a.fame >= FAME_LOOKS.sunglassesFrom &&
     a.action !== null &&
-    (FAME_LOOKS.sunglassesOn as readonly ActionId[]).includes(a.action);
+    (FAME_LOOKS.sunglassesOn as readonly RunningActionId[]).includes(a.action);
 
   // Ill (7.2): no smile and no blush, whatever its Happiness. The fever is on the skin, first of its
   // layer, so the eyes, the mouth and the type's own cheeks go over it. In a minigame the illness keeps
@@ -358,16 +358,24 @@ const PHASE_POSES = { egg: 'pose.egg', departed: 'pose.farewell', dead: 'pose.gh
  * The names an action's pose may have, best first: its Art variants the pet has reached, then the plain pose,
  * each after its famous-crowd variant from fame 3 for busking (`FAME_LOOKS`).
  * The restaurant has only its three meals, picked by the moment it started (5.9). The influencer has its
- * setups by fame (5.8): the studio from 4, the ring light and the panels from 2, else at home.
+ * setups by fame (5.8): the studio from 4, the ring light and the panels from 2, else at home. A cooked dish has
+ * one pose per plate (5.3).
  */
-export function actionPoseNames(action: ActionId, art: number, startedAt: number, fame = 0): string[] {
+export function actionPoseNames(
+  action: RunningActionId,
+  art: number,
+  startedAt: number,
+  fame = 0,
+  dish?: CookedDish,
+): string[] {
   const base = `pose.${action}`;
+  if (dish) return [`${base}.${dish.recipe}.${dish.step}`];
   if (action === 'restaurant') return [`${base}.${restaurantMenu(startedAt)}`];
   if (action === 'influencer') {
     const setups = [FAME_LOOKS.studioFrom, FAME_LOOKS.panelsFrom].filter((n) => fame >= n);
     return [...setups.map((n) => `${base}.fame${n}`), base];
   }
-  const byArt = (ART_POSES.actions as readonly ActionId[]).includes(action)
+  const byArt = (ART_POSES.actions as readonly RunningActionId[]).includes(action)
     ? ART_POSES.fromArt.filter((n) => art >= n).map((n) => `${base}.art${n}`)
     : [];
   const names = [...byArt, base];
@@ -395,7 +403,7 @@ export function pickAnimation(
   }
   if (a.action) {
     const startedAt = a.actionStartedAt ?? 0;
-    for (const name of actionPoseNames(a.action, a.art, startedAt, a.fame)) {
+    for (const name of actionPoseNames(a.action, a.art, startedAt, a.fame, a.dish)) {
       const anim = animations.get(name);
       if (!anim) continue;
       // Every evening with friends is a pose of its own (5.9): the one listed is only a sample.

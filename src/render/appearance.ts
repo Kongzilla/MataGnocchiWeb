@@ -1,6 +1,6 @@
 import { lookStage } from '../sim/lifecycle';
 import { inCoffeeRush, isAsleep } from '../sim/conditions';
-import type { ActionId, AgeStage, GameState, HairStyle, PetType, Phase } from '../sim/types';
+import type { AgeStage, CookedDish, GameState, HairStyle, PetType, Phase, RunningActionId } from '../sim/types';
 import { ILL_LOOKS, VISUAL_STATUS } from './constants';
 import type { IllLook } from './constants';
 import type { RecolorName } from './palette';
@@ -52,7 +52,9 @@ export interface Appearance {
   asleep: boolean;
   inBed: boolean;
   /** The action in progress, which picks the animation and the props. */
-  action: ActionId | null;
+  action: RunningActionId | null;
+  /** What it eats of its own cooking (5.3), with the action `cookedMeal`. */
+  dish?: CookedDish;
   /** Wall-clock ms the action started, the start of its animation. */
   actionStartedAt: number | null;
   /**
@@ -184,6 +186,7 @@ export function appearanceFromState(s: GameState): Appearance {
     action: s.action?.id ?? null,
     actionStartedAt: s.action?.startedAt ?? null,
     ...(s.action ? { actionLengthMs: s.action.endsAt - s.action.startedAt } : {}),
+    ...(s.action?.dish ? { dish: s.action.dish } : {}),
     art: s.stats.art,
     fame: s.stats.fame,
     shaking: false,

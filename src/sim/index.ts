@@ -15,6 +15,7 @@ export {
   unqueueAction,
   cancelAction,
   endMinigame,
+  eatCooked,
   setAway,
   isHeadShake,
 } from './commands';
@@ -34,6 +35,7 @@ export {
   isActivity,
   jobLevel,
   jobLevelAt,
+  plateOffers,
   recentCoffees,
   videoGamesHappiness,
   walkChance,

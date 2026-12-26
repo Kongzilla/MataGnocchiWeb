@@ -1000,7 +1000,7 @@ interface Meal {
  * chewed (down, sunk, up). After bite i the food is at stage floor(i × stages / bites), so the
  * last bite finishes it. Then 4 frames with free hands: crumbs fall, and the cane comes back.
  */
-function meal({ food, durationMs, crumbs, props, arms }: Meal): PoseFrame[] {
+export function meal({ food, durationMs, crumbs, props, arms }: Meal): PoseFrame[] {
   const bites = (frames(durationMs) - 4) / 4;
   const stageAfter = (bite: number) => Math.floor((bite * food.length) / bites);
   const holding = (stage: number, raised: boolean, sink: number): PoseFrame => {
@@ -1068,9 +1068,9 @@ export const POTATO_POSE: Animation = {
 };
 
 /** The bowl sits on the left hand; the fork rests in it, or comes up to the mouth with a leaf. */
-const BOWL_OFFSET: Point = [2, -2];
-const FORK_OFFSET: Point = [-1, 1];
-const FORK_RAISED_OFFSET: Point = [-1, -1];
+export const BOWL_OFFSET: Point = [2, -2];
+export const FORK_OFFSET: Point = [-1, 1];
+export const FORK_RAISED_OFFSET: Point = [-1, -1];
 
 export const SALAD_POSE: Animation = {
   name: 'pose.salad',

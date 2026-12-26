@@ -69,10 +69,13 @@ export function placeStage(width: number, height: number, safe: Sides, dpr: numb
   };
 }
 
-/** A point in css px from the stage box's top left → stage pixels, or null outside it. */
+/** A point in css px from the stage box's top left → stage pixels, negative or past the stage's size outside it. */
+export function stagePixel(layout: StageLayout, cssX: number, cssY: number): [number, number] {
+  return [Math.floor(cssX / layout.scale), Math.floor(cssY / layout.scale)];
+}
+
+/** The same, or null outside the stage. */
 export function toStage(layout: StageLayout, cssX: number, cssY: number): [number, number] | null {
-  const x = Math.floor(cssX / layout.scale);
-  const y = Math.floor(cssY / layout.scale);
-  if (cssX < 0 || cssY < 0 || x >= layout.width || y >= layout.height) return null;
-  return [x, y];
+  const [x, y] = stagePixel(layout, cssX, cssY);
+  return x < 0 || y < 0 || x >= layout.width || y >= layout.height ? null : [x, y];
 }

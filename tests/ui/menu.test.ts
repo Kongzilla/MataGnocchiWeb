@@ -69,6 +69,7 @@ describe('adult food in the menu (5.3, 9.3)', () => {
       'burger',
       'cake',
       'salad',
+      'cooking',
       'ketchup',
       'water',
     ]);
@@ -77,6 +78,7 @@ describe('adult food in the menu (5.3, 9.3)', () => {
       'burger',
       'cake',
       'salad',
+      'cooking',
       'potato',
       'ketchup',
       'coffee',

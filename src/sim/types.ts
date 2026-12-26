@@ -145,13 +145,34 @@ export const ACTION_IDS = [
 ] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
-/** The minigames (5.1): played by the player for as long as they take, so never a timed action. */
-export const MINIGAME_IDS = ['boardGames'] as const;
+/** What the pet can be busy with: an action, or eating what it cooked (5.3), which only the kitchen's Eat starts. */
+export type RunningActionId = ActionId | 'cookedMeal';
+
+/** The minigames (5.1): played by the player for as long as they take, so never a timed action. The kitchen (5.3) is one. */
+export const MINIGAME_IDS = ['boardGames', 'cooking'] as const;
 export type MinigameId = (typeof MINIGAME_IDS)[number];
 
 /** The games of the Board games item (5.6). The pet picks one. */
 export const BOARD_GAMES = ['rockPaperScissors', 'ticTacToe', 'numberGuessing', 'mentalMath'] as const;
 export type BoardGame = (typeof BOARD_GAMES)[number];
+
+/** What the pet can cook (5.3). */
+export const RECIPES = ['spaghetti'] as const;
+export type Recipe = (typeof RECIPES)[number];
+/** How many of a recipe's three steps are cooked: each one ends on a plate the pet can eat. */
+export type CookedStep = 1 | 2 | 3;
+/** A cooked dish: the recipe, eaten after this step. */
+export interface CookedDish {
+  recipe: Recipe;
+  step: CookedStep;
+}
+/** What a plate would give and cost now. */
+export interface PlateOffer {
+  step: CookedStep;
+  hunger: number;
+  cost: number;
+  affordable: boolean;
+}
 
 /** What the menu can start: a timed action or a minigame. */
 export type ChoiceId = ActionId | MinigameId;
@@ -173,22 +194,25 @@ export interface Sneezing {
 
 /** The action in progress. Timestamps are wall-clock ms. */
 export interface ActiveAction {
-  id: ActionId;
+  id: RunningActionId;
   startedAt: number;
   endsAt: number;
   /** Bath only: number of +0.5 Hygiene steps already applied. */
   bathSteps: number;
   /** Manual labor only: coins taken off the pay, from the Energy at the start (5.8). */
   laborPayMalus: number;
+  /** What the pet is eating (5.3): with `cookedMeal`, and only with it. */
+  dish: CookedDish | null;
 }
 
-/** How a minigame ended (5.1). Cancelled: by the player, by leaving, or left alone too long: nothing happened. */
+/** How a minigame ended (5.1). Cancelled: by the player, by closing the page, or left alone too long: nothing happened. */
 export type MinigameResult = 'success' | 'failure' | 'cancelled';
 
 /** The minigame in progress (5.1). It has no end time: the player's own end or cancel stops it. */
 export interface RunningMinigame {
   id: MinigameId;
-  game: BoardGame;
+  /** The board game played; null in the kitchen. */
+  game: BoardGame | null;
   /** Everything random in the game follows from it: a new one at every start. */
   seed: number;
   /** Wall-clock ms. */
@@ -375,25 +399,25 @@ export type SimEvent =
   | { type: 'diedOfHealth'; at: number }
   | { type: 'departed'; at: number }
   | { type: 'clockMovedBack'; at: number; byMs: number }
-  | { type: 'actionStarted'; at: number; action: ActionId; endsAt: number }
+  | { type: 'actionStarted'; at: number; action: RunningActionId; endsAt: number }
   /** `changes`: how each stat changed through the action's own effects (before any collapse). */
   | {
       type: 'actionCompleted';
       at: number;
-      action: ActionId;
+      action: RunningActionId;
       changes: Partial<Record<StatKey, number>>;
       /** How an evening with friends went (5.9). Only the drinks have one. */
       evening?: EveningMood;
       /** How the Fame went (5.8), when something happened: a stream's result, or a busk's climb. */
       fame?: FameResult;
     }
-  | { type: 'actionCancelled'; at: number; action: ActionId }
-  | { type: 'actionInterrupted'; at: number; action: ActionId; cause: 'diedOfHealth' | 'departed' }
+  | { type: 'actionCancelled'; at: number; action: RunningActionId }
+  | { type: 'actionInterrupted'; at: number; action: RunningActionId; cause: 'diedOfHealth' | 'departed' }
   | { type: 'actionQueued'; at: number; action: QueueItem }
   | { type: 'actionUnqueued'; at: number; action: QueueItem; cause: UnqueueCause }
   /** Its turn came and the pet couldn't do it (5.1). `headShake`: false while the player is away. */
   | { type: 'queueRefused'; at: number; action: QueueItem; reason: RefusalReason; headShake: boolean }
-  | { type: 'minigameStarted'; at: number; minigame: MinigameId; game: BoardGame; seed: number }
+  | { type: 'minigameStarted'; at: number; minigame: MinigameId; game: BoardGame | null; seed: number }
   /** `changes`: how each stat changed through the game's own effects (before any collapse). */
   | {
       type: 'minigameCompleted';
@@ -403,12 +427,14 @@ export type SimEvent =
       success: boolean;
       changes: Partial<Record<StatKey, number>>;
     }
-  | { type: 'minigameCancelled'; at: number; minigame: MinigameId; game: BoardGame }
+  | { type: 'minigameCancelled'; at: number; minigame: MinigameId; game: BoardGame | null }
+  /** The player chose Eat (5.3): the kitchen closes and the pet starts eating. */
+  | { type: 'mealCooked'; at: number; dish: CookedDish }
   | {
       type: 'minigameInterrupted';
       at: number;
       minigame: MinigameId;
-      game: BoardGame;
+      game: BoardGame | null;
       cause: 'diedOfHealth' | 'departed';
     }
   | { type: 'bathStep'; at: number; step: number; hygiene: number }

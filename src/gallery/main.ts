@@ -1,5 +1,17 @@
-import { ACTION_IDS, HAIR_STYLES, PET_TYPES } from '../sim/types';
-import type { ActionId, BarStat, HairStyle, PetType, Phase } from '../sim/types';
+import { ACTION_IDS, HAIR_STYLES, PET_TYPES, RECIPES } from '../sim/types';
+import { plateOffers } from '../sim/actions';
+import { createGame } from '../sim/lifecycle';
+import { hungerMaxAt } from '../sim/stats';
+import type {
+  ActionId,
+  BarStat,
+  CookedDish,
+  HairStyle,
+  PetType,
+  Phase,
+  PlateOffer,
+  RunningActionId,
+} from '../sim/types';
 import { frameAt, frameIndex, sceneryOf } from '../render/animation';
 import type { Animation, PoseFrame } from '../render/animation';
 import { ageTraits, birthdayAppearance, gameFaceAppearance, petRecolor, shownStatuses } from '../render/appearance';
@@ -34,13 +46,16 @@ import { pieSprite } from '../ui/pie';
 import type { BarCaps } from '../ui/bars';
 import { BAR_OFFSET, BAR_SEGMENTS, BAR_SEGMENT_STEP, ICON_SIZE, STAGE_SIZE } from '../ui/constants';
 import type { Orientation } from '../ui/constants';
-import { gameStarter } from '../ui/minigame/game';
+import { startCooking } from '../ui/minigame/cooking';
+import { gameStarter, stageGame } from '../ui/minigame/game';
 import type { StageGame } from '../ui/minigame/game';
 import { GUESS_RULES } from '../ui/minigame/guessScene';
+import { COOKING_RULES } from '../ui/minigame/kitchenScene';
 import { MATH_RULES } from '../ui/minigame/mathScene';
 import { RPS_RULES } from '../ui/minigame/rpsScene';
 import { TTT_RULES } from '../ui/minigame/tttScene';
-import { toStage } from '../ui/minigame/stage';
+import { trackPointer } from '../ui/minigame/pointer';
+import type { RawPointer } from '../ui/minigame/pointer';
 import { barCommands } from '../ui/scene';
 
 // Sprite gallery (spec 7.1): development only. Not part of the production build.
@@ -118,7 +133,9 @@ interface PoseChoice {
   /** The pose it plays, when `name` isn't its name (the evenings with friends, 5.9). */
   pose?: string;
   phase: Phase;
-  action: ActionId | null;
+  action: RunningActionId | null;
+  /** What it eats of its own cooking (5.3). */
+  dish?: CookedDish;
   inBed: boolean;
   /** The pet's Art, for the poses that change with it (`ART_POSES`). */
   art?: number;
@@ -147,6 +164,18 @@ const RESTAURANT_CHOICES: PoseChoice[] = RESTAURANT_MENUS.map((menu) => {
   const label = `restaurant (${menu})`;
   return { name: `pose.restaurant.${menu}`, label, phase: 'alive', action: 'restaurant', inBed: false, startedAt };
 });
+
+/** Every plate of every cooked dish (5.3). */
+const DISH_CHOICES: PoseChoice[] = RECIPES.flatMap((recipe) =>
+  ([1, 2, 3] as const).map((step) => ({
+    name: `pose.cookedMeal.${recipe}.${step}`,
+    label: `cooked ${recipe} (plate ${step})`,
+    phase: 'alive' as const,
+    action: 'cookedMeal' as const,
+    inBed: false,
+    dish: { recipe, step },
+  })),
+);
 
 /** The evenings with friends (5.9): two on each terrace, with other friends and drinks. */
 const DRINKS_CHOICES: PoseChoice[] = TERRACES.flatMap((terrace) => {
@@ -185,6 +214,7 @@ const POSE_CHOICES: PoseChoice[] = [
         ? DRINKS_CHOICES
         : [{ name: `pose.${id}`, label: id, phase: 'alive' as const, action: id, inBed: false }, ...artVariants(id)],
   ),
+  ...DISH_CHOICES,
   { name: 'pose.egg', label: 'egg (8.1)', phase: 'egg', action: null, inBed: false },
   { name: 'pose.hatch', label: 'hatching (8.1)', phase: 'alive', action: null, inBed: false, direct: true },
   // Played by the UI when a birthday is waiting (8.5), with only the smile and the blush.
@@ -196,7 +226,7 @@ const POSE_CHOICES: PoseChoice[] = [
 /** The situation fields of an appearance for a pose name (any pose not in the list: idle). */
 function situation(
   poseName: string,
-): Pick<Appearance, 'phase' | 'action' | 'actionStartedAt' | 'inBed' | 'asleep' | 'art'> {
+): Pick<Appearance, 'phase' | 'action' | 'actionStartedAt' | 'inBed' | 'asleep' | 'art' | 'dish'> {
   const choice = POSE_CHOICES.find((c) => c.name === poseName);
   const action = choice?.action ?? null;
   const inBed = choice?.inBed ?? false;
@@ -208,6 +238,7 @@ function situation(
     inBed,
     asleep: inBed || action === 'powerNap',
     art: choice?.art ?? 0,
+    dish: choice?.dish,
   };
 }
 
@@ -944,6 +975,18 @@ function boardGamesSection(): HTMLElement {
     ticTacToe: { name: 'tic tac toe', start: gameStarter(TTT_RULES), keys: '1-9, the arrows' },
     numberGuessing: { name: 'number guessing', start: gameStarter(GUESS_RULES), keys: '1-9, 0 for 10, the arrows' },
     mentalMath: { name: 'mental math', start: gameStarter(MATH_RULES), keys: 'the arrows' },
+    cooking: {
+      name: 'cooking spaghetti',
+      start: (seed: number, now: number) => stageGame(COOKING_RULES, startCooking(seed, now, settingsOffers())),
+      keys: 'Enter, left and right',
+    },
+  };
+  /** What the plates give and cost at this age, with this money (5.3). */
+  const settingsOffers = (): PlateOffer[] => {
+    const s = createGame(1, 0);
+    s.birthdaysCelebrated = settings.adult ? 1 : 0;
+    s.stats.money = settings.money;
+    return plateOffers(s);
   };
   type GameId = keyof typeof GAMES;
   const settings = {
@@ -953,6 +996,9 @@ function boardGamesSection(): HTMLElement {
     ill: null as IllLook | null,
     seed: 1,
     solution: false,
+    adult: false,
+    hunger: 1,
+    money: 5,
   };
   const newGame = () => GAMES[settings.game].start(settings.seed, Date.now());
   let game = newGame();
@@ -962,6 +1008,10 @@ function boardGamesSection(): HTMLElement {
     else game = next;
   };
   const status = el('div', { className: 'caption' });
+  const ending = (now: number): string => {
+    const over = game.over(now);
+    return over === null ? 'playing' : typeof over === 'string' ? over : `eats the ${over.recipe}, step ${over.step}`;
+  };
 
   const look = (petType: PetType = settings.petType, ill: IllLook | null = settings.ill): Appearance => ({
     ...baseAppearance(),
@@ -977,10 +1027,11 @@ function boardGamesSection(): HTMLElement {
     cancelled = false;
   };
 
-  // The keys (decision 14): 1-3, the arrows and Enter or Space play; Escape cancels. Not while typing in a field.
+  // The keys (decision 14): 1-3, the arrows and Enter or Space play; Escape or Backspace cancels. Not while typing in a field.
   document.addEventListener('keydown', (e) => {
     if (cancelled || (e.target instanceof HTMLElement && e.target.closest('input, select, textarea'))) return;
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' || e.key === 'Backspace') {
+      e.preventDefault();
       cancelled = true;
       return;
     }
@@ -993,20 +1044,41 @@ function boardGamesSection(): HTMLElement {
   const stageCards = ORIENTATIONS.map((orientation) => {
     const [width, height] = STAGE_SIZE[orientation];
     const st = stage(width, height, () => 3);
-    st.screen.canvas.onpointerdown = (e) => {
-      const rect = st.screen.canvas.getBoundingClientRect();
+    const { canvas } = st.screen;
+    canvas.style.touchAction = 'none';
+    let held: number | null = null;
+    const pointer = (kind: RawPointer['kind']) => (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
       const layout = { orientation, width, height, scale: rect.width / width };
-      const at = toStage(layout, e.clientX - rect.left, e.clientY - rect.top);
-      if (!at || cancelled) return;
-      played(game.tap(layout, at[0], at[1], Date.now()));
+      const [x, y] = [e.clientX - rect.left, e.clientY - rect.top];
+      const raw = { kind, id: e.pointerId, primary: e.isPrimary, button: e.button, buttons: e.buttons, x, y };
+      const { held: now, input } = trackPointer(held, raw, layout);
+      held = now;
+      if (!input || cancelled || input.kind === 'key') return;
+      if (input.kind !== 'down') return played(game.hold(layout, input, Date.now()));
+      canvas.setPointerCapture(e.pointerId);
+      played(game.tap(layout, input.x, input.y, Date.now()));
     };
+    canvas.addEventListener('pointerdown', pointer('down'));
+    canvas.addEventListener('pointermove', pointer('move'));
+    canvas.addEventListener('pointerup', pointer('up'));
+    canvas.addEventListener('pointercancel', pointer('cancel'));
+    canvas.addEventListener('lostpointercapture', pointer('cancel'));
     animationTicks.push((now) => {
       st.screen.clear(PALETTE[STAGE_SCENE.fill].hex);
-      st.screen.draw(game.commands({ layout: { orientation, width, height, scale: 3 }, pet: look(), realNow: now }));
+      const max = hungerMaxAt(settings.petType, 0);
+      st.screen.draw(
+        game.commands({
+          layout: { orientation, width, height, scale: 3 },
+          pet: look(),
+          realNow: now,
+          hunger: { value: Math.min(settings.hunger, max), max },
+        }),
+      );
       if (orientation === 'upright')
         status.textContent = cancelled
           ? 'Cancelled (Back was tapped). Press Play to start again.'
-          : `${game.over(now) ?? 'playing'}${settings.solution ? `, solution: ${game.solution(now)}` : ''}`;
+          : `${ending(now)}${settings.solution ? `, solution: ${game.solution(now)}` : ''}`;
     });
     return el('div', { className: 'card' }, [el('div', { className: 'title', textContent: orientation }), st.box]);
   });
@@ -1091,17 +1163,42 @@ function boardGamesSection(): HTMLElement {
     ]),
     el('label', {}, ['seed', seedInput]),
     playButton,
+    checkbox('cooking: adult prices', settings.adult, (v) => {
+      settings.adult = v;
+      restart();
+    }),
+    el('label', {}, [
+      'cooking: Hunger',
+      select<string>(
+        [0, 0.5, 1, 2, 3, 4, 5].map((n): [string, string] => [String(n), String(n)]),
+        String(settings.hunger),
+        (v) => {
+          settings.hunger = Number(v);
+        },
+      ),
+    ]),
+    el('label', {}, [
+      'cooking: coins',
+      select<string>(
+        [1, 2, 5].map((n): [string, string] => [String(n), String(n)]),
+        String(settings.money),
+        (v) => {
+          settings.money = Number(v);
+          restart();
+        },
+      ),
+    ]),
     checkbox('show the solution', settings.solution, (v) => {
       settings.solution = v;
     }),
   ]);
 
   return el('section', {}, [
-    el('h2', { textContent: 'Board games (milestone 11)' }),
+    el('h2', { textContent: 'Board games (milestone 11) and cooking (milestone 12)' }),
     el('p', {
       className: 'muted',
       textContent:
-        'The board games on the minigame stage: tap what blinks, or use the keys of each game with Enter or Space; the Back button or Escape cancels. Choosing a game starts it. Both orientations play the same game.',
+        'The board games on the minigame stage: tap what blinks, or use the keys of each game with Enter or Space; the Back button, Escape or Backspace cancels. In the kitchen, drag what blinks onto its target, or rub back and forth. Choosing a game starts it. Both orientations play the same game.',
     }),
     controls,
     el('div', { className: 'grid' }, stageCards),

@@ -139,6 +139,22 @@ export const ITEM_SALAD = icon('icon.item.salad', [
   '............',
 ]);
 
+/** Cooking: the chef's hat the pet wears in the kitchen. */
+export const ITEM_COOKING = icon('icon.item.cooking', [
+  '....kkkk....',
+  '..kkwwwwkk..',
+  '.kwwwwwwwwk.',
+  'kwwwwwwwwwgk',
+  'kwwwwwwwwwgk',
+  '.kwwwwwwwgk.',
+  '..kwgwwggk..',
+  '..kwgwwggk..',
+  '..kkkkkkkk..',
+  '..kwwwwwgk..',
+  '..kwwwwwgk..',
+  '..kkkkkkkk..',
+]);
+
 export const ITEM_POTATO = icon('icon.item.potato', [
   '............',
   '............',
@@ -619,6 +635,7 @@ export const MENU_ICON_SPRITES: readonly Sprite[] = [
   ITEM_CAKE,
   ITEM_POTATO,
   ITEM_SALAD,
+  ITEM_COOKING,
   ITEM_KETCHUP,
   ITEM_COFFEE,
   ITEM_WATER,

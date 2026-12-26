@@ -38,7 +38,7 @@ export interface StageFrame {
 /** What waits for the player blinks: its outline turns gold (decision 6b). */
 export const LIT: Recolor = { k: 't' };
 /** The Back button under the keyboard turns yellow, like the keyboard cursor. */
-const FOCUSED: Recolor = { w: 'y', g: 't' };
+export const FOCUSED: Recolor = { w: 'y', g: 't' };
 /** The Back button's sprite (`boardGames.button.back`). */
 const BACK = { width: 45, height: 13 } as const;
 
@@ -58,29 +58,41 @@ export function placer(assets?: SceneAssets) {
   });
 }
 
+/**
+ * One sprite tiled across the stage and the room that goes on around it, from `top` down to the bottom (or
+ * `once`: a single row). From the stage's left edge, so the pattern stays put; the canvas clips what hangs off.
+ */
+function tiled(id: string, top: number, draw: StageDraw, once = false): ScreenCommand[] {
+  const { layout, around = NOTHING_AROUND, assets } = draw;
+  const at = placer(assets);
+  const { width, height } = stageSprite(id, assets);
+  const out: ScreenCommand[] = [];
+  const left = 0 - Math.ceil(around.left / width) * width;
+  for (let y = top; y < layout.height + around.bottom; y += height) {
+    for (let x = left; x < layout.width + around.right; x += width) out.push(at(id, x, y));
+    if (once) break;
+  }
+  return out;
+}
+
+/** The top of a wall tiled with this sprite, above the stage: whole tiles, one of them at the stage's top. */
+function wallTop(id: string, { around = NOTHING_AROUND, assets }: StageDraw): number {
+  const { height } = stageSprite(id, assets);
+  return 0 - Math.ceil(around.top / height) * height;
+}
+
 /** Behind the game: wall, floor, room props, then the pet with its face or its reaction pose. */
 export function stageBack(frame: StageFrame, draw: StageDraw): ScreenCommand[] {
-  const { layout, around = NOTHING_AROUND, pet, realNow, assets = GAME_ASSETS } = draw;
+  const { layout, pet, realNow, assets = GAME_ASSETS } = draw;
   const at = placer(assets);
   const place = STAGE_LAYOUT[layout.orientation];
   const { tile, floor, edge, props } = STAGE_SCENE;
-  const out: ScreenCommand[] = [];
-
-  // The wall and the floor, tiled from the stage's top left, whatever goes on around it; the canvas clips
-  // what hangs off.
-  const tiles = (id: string, top: number, once = false) => {
-    const s = stageSprite(id, assets);
-    const left = 0 - Math.ceil(around.left / s.width) * s.width;
-    for (let y = top; y < layout.height + around.bottom; y += s.height) {
-      for (let x = left; x < layout.width + around.right; x += s.width) out.push(at(id, x, y));
-      if (once) break;
-    }
-  };
   const floorTop = place.pet[1] - STAGE_FLOOR_ABOVE_FEET;
-  const wallTile = stageSprite(tile, assets).height;
-  tiles(tile, 0 - Math.ceil(around.top / wallTile) * wallTile);
-  tiles(floor, floorTop);
-  tiles(edge, floorTop, true);
+  const out = [
+    ...tiled(tile, wallTop(tile, draw), draw),
+    ...tiled(floor, floorTop, draw),
+    ...tiled(edge, floorTop, draw, true),
+  ];
   for (const prop of props) {
     const s = stageSprite(prop.id, assets);
     out.push(at(prop.id, place.pet[0] + prop.at[0] - s.origin[0], place.pet[1] + prop.at[1] - s.origin[1]));
