@@ -96,7 +96,7 @@ What the main screen shows in each phase:
   >
   > Do it before your pet hatches: it can't move there later.
 - **Offline:** after the first visit the whole game works without internet, in the browser as in the app. Nothing on screen says whether there is a connection.
-- **New versions** arrive silently. The game looks for one each time it is opened or shown again, and downloads it whole in the background; a download cut short changes nothing. It switches the next time the game is opened or shown again, before anything moves and before the player counts as present (4.5, `4-passive.md`), so it never interrupts a farewell, a hatching or a birthday cake. A page that stays visible keeps its version. The pet is saved before the switch, and nothing is lost but an open menu.
+- **New versions** arrive silently. The game looks for one each time it is opened or shown again, and downloads it whole in the background; a download cut short changes nothing. It switches the next time the game is opened or shown again, before anything moves and before the player counts as present (4.5, `4-passive.md`), so it never interrupts a farewell, a hatching or a birthday cake. A minigame the player comes back to in time (5.1) keeps the old version until the next return. A page that stays visible keeps its version. The pet is saved before the switch, and nothing is lost but an open menu.
 - **The Reload button** of the newer-save notice (9.0) asks the internet for the new version, switches to it, then reloads. Without internet it just reloads, and the notice stays: the offline copy is never deleted for it.
 - **Off switch:** if the part that keeps the offline copy is ever faulty, a special version can be published that deletes the copy and removes itself, so the game loads from the internet again. It never touches the pet.
 
@@ -117,5 +117,5 @@ What the main screen shows in each phase:
   - **The parmesan** stays under the finger, and is grated only where it touches the grater. Once there is enough, it can go on for as long as the player holds it: only the look changes. Letting it go puts the grater away. On a keyboard, left and right go on until Enter takes the basil.
   - **Waits:** while the stove heats or the food cooks, a small clock that stands still shows where the word goes, except while the pot boils over.
 - **Leaving:** the **Back** button, in the top right corner at any moment (up from the top row, then Enter or Space, on a keyboard), Escape or Backspace, or the phone's back gesture or the browser's back button, which close the minigame and stay on the main screen. All of them cancel it, during the last word too (5.1). With a mouse, the pointer is a hand over the Back button, and over what can be played.
-- **Left alone:** 3 minutes without a tap or a key cancel it. They follow game time. So does hiding or closing the page, at once.
+- **Left alone:** 3 minutes without a tap or a key cancel it. They follow game time. Hiding the page doesn't: the minigame waits for the player, for the same 3 minutes (5.1). Closing the page cancels it at once.
 - A minigame that ends, whichever way, goes back to the main screen.

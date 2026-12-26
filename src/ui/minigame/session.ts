@@ -22,7 +22,12 @@ export function syncSession(current: MinigameSession | null, s: GameState, realN
   return { seed, game: startRunning(s, s.minigame, realNow), lastInputAt: startedAt };
 }
 
+/** When (game ms) the game is cancelled if the player does nothing more (5.1). */
+export function idleEndsAt(session: MinigameSession): number {
+  return session.lastInputAt + MINIGAME_IDLE_CANCEL_MS;
+}
+
 /** The player has left the game alone for 3 min of game time (5.1). */
 export function idleExpired(session: MinigameSession, gameNow: number): boolean {
-  return gameNow - session.lastInputAt >= MINIGAME_IDLE_CANCEL_MS;
+  return gameNow >= idleEndsAt(session);
 }

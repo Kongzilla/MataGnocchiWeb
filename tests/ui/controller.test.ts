@@ -1303,12 +1303,12 @@ describe('playing a minigame (5.1, 9.8)', () => {
     expect(h.controller.effects.birthdayStartedAt).toBe(h.real.t);
   });
 
-  it('leaving the page cancels the game', () => {
+  it('hiding the page keeps the game (minigame-away.test.ts)', () => {
     const h = playing();
     h.controller.setAway(true);
-    expect(h.count('minigameCancelled')).toBe(1);
     h.controller.setAway(false);
-    expect(h.controller.nav).toEqual(MAIN);
+    expect(h.count('minigameCancelled')).toBe(0);
+    expect(h.controller.nav).toEqual({ screen: 'minigame' });
   });
 
   it('a game in a loaded save is cancelled where it was left, before anything else', () => {
@@ -1355,7 +1355,6 @@ describe('playing a minigame (5.1, 9.8)', () => {
       (h) => h.controller.stageInput({ kind: 'down', x: back[0], y: back[1] }, UPRIGHT),
       (h) => h.controller.stageInput({ kind: 'key', key: 'Escape' }, UPRIGHT),
       (h) => h.controller.stageInput({ kind: 'key', key: 'Backspace' }, UPRIGHT),
-      (h) => h.controller.setAway(true),
     ];
     for (const leave of ways) {
       const h = settled();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { eatCooked, plateOffers, startAction } from '../../src/sim';
-import type { CookedStep, GameState } from '../../src/sim';
+import type { CookedStep, GameState, SimEvent } from '../../src/sim';
 import { MINIGAME_IDLE_CANCEL_MS, QUEUE_CONFIRM_MS } from '../../src/ui/constants';
 import { itemView, itemViews } from '../../src/ui/menu';
 import { startRunning } from '../../src/ui/minigame/games';
@@ -120,6 +120,74 @@ describe('the kitchen (9.8)', () => {
     h.advance(MINIGAME_IDLE_CANCEL_MS);
     h.controller.update();
     expect(h.controller.state.minigame).toBeNull();
+  });
+});
+
+describe('the page hidden while cooking (9.8)', () => {
+  const MINUTE = 60_000;
+  /** The page is hidden for `ms`: nothing runs meanwhile. */
+  const hide = (h: ReturnType<typeof harness>, ms: number) => {
+    h.controller.setAway(true);
+    h.suspend(ms);
+    h.controller.setAway(false);
+    h.controller.update();
+  };
+
+  it('back within 3 min of the last input: the cooking goes on where it was, with 3 min again', () => {
+    const { h, key, names, toPlate, chooseEat } = cooking();
+    key('Enter');
+    h.advance(1500);
+    h.controller.update();
+    const before = names();
+    h.advance(MINUTE);
+    hide(h, 2 * MINUTE - 2000);
+    expect(names()).toEqual(before);
+    h.advance(MINIGAME_IDLE_CANCEL_MS - 1);
+    h.controller.update();
+    expect(h.controller.view().playing).toBe(true);
+    toPlate();
+    chooseEat();
+    expect(h.controller.state.action).toMatchObject({ id: 'cookedMeal' });
+  });
+
+  it('later: cancelled at the end of the 3 min, not at the return, and a tired pet went to bed then', () => {
+    for (const hidden of [true, false]) {
+      const { h, key } = cooking(pet('regular', { ...WELL, energy: 0.5 }));
+      const events: SimEvent[] = [];
+      h.controller.subscribe((n) => events.push(...n.events));
+      key('Enter');
+      const ends = h.clock.t + MINIGAME_IDLE_CANCEL_MS;
+      h.advance(1000);
+      h.controller.update();
+      // Hidden, or the computer slept with the page in view (3.1).
+      if (hidden) hide(h, 60 * MINUTE);
+      else {
+        h.suspend(60 * MINUTE);
+        h.controller.update();
+      }
+      expect(events).toContainEqual({ type: 'minigameCancelled', at: ends, minigame: 'cooking', game: null });
+      expect(events).toContainEqual({ type: 'fellAsleep', at: ends, cause: 'away' });
+      expect(h.controller.state).toMatchObject({ away: false, minigame: null, cooldownUntil: {} });
+      expect(h.controller.nav).toEqual({ screen: 'main' });
+    }
+  });
+
+  it('a page that was closed has lost it', () => {
+    const { h } = cooking();
+    h.controller.setAway(true);
+    const again = harness(h.saves.at(-1)!);
+    again.suspend(1000);
+    again.controller.open(true);
+    expect(again.controller.state).toMatchObject({ away: false, minigame: null });
+  });
+
+  it('it is worth coming back to until the 3 min are over', () => {
+    const { h } = cooking();
+    h.controller.setAway(true);
+    h.suspend(MINIGAME_IDLE_CANCEL_MS - 1);
+    expect(h.controller.minigameGoesOn()).toBe(true);
+    h.suspend(1);
+    expect(h.controller.minigameGoesOn()).toBe(false);
   });
 });
 

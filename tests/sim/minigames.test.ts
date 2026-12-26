@@ -253,12 +253,14 @@ describe('ending a minigame', () => {
     expect(s.cooldownUntil).toEqual({});
   });
 
-  it('leaving cancels the game, and a tired pet goes to bed', () => {
+  it('leaving cancels nothing: a tired pet goes to bed once the game is cancelled', () => {
     const s = pet('regular', { ...WELL, energy: 0.5 });
     s.wantedBoardGame = 'rockPaperScissors';
     play(s);
-    const now = s.lastSeenAt + 400;
-    const { events } = setAway(s, now, true);
+    expect(setAway(s, s.lastSeenAt + 400, true).events).toEqual([]);
+    expect(s.minigame).not.toBeNull();
+    const now = s.lastSeenAt + 1000;
+    const { events } = endMinigame(s, now, s.minigame!.startedAt, 'cancelled');
     expect(events).toEqual([
       { type: 'minigameCancelled', at: now, minigame: 'boardGames', game: 'rockPaperScissors' },
       { type: 'fellAsleep', at: now, cause: 'away' },

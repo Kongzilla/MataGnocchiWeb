@@ -396,6 +396,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     minigame.draw();
     // Nothing under the stage can be pressed, nor anything while the game is stopped.
     game.inert = !running || !minigame.element.hidden;
+    minigame.element.inert = !running;
   }
 
   /** A pointer position in game-screen pixels (inside the canvas border). */
@@ -448,6 +449,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     clearInterval(autosave);
     // Nothing may change the state until it runs again, not even a button.
     game.inert = true;
+    minigame.pause();
   }
 
   return {

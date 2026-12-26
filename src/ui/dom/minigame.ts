@@ -37,6 +37,8 @@ export interface MinigameStage {
   draw(): void;
   /** The window's size or its pixel ratio changed. `draw` must follow: resizing the canvas clears it. */
   layout(): void;
+  /** The game stops (the page is hidden): what is in the hand goes home, and nothing can be pressed until `draw`. */
+  pause(): void;
   element: HTMLElement;
 }
 
@@ -157,7 +159,7 @@ export function mountMinigame(root: HTMLElement, controller: GameController, cha
 
   window.addEventListener('keydown', (e) => {
     // `hidden` and not the controller: it is what the player sees.
-    if (element.hidden || !element.isConnected || !KEYS.has(e.key)) return;
+    if (element.hidden || element.inert || !element.isConnected || !KEYS.has(e.key)) return;
     // The browser's own shortcuts (Alt+Left, Ctrl+1), and the debug panel's fields and buttons.
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     const fields =
@@ -168,5 +170,12 @@ export function mountMinigame(root: HTMLElement, controller: GameController, cha
     if (!e.repeat) input({ kind: 'key', key: e.key });
   });
 
-  return { draw, layout, element };
+  function pause(): void {
+    // Straight to the controller: `changed` would run the game, which has stopped.
+    if (held !== null) controller.stageInput({ kind: 'cancel' }, place.layout);
+    held = null;
+    element.inert = true;
+  }
+
+  return { draw, layout, pause, element };
 }

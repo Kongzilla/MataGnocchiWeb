@@ -318,15 +318,27 @@ describe('the cooldown and the cancels', () => {
     }
   });
 
-  it('leaving the page cancels the kitchen, not the meal', () => {
+  it('leaving the page cancels neither the kitchen nor the meal', () => {
     const cooking = pet('regular', WELL);
     cook(cooking);
-    setAway(cooking, cooking.lastSeenAt, true);
-    expect(cooking.minigame).toBeNull();
+    const { minigame } = cooking;
+    expect(setAway(cooking, cooking.lastSeenAt + 1000, true).events).toEqual([]);
+    expect(setAway(cooking, cooking.lastSeenAt + 1000, false).events).toEqual([]);
+    expect(cooking.minigame).toEqual(minigame);
     const eating = pet('regular', WELL);
     const ends = serve(eating, 1);
     setAway(eating, eating.lastSeenAt, true);
     expect(types(advanceTo(eating, ends))).toContain('actionCompleted');
+  });
+
+  it('a tired pet whose player left goes to bed once the kitchen is cancelled', () => {
+    const s = pet('regular', { ...WELL, energy: 0.5 });
+    cook(s);
+    setAway(s, s.lastSeenAt, true);
+    expect(s.inBed).toBe(false);
+    const now = s.lastSeenAt + 1000;
+    const r = endMinigame(s, now, s.minigame!.startedAt, 'cancelled');
+    expect(r.ok && r.events).toContainEqual({ type: 'fellAsleep', at: now, cause: 'away' });
   });
 
   it('a death interrupts both: nothing happened', () => {

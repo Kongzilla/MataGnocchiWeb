@@ -82,6 +82,7 @@ A service worker at `/sw.js`, never renamed, written by the build with the list 
 | Situation | What happens |
 |---|---|
 | A new version is ready when the player comes back | The copy already marked the player away and saved when it was hidden. It reloads before marking them present; the new page catches up as away, as on any opening |
+| The same, with a minigame the player left less than 3 min ago (5.1) | It goes on with the old version (`midGame`): a reload would lose it. It switches at the next return |
 | The save is newer than this copy's code | Only possible if another copy updated first. A hidden copy notices on return and reloads. One waiting behind the notice gets the lock, finds a newer save, and shows the newer-save notice, whose button now fetches the new version |
 | Production is rolled back, to a build that has a worker | The worker installs the older files like any new version. A newer save then shows the notice until the newer version is published again, as before |
 | Production is rolled back to a build from before this milestone | `/sw.js` is missing there, and browsers then keep the old worker: players would stay on the version being withdrawn. Never do it directly: publish the off switch instead |

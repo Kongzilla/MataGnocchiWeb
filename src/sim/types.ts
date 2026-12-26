@@ -205,7 +205,7 @@ export interface ActiveAction {
   dish: CookedDish | null;
 }
 
-/** How a minigame ended (5.1). Cancelled: by the player, by leaving, or left alone too long: nothing happened. */
+/** How a minigame ended (5.1). Cancelled: by the player, by closing the page, or left alone too long: nothing happened. */
 export type MinigameResult = 'success' | 'failure' | 'cancelled';
 
 /** The minigame in progress (5.1). It has no end time: the player's own end or cancel stops it. */

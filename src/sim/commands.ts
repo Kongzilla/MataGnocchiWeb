@@ -187,7 +187,7 @@ export function eatCooked(s: GameState, now: number, startedAt: number, dish: Co
 
 /**
  * The player leaves (`away` true: the page is hidden or closed) or returns (false). Never refused.
- * Leaving cancels a running minigame (5.1), puts a tired pet to bed at once (Energy ≤ 0.5, awake, not busy, 4.5), and an action held by
+ * Leaving doesn't cancel a running minigame: the UI does, after 3 min without input (5.1). It puts a tired pet to bed at once (Energy ≤ 0.5, awake, not busy, 4.5), and an action held by
  * a waiting cake (8.5) starts then (5.1). Returning lets an illness on its way strike (4.10).
  */
 export function setAway(s: GameState, now: number, away: boolean): CommandResult {
@@ -195,7 +195,6 @@ export function setAway(s: GameState, now: number, away: boolean): CommandResult
   s.away = away;
   if (!away) seeSneezing(s, now);
   if (away && s.phase === 'alive') {
-    finishMinigame(s, now, 'cancelled', events);
     checkAwayBedtime(s, now, events);
     syncConditionalTimers(s);
     startNextQueued(s, now, events);
