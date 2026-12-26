@@ -53,6 +53,7 @@
 - **The kitchen** (5.3, 9.8) is a minigame with no result: `over` gives the dish the player chose, and `runMinigame` sends `eatCooked` (refused, only after the debug panel took the money: the kitchen is cancelled rather than asked again every frame).
   - `recipes.ts` holds the recipes as data, `cooking.ts` where the player is, `kitchenHands.ts` what the pointer does, `kitchenScene.ts` the picture. `startRunning` (`games.ts`) deals it with the sim's `plateOffers`, read once: the money and the cakes can't change while it runs.
   - What is held follows the pointer. Two exceptions: the spoon stays in the pan (`inHandAt`), and a leaf of basil comes under the finger wherever it presses the plant.
+  - The picture is in `docs/sprites/cooking.md`. What is poured is tipped on the right of its target (`pours`), so what falls shows; what is held or poured may hide part of the pet (the user, 2026-12-26).
   - An item of the next step in the hand at a plate draws that step (`showsNext`); the play itself only goes on at the drop.
   - The clock of a wait starts at the end of the one before, not at the frame that notices it (`settle`).
 - **The session** (`minigame/session.ts`) holds what isn't saved: the rounds played so far, on real time, and the last input, on game time (the 3 min of 9.8). The controller deals it from the seed in the save, so the same seed gives the same game. It is told apart by that seed, not by its start: a clock set back moves the start.

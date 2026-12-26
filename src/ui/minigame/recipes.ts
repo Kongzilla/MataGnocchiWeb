@@ -1,7 +1,7 @@
 import type { Recipe } from '../../sim';
 import { RECIPE } from '../constants';
 
-// The recipes, as data (docs/new-features.md, milestone 12): what the player does, in order. Nothing in the
+// The recipes, as data (spec 5.3): what the player does, in order. Nothing in the
 // kitchen's rules knows one recipe from another.
 
 /** What the player can press in the kitchen. */

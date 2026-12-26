@@ -104,5 +104,11 @@ Milestone 9, part 2 (the outings) is done on branch `milestone-9-outings`: from 
 - Every game plays all its rounds, rock paper scissors too (it used to stop once settled), and the pet idles while the player chooses.
 - The games share one interface (`GameRules`) and one stage. The debug panel chooses the next game and shows the solution of the running one.
 
+## Milestone 12, part 1
+- Milestone 12, part 1 (cooking) is done on branch `milestone-12-cooking`: the Cooking item in Food, from birth, opens a kitchen where the player cooks spaghetti al pomodoro in 3 steps and 15 gestures: taps, drags onto a target and rubs, with a mouse, a finger or the keys. No gesture can fail.
+- After each step the player eats the plate or goes on: +1.5, +2.5 (+3 from the adult cake) or +3.5 Hunger, for 1 to 3 coins. The meal is then an ordinary action on the main screen. A finished recipe costs 0.5 Energy and shortens the workout cooldown like a burger (save v34).
+- Two surprises, 40% each: the pot boils over, and the pet climbs on the worktop to eat from a plate.
+- The kitchen is more realistic than the rest of the game: sprites can carry their own shaded colors, only there. Backspace leaves every minigame.
+
 ## Next
-Next: milestones 12 (cooking) and 13 (notifications) (`new-features.md`).
+Next: milestone 12, part 2 (the burger, the fried rice, the recipe page, the craving), then milestone 13 (notifications) (`new-features.md`).

@@ -7,7 +7,7 @@ import type { KeyboardPlace } from './keyboard';
 import { SPAGHETTI } from './recipes';
 import type { CookWord, KitchenItem, Task } from './recipes';
 
-// Cooking (docs/new-features.md, milestone 12): where the player is in the recipe, what each gesture does, the
+// Cooking (spec 5.3, 9.8): where the player is in the recipe, what each gesture does, the
 // two surprises, the plates. No failing: a gesture that isn't the one asked for gives the same play. Everything
 // follows from the seed, the gestures and their times. What the pointer hits is in `kitchenHands.ts`.
 
