@@ -27,6 +27,7 @@ const KEYS: ReadonlySet<string> = new Set([
   'Enter',
   ' ',
   'Escape',
+  'Backspace',
 ]);
 
 export interface MinigameStage {

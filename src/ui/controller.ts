@@ -98,6 +98,9 @@ export type Press =
 /** What the player does on a minigame's stage (9.8): the pointer, in stage pixels, or a key (its `KeyboardEvent.key`). */
 export type StageInput = { kind: 'down' | 'move' | 'up'; x: number; y: number } | { kind: 'key'; key: string };
 
+/** The keys that leave any minigame, at any step (9.8). */
+const LEAVE_KEYS: ReadonlySet<string> = new Set(['Escape', 'Backspace']);
+
 export class GameController {
   nav: Nav = MAIN;
   effects: Effects = noEffects();
@@ -280,7 +283,7 @@ export class GameController {
     session.lastInputAt = this.now();
     const real = this.deps.realNow();
     let next: StageGame | 'cancel' = session.game;
-    if (input.kind === 'key') next = input.key === 'Escape' ? 'cancel' : session.game.key(input.key, real);
+    if (input.kind === 'key') next = LEAVE_KEYS.has(input.key) ? 'cancel' : session.game.key(input.key, real);
     else if (input.kind === 'down') next = session.game.tap(layout, input.x, input.y, real);
     if (next === 'cancel') this.endGame('cancelled');
     else session.game = next;

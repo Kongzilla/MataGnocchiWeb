@@ -1218,11 +1218,12 @@ describe('playing a minigame (5.1, 9.8)', () => {
     expect(h.controller.nav).toEqual(MAIN);
   });
 
-  it('the Back button, Escape, and the keyboard on the Back button cancel at once', () => {
+  it('the Back button, Escape, Backspace, and the keyboard on the Back button cancel at once', () => {
     const [bx, by] = STAGE_LAYOUT.upright.back;
     const cancels: ((h: Harness | ReturnType<typeof playing>) => void)[] = [
       (h) => h.controller.stageInput({ kind: 'down', x: bx + 5, y: by + 5 }, UPRIGHT),
       (h) => h.controller.stageInput({ kind: 'key', key: 'Escape' }, UPRIGHT),
+      (h) => h.controller.stageInput({ kind: 'key', key: 'Backspace' }, UPRIGHT),
       (h) => {
         h.controller.stageInput({ kind: 'key', key: 'ArrowUp' }, UPRIGHT);
         expect(h.controller.state.minigame).not.toBeNull();
@@ -1235,6 +1236,7 @@ describe('playing a minigame (5.1, 9.8)', () => {
       expect(h.count('minigameCancelled')).toBe(1);
       expect(h.controller.nav).toEqual(MAIN);
       expect(h.controller.state.cooldownUntil).toEqual({});
+      expect(h.controller.state.wantedBoardGame).toBe('rockPaperScissors');
       expect(h.controller.endGame('cancelled')).toBeNull(); // nothing left to end
     }
   });
@@ -1342,6 +1344,7 @@ describe('playing a minigame (5.1, 9.8)', () => {
     const ways: ((h: ReturnType<typeof settled>) => void)[] = [
       (h) => h.controller.stageInput({ kind: 'down', x: back[0], y: back[1] }, UPRIGHT),
       (h) => h.controller.stageInput({ kind: 'key', key: 'Escape' }, UPRIGHT),
+      (h) => h.controller.stageInput({ kind: 'key', key: 'Backspace' }, UPRIGHT),
       (h) => h.controller.setAway(true),
     ];
     for (const leave of ways) {

@@ -977,10 +977,11 @@ function boardGamesSection(): HTMLElement {
     cancelled = false;
   };
 
-  // The keys (decision 14): 1-3, the arrows and Enter or Space play; Escape cancels. Not while typing in a field.
+  // The keys (decision 14): 1-3, the arrows and Enter or Space play; Escape or Backspace cancels. Not while typing in a field.
   document.addEventListener('keydown', (e) => {
     if (cancelled || (e.target instanceof HTMLElement && e.target.closest('input, select, textarea'))) return;
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' || e.key === 'Backspace') {
+      e.preventDefault();
       cancelled = true;
       return;
     }
@@ -1101,7 +1102,7 @@ function boardGamesSection(): HTMLElement {
     el('p', {
       className: 'muted',
       textContent:
-        'The board games on the minigame stage: tap what blinks, or use the keys of each game with Enter or Space; the Back button or Escape cancels. Choosing a game starts it. Both orientations play the same game.',
+        'The board games on the minigame stage: tap what blinks, or use the keys of each game with Enter or Space; the Back button, Escape or Backspace cancels. Choosing a game starts it. Both orientations play the same game.',
     }),
     controls,
     el('div', { className: 'grid' }, stageCards),
