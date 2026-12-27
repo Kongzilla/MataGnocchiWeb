@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { BOARD_GAMES } from '../../src/sim';
 import { STAGE_LAYOUT, STAGE_SIZE, STAGE_TIMES } from '../../src/ui/constants';
 import type { Orientation } from '../../src/ui/constants';
-import { gameStarter } from '../../src/ui/minigame/game';
+import { gameStarter, lastWord } from '../../src/ui/minigame/game';
 import type { GameRules, StageGame } from '../../src/ui/minigame/game';
 import { startGame } from '../../src/ui/minigame/games';
 import { dealRps } from '../../src/ui/minigame/rockPaperScissors';
 import type { StageLayout } from '../../src/ui/minigame/stage';
-import { WIDEST_PET } from './stage';
+import { stageBack, stageFront } from '../../src/ui/minigame/stageScene';
+import { WIDEST_PET, isPet, painted } from './stage';
 
 // The interface every board game has (milestone 11, part 2): what the session and the controller rely on,
 // whichever game runs.
@@ -19,6 +20,30 @@ const layoutOf = (orientation: Orientation): StageLayout => {
 };
 /** During the first word, then at the start of the first round, then well into it. */
 const MOMENTS = [0, STAGE_TIMES.wordMs, 60_000];
+
+describe('the last word (5.6)', () => {
+  it('the pet is happy under YAY! and stands still under AWW; nothing is left after 2 s', () => {
+    const over = { word: null, reaction: null, reactionMs: 0 };
+    expect(lastWord('success', 0)).toEqual({ word: 'yay', reaction: 'happy', reactionMs: 0 });
+    expect(lastWord('success', 1999)).toEqual({ word: 'yay', reaction: 'happy', reactionMs: 1999 });
+    expect(lastWord('failure', 500)).toEqual({ word: 'aww', reaction: null, reactionMs: 0 });
+    expect(lastWord('success', STAGE_TIMES.endWordMs)).toEqual(over);
+    expect(lastWord('failure', STAGE_TIMES.endWordMs)).toEqual(over);
+  });
+
+  it('the hopping pet and its sparkles stay clear of the word, the Back button and the discs', () => {
+    const pips = ['good', 'good', 'good', 'bad', 'bad', 'bad'] as const;
+    for (const o of ORIENTATIONS)
+      for (let ms = 0; ms < STAGE_TIMES.endWordMs; ms += 500) {
+        const frame = { face: 'neutral', waitMs: null, pips, backFocused: false, ...lastWord('success', ms) } as const;
+        const scene = { layout: layoutOf(o), pet: WIDEST_PET, realNow: ms };
+        const pet = painted(stageBack(frame, scene).filter(isPet));
+        const front = painted(stageFront(frame, scene));
+        expect(pet.size).toBeGreaterThan(200);
+        expect([...front].filter((at) => pet.has(at))).toEqual([]);
+      }
+  });
+});
 
 describe.each(BOARD_GAMES)('%s, as the controller sees it', (id) => {
   it('an input that does nothing gives the same game', () => {

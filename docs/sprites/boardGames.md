@@ -26,7 +26,7 @@ The art of milestone 11 (`sprites/boardGames.ts`, and a file per game added in p
 
 ## The reactions (decision 8)
 - Played for 2 s after each round, shared later by all the board games. They have their own faces.
-- **Happy** (`pose.boardGames.happy`, after a round the pet lost): two 2-px hops (up, down, up, down), eyes screwed shut, mouth open, two yellow sparkles, a big and a small one, at the upper left and the lower right of the head, swapping sizes on each hop. They stay clear of the ill pet's skull, at the upper right.
+- **Happy** (`pose.boardGames.happy`, after a round the pet lost): two 2-px hops (up, down, up, down), eyes screwed shut, mouth open, two yellow sparkles, a big and a small one, at the upper left and the lower right of the head, swapping sizes on each hop. They stay clear of the ill pet's skull, at the upper right. It plays again under "YAY!" (`lastWord` in `minigame/game.ts`, for the four games), from its first frame, even after a sad last round.
 - **Sad** (`pose.boardGames.sad`, after a round it won or tied): it sinks 1 px from the second frame, eyes closed, the sad eyebrows without the sulk lines (`PoseFrame.brows`, added at the review), and a blue tear (`prop.boardGames.tear.1|2|3`) wells up under its left eye and rolls down the cheek.
 
 ## The keyboard cursor

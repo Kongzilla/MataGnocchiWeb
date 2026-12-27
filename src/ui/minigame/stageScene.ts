@@ -23,7 +23,7 @@ export type StageWord = 'lose' | 'guess' | 'solve' | 'yay' | 'aww';
 /** What every game's view tells the shared stage. */
 export interface StageFrame {
   face: GameFace;
-  /** The pet's reaction to the round, with its own face, or null. */
+  /** The pet's reaction to the round, or to the game it lost for the player ("YAY!"), with its own face, or null. */
   reaction: 'happy' | 'sad' | null;
   /** ms since the reaction started, for its pose. */
   reactionMs: number;

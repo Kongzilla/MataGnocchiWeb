@@ -1,6 +1,7 @@
 import { randomInt } from '../../sim';
 import type { RngHolder } from '../../sim';
 import { STAGE_BLINK_MS, STAGE_TIMES, TTT } from '../constants';
+import { lastWord } from './game';
 import type { GameResult } from './game';
 import { backKey, isEnter } from './keyboard';
 import type { KeyboardPlace } from './keyboard';
@@ -135,9 +136,8 @@ export function tttView(play: TttPlay, realNow: number): TttView {
     t += STAGE_TIMES.reactionMs;
     const result = resultOf(rounds);
     if (result) {
-      const ending = realNow < t + STAGE_TIMES.endWordMs;
-      const word = ending ? (result === 'success' ? 'yay' : 'aww') : null;
-      return show(ending ? 'end' : 'done', { round: over.round, word, result });
+      const end = lastWord(result, realNow - t);
+      return show(end.word ? 'end' : 'done', { round: over.round, ...end, result });
     }
     board = new Array<Mark>(CELLS).fill(null);
   }

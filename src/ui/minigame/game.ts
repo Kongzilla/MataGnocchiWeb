@@ -1,13 +1,25 @@
 import type { CookedDish } from '../../sim';
 import type { Appearance } from '../../render/appearance';
 import type { Point } from '../../render/sprite';
+import { STAGE_TIMES } from '../constants';
 import type { SceneAssets, ScreenCommand } from '../scene';
 import type { Sides, StageLayout } from './stage';
+import type { StageFrame } from './stageScene';
 
 // What every minigame is for the session and the controller (milestone 11, part 2). A game is a pure set
 // of rules over its own play (the seed, the inputs and when they came); they never know which one runs.
 
 export type GameResult = 'success' | 'failure';
+
+/**
+ * What every board game ends on (5.6), `ms` after its last round: "YAY!" over a happy pet, or "AWW" over a still one.
+ * Nothing is left once the word has shown: the game is done.
+ */
+export function lastWord(result: GameResult, ms: number): Pick<StageFrame, 'word' | 'reaction' | 'reactionMs'> {
+  if (ms >= STAGE_TIMES.endWordMs) return { word: null, reaction: null, reactionMs: 0 };
+  if (result === 'failure') return { word: 'aww', reaction: null, reactionMs: 0 };
+  return { word: 'yay', reaction: 'happy', reactionMs: ms };
+}
 
 /** What a game needs to draw itself, whatever it is. */
 export interface StageDraw {

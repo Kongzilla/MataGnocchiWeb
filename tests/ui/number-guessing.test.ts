@@ -179,6 +179,7 @@ describe('a round of number guessing', () => {
 describe('the whole game', () => {
   it('always plays its five rounds, and succeeds with three good ones or more', () => {
     const seen = new Set<string>();
+    const lastReactions = new Set<string | null>();
     for (let seed = 1; seed <= 200; seed++) {
       for (const choose of [halve, lowest]) {
         const { view, steps } = run(seed, choose);
@@ -190,10 +191,14 @@ describe('the whole game', () => {
         expect(reaction!.view.step).toBe('reaction');
         expect(end!.t - reaction!.t).toBe(STAGE_TIMES.reactionMs);
         expect(end!.view).toMatchObject({ step: 'end', word: good >= 3 ? 'yay' : 'aww', thought: null });
+        // Won: the pet hops, even if the last round has just made it cry.
+        expect(end!.view).toMatchObject({ reaction: good >= 3 ? 'happy' : null, reactionMs: 0 });
+        if (good >= 3) lastReactions.add(reaction!.view.reaction);
         expect(done!.t - end!.t).toBe(STAGE_TIMES.endWordMs);
         seen.add(`${good} good`);
       }
     }
+    expect([...lastReactions].sort()).toEqual(['happy', 'sad']);
     expect([...seen].sort()).toEqual(['0 good', '1 good', '2 good', '3 good', '4 good', '5 good']);
   });
 

@@ -174,6 +174,20 @@ describe('the result: lose 3 of 6, all six rounds always played', () => {
   });
 });
 
+describe('the last word (5.6)', () => {
+  it('won although the last round was not lost: the pet has just cried, and hops from the first frame', () => {
+    const game = playThrough(3, (_v, deal, round) => (round < 5 ? loserTo : winnerOver)(deal.petSigns[round]!));
+    const [reaction, end] = game.slice(-3).map(([, v]) => v);
+    expect(reaction).toMatchObject({ step: 'reaction', reaction: 'sad' });
+    expect(end).toMatchObject({ step: 'end', word: 'yay', reaction: 'happy', reactionMs: 0 });
+  });
+
+  it('a lost game: the pet stands still under AWW', () => {
+    const game = playThrough(3, (_v, deal, round) => winnerOver(deal.petSigns[round]!));
+    expect(game.at(-2)![1]).toMatchObject({ step: 'end', word: 'aww', reaction: null });
+  });
+});
+
 describe('the keyboard (decision 14, the reviews of 2026-12-23)', () => {
   const play = startRps(7, 0);
   /** A key that doesn't cancel. */
