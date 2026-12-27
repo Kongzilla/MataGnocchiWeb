@@ -26,6 +26,8 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 
 **Vitamins' protection:** for 6 h after the vitamins (5.7, `5-actions.md`), the timers of H3, H4, H6 and H7 are paused (3.2): they keep their progress and go on from it when the protection ends. One that starts during the protection starts from zero then, and one whose condition stops holding still resets. Nothing else changes: the collapse (H5), the overflow damage (4.0) the Health an action costs (5.3) and the illness (4.10) still count, and the regen goes on.
 
+**At the hospital** (5.7, `5-actions.md`): the Health never goes below 0.5, whatever the loss.
+
 ### 4.2 Hunger
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
@@ -166,7 +168,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 | +12 years | Happiness ≥ 4 | Active while Happiness ≥ 4 |
 
 - Maximum possible lifespan: 96 years (8 days).
-- When Age ≥ current lifespan, a natural death is scheduled at a random moment within the next 24 hours. If a bonus brings the lifespan back above the Age before that moment, the scheduled death is cancelled.
+- When Age ≥ current lifespan, a natural death is scheduled at a random moment within the next 24 hours. If a bonus brings the lifespan back above the Age before that moment, the scheduled death is cancelled. A pet at the hospital waits for the end of its visit, whose Happiness can still cancel it (5.7, `5-actions.md`).
 
 ### 4.9 Money
 - Whole coins. Earned through work (desk job, manual labor, busking, influencer), spent on food and healing.

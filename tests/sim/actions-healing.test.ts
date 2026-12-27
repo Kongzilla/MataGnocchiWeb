@@ -164,6 +164,99 @@ describe('5.7 Hospital', () => {
   });
 });
 
+describe('5.7 No death at the hospital', () => {
+  const dying = () => {
+    const s = patient({ health: 0.5, hunger: 0, hygiene: 0, happiness: 0, energy: 0.5 });
+    begin(s, s.lastSeenAt, 'hospital');
+    s.timers.starving = TIMER_UNITS - 1; // Health due in the first minute
+    return s;
+  };
+
+  it('Health stays at 0.5 during the visit, and the lost points are forgotten', () => {
+    const s = dying();
+    const end = s.action!.endsAt;
+    advanceTo(s, end - 1);
+    expect(s).toMatchObject({ phase: 'alive', stats: { health: 0.5 } });
+    advanceTo(s, end);
+    expect(s.stats.health).toBe(1.5);
+  });
+
+  it('a collapse at the end of a completed visit is survived', () => {
+    const s = dying();
+    setStats(s, { energy: 0 });
+    expect(advanceTo(s, s.action!.endsAt).some((e) => e.type === 'collapsed')).toBe(true);
+    expect(s).toMatchObject({ phase: 'alive', inBed: true, stats: { health: 0.5 } });
+  });
+
+  it('cancelling ends the protection: the collapse kills', () => {
+    const s = dying();
+    setStats(s, { energy: 0 });
+    cancelAction(s, s.lastSeenAt + MINUTE_MS);
+    expect(s.phase).toBe('dead');
+  });
+
+  it('the doctor protects from nothing', () => {
+    const s = patient({ health: 0.5, hunger: 0 });
+    begin(s, s.lastSeenAt, 'doctor');
+    s.timers.starving = TIMER_UNITS - 1;
+    advanceTo(s, s.lastSeenAt + MINUTE_MS);
+    expect(s.phase).toBe('dead');
+  });
+
+  /** An old pet at the hospital, a drink waiting, its natural death due 10 min into the visit. */
+  const leaving = () => {
+    const s = petWithCakes('regular', 2, { age: 95, health: 3, hunger: 3, hygiene: 3, happiness: 3, energy: 3 });
+    runTo(s, 1);
+    begin(s, s.lastSeenAt, 'hospital');
+    expect(startAction(s, s.lastSeenAt, 'water').ok).toBe(true);
+    s.naturalDeathAtMinute = s.minutesAlive + 10;
+    return s;
+  };
+
+  it('an old pet leaves at the end of the visit, before anything waiting starts', () => {
+    const s = leaving();
+    const end = s.action!.endsAt;
+    advanceTo(s, end - 1);
+    expect(s.phase).toBe('alive');
+    const events = advanceTo(s, end);
+    expect(s).toMatchObject({ phase: 'departed', endedAt: end, action: null, queue: [] });
+    expect(events.some((e) => e.type === 'actionStarted')).toBe(false);
+  });
+
+  it.each([
+    [3, 'departed'],
+    [3.5, 'alive'],
+  ])('at Happiness %d, the 12 years of Happiness 4 decide: %s', (happiness, phase) => {
+    const s = petWithCakes('regular', 2, { age: 61, health: 3, hunger: 3, hygiene: 3, happiness, energy: 3 });
+    runTo(s, 1);
+    begin(s, s.lastSeenAt, 'hospital');
+    expect(startAction(s, s.lastSeenAt, 'water').ok).toBe(true);
+    s.naturalDeathAtMinute = s.minutesAlive + 10;
+    const events = advanceTo(s, s.action!.endsAt);
+    const saved = phase === 'alive';
+    expect(s.phase).toBe(phase);
+    expect(events.some((e) => e.type === 'naturalDeathCancelled')).toBe(saved);
+    expect(s.action?.id).toBe(saved ? 'water' : undefined);
+    if (saved) expect(s.naturalDeathAtMinute).toBeNull();
+  });
+
+  it('or at once when the visit is cancelled after its moment', () => {
+    const s = leaving();
+    cancelAction(s, s.lastSeenAt + 30 * MINUTE_MS);
+    expect(s.phase).toBe('departed');
+  });
+
+  it.each([dying, leaving])('minute by minute or in one go: the same end', (make) => {
+    const live = make();
+    const offline = structuredClone(live);
+    const until = live.action!.endsAt + HOUR_MS;
+    for (let t = live.lastSeenAt; t < until; t += MINUTE_MS) advanceTo(live, t);
+    advanceTo(live, until);
+    advanceTo(offline, until);
+    expect(live).toEqual(offline);
+  });
+});
+
 describe('4.1 The vitamins’ protection', () => {
   it('lasts as long as a minute ends before its end', () => {
     const s = patient();

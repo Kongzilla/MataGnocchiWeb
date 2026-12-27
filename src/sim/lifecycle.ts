@@ -265,9 +265,15 @@ export function checkHealthDeath(s: GameState, at: number, events: SimEvent[]): 
   return true;
 }
 
+/** The moment of the scheduled natural death has come (8.2). */
+export function naturalDeathDue(s: GameState): boolean {
+  return s.naturalDeathAtMinute !== null && s.minutesAlive >= s.naturalDeathAtMinute;
+}
+
 /**
  * When Age ≥ lifespan, schedule a natural death at a random minute within the next 24 h.
  * If the lifespan goes back above the Age before then, the scheduled death is cancelled.
+ * At the hospital, the pet waits for the end of its visit (5.7, `afterActionEnds`).
  */
 export function checkNaturalDeath(s: GameState, at: number, events: SimEvent[]): void {
   updateFitnessBonus(s);
@@ -278,7 +284,7 @@ export function checkNaturalDeath(s: GameState, at: number, events: SimEvent[]):
     if (lifespan > age) {
       s.naturalDeathAtMinute = null;
       events.push({ type: 'naturalDeathCancelled', at });
-    } else if (s.minutesAlive >= s.naturalDeathAtMinute) {
+    } else if (naturalDeathDue(s) && s.action?.id !== 'hospital') {
       interruptAction(s, at, events, 'departed');
       s.phase = 'departed';
       s.endedAt = at;

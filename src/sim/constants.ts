@@ -481,8 +481,14 @@ export const ILLNESS = {
   capLoss: 2,
   immuneMs: 6 * HOUR_MS,
 } as const;
-/** Hospital (5.7): the free way to heal, slow. */
-export const HOSPITAL = { durationMs: HOUR_MS, cooldownMs: 9 * HOUR_MS, health: 1, others: 0.5 } as const;
+/** Hospital (5.7): the free way to heal, slow. `healthFloor`: the Health never goes below it during the visit. */
+export const HOSPITAL = {
+  durationMs: HOUR_MS,
+  cooldownMs: 9 * HOUR_MS,
+  health: 1,
+  others: 0.5,
+  healthFloor: 0.5,
+} as const;
 
 /*
  * Outings (5.9): paid treats, from the adult cake. A pair is a random range: the lowest and the highest

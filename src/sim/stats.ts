@@ -1,6 +1,7 @@
 import {
   ANOREXIC_HUNGER_CAP,
   ENERGY_CAP,
+  HOSPITAL,
   ILLNESS,
   STAT_MAX,
   STAT_MIN,
@@ -86,12 +87,18 @@ export function setStat(s: GameState, stat: BarStat, value: number): void {
 
 /**
  * Every stat write goes through here, so the caps always hold: no stat goes above its
- * cap (the excess is lost), and a Happiness change cuts them down to the new caps (4.2, 4.5).
+ * cap (the excess is lost), and a Happiness change cuts them down to the new caps (4.2, 4.5). The Health of a pet
+ * at the hospital has a floor too (5.7): what would go below it is forgotten.
  */
 function setStatRaw(s: GameState, stat: BarStat, before: number, after: number): void {
-  s.stats[stat] = Math.min(after, statCap(s, stat));
+  s.stats[stat] = Math.max(Math.min(after, statCap(s, stat)), statFloor(s, stat));
   if (stat === 'energy' && before > 0 && s.stats.energy === 0) s.pendingCollapse = true;
   if (stat === 'happiness') cutToCaps(s);
+}
+
+/** The least a stat can have: 0, but for the Health of a pet at the hospital (5.7). */
+function statFloor(s: GameState, stat: BarStat): number {
+  return stat === 'health' && s.action?.id === 'hospital' ? HOSPITAL.healthFloor : STAT_MIN;
 }
 
 function statCap(s: GameState, stat: BarStat): number {

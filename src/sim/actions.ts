@@ -65,7 +65,14 @@ import {
   WORKOUT_ACTIVE,
 } from './constants';
 import type { BuskingPayRow, JobId } from './constants';
-import { birthdayPending, checkHealthDeath, rollNewHaircut, updateFitnessBonus } from './lifecycle';
+import {
+  birthdayPending,
+  checkHealthDeath,
+  checkNaturalDeath,
+  naturalDeathDue,
+  rollNewHaircut,
+  updateFitnessBonus,
+} from './lifecycle';
 import { FAME_CHANGE, buskingFameChance, streamResult } from './fame';
 import { cureIllness, stopSneezing } from './illness';
 import { queueSlots, trimQueue } from './queue';
@@ -729,6 +736,12 @@ export function afterActionEnds(s: GameState, at: number, events: SimEvent[]): v
   checkCollapse(s, at, events);
   checkAwayBedtime(s, at, events);
   if (checkHealthDeath(s, at, events)) return;
+  // A natural death that waited for the end of the hospital's visit (5.7): the pet leaves before anything else starts,
+  // unless the visit's Happiness has brought back enough years.
+  if (naturalDeathDue(s)) {
+    checkNaturalDeath(s, at, events);
+    if (s.phase !== 'alive') return;
+  }
   updateFitnessBonus(s);
   trimQueue(s, at, events);
   syncConditionalTimers(s);

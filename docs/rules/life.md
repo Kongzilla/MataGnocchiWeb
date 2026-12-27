@@ -11,7 +11,7 @@
 ## Egg, death and inheritance
 - **Hatching early:** `hatchNow(s, now)` catches up, then hatches the egg at `now` (`hatch(s, events, now)`: `bornAt`, `lastTickAt` and every timer from that moment, `hatchAnimationPending` set, the `hatched` event). Refused with `not-egg` (no head shake) once the egg has hatched, also when the catch-up itself hatched it on time. A command like any other, so live and offline agree; no save change. The UI calls it after three taps on the bag (9.1).
 - **Hatching animation:** `hatchAnimationPending` is set at birth, cleared by `ackHatchAnimation` or once `now > bornAt + 10 min`.
-- **Natural death:** goes to phase `departed` and waits for the UI to call `finishDeparture` after the farewell animation, then the new egg starts. Health death waits for `sendGhostToHeaven`. Both then reset (spec 8.4). Stats and timers are frozen while waiting.
+- **Natural death:** goes to phase `departed` and waits for the UI to call `finishDeparture` after the farewell animation, then the new egg starts. Health death waits for `sendGhostToHeaven`. Both then reset (spec 8.4). Stats and timers are frozen while waiting. A pet at the hospital waits for the end of its visit (`actions.md`, Healing).
 - **Inheritance:** only through `finishDeparture` (natural death), never `sendGhostToHeaven` or `debugNewEgg`. `inheritedStats` reads the old pet's frozen stats when the reset runs (no save field): +0.5 for each of Intelligence, Art, Fitness and Fame at 4 or 4.5, +1 at 5 (`INHERITANCE`). The `eggAppeared` event carries `inherited` (empty otherwise).
 
 ## Pet types
