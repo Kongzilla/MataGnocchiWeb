@@ -650,8 +650,8 @@ describe('5.7 Healing', () => {
     expect(s.stats.money).toBe(4);
   });
 
-  it('therapy: 8 min, 7 coins, 4 h cooldown, +2.5 Happiness', () => {
-    check(pet('regular', { money: 7 }), 'therapy', 8, 4, { happiness: 2.5, money: -7 });
+  it('therapy: 8 min, 6 coins, 4 h cooldown, +3 Happiness', () => {
+    check(pet('regular', { money: 6 }), 'therapy', 8, 4, { happiness: 3, money: -6 });
   });
 
   it('doctor is refused at Health 5, therapy at Happiness 5 (head shake)', () => {
@@ -665,10 +665,9 @@ describe('5.7 Healing', () => {
   });
 
   it('not enough money: greyed out, no head shake', () => {
-    const s = pet('regular', { money: 6 });
-    expect(actionStatus(s, s.lastSeenAt, 'therapy')).toEqual({ kind: 'unaffordable', cost: 7 });
+    const s = pet('regular', { money: 5 });
+    expect(actionStatus(s, s.lastSeenAt, 'therapy')).toEqual({ kind: 'unaffordable', cost: 6 });
     expect(startAction(s, s.lastSeenAt, 'therapy')).toMatchObject({ reason: 'not-enough-money', headShake: false });
-    setStats(s, { money: 5 });
     expect(startAction(s, s.lastSeenAt, 'doctor')).toMatchObject({ reason: 'not-enough-money', headShake: false });
     expect(s.action).toBeNull();
   });
