@@ -40,6 +40,8 @@ function cooking(s: GameState = pet('regular', WELL), recipe: Recipe | null = 's
   const toPlate = () => {
     for (let i = 0; i < 400 && !names().some((n) => n.startsWith('cooking.eat.')); i++) {
       key('Enter');
+      // What is rubbed takes the arrows.
+      key(i % 2 === 0 ? 'ArrowLeft' : 'ArrowRight');
       h.advance(100);
       h.controller.update();
     }

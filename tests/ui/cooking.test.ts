@@ -65,7 +65,7 @@ function turns(recipe: Recipe, seed: number, o: StageLayout) {
 }
 
 describe.each(COOKABLE)('every recipe: %s', (recipe) => {
-  const COUNT: Record<Recipe, number> = { spaghetti: 15, burger: 19, friedRice: 19 };
+  const COUNT: Record<Recipe, number> = { spaghetti: 15, burger: 19, friedRice: 21 };
 
   it.each(ORIENTATIONS)('is cooked and eaten in its gestures and Eat, %s', (o) => {
     const { p, t, gestures } = cookUntil(cook(recipe), atPlate(3), layoutOf(o));

@@ -9,7 +9,7 @@ The art of milestone 12, from the drafts the user approved on 2026-12-26. It is 
 - Nothing on the stage uses the gnocchi body colors (`b s h B S H`), like the props and the scenery (tested).
 
 ## Where it lives
-- `sprites/cookingArt.ts`, and `burgerArt.ts` for the burger: the drawings, as rows and colors, one entry per thing with its states. They were made with a drawing script that isn't in the repository, like the rest of the art. States that share rows reuse them.
+- `sprites/cookingArt.ts`, `burgerArt.ts` for the burger and `riceArt.ts` for the fried rice: the drawings, as rows and colors, one entry per thing with its states. They were made with a drawing script that isn't in the repository, like the rest of the art. States that share rows reuse them.
 - `sprites/cooking.ts`: their names, the shadows, the bar, the star, the words and the pet's poses. `boldLetters.ts`: the letters of the words and of Eat.
 - `kitchen.ts`: the room, the only art drawn by code, since its size follows the window. `kitchenRoom` gives the wall and the worktop as two sprites, so the pet stands between them, and keeps the last few sizes.
 - The sizes are `KITCHEN_SIZES` and `DISH_SIZES`, and the places `KITCHEN_LAYOUT` (`src/ui/constants.ts`): the art fills them, it never changes them (tested).
@@ -21,7 +21,7 @@ The art of milestone 12, from the drafts the user approved on 2026-12-26. It is 
 - **The shine** of the finished recipe (`shineOf`, `render/sprite.ts`) crosses the star alone, thin and slow, over its black outline too (the user's choice, over a wide one across the whole bar).
 - **The spoon** stands in the sauce, its end hidden under it.
 - **Pouring:** the jug and the can are tipped on the right of the pot or the pan, not over its middle, so their short stream (`stream`) falls in the middle and is seen. The can stands in the middle of the pan only until it is opened. The pot and the pan are turned upside down over the plate.
-- **The plate** is the approved draft at its full size: the nest of spaghetti is a mound that rises well above the plate's far edge (box 90×47). The pet that takes a bite stands behind it, a little hidden by the food, its hands too, and its face clear above it; only the strand it slurps is drawn over the food. Behind the burger it stands lower while the burger is not as tall (`petLower`), its mouth just above the bun and its hands on it, drawn over it (`grabs`).
+- **The plate** is the approved draft at its full size: the nest of spaghetti is a mound that rises well above the plate's far edge (box 90×47). The pet that takes a bite stands behind it, a little hidden by the food, its hands too, and its face clear above it; only the strand it slurps is drawn over the food. Behind the burger and the bowl of rice, its mouth is just above the food and its hands lie on it, drawn over it (`grabs`); it stands lower while the burger is not as tall (`petLower`).
 - **The oil** (`oil`, `oil.pour`) ends the recipe: held above the plate, on its right, so its thin stream shows. The dish shines from then on: `shine`, under the flakes (white highlights on the sauce and the strands, a short, thin trace against the pasta), and `shine.top`, on the leaves. Only a little (the user's wish): the sauce keeps its color.
 - **The grater** stands on the food, its base at the middle of the sauce. It hides part of the pet, like the can: the user doesn't mind (2026-12-26).
 - **The parmesan** is a wedge (the user's wish): a pale cut face, its rind on the right. The flakes cover the sauce up to its top. The leaves of basil are lighter than their plant, each turned its own way; on the plate they meet at the top of the sauce, one up and one to each side.
@@ -38,6 +38,19 @@ The art of milestone 12, from the drafts the user approved on 2026-12-26. It is 
 - **The fat that spits** (`sizzle`) goes all around the steak in two halves: the far one (`back`) is drawn behind the steak, the near one (`front`) over its edge.
 - **The chops** open dark gaps in the tomato and the lettuce, until the last one leaves the slices and the leaves.
 - **The rolling tomato** really turns: 12 pictures a turn for each orientation (`tomato.rolling`), its star and its pale underside going round under a light that stays where it is. It makes as many turns as its size needs for the way it goes (`ROLL`), over the knife, and lies still where it stops.
+
+## The fried rice
+- **The bowl** is the approved draft at its full size: white china with a blue band of Chinese frets. Empty, only its far wall shows: its bottom is hidden by its near edge. One picture per step, golden from the last on.
+- **The rice** is a mound that is neither round nor lopsided (the user's wish): small bumps and loose grains, its peak almost in the middle. Its carrot cubes, peas and flakes of omelette are spread up to the edge, and no two flakes side by side have the same shape.
+- **The scallions** are a picture of their own over the bowl (`bowl.scallions`), 6 px higher than it: a generous handful at the very top of the mound, with three pieces that stick out over its edge near the middle, clear of the pet's mouth.
+- **The rice cooker** is white, its lid open behind it until its button is pressed, then closed, with a little steam over the worktop. Without its pot, its heating plate shows. The button is a thing of its own, red then lit orange.
+- **Its pot** (`innerPot`) is dark: in the cooker only its mouth shows, in the hand it is whole, and it is tipped over the sink. The washing turns its water from clear to milky in three pictures, under a white ripple that follows the hand (`ripple`). The rice is lower in it once drained.
+- **The sink** is a steel basin let into the worktop, its tap in the middle and facing us. It goes once the pot has been drained. Upright, the jug stands behind the cup of rice.
+- **The wok** is dark with a light rim, wider than the burner. Its two big loops lie in the plane of the rim, seen from as high, also when it is turned over. While it stands on the lit stove, big flames lick up its two sides from behind (`flames.back`), and the near ones go over its bottom edge (`flames.front`). Once it is lifted, only the burner's own ring shows (the user's wish, tested). The food lies deep in it, inside its rim (tested): the far wall shows above it, and the near rim hides its front. The soy sauce is a dark puddle until the first toss turns the grains golden. It is turned over above the bowl to serve: then its light rim is out of sight, and the loops sit just above its edge.
+- **The flames** of the surprise rise from the rice, two pictures, and stay behind the near edge of the wok. The steel lid is as wide as its mouth and seen from as high (tested).
+- **The scallions** lie on their own small board, white ends on the left. Each chop turns the green end, on the right, into rings. The small knife is the chef's knife, shorter, and is seen from above in the hand too.
+- **The bottles:** the rice's oil is a plain yellow one with a red cap, not the olive oil of the shelf; the soy sauce is a dark bottle with a red cap. Both are tipped beside the middle, like the olive oil, so their stream falls on the food.
+- The raw rice and the vegetables wait in small pale green bowls, so they don't look like the bowl to eat from.
 
 ## Blinking and holding
 - What waits for the player gets a yellow line around it (`haloOf`), drawn under it, so its picture never changes. For the pet that takes a bite, the lines of all its parts are drawn before the parts, so the line goes around the whole pet and its face stays clear.

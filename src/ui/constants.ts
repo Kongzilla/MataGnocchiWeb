@@ -437,6 +437,8 @@ export const TOSS = { upPx: 8, withinMs: 150, ms: 500 } as const;
 export const STAR_SHINE = { afterMs: 400, sweepMs: 1400, everyMs: 3000, width: 3 } as const;
 /** How far the spoon in the hand moves from its place, sideways and up or down, in stage pixels. */
 export const TOOL_REACH: Point = [14, 6];
+/** The same for the ripple of the hand that washes the rice, from the middle of the pot. */
+export const WASH_REACH: Point = [11, 3];
 /** The size of each thing of the kitchen, in stage pixels. The pet's is from its hat to the food. */
 export const KITCHEN_SIZES = {
   hob: [76, 62],
@@ -468,11 +470,14 @@ export const KITCHEN_SIZES = {
   cooker: [60, 56],
   button: [14, 10],
   cup: [24, 28],
-  wok: [62, 34],
+  grains: [52, 20],
+  innerPot: [52, 38],
+  sink: [66, 50],
+  wok: [76, 38],
   spatula: [8, 34],
   eggs: [30, 22],
   rice: [36, 26],
-  lid: [62, 24],
+  lid: [64, 32],
   vegetables: [36, 26],
   scallions: [54, 28],
   riceOil: [14, 38],
@@ -571,8 +576,10 @@ export const KITCHEN_LAYOUT: Readonly<
       rolling: Point;
       /** The ketchup at the end. */
       besideMustard: Point;
-      /** The fried rice's: the rice cooker, and the knife beside the scallions. */
+      /** The fried rice's: the rice cooker, the sink with its jug, and the knife beside the scallions. */
       cooker: Point;
+      sink: Point;
+      besideSink: Point;
       smallKnife: Point;
       /** The leaves to pick, from the corner of the basil's plant. */
       leaves: readonly [Point, Point, Point];
@@ -596,6 +603,8 @@ export const KITCHEN_LAYOUT: Readonly<
       pan: [33, 98],
       spoon: [56, 90],
       jug: [80, 162],
+      grains: [34, 95],
+      innerPot: [34, 95],
       pasta: [22, 158],
       can: [82, 164],
       grater: [82, 164],
@@ -612,17 +621,17 @@ export const KITCHEN_LAYOUT: Readonly<
       cut: [26, 104],
       mustard: [18, 160],
       topBun: [56, 164],
-      cup: [16, 166],
+      cup: [86, 172],
       button: [53, 124],
-      wok: [29, 96],
+      wok: [22, 90],
       eggs: [52, 176],
       rice: [10, 172],
-      spatula: [56, 88],
-      lid: [29, 160],
+      spatula: [56, 84],
+      lid: [28, 156],
       vegetables: [74, 176],
       scallions: [22, 170],
       riceOil: [88, 168],
-      soy: [88, 160],
+      soy: [26, 162],
     },
     leaves: [
       [1, 3],
@@ -639,6 +648,8 @@ export const KITCHEN_LAYOUT: Readonly<
     rolling: [40, 168],
     besideMustard: [37, 160],
     cooker: [30, 86],
+    sink: [11, 150],
+    besideSink: [86, 137],
     smallKnife: [84, 160],
     dishes: {
       spaghetti: {
@@ -664,7 +675,7 @@ export const KITCHEN_LAYOUT: Readonly<
         bar: [22, 143],
         eat: [10, 176],
         eatAlone: [34, 176],
-        petEats: [60, 90],
+        petEats: [60, 94],
       },
     },
   },
@@ -684,6 +695,8 @@ export const KITCHEN_LAYOUT: Readonly<
       pan: [21, 66],
       spoon: [44, 58],
       jug: [164, 72],
+      grains: [20, 65],
+      innerPot: [20, 65],
       pasta: [106, 64],
       can: [172, 76],
       grater: [172, 76],
@@ -700,17 +713,17 @@ export const KITCHEN_LAYOUT: Readonly<
       cut: [22, 68],
       mustard: [120, 74],
       topBun: [142, 80],
-      cup: [112, 76],
+      cup: [149, 78],
       button: [39, 94],
-      wok: [17, 64],
+      wok: [10, 58],
       eggs: [146, 86],
       rice: [100, 82],
-      spatula: [44, 56],
-      lid: [110, 80],
+      spatula: [44, 52],
+      lid: [109, 74],
       vegetables: [162, 80],
       scallions: [106, 80],
       riceOil: [184, 72],
-      soy: [172, 74],
+      soy: [118, 74],
     },
     leaves: [
       [1, 3],
@@ -727,6 +740,8 @@ export const KITCHEN_LAYOUT: Readonly<
     rolling: [130, 82],
     besideMustard: [103, 74],
     cooker: [16, 56],
+    sink: [81, 60],
+    besideSink: [174, 72],
     smallKnife: [172, 74],
     dishes: {
       spaghetti: {
@@ -753,7 +768,7 @@ export const KITCHEN_LAYOUT: Readonly<
         bar: [112, 56],
         eat: [102, 94],
         eatAlone: [124, 90],
-        petEats: [55, 63],
+        petEats: [55, 68],
         biteWord: [106, 1],
       },
     },

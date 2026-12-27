@@ -28,8 +28,11 @@ export type KitchenItem =
   | 'cut'
   | 'mustard'
   | 'topBun'
-  // The fried rice's. `rice` is cooked; `scallions` lie on their own small board.
+  // The fried rice's. `grains` are the raw rice in its water, in the cooker's `innerPot`; `rice` is cooked;
+  // `scallions` lie on their own small board.
   | 'cup'
+  | 'grains'
+  | 'innerPot'
   | 'button'
   | 'wok'
   | 'eggs'
@@ -42,15 +45,28 @@ export type KitchenItem =
   | 'soy';
 /** The command words, which stay until the gesture is done. */
 export type CookWord =
-  'pour' | 'heat' | 'add' | 'stir' | 'grate' | 'serve' | 'open' | 'save' | 'catch' | 'chop' | 'flip' | 'toss';
+  | 'pour'
+  | 'heat'
+  | 'add'
+  | 'stir'
+  | 'grate'
+  | 'serve'
+  | 'open'
+  | 'save'
+  | 'catch'
+  | 'chop'
+  | 'flip'
+  | 'toss'
+  | 'wash'
+  | 'drain';
 
 /** Where a drag ends: `serve` is the dish while it is being filled, `dish` where it is eaten. */
-export type Target = 'pot' | 'pan' | 'bun' | 'board' | 'cooker' | 'wok' | 'serve' | 'dish';
+export type Target = 'pot' | 'pan' | 'bun' | 'board' | 'cooker' | 'sink' | 'wok' | 'serve' | 'dish';
 /**
  * Where an item waits when it isn't at home: put there by the gesture before, `rolling` away from the board, or the
- * ketchup's second place, `besideMustard`.
+ * ketchup's second place, `besideMustard`, or the jug's, `besideSink`.
  */
-export type Place = 'overPan' | 'overPlate' | 'onBoard' | 'rolling' | 'besideMustard';
+export type Place = 'overPan' | 'overPlate' | 'onBoard' | 'rolling' | 'besideMustard' | 'besideSink';
 
 /**
  * `id`: its name in its step. `surprise`: the recipe's own, skipped when it wasn't drawn. `from`: where the item is,
@@ -165,6 +181,7 @@ const stirWok = (id: string): Task => ({
   doneMs: DONE_MS,
 });
 
+/** `times` at least: it goes on for as long as the player holds the wok. */
 const tossWok = (id: string): Task => ({
   id,
   kind: 'toss',
@@ -174,11 +191,22 @@ const tossWok = (id: string): Task => ({
   doneMs: DONE_MS,
 });
 
-/** The bowl fills by itself at the end of the first two steps. */
+/** The bowl fills by itself at the end of the first two steps. The cooker's pot has water in it from the start. */
 const FRIED_RICE: RecipeSteps = [
   [
-    { id: 'water', kind: 'drag', item: 'jug', onto: 'cooker', word: 'pour', times: 1, doneMs: POUR_MS },
     { id: 'rice', kind: 'drag', item: 'cup', onto: 'cooker', word: 'add', times: 1, doneMs: DONE_MS },
+    { id: 'wash', kind: 'rub', item: 'grains', word: 'wash', strokes: STROKES, doneMs: DONE_MS },
+    { id: 'drain', kind: 'drag', item: 'innerPot', onto: 'sink', word: 'drain', times: 1, doneMs: POUR_MS },
+    {
+      id: 'water',
+      kind: 'drag',
+      item: 'jug',
+      from: 'besideSink',
+      onto: 'cooker',
+      word: 'pour',
+      times: 1,
+      doneMs: POUR_MS,
+    },
     { id: 'button', kind: 'tap', item: 'button', word: 'heat', times: 1, doneMs: 0 },
     { id: 'steam', kind: 'wait', ms: COOK_MS },
   ],
@@ -195,11 +223,11 @@ const FRIED_RICE: RecipeSteps = [
   [
     { id: 'vegetables', kind: 'drag', item: 'vegetables', onto: 'wok', word: 'add', times: 1, doneMs: DONE_MS },
     stirWok('stirAll'),
+    { id: 'soy', kind: 'drag', item: 'soy', onto: 'wok', word: 'pour', times: 1, doneMs: POUR_MS },
     tossWok('tossAll'),
     { id: 'chop', item: 'scallions', ...CHOP },
     { id: 'serve', kind: 'drag', item: 'wok', onto: 'serve', word: 'serve', times: 1, doneMs: POUR_MS },
     { id: 'scallions', kind: 'drag', item: 'scallions', onto: 'dish', word: 'add', times: 1, doneMs: DONE_MS },
-    { id: 'soy', kind: 'drag', item: 'soy', onto: 'dish', word: 'pour', times: 1, doneMs: POUR_MS },
   ],
 ];
 

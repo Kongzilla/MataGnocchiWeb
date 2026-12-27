@@ -47,10 +47,11 @@ const SHADOWS: Readonly<Partial<Record<KitchenItem, readonly [string, Point]>>> 
   mustard: ['small', [1, 33]],
   topBun: ['pot', [4, 18]],
   cup: ['standing', [2, 22]],
-  wok: ['pot', [7, 22]],
+  innerPot: ['pot', [2, 24]],
+  wok: ['pot', [14, 26]],
   eggs: ['standing', [3, 16]],
   rice: ['wide', [1, 16]],
-  lid: ['pot', [7, 12]],
+  lid: ['pot', [8, 19]],
   vegetables: ['wide', [1, 16]],
   scallions: ['small.board', [3, 3]],
 };
@@ -61,12 +62,13 @@ const STREAM_FROM: Readonly<Record<string, Point>> = {
   'stream.oil': [1, 24],
   'stream.riceOil': [1, 24],
   'stream.soy': [1, 24],
+  'stream.cloudy': [10, 36],
 };
 const IN_HAND: Point = [3, 5];
 /** How far to the side the jug and the can stand while they pour. */
 const ASIDE = 13;
-/** What is on the stove stands on it, with no shadow of its own. */
-const ON_STOVE: readonly string[] = ['pot', 'pan', 'patty', 'wok'];
+/** What is on the stove, or in the rice cooker, has no shadow of its own there. */
+const ON_STOVE: readonly string[] = ['pot', 'pan', 'patty', 'wok', 'innerPot'];
 /** How far the spoon and the spatula move at each stroke from the keyboard, sideways. */
 const KEY_STROKE = 6;
 

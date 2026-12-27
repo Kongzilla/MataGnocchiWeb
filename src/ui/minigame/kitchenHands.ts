@@ -10,12 +10,14 @@ import {
   STAGE_SIZE,
   TOOL_REACH,
   TOSS,
+  WASH_REACH,
 } from '../constants';
 import type { Orientation } from '../constants';
 import {
   act,
   cookView,
   drawSauce,
+  endTossing,
   isDone,
   isLine,
   sauceNow,
@@ -154,18 +156,20 @@ function targetBox({ recipe }: CookPlay, onto: Target, orientation: Orientation)
       return box(place.board, place.boardSize);
     case 'bun':
     case 'cooker':
+    case 'sink':
       return box(place[onto], KITCHEN_SIZES[onto]);
     default:
       return box(place.items[onto], KITCHEN_SIZES[onto]);
   }
 }
 
-/** What is in the hand, now: under the finger, but the spoon stays in the pan and the spatula in the wok. */
+/** What is in the hand, now: under the finger, but the spoon, the spatula and the rice being washed stay in their pot. */
 export function inHandAt(hold: Hold): Point {
-  if (hold.item !== 'spoon' && hold.item !== 'spatula') return heldAt(hold);
+  if (hold.item !== 'spoon' && hold.item !== 'spatula' && hold.item !== 'grains') return heldAt(hold);
+  const most = hold.item === 'grains' ? WASH_REACH : TOOL_REACH;
   const [x, y] = hold.home;
-  const reach = (by: number, most: number) => Math.max(-most, Math.min(most, by));
-  return [x + reach(hold.at[0] - hold.start[0], TOOL_REACH[0]), y + reach(hold.at[1] - hold.start[1], TOOL_REACH[1])];
+  const reach = (by: number, far: number) => Math.max(-far, Math.min(far, by));
+  return [x + reach(hold.at[0] - hold.start[0], most[0]), y + reach(hold.at[1] - hold.start[1], most[1])];
 }
 
 /** The parmesan in the hand touches the grater. */
@@ -230,10 +234,11 @@ function letGo(play: CookPlay, hold: Hold, realNow: number): CookPlay {
   const home = { ...play, hold: null, rub: null, slide, lift: null, lastRubKey: null };
   if (hold.item !== 'wok') return home;
   // The food flies as the wok goes back. When tossing is what is asked for, only if it was lifted and hasn't tossed yet:
-  // a slow hand gets there too.
+  // a slow hand gets there too. After enough tosses, letting it go is what ends them.
   const asked = taskNow(settle(play, realNow))?.kind === 'toss';
   const lifted = play.lift?.fresh === true && hold.start[1] - hold.at[1] >= TOSS.upPx;
-  return !asked || lifted ? toss(home, realNow) : home;
+  const back = !asked || lifted ? toss(home, realNow) : home;
+  return asked ? endTossing(settle(back, realNow), realNow) : back;
 }
 
 /** The board something is still to be chopped on in this step, or null. */

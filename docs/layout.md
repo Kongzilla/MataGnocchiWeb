@@ -73,7 +73,7 @@ The main UI (spec 9). Pure modules (no DOM, no clock), type-checked by `tsconfig
   - `kitchenBench.ts`: `bench`: what the recipes' pictures share (shadows, what blinks, the hand, pouring, the stove); `RecipeScene`
   - `spaghettiScene.ts`: the picture of the spaghetti, step by step, and its plate
   - `burgerScene.ts`: the same for the burger: the pan and the flip, the board, the lines of sauce
-  - `riceScene.ts`: the same for the fried rice: the rice cooker, the wok and its flying rice, the bowl
+  - `riceScene.ts`: the same for the fried rice: the rice cooker and its pot, the wok and its flying rice, the bowl
   - `game.ts`: what every minigame is: its pure rules (`GameRules`) and a game being played (`StageGame`), all the session and the controller know
   - `games.ts`: `startGame`: which rules each board game has; `startRunning`: the running minigame, the kitchen included
   - `stageScene.ts`: what every game's scene shares: the room and the pet behind, the discs, the word and the Back button in front, `hitsBack`
@@ -129,7 +129,7 @@ The art.
 - `boardGames.ts`: the minigame stage (milestone 11): the rock paper scissors cards (with the back and the flip), the round pips, the words (LOSE!, GUESS!, SOLVE!, YAY!, AWW), the Back button, the keyboard cursor, the room (wall, floor, lamp, shelf, rug), the sparkles and the tear, `pose.boardGames.stand|happy|sad`
 - `cooking.ts`: the kitchen's sprites (milestone 12): the names of the drawings, the shadows, the bar and its star, the words, `pose.cooking.*`
 - `cookingArt.ts`: the kitchen's drawings, rows and their own shaded colors
-- `burgerArt.ts`: the same for the burger
+- `burgerArt.ts`, `riceArt.ts`: the same for the burger and the fried rice
 - `plainKitchen.ts`: the plain shapes of what isn't drawn yet
 - `cookedMeals.ts`: the plate the pet eats on the main screen, one pose per step
 - `boldLetters.ts`: the letters of the kitchen's words and of Eat

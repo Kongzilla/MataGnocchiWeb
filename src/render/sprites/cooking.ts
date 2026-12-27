@@ -9,6 +9,7 @@ import * as ART from './cookingArt';
 import type { Drawing } from './cookingArt';
 import { IDLE, LEGS, TRUNK } from './gnocchi';
 import { PLAIN_KITCHEN } from './plainKitchen';
+import * as RICE from './riceArt';
 
 // The kitchen (milestone 12): what its shaded drawings (cookingArt.ts) are called and where they hang from, the
 // shadows, the bar, the words, and the pet's poses. The room is render/kitchen.ts.
@@ -59,6 +60,30 @@ const THINGS: readonly Sprite[] = [
   ...drawn('cooking.cheese', BURGER.CHEESE),
   ...drawn('cooking.lettuce', BURGER.LETTUCE),
   ...drawn('cooking.cut', BURGER.CUT),
+  ...drawn('cooking.bowl', RICE.BOWL),
+  ...drawn('cooking.bowl', RICE.ON_TOP),
+  ...drawn('cooking.cooker', RICE.COOKER),
+  ...drawn('cooking.innerPot', RICE.INNER_POT),
+  ...drawn('cooking.ripple', RICE.RIPPLE),
+  ...drawn('cooking.sink', RICE.SINK),
+  ...drawn('cooking.button', RICE.BUTTON),
+  ...drawn('cooking.steam', RICE.STEAM),
+  ...drawn('cooking.cup', RICE.CUP),
+  ...drawn('cooking.wok', RICE.WOK),
+  ...drawn('cooking.flames', RICE.FLAMES_FRONT),
+  ...drawn('cooking.flames', RICE.FLAMES),
+  ...drawn('cooking.toss', RICE.TOSS),
+  ...drawn('cooking.fire', RICE.FIRE),
+  ...drawn('cooking.lid', RICE.LID),
+  ...drawn('cooking.spatula', RICE.SPATULA),
+  ...drawn('cooking.eggs', RICE.EGGS),
+  ...drawn('cooking.rice', RICE.RICE),
+  ...drawn('cooking.vegetables', RICE.VEGETABLES),
+  ...drawn('cooking.scallions', RICE.SCALLIONS),
+  ...drawn('cooking.smallKnife', RICE.SMALL_KNIFE),
+  ...drawn('cooking.riceOil', RICE.RICE_OIL),
+  ...drawn('cooking.soy', RICE.SOY),
+  ...drawn('cooking.stream', RICE.STREAMS),
 ];
 
 // ---------- the shadows ----------
@@ -180,6 +205,8 @@ const WORDS = Object.entries({
   chop: 'CHOP!',
   flip: 'FLIP!',
   toss: 'TOSS!',
+  wash: 'WASH!',
+  drain: 'DRAIN!',
 }).map(([id, text]) => boldWord(`cooking.word.${id}`, text));
 
 /** The wait is normal: a clock that stands still, where the word goes. */

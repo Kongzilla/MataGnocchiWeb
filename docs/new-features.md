@@ -45,30 +45,32 @@ Agreed with the user on 2026-12-26, its open points on 2026-12-27. Part 1 is in 
 - **The save** goes to version 35: the dish wanted, and when the last craving was met. An old save gets a craving at its next visit.
 
 ### Decided: the recipes
-T: tap, D: drag onto a target, L: draw a line of sauce, R: rub back and forth, always 6 strokes, S: toss the wok twice. **×3** is three gestures. The spaghetti has 15. The user tried them in plain shapes on 2026-12-27 and asked for the flip, the third chops, the lines of ketchup, the tosses and the soy sauce: the burger and the rice felt short beside the spaghetti.
+T: tap, D: drag onto a target, L: draw a line of sauce, R: rub back and forth, always 6 strokes, S: toss the wok, twice at least. **×3** is three gestures. The spaghetti has 15. The user tried them in plain shapes on 2026-12-27 and asked for the flip, the third chops, the lines of ketchup, the tosses and the soy sauce: the burger and the rice felt short beside the spaghetti.
 
-| Step | Burger (19) | Fried rice (19) |
+| Step | Burger (19) | Fried rice (21) |
 |---|---|---|
-| 1 | Stove (T), steak in the pan (D), 2 s, flip (T), 2 s, ketchup on the bun (L), steak on the bun (D) | Water in the rice cooker (D), rice (D), button (T), 2 s |
+| 1 | Stove (T), steak in the pan (D), 2 s, flip (T), 2 s, ketchup on the bun (L), steak on the bun (D) | The rice in the water of the cooker's pot (D), wash (R), drain over the sink (D), clean water (D), button (T), 2 s |
 | 2 | Tomato on the board (D), chop (T ×3), cheese (D), tomato (D) | Oil in the wok (D), stove (T), eggs (D), stir (R), the rice in the wok (D), stir (R), toss (S) |
-| 3 | Lettuce on the board (D), chop (T ×3), lettuce (D), ketchup (L), mustard (L), the top bun (D) | Carrots and peas (D), stir (R), toss (S), chop the scallions (T ×3), serve (D), the scallions on top (D), soy sauce (D) |
+| 3 | Lettuce on the board (D), chop (T ×3), lettuce (D), ketchup (L), mustard (L), the top bun (D) | Carrots and peas (D), stir (R), soy sauce in the wok (D), toss (S), chop the scallions (T ×3), serve (D), the scallions on top (D) |
 
 - **The burger's top bun:** on plates 1 and 2 it comes by itself, and lifts off when the player goes on. At the end the player puts it on, so the lines of sauce stay in view until then.
 - **The oil comes before the stove** in the rice's step 2 (changed 2026-12-27): at plate 1 the bowl stands where the stove goes, so the next step must start with something beside Eat.
 - **The rice's bowl** fills by itself after steps 1 and 2. Picking up the carrots and peas brings the wok back with the rice in it.
 - **A free moment in each recipe,** only for the look and never saved, like the parmesan:
   - The ketchup and the mustard draw wherever the finger goes on the bottom bun or the lettuce, until they are let go. On a keyboard, Enter draws a zigzag.
+  - The tosses go on for as long as the player holds the wok, past the two the recipe asks for; letting go ends them.
   - While the wok is held before serving, each quick move up tosses the rice. Letting it go away from the bowl tosses it too, as the wok slides back. On a keyboard, left and right do it.
 - **Surprises,** 40% each: the recipe's own, and the pet's bite, as in the spaghetti.
   - The tomato rolls slowly off the board before the first chop and stops at the front of the worktop (CATCH!): tap it, while it rolls too.
   - The wok flames up once the rice is in it, before the last stir of step 2 (SAVE!): drag the lid on. The lid appears only then.
 - **The knife** follows the pointer over the board once the food is on it, seen from above so that only the thin back of its blade shows, and goes back to its place when the pointer leaves.
-- **The soy sauce** is the rice's finishing touch, like the olive oil of the spaghetti: the rice turns golden. The rice is fried in a plain, yellow oil, not in olive oil.
-- Three more command words: CHOP!, FLIP! and TOSS!.
+- **The soy sauce** goes in the wok, and the tosses mix it in: the rice turns golden (changed 2026-12-27: it was poured on the full bowl at the end). The rice is fried in a plain, yellow oil, not in olive oil.
+- **Washing the rice** (the user's wish, 2026-12-27): it is rubbed in the cooker's own pot until its water turns milky, then the pot is lifted out and tipped over a sink, as it is really done, over a sieve or a bowl whose water vanishes. The pot has its first water in it from the start.
+- Five more command words: CHOP!, FLIP!, TOSS!, WASH! and DRAIN!.
 
 ### Decided: the look
 - **The burger** keeps the size and the place of its draft, on a plate, but not its drawing: the user finds that its layers lack detail, texture and volume (2026-12-27). It is drawn again, seen a little from above, at the plate's own angle (8.B of the sketches). The lettuce is three large leaves with curly edges, each turned its own way, that fit together to make its bed, not one round leaf.
-- **The fried rice** has carrot cubes, peas and omelette flakes spread up to the edge and a small, uneven handful of scallions on top, in a white bowl with a blue traditional Chinese pattern.
+- **The fried rice** has carrot cubes, peas and omelette flakes spread up to the edge, on a slightly uneven mound, and a generous, uneven handful of scallions at its top, in a white bowl with a blue traditional Chinese pattern.
 - **The knife** is a chef's knife, lying on the board with its handle towards us, its point away and its cutting edge on the left.
 - **The board** keeps its draft's size when the stage is upright, and the plate comes below it after the chopping. Sideways it is a little less deep.
 - Everything else follows the kitchen of part 1. The dishes the pet eats on the normal screen keep the style of the other meals: the burger in both hands, like the bought one, and the rice from its blue bowl with chopsticks.

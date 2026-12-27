@@ -3,7 +3,6 @@ import type { CookedStep, PlateOffer, Recipe, RngHolder } from '../../sim';
 import type { Point } from '../../render/sprite';
 import { COOK, SAUCE, STAGE_BLINK_MS, TOSS } from '../constants';
 import type { Orientation } from '../constants';
-import { heldAt } from './gestures';
 import type { Hold, Rub, SlideBack } from './gestures';
 import { backKey, isEnter } from './keyboard';
 import type { KeyboardPlace } from './keyboard';
@@ -220,7 +219,8 @@ export function cookView(play: CookPlay, realNow: number): CookView {
   const cooks = task?.kind === 'wait' && realNow >= p.since;
   let word: CookWord | null = null;
   if (waits === 'pet') word = 'catch';
-  else if (waits && task && task.kind !== 'wait') word = task.word;
+  // Tossed enough: the word leaves the player to it, until the wok is let go.
+  else if (waits && task && task.kind !== 'wait' && !(p.hold && isTossed(p))) word = task.word;
   return {
     phase: p.phase,
     step: p.step,
@@ -277,7 +277,10 @@ export function act(play: CookPlay, what: KitchenItem | 'pet' | 'eat', realNow: 
   const { kind } = taskNow(p)!;
   // A tool only takes strokes.
   if (kind === 'rub') return play;
-  if (kind === 'toss') return isFlying(p, realNow) ? play : toss(p, realNow);
+  if (kind === 'toss') {
+    if (isFlying(p, realNow)) return play;
+    return isTossed(p) ? endTossing(p, realNow) : toss(p, realNow);
+  }
   // The keyboard draws the line by itself.
   const line = sauceNow(q);
   const sauces = line && !isLine(q.sauces[line]) ? { ...q.sauces, [line]: ZIGZAGS[line] } : q.sauces;
@@ -331,15 +334,26 @@ export function tossOf(lift: Lift, y: number, realNow: number): { lift: Lift; to
 
 const isFlying = (p: CookPlay, realNow: number) => p.tossedAt !== null && realNow < p.tossedAt + TOSS.ms;
 
-/** The food flies, unless it already does. It counts when the recipe asks for it: the last toss puts the wok back. */
+/** The food flies, unless it already does. It counts when the recipe asks for it. */
 export function toss(p: CookPlay, realNow: number): CookPlay {
   if (isFlying(p, realNow)) return p;
   const flies = { ...p, tossedAt: realNow };
   const task = p.phase === 'cook' ? taskNow(p) : null;
   if (task?.kind !== 'toss' || realNow < p.since) return flies;
-  if (p.count + 1 < task.times) return { ...flies, count: p.count + 1 };
-  const slide = p.hold ? { item: p.hold.item, from: heldAt(p.hold), startedAt: realNow } : p.slide;
-  return goOn({ ...flies, hold: null, lift: null, slide, onBack: false }, realNow + task.doneMs);
+  return { ...flies, count: Math.min(task.times, p.count + 1) };
+}
+
+/** The recipe asks for tosses, and has them all: the player can go on tossing, or let go. */
+export function isTossed(p: CookPlay): boolean {
+  const task = p.phase === 'cook' ? taskNow(p) : null;
+  return task?.kind === 'toss' && p.count >= task.times;
+}
+
+/** The wok goes back on the stove: once it is tossed, that ends the task. */
+export function endTossing(p: CookPlay, realNow: number): CookPlay {
+  const task = taskNow(p);
+  if (task?.kind !== 'toss' || !isTossed(p)) return p;
+  return goOn({ ...p, hold: null, lift: null, onBack: false }, realNow + task.doneMs);
 }
 
 /** One stroke of a tool. The same play when it isn't its turn. */
@@ -358,7 +372,8 @@ const ON_EAT = 1;
 
 /**
  * A key: Enter or Space does what blinks (a tap or a drag); left and right in turn are the strokes of a tool; at a
- * plate they move between Eat, on the left, and the next item, and they toss the food in the wok. Up and down are the
+ * plate they move between Eat, on the left, and the next item, and they toss the food in the wok, for as long as the
+ * player likes: once it is tossed enough, Enter puts it back. Up and down are the
  * Back button's (`backKey`).
  */
 export function cookKey(play: CookPlay, key: string, realNow: number): CookPlay | 'cancel' {

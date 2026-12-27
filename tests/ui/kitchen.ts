@@ -54,7 +54,7 @@ export function targetBox(onto: Target, o = UP, recipe: Recipe = 'spaghetti'): [
   if (onto === 'serve') return [place.dishes[recipe].serve, SERVE_SIZES[recipe]];
   if (onto === 'dish') return [place.dishes[recipe].dish, DISH_SIZES[recipe]];
   if (onto === 'board') return [place.board, place.boardSize];
-  if (onto === 'bun' || onto === 'cooker') return [place[onto], KITCHEN_SIZES[onto]];
+  if (onto === 'bun' || onto === 'cooker' || onto === 'sink') return [place[onto], KITCHEN_SIZES[onto]];
   return [place.items[onto], KITCHEN_SIZES[onto]];
 }
 export const target = (onto: Target, o = UP, recipe: Recipe = 'spaghetti'): At => {

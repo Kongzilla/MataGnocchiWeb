@@ -24,6 +24,8 @@ const sprite = (id: string): Sprite => {
 };
 const size = (id: string) => [sprite(id).width, sprite(id).height];
 
+const POT = ['water', 'rice', 'cloudy.1', 'cloudy.2', 'washed'].map((id) => `innerPot.${id}`);
+
 describe('the sprites of the kitchen', () => {
   it('have the sizes the layout is made for', () => {
     const ids: [keyof typeof KITCHEN_SIZES, string[]][] = [
@@ -52,12 +54,25 @@ describe('the sprites of the kitchen', () => {
       ['cut', ['cut']],
       ['mustard', ['mustard', 'mustard.pour']],
       ['topBun', ['topBun']],
-      ['cooker', ['cooker.empty', 'cooker.water', 'cooker.rice', 'cooker.closed']],
+      ['cooker', ['cooker.open', 'cooker.closed']],
+      ['innerPot', [...POT, 'innerPot.held']],
+      ['sink', ['sink']],
       ['button', ['button', 'button.on']],
       ['cup', ['cup']],
       [
         'wok',
-        ['wok.empty', 'wok.oil', 'wok.eggs', 'wok.omelette', 'wok.rice', 'wok.fried', 'wok.vegetables', 'wok.mixed'],
+        [
+          'wok.empty',
+          'wok.oil',
+          'wok.eggs',
+          'wok.omelette',
+          'wok.rice',
+          'wok.fried',
+          'wok.vegetables',
+          'wok.mixed',
+          'wok.soy',
+          'wok.golden',
+        ],
       ],
       ['wok', ['wok.pour']],
       ['eggs', ['eggs']],
@@ -66,8 +81,8 @@ describe('the sprites of the kitchen', () => {
       ['lid', ['lid']],
       ['vegetables', ['vegetables']],
       ['scallions', ['scallions', 'scallions.1', 'scallions.2', 'scallions.cut']],
-      ['riceOil', ['riceOil', 'riceOil.pour']],
-      ['soy', ['soy', 'soy.pour']],
+      ['riceOil', ['riceOil']],
+      ['soy', ['soy']],
       ['smallKnife', ['smallKnife']],
       ['leaf', ['leaf.1', 'leaf.2', 'leaf.3']],
       ['bar', ['bar']],
@@ -80,8 +95,10 @@ describe('the sprites of the kitchen', () => {
     // The open burger's leaves reach 8 px above its place.
     for (const id of ['burger.patty', 'burger.cheese', 'burger.tomato', 'burger.lettuce'])
       expect(size(id), id).toEqual([SERVE_SIZES.burger[0], SERVE_SIZES.burger[1] + 8]);
-    for (const id of ['bowl.empty', 'bowl.1', 'bowl.2', 'bowl.3', 'bowl.golden', 'bowl.scallions'])
+    for (const id of ['bowl.empty', 'bowl.1', 'bowl.2', 'bowl.3'])
       expect(size(id), id).toEqual([...DISH_SIZES.friedRice]);
+    // The scallions reach 6 px above it.
+    expect(size('bowl.scallions')).toEqual([DISH_SIZES.friedRice[0], DISH_SIZES.friedRice[1] + 6]);
     for (const row of ['back', 'front'] as const)
       for (const recipe of RECIPES)
         expect(size(`page.${row}.${recipe}`), `${row} ${recipe}`).toEqual([...PAGE_SIZES[row][recipe]]);
@@ -103,14 +120,29 @@ describe('the sprites of the kitchen', () => {
       ['tomato', 'tomato.1', 'tomato.2'],
       ['lettuce', 'lettuce.1', 'lettuce.2'],
       ['patty', 'patty.raw', 'patty.side'],
-      ['cooker.empty', 'cooker.water', 'cooker.rice', 'cooker.closed'],
+      ['cooker.open', 'cooker.closed'],
+      [...POT, 'innerPot.held', 'innerPot.pour'],
+      ['ripple.1', 'ripple.2'],
       ['button', 'button.on'],
-      ['wok.empty', 'wok.oil', 'wok.eggs', 'wok.omelette', 'wok.rice', 'wok.fried', 'wok.vegetables', 'wok.mixed'],
+      [
+        'wok.empty',
+        'wok.oil',
+        'wok.eggs',
+        'wok.omelette',
+        'wok.rice',
+        'wok.fried',
+        'wok.vegetables',
+        'wok.mixed',
+        'wok.soy',
+        'wok.golden',
+      ],
       ['scallions', 'scallions.1', 'scallions.2', 'scallions.cut'],
-      ['bowl.empty', 'bowl.1', 'bowl.2', 'bowl.3', 'bowl.golden'],
+      ['bowl.empty', 'bowl.1', 'bowl.2', 'bowl.3'],
       ['fire.1', 'fire.2'],
+      ['flames.back.1', 'flames.back.2'],
+      ['flames.front.1', 'flames.front.2'],
       ['steam.1', 'steam.2'],
-      ['toss.rice.1', 'toss.rice.2', 'toss.mixed.1', 'toss.mixed.2'],
+      ['toss.rice.1', 'toss.rice.2', 'toss.golden.1', 'toss.golden.2'],
       ['burger.patty', 'burger.cheese', 'burger.tomato', 'burger.lettuce'],
       ['leaf.1', 'leaf.2', 'leaf.3'],
       ['star', 'star.empty'],
@@ -144,6 +176,40 @@ describe('the sprites of the kitchen', () => {
           expect(rows.some((n) => n < y) && rows.some((n) => n > y), `${id} ${i},${j}`).toBe(true);
         });
       });
+  });
+
+  it('the food in the wok lies inside its rim', () => {
+    const [empty, ...full] = [
+      'empty',
+      'oil',
+      'eggs',
+      'omelette',
+      'rice',
+      'fried',
+      'vegetables',
+      'mixed',
+      'soy',
+      'golden',
+    ].map((id) => sprite(`wok.${id}`));
+    const color = (s: Sprite, x: number, y: number) => {
+      const c = s.rows[y]?.[x] ?? '.';
+      return c === '.' ? null : spriteColor(s, c, null);
+    };
+    const light = (x: number, y: number) =>
+      hexToRgba(color(empty!, x, y) ?? '#000000')
+        .slice(0, 3)
+        .every((v) => v > 110);
+    for (const s of full) {
+      let changed = 0;
+      for (let y = 0; y < s.height; y++)
+        for (let x = 0; x < s.width; x++) {
+          if (color(s, x, y) === color(empty!, x, y)) continue;
+          changed++;
+          const rim = Array.from({ length: 28 }, (_, n) => n).filter((n) => light(x, n));
+          expect(rim.some((n) => n < y) && rim.some((n) => n > y), `${s.name} ${x},${y}`).toBe(true);
+        }
+      expect(changed, s.name).toBeGreaterThan(200);
+    }
   });
 
   it('the knife in the hand has the size it is held by', () => {
