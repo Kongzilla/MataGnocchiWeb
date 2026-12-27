@@ -32,6 +32,9 @@ import {
 const patient = (values: Partial<Record<DebugField, number>> = {}): GameState =>
   adult('regular', { money: 20, health: 3, hunger: 2, happiness: 3, hygiene: 3, energy: 3, ...values });
 
+/** What the doctor and the hospital give besides the Health. */
+const OTHERS = { happiness: 0.5, hunger: 0.5, hygiene: 0.5, energy: 0.5 };
+
 describe('5.7 Vitamins', () => {
   it('5 s, 6 coins, +1 Health, then 6 h of cooldown and of protection from the completion', () => {
     const s = patient();
@@ -91,21 +94,39 @@ describe('5.7 Vitamins', () => {
   });
 });
 
+describe('5.7 The doctor and the hospital care for every vital', () => {
+  it.each([
+    ['doctor', { ...OTHERS, health: 2, money: -7 }], // Health 3, cut at 5
+    ['hospital', { ...OTHERS, health: 1 }],
+  ] as const)('%s: +0.5 in the four other vitals', (id, changes) => {
+    const s = patient();
+    expect(completedChanges(perform(s, s.lastSeenAt, id))).toEqual(changes);
+    expect(s.mealHygieneDue).toEqual([]); // not a meal
+  });
+
+  it('the depressive Happiness cap holds, and the Hunger at 5 costs nothing', () => {
+    const s = adult('depressive', { money: 20, health: 2, happiness: 3, hunger: 5, hygiene: 3, energy: 3, fitness: 2 });
+    const events = perform(s, s.lastSeenAt, 'doctor');
+    expect(s.stats).toMatchObject({ happiness: 3, fitness: 2 });
+    expect(events.some((e) => e.type === 'overate')).toBe(false);
+  });
+});
+
 describe('5.7 Hospital', () => {
-  it('40 min, free, +1 Health, 9 h of cooldown from the completion', () => {
+  it('1 h, free, +1 Health and +0.5 in the four other vitals, 9 h of cooldown from the completion', () => {
     const s = patient({ money: 0 });
     const start = s.lastSeenAt;
     const events = perform(s, start, 'hospital');
-    expect(completedChanges(events)).toEqual({ health: 1 });
-    expect(events.find((e) => e.type === 'actionCompleted')).toMatchObject({ at: start + 40 * MINUTE_MS });
-    expect(s.cooldownUntil).toEqual({ hospital: start + 40 * MINUTE_MS + 9 * HOUR_MS });
+    expect(completedChanges(events)).toEqual({ ...OTHERS, health: 1 });
+    expect(events.find((e) => e.type === 'actionCompleted')).toMatchObject({ at: start + HOUR_MS });
+    expect(s.cooldownUntil).toEqual({ hospital: start + 10 * HOUR_MS });
   });
 
   it('is refused at Health 5 with a head shake, allowed at 4.5', () => {
     const full = patient({ health: 5 });
     expect(startAction(full, full.lastSeenAt, 'hospital')).toMatchObject({ reason: 'health-full', headShake: true });
     const hurt = patient({ health: 4.5 });
-    expect(completedChanges(perform(hurt, hurt.lastSeenAt, 'hospital'))).toEqual({ health: 0.5 });
+    expect(completedChanges(perform(hurt, hurt.lastSeenAt, 'hospital'))).toEqual({ ...OTHERS, health: 0.5 });
   });
 
   it('is never refused for being dirty, sad or tired', () => {
@@ -126,7 +147,7 @@ describe('5.7 Hospital', () => {
     const s = patient();
     const start = s.lastSeenAt;
     begin(s, start, 'hospital');
-    cancelAction(s, start + 39 * MINUTE_MS);
+    cancelAction(s, start + 59 * MINUTE_MS);
     expect(s.stats.health).toBe(3);
     expect(s.cooldownUntil).toEqual({});
   });
@@ -134,12 +155,12 @@ describe('5.7 Hospital', () => {
   it('takes the same time at every Happiness, and half under the coffee haste', () => {
     for (const happiness of [1, 3, 5]) {
       const s = patient({ happiness });
-      expect(begin(s, s.lastSeenAt, 'hospital') - s.lastSeenAt, `Happiness ${happiness}`).toBe(40 * MINUTE_MS);
+      expect(begin(s, s.lastSeenAt, 'hospital') - s.lastSeenAt, `Happiness ${happiness}`).toBe(HOUR_MS);
     }
     const s = patient();
     perform(s, s.lastSeenAt, 'coffee');
     const start = s.lastSeenAt;
-    expect(begin(s, start, 'hospital') - start).toBe(20 * MINUTE_MS);
+    expect(begin(s, start, 'hospital') - start).toBe(30 * MINUTE_MS);
   });
 });
 

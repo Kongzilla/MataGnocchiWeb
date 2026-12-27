@@ -1196,6 +1196,16 @@ function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEven
   return c;
 }
 
+/**
+ * What a visit to the doctor or the hospital gives (5.7), after its cure, which frees the capped stat. The Happiness
+ * first: it lifts the Energy cap and the anorexic Hunger's. Ordinary gains: every cap holds, and the Hunger isn't a meal.
+ */
+function careForAll(s: GameState, care: { health: number; others: number }): void {
+  gainHappiness(s, care.others);
+  for (const stat of ['hunger', 'hygiene', 'energy'] as const) changeStat(s, stat, care.others);
+  changeStat(s, 'health', care.health);
+}
+
 function applyActionEffects(s: GameState, a: ActiveAction, at: number, events: SimEvent[], c: Completion): void {
   const type = s.petType;
   const id = a.id;
@@ -1265,7 +1275,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, events: S
     case 'doctor':
       pay(s, -actionCost(s, 'doctor')); // the cakes played (5.7), the same as at the start
       cureIllness(s, 'doctor', at, events);
-      changeStat(s, 'health', DOCTOR.health);
+      careForAll(s, DOCTOR);
       return;
     case 'therapy':
       pay(s, -actionCost(s, 'therapy'));
@@ -1279,7 +1289,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, events: S
       return;
     case 'hospital':
       cureIllness(s, 'hospital', at, events);
-      changeStat(s, 'health', HOSPITAL.health);
+      careForAll(s, HOSPITAL);
       return;
     case 'deskJob':
       // The pay comes first: it uses the Intelligence from before any overdraft.

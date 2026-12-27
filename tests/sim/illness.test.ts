@@ -213,7 +213,7 @@ describe('4.10 While ill, the struck stat can’t go above 3', () => {
     const s = ill('hygiene', { hygiene: 3 });
     perform(s, s.lastSeenAt, 'doctor');
     expect(s.ill).toBeNull();
-    expect(s.stats.hygiene).toBe(3);
+    expect(s.stats.hygiene).toBe(3.5); // the visit's own +0.5
     perform(s, s.lastSeenAt, 'bath');
     expect(s.stats.hygiene).toBe(5);
   });
@@ -364,6 +364,14 @@ describe('5.7 The cure', () => {
     expect(s.timers.illnessLoss).toBeNull();
     expect(events).toContainEqual({ type: 'cured', at: end, by: id });
     expect(completedChanges(events).health).toBe(id === 'doctor' ? 2.5 : 1);
+  });
+
+  it('the cure comes first, so the capped stat gains too', () => {
+    const s = ill('hunger', { hunger: 5, health: 2 }); // cut to 3 by the illness
+    begin(s, s.lastSeenAt, 'doctor');
+    setStats(s, { hunger: 3 });
+    advanceTo(s, s.action!.endsAt);
+    expect(s.stats.hunger).toBe(3.5);
   });
 
   it('a cancelled visit doesn’t cure', () => {

@@ -432,12 +432,14 @@ export const BOARD_GAME = {
  * Healing (5.7). Doctor and hospital are refused at Health 5, therapy at Happiness 5. The doctor's
  * price follows the birthday cakes that have played (8.5), not the age in years: `costByAgeStep` holds it before
  * the adult cake, from it, and from the old one. Checked at the start and charged at completion.
+ * `others`: what a completed visit also gives in each of the four other vitals, the hospital's too.
  */
 export const DOCTOR = {
   durationMs: 13 * MINUTE_MS,
   costByAgeStep: [6, 7, 9],
   cooldownMs: 4 * HOUR_MS,
   health: 2.5,
+  others: 0.5,
 } as const;
 /** The action queue (5.1): one action can wait from the adult cake, a second from this Intelligence. */
 export const QUEUE = { secondSlotIntelligence: 4 } as const;
@@ -480,7 +482,7 @@ export const ILLNESS = {
   immuneMs: 6 * HOUR_MS,
 } as const;
 /** Hospital (5.7): the free way to heal, slow. */
-export const HOSPITAL = { durationMs: 40 * MINUTE_MS, cooldownMs: 9 * HOUR_MS, health: 1 } as const;
+export const HOSPITAL = { durationMs: HOUR_MS, cooldownMs: 9 * HOUR_MS, health: 1, others: 0.5 } as const;
 
 /*
  * Outings (5.9): paid treats, from the adult cake. A pair is a random range: the lowest and the highest

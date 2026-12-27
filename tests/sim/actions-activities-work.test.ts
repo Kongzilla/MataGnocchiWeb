@@ -604,8 +604,11 @@ describe('5.6 Go for a walk', () => {
 });
 
 describe('5.7 Healing', () => {
-  it('doctor: 13 min, 6 coins, 4 h cooldown, +2.5 Health', () => {
-    check(pet('regular', { money: 6 }), 'doctor', 13, 4, { health: 2.5, money: -6 });
+  /** What the doctor gives besides the Health. */
+  const OTHERS = { happiness: 0.5, hunger: 0.5, hygiene: 0.5, energy: 0.5 };
+
+  it('doctor: 13 min, 6 coins, 4 h cooldown, +2.5 Health and +0.5 in the four other vitals', () => {
+    check(pet('regular', { money: 6 }), 'doctor', 13, 4, { ...OTHERS, health: 2.5, money: -6 });
   });
 
   it('doctor: 6 coins, 7 from the adult birthday cake, 9 from the old one', () => {
@@ -620,6 +623,7 @@ describe('5.7 Healing', () => {
       const s = petWithCakes('regular', cakes, { money: 10, age });
       expect(actionCost(s, 'doctor'), `age ${age}, ${cakes} cakes`).toBe(cost);
       expect(completedChanges(perform(s, at(s, 1), 'doctor')), `age ${age}, ${cakes} cakes`).toEqual({
+        ...OTHERS,
         health: 2.5,
         money: -cost,
       });
