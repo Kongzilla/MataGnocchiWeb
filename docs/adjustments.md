@@ -93,10 +93,10 @@ Never on a dead pet. The 12 extra years stay out, since the game never mentions 
   - So 3 columns on a computer and on the tallest phones (412×830, 412×915, 430×932), and 4 on the others, most iPhones included (390×763 has 271 px), and on a phone held sideways.
 - **"YAY!" in the board games** (9.8): the pet plays its happy reaction (hops, eyes shut, sparkles) for the 2 s of the word, in all four games. Today it stands still. "AWW" doesn't change.
 - **Link preview** (9.6): the big pet stays in the middle. The two minigames are on a diagonal. The description and the icons don't change.
-  - Top left: the finished spaghetti in the upright kitchen, with the happy pet behind it, of the regular type (the hyperphagic cheek clashes with the smile).
+  - Top left: the finished spaghetti in the upright kitchen, with a hyperphagic pet behind it, smiling and blushing: the face it has once its happy animation is over.
   - Bottom left: busking.
   - Top right: drinks at night, with two friends of different types and three different drinks.
-  - Bottom right: rock paper scissors, a round the pet has just lost: the player's card beats its own, and it is sad, a tear on its cheek. Of the depressive type, whose sad eyebrows show (call).
+  - Bottom right: rock paper scissors, a round the pet has just lost: the player's card beats its own, and it is sad, a tear on its cheek. Of the active type (the pale depressive one was refused).
 - Messaging apps keep an old preview for some days.
 
 ## Left to the builder
