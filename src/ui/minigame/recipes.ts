@@ -11,6 +11,7 @@ export type KitchenItem =
   | 'pot'
   | 'knob'
   | 'can'
+  | 'salt'
   | 'spoon'
   | 'pan'
   | 'grater'
@@ -64,9 +65,9 @@ export type CookWord =
 export type Target = 'pot' | 'pan' | 'bun' | 'board' | 'cooker' | 'sink' | 'wok' | 'serve' | 'dish';
 /**
  * Where an item waits when it isn't at home: put there by the gesture before, `rolling` away from the board, or the
- * ketchup's second place, `besideMustard`, or the jug's, `besideSink`.
+ * ketchup's second place, `besideMustard`, or the jug's, `besideSink`. The spoon is in the pan, or `inPot`.
  */
-export type Place = 'overPan' | 'overPlate' | 'onBoard' | 'rolling' | 'besideMustard' | 'besideSink';
+export type Place = 'overPan' | 'overPlate' | 'onBoard' | 'rolling' | 'besideMustard' | 'besideSink' | 'inPot';
 
 /**
  * `id`: its name in its step. `surprise`: the recipe's own, skipped when it wasn't drawn. `from`: where the item is,
@@ -84,7 +85,7 @@ export type Task = { id: string; surprise?: true } & (
       betweenMs?: number;
     }
   | { kind: 'drag'; item: KitchenItem; from?: Place; onto: Target; word: CookWord; times: number; doneMs: number }
-  | { kind: 'rub'; item: KitchenItem; word: CookWord; strokes: number; doneMs: number }
+  | { kind: 'rub'; item: KitchenItem; from?: Place; word: CookWord; strokes: number; doneMs: number }
   /** Held, and moved up quickly: each time counts, in one hold or several. */
   | { kind: 'toss'; item: 'wok'; word: CookWord; times: number; doneMs: number }
   /** Ends by itself. */
@@ -101,15 +102,18 @@ const SPAGHETTI: RecipeSteps = [
     { id: 'water', kind: 'drag', item: 'jug', onto: 'pot', word: 'pour', times: 1, doneMs: POUR_MS },
     { id: 'heat', kind: 'tap', item: 'knob', word: 'heat', times: 1, doneMs: HEAT_MS },
     { id: 'pasta', kind: 'drag', item: 'pasta', onto: 'pot', word: 'add', times: 1, doneMs: DONE_MS },
+    { id: 'stir', kind: 'rub', item: 'spoon', from: 'inPot', word: 'stir', strokes: STROKES, doneMs: DONE_MS },
     { id: 'boil', kind: 'wait', ms: COOK_MS / 2 },
     { id: 'boilOver', surprise: true, kind: 'tap', item: 'knob', word: 'save', times: 1, doneMs: 0 },
     { id: 'boilOn', kind: 'wait', ms: COOK_MS / 2 },
+    { id: 'drain', kind: 'drag', item: 'pot', onto: 'sink', word: 'drain', times: 1, doneMs: POUR_MS },
     { id: 'serve', kind: 'drag', item: 'pot', onto: 'serve', word: 'serve', times: 1, doneMs: POUR_MS },
   ],
   [
     { id: 'can', kind: 'drag', item: 'can', onto: 'pan', word: 'add', times: 1, doneMs: 0 },
     { id: 'open', kind: 'tap', item: 'can', from: 'overPan', word: 'open', times: 1, doneMs: POUR_MS },
     { id: 'heat', kind: 'tap', item: 'knob', word: 'heat', times: 1, doneMs: HEAT_MS },
+    { id: 'salt', kind: 'drag', item: 'salt', onto: 'pan', word: 'add', times: 1, doneMs: POUR_MS },
     { id: 'stir', kind: 'rub', item: 'spoon', word: 'stir', strokes: STROKES, doneMs: DONE_MS },
     { id: 'simmer', kind: 'wait', ms: COOK_MS },
     { id: 'pour', kind: 'drag', item: 'pan', onto: 'serve', word: 'pour', times: 1, doneMs: POUR_MS },

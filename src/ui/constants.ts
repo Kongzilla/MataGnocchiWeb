@@ -437,8 +437,8 @@ export const TOSS = { upPx: 8, withinMs: 150, ms: 500 } as const;
 export const STAR_SHINE = { afterMs: 400, sweepMs: 1400, everyMs: 3000, width: 3 } as const;
 /** How far the spoon in the hand moves from its place, sideways and up or down, in stage pixels. */
 export const TOOL_REACH: Point = [14, 6];
-/** The same for the ripple of the hand that washes the rice, from the middle of the pot. */
-export const WASH_REACH: Point = [11, 3];
+/** The same in a pot, whose mouth is smaller: the hand that washes the rice, and the spoon in the pasta. */
+export const POT_REACH: Point = [11, 3];
 /** The size of each thing of the kitchen, in stage pixels. The pet's is from its hat to the food. */
 export const KITCHEN_SIZES = {
   hob: [76, 62],
@@ -451,6 +451,7 @@ export const KITCHEN_SIZES = {
   jug: [24, 32],
   pasta: [14, 44],
   can: [24, 38],
+  salt: [16, 28],
   grater: [22, 38],
   parmesan: [24, 18],
   basil: [30, 34],
@@ -567,6 +568,9 @@ export const KITCHEN_LAYOUT: Readonly<
       /** The can and the grater once they have been dragged there, in the middle of the pan and of the plate. */
       overPan: Point;
       overPlate: Point;
+      /** The spaghetti's: the spoon in the pot, and the sink, beside the stove. */
+      inPot: Point;
+      sinkByHob: Point;
       /** The burger's: the bottom bun, the board with its size, the knife, what is chopped, and where the tomato stops. */
       bun: Point;
       board: Point;
@@ -607,6 +611,7 @@ export const KITCHEN_LAYOUT: Readonly<
       innerPot: [34, 95],
       pasta: [22, 158],
       can: [82, 164],
+      salt: [34, 170],
       grater: [82, 164],
       parmesan: [84, 170],
       basil: [22, 158],
@@ -640,6 +645,8 @@ export const KITCHEN_LAYOUT: Readonly<
     ],
     overPan: [48, 82],
     overPlate: [49, 69],
+    inPot: [56, 76],
+    sinkByHob: [27, 152],
     bun: [8, 176],
     board: [8, 83],
     boardSize: [103, 74],
@@ -699,6 +706,7 @@ export const KITCHEN_LAYOUT: Readonly<
       innerPot: [20, 65],
       pasta: [106, 64],
       can: [172, 76],
+      salt: [134, 82],
       grater: [172, 76],
       parmesan: [170, 82],
       basil: [106, 64],
@@ -732,6 +740,8 @@ export const KITCHEN_LAYOUT: Readonly<
     ],
     overPan: [36, 52],
     overPlate: [44, 44],
+    inPot: [44, 44],
+    sinkByHob: [100, 60],
     bun: [96, 92],
     board: [4, 53],
     boardSize: [103, 62],

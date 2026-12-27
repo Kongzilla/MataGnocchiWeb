@@ -32,10 +32,11 @@ describe('the sprites of the kitchen', () => {
       ['hob', ['hob.upright', 'hob.sideways']],
       ['burner', ['burner.off', 'burner.on.1', 'burner.on.2']],
       ['knob', ['knob', 'knob.on']],
-      ['pot', ['pot.empty', 'pot.water', 'pot.pasta', 'pot.foam', 'pot.pour']],
+      ['pot', ['pot.empty', 'pot.water', 'pot.bundle', 'pot.pasta', 'pot.foam', 'pot.drained', 'pot.pour']],
       ['fryingPan', ['fryingPan']],
       ['pan', ['pan.empty', 'pan.sauce', 'pan.pour']],
-      ['spoon', ['spoon']],
+      ['spoon', ['spoon', 'spoon.water']],
+      ['salt', ['salt']],
       ['jug', ['jug']],
       ['pasta', ['pasta']],
       ['can', ['can']],
@@ -110,7 +111,8 @@ describe('the sprites of the kitchen', () => {
     for (const ids of [
       ['burner.off', 'burner.on.1', 'burner.on.2'],
       ['knob', 'knob.on'],
-      ['pot.empty', 'pot.water', 'pot.pasta', 'pot.foam', 'pot.pour'],
+      ['pot.empty', 'pot.water', 'pot.bundle', 'pot.pasta', 'pot.foam', 'pot.drained', 'pot.pour'],
+      ['stream.salt.1', 'stream.salt.2'],
       ['pan.empty', 'pan.sauce', 'pan.pour'],
       ['plate.empty', 'plate.pasta', 'plate.sauce'],
       ['boil.1', 'boil.2'],
@@ -287,6 +289,8 @@ describe('the sprites of the kitchen', () => {
       'chop',
       'flip',
       'toss',
+      'wash',
+      'drain',
     ]) {
       const [width, height] = size(`word.${word}`);
       expect(height, word).toBe(17);

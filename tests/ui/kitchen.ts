@@ -2,7 +2,7 @@ import type { CookedStep, PlateOffer, Recipe } from '../../src/sim';
 import { DISH_SIZES, KITCHEN_LAYOUT, KITCHEN_SIZES, SAUCE, SERVE_SIZES } from '../../src/ui/constants';
 import { cookView, settle, startCooking, tasksOf } from '../../src/ui/minigame/cooking';
 import type { CookPlay } from '../../src/ui/minigame/cooking';
-import { itemAt, kitchenHold, kitchenTap, petEatsAt } from '../../src/ui/minigame/kitchenHands';
+import { itemAt, kitchenHold, kitchenTap, petEatsAt, sinkAt } from '../../src/ui/minigame/kitchenHands';
 import { RECIPE_STEPS } from '../../src/ui/minigame/recipes';
 import type { KitchenItem, Target } from '../../src/ui/minigame/recipes';
 import { layoutOf } from './stage';
@@ -54,7 +54,8 @@ export function targetBox(onto: Target, o = UP, recipe: Recipe = 'spaghetti'): [
   if (onto === 'serve') return [place.dishes[recipe].serve, SERVE_SIZES[recipe]];
   if (onto === 'dish') return [place.dishes[recipe].dish, DISH_SIZES[recipe]];
   if (onto === 'board') return [place.board, place.boardSize];
-  if (onto === 'bun' || onto === 'cooker' || onto === 'sink') return [place[onto], KITCHEN_SIZES[onto]];
+  if (onto === 'sink') return [sinkAt(recipe, o.orientation), KITCHEN_SIZES.sink];
+  if (onto === 'bun' || onto === 'cooker') return [place[onto], KITCHEN_SIZES[onto]];
   return [place.items[onto], KITCHEN_SIZES[onto]];
 }
 export const target = (onto: Target, o = UP, recipe: Recipe = 'spaghetti'): At => {
@@ -138,7 +139,7 @@ export function gesture(play: CookPlay, t: number, o = UP): CookPlay {
   if (now.kind === 'toss') return shake(play, now.times, t, o);
   if (now.kind === 'drag') return drag(play, waiting(play, t, o), target(now.onto, o, play.recipe), t, o);
   if (waits === 'parmesan') return grate(play, now.kind === 'rub' ? now.strokes : 0, t, o);
-  if (now.kind === 'rub') return rub(play, middle(waits, o), now.strokes, t, o);
+  if (now.kind === 'rub') return rub(play, waiting(play, t, o), now.strokes, t, o);
   return tap(play, waiting(play, t, o), t, o);
 }
 /** Plays on until `stop`, and how many gestures it took. */
@@ -153,6 +154,11 @@ export function cookUntil(play: CookPlay, stop: (p: CookPlay, t: number) => bool
   }
   throw new Error('never got there');
 }
+/** The spoon waits: in the pot at step 1, in the pan at step 2. */
+export const atSpoon = (step: CookedStep) => (p: CookPlay, t: number) => {
+  const v = cookView(p, t);
+  return v.waits === 'spoon' && v.step === step;
+};
 export const atPlate = (step: CookedStep) => (p: CookPlay, t: number) => {
   const v = cookView(p, t);
   return v.phase === 'plate' && v.step === step;

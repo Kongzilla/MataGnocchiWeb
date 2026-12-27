@@ -1,14 +1,19 @@
 import type { Point } from '../../render/sprite';
-import { COOK, DISH_SIZES, KITCHEN_SIZES } from '../constants';
+import { COOK, DISH_SIZES, KITCHEN_SIZES, RECIPE } from '../constants';
 import type { ScreenCommand } from '../scene';
 import { gratesFreely } from './cooking';
 import type { Bench, RecipeScene } from './kitchenBench';
-import { leafAt, leavesLeft } from './kitchenHands';
+import { leafAt, leavesLeft, sinkAt } from './kitchenHands';
 
 // The picture of the spaghetti al pomodoro (milestone 12): the pot, the pan, then the plate being finished.
 
 /** The bottle of oil is held this far above the plate, so its thin stream shows. */
 const OIL_ABOVE = 32;
+/** The same for the shaker of salt above the pan, and for the pot above the sink's far edge. */
+const SALT_ABOVE = 24;
+const DRAINED_ABOVE = 18;
+/** After so many strokes, the pasta has come loose, or the salt is stirred in. */
+const STIRRED = RECIPE.strokes / 2;
 /** Where each leaf of basil falls on the plate, from the plate's corner. */
 const LEAVES_ON_PLATE: readonly Point[] = [
   [35, 6],
@@ -32,13 +37,26 @@ const plate = ({ put }: Bench, food: string, [x, y]: Point) => [
 ];
 
 function pasta(b: Bench): ScreenCommand[] {
-  const { view, place, dishes, done, item } = b;
+  const { p, view, orientation, place, dishes, done, item, put } = b;
   const { result } = view;
-  const out = b.hob(done('heat'));
-  const pot = view.surprise ? 'foam' : !done('water') ? 'empty' : !done('pasta') ? 'water' : 'pasta';
+  // The stove goes off by itself once the pasta is cooked.
+  const on = done('heat') && !done('boilOn');
+  const out = b.hob(on);
+  const loose = done('stir') || (view.now === 'stir' && p.count >= STIRRED);
+  const inside = !done('water') ? 'empty' : !done('pasta') ? 'water' : !loose ? 'bundle' : 'pasta';
+  const drains = result === 'pot' && !done('serve');
+  const sink = sinkAt(p.recipe, orientation);
+  // There once the jug and the pasta have left it room, and gone once it has been used.
+  if (done('pasta') && (!done('drain') || drains)) out.push(put('sink', sink));
   if (b.serves) out.push(...plate(b, 'empty', dishes.serve));
-  if (result === 'pot') out.push(...plate(b, 'pasta', dishes.serve), b.over('pot.pour', dishes.serve, PLATE_WIDTH));
-  else out.push(...item('pot', `pot.${pot}`), ...(done('heat') ? b.bubbles('pot', 'boil', [8, 8]) : []));
+  if (drains) out.push(...b.pours('pot.drain', 'stream.pasta', sink, KITCHEN_SIZES.sink[0], DRAINED_ABOVE));
+  else if (result === 'pot') {
+    out.push(...plate(b, 'pasta', dishes.serve), b.over('pot.pour', dishes.serve, PLATE_WIDTH));
+  } else {
+    out.push(...item('pot', `pot.${view.surprise ? 'foam' : done('drain') ? 'drained' : inside}`));
+    if (on) out.push(...b.bubbles('pot', 'boil', [8, 8]));
+  }
+  if (view.now === 'stir' && result === null) out.push(...b.stirs('spoon', 'spoon.water'));
   if (!done('water')) out.push(...item('jug'));
   if (!done('pasta')) out.push(...item('pasta'));
   if (result === 'jug') out.push(...b.pours('jug.pour', 'stream.water', place.items.pot, KITCHEN_SIZES.pot[0]));
@@ -46,17 +64,22 @@ function pasta(b: Bench): ScreenCommand[] {
 }
 
 function sauce(b: Bench): ScreenCommand[] {
-  const { view, place, dishes, done, item } = b;
+  const { p, view, place, dishes, done, item, put } = b;
   const { result } = view;
   const out = b.hob(done('heat'));
   if (b.serves) out.push(...plate(b, 'pasta', dishes.serve));
   if (result === 'pan') out.push(...plate(b, 'sauce', dishes.serve), b.over('pan.pour', dishes.serve, PLATE_WIDTH));
   else {
     out.push(...item('pan', `pan.${done('open') ? 'sauce' : 'empty'}`));
+    if (done('salt') && !done('stir') && p.count < STIRRED) out.push(put('salt.grains', place.items.pan));
     if (done('heat')) out.push(...b.bubbles('pan', 'simmer', [8, 6]));
   }
   if (!done('open')) out.push(...item('can', 'can', done('can') ? place.overPan : place.items.can));
   if (result === 'can') out.push(...b.pours('can.pour', 'stream.sauce', place.items.pan, KITCHEN_SIZES.pan[0]));
+  if (!done('salt')) out.push(...item('salt'));
+  if (result === 'salt') {
+    out.push(...b.pours('salt.pour', `stream.salt.${b.frame}`, place.items.pan, KITCHEN_SIZES.pan[0], SALT_ABOVE));
+  }
   if (view.now === 'stir' && result === null) out.push(...b.stirs('spoon'));
   return out;
 }

@@ -31,6 +31,7 @@ const SHADOWS: Readonly<Partial<Record<KitchenItem, readonly [string, Point]>>> 
   pot: ['pot', [7, 31]],
   pan: ['pot', [7, 18]],
   can: ['standing', [2, 32]],
+  salt: ['small', [1, 23]],
   grater: ['standing', [1, 32]],
   parmesan: ['small', [5, 13]],
   oil: ['small', [1, 33]],
@@ -59,6 +60,9 @@ const SHADOWS: Readonly<Partial<Record<KitchenItem, readonly [string, Point]>>> 
 const STREAM_FROM: Readonly<Record<string, Point>> = {
   'stream.water': [-1, 14],
   'stream.sauce': [2, 18],
+  'stream.pasta': [13, 44],
+  'stream.salt.1': [1, 22],
+  'stream.salt.2': [1, 22],
   'stream.oil': [1, 24],
   'stream.riceOil': [1, 24],
   'stream.soy': [1, 24],
@@ -101,8 +105,8 @@ export interface Bench {
    * seen from above, with its shadow.
    */
   knife(id: string, home: Point, cut: Point, chops: boolean): ScreenCommand[];
-  /** The spoon or the spatula in what it stirs: from the keyboard, it goes from side to side. */
-  stirs(tool: 'spoon' | 'spatula'): ScreenCommand[];
+  /** The spoon or the spatula in what it stirs, as the picture `id`: from the keyboard, it goes from side to side. */
+  stirs(tool: 'spoon' | 'spatula', id?: string): ScreenCommand[];
   /** Where an item is on its way back to its place; null once it is home, though the play still holds its slide. */
   slidTo(name: KitchenItem, home: Point): Point | null;
   /** Turned over a target, its middle on the target's far edge, or `aside` of it, or `above` it. */
@@ -186,10 +190,10 @@ export function bench(p: CookPlay, view: CookView, draw: StageDraw, hold: Hold |
       const slid = p.knife.slide && slideAt(p.knife.slide, [home[0] + lying, home[1]], realNow);
       return slid ? inTheHand(slid) : [put(id, home)];
     },
-    stirs(tool) {
-      if (hold?.item === tool || !p.lastRubKey) return item(tool);
-      const [x, y] = place.items[tool];
-      return thing(tool, put(tool, [x + (p.lastRubKey === 'ArrowLeft' ? -KEY_STROKE : KEY_STROKE), y]));
+    stirs(tool, id = tool) {
+      if (hold?.item === tool || !p.lastRubKey) return item(tool, id);
+      const [x, y] = itemAt(p, tool, orientation, realNow);
+      return thing(tool, put(id, [x + (p.lastRubKey === 'ArrowLeft' ? -KEY_STROKE : KEY_STROKE), y]));
     },
     pours(id, stream, onto, width, above) {
       const tipped = over(id, onto, width, ASIDE, above);

@@ -526,8 +526,12 @@ describe('what waits for the player', () => {
 });
 
 describe('the stove', () => {
-  const heating = (o: Orientation, waits: string) =>
-    cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), (q, now) => cookView(q, now).waits === waits, layoutOf(o));
+  const heating = (o: Orientation, waits: string, step = 1) =>
+    cookUntil(
+      startCooking(CALM, 0, YOUNG, 'spaghetti'),
+      (q, now) => cookView(q, now).waits === waits && cookView(q, now).step === step,
+      layoutOf(o),
+    );
 
   it.each(ORIENTATIONS)('turned on: the knob turns, the flame flickers and the water bubbles, %s', (o) => {
     const cold = heating(o, 'knob');
@@ -542,7 +546,7 @@ describe('the stove', () => {
       );
   });
 
-  it.each(ORIENTATIONS)('bubbles on after a missed drop or a few strokes, not while the pot slides home, %s', (o) => {
+  it.each(ORIENTATIONS)('bubbles on after a missed drop or a few strokes, not while the pan slides home, %s', (o) => {
     const layout = layoutOf(o);
     const bubbles = (p: CookPlay, t: number) =>
       [...names(draw(p, t, o))].some((n) => /^cooking\.(boil|simmer)\./.test(n));
@@ -550,22 +554,22 @@ describe('the stove', () => {
     const pasta = heating(o, 'pasta');
     const missed = drag(pasta.p, middle('pasta', layout), beside, pasta.t, layout);
     const spoon = heating(o, 'spoon');
-    const stirred = rub(spoon.p, middle('spoon', layout), 3, spoon.t, layout);
-    const pot = heating(o, 'pot');
-    const spilled = drag(pot.p, middle('pot', layout), beside, pot.t, layout);
+    const stirred = rub(spoon.p, waiting(spoon.p, spoon.t, layout), 3, spoon.t, layout);
+    const pan = heating(o, 'pan', 2);
+    const spilled = drag(pan.p, middle('pan', layout), beside, pan.t, layout);
     for (const [p, t] of [
       [missed, pasta.t],
       [stirred, spoon.t],
-      [spilled, pot.t],
+      [spilled, pan.t],
     ] as const) {
       expect(p.slide).not.toBeNull();
       expect(bubbles(p, t + 1000)).toBe(true);
     }
-    expect(bubbles(spilled, pot.t + DRAG.slideBackMs / 2)).toBe(false);
+    expect(bubbles(spilled, pan.t + DRAG.slideBackMs / 2)).toBe(false);
   });
 
   it.each(['pot', 'pan'] as const)('its bubbles stay on what cooks in the %s, over its whole surface', (cooker) => {
-    const { p, t } = heating('upright', cooker === 'pot' ? 'pasta' : 'spoon');
+    const { p, t } = cooker === 'pot' ? heating('upright', 'pasta') : heating('upright', 'spoon', 2);
     const [x, y] = KITCHEN_LAYOUT.upright.items[cooker];
     const colors = (id: string) => {
       const s = LIBRARY.get(`cooking.${id}`)!;
@@ -586,6 +590,105 @@ describe('the stove', () => {
       const behind = bubbles.filter((px) => Number(px.split(',')[1]) < middleRow).length;
       expect(behind / bubbles.length).toBeGreaterThan(0.2);
     }
+  });
+});
+
+describe('the pasta, stirred, then drained (5.3)', () => {
+  const at = (id: string, step: 1 | 2, o: Orientation) =>
+    cookUntil(
+      cook('spaghetti'),
+      (q, now) => cookView(q, now).step === step && cookView(q, now).now === id,
+      layoutOf(o),
+    );
+  const seen = (p: CookPlay, t: number, o: Orientation) => [...names(draw(p, t, o))];
+
+  it.each(ORIENTATIONS)('goes in as a bundle, which the spoon loosens, %s', (o) => {
+    const l = layoutOf(o);
+    const { p, t } = at('stir', 1, o);
+    expect(seen(p, t, o)).toEqual(
+      expect.arrayContaining(['cooking.pot.bundle', 'cooking.spoon.water', 'cooking.sink']),
+    );
+    const half = rub(p, waiting(p, t, l), 3, t, l);
+    expect(seen(half, t + 1000, o)).toContain('cooking.pot.pasta');
+    expect(seen(gesture(p, t, l), t + 100, o)).not.toContain('cooking.spoon.water');
+  });
+
+  it.each(ORIENTATIONS)('the spoon stands in what it stirs, as far as it goes, %s', (o) => {
+    const l = layoutOf(o);
+    for (const [step, cooker] of [
+      [1, 'pot'],
+      [2, 'pan'],
+    ] as const) {
+      const { p, t } = cookUntil(
+        cook('spaghetti'),
+        (q, now) => cookView(q, now).waits === 'spoon' && cookView(q, now).step === step,
+        l,
+      );
+      const [x, y] = waiting(p, t, l);
+      const [left, top] = KITCHEN_LAYOUT[o].items[cooker];
+      // In the pot, its end never reaches the rim, even in a corner.
+      if (step === 1) {
+        for (const [dx, dy] of [
+          [-40, -40],
+          [40, -40],
+          [-40, 40],
+          [40, 40],
+        ] as const) {
+          const spoon = draw(move(down(p, [x, y], t, l), [x + dx, y + dy], t, l), t, o).find(named('cooking.spoon'))!;
+          const [endX, endY] = [spoon.x + 4 - (left + 27), spoon.y + 24 - (top + 12)];
+          expect(Math.hypot(endX / 19, endY / 7), `${dx} ${dy}`).toBeLessThan(1);
+        }
+      }
+      for (const dx of [-40, 0, 40]) {
+        const spoon = draw(move(down(p, [x, y], t, l), [x + dx, y], t, l), t, o).find(named('cooking.spoon'))!;
+        expect(spoon.x, `${step} ${dx}`).toBeGreaterThan(left + 4);
+        expect(spoon.x + spoon.sprite.width, `${step} ${dx}`).toBeLessThan(left + KITCHEN_SIZES[cooker][0] - 4);
+      }
+    }
+  });
+
+  it.each(ORIENTATIONS)('the stove goes off, and its water falls in the sink, which then goes, %s', (o) => {
+    const l = layoutOf(o);
+    const { p, t } = at('drain', 1, o);
+    const before = seen(p, t, o);
+    expect(before).toEqual(
+      expect.arrayContaining(['cooking.burner.off', 'cooking.knob', 'cooking.sink', 'cooking.pot.pasta']),
+    );
+    expect(before.filter((n) => /boil|plate/.test(n))).toEqual([]);
+    // The hob, the sink and what is left on the worktop don't touch.
+    const things = [named('cooking.hob'), named('cooking.sink')].map((is) => painted(draw(p, t, o).filter(is)));
+    expect([...things[0]!].filter((px) => things[1]!.has(px))).toEqual([]);
+    const drained = gesture(p, t, l);
+    const commands = draw(drained, t + 100, o);
+    const one = (id: string) => commands.find((c) => c.sprite.name === `cooking.${id}`)!;
+    const [basin, stream] = [one('sink'), one('stream.pasta')];
+    const foot = stream.y + stream.sprite.height;
+    expect(one('pot.drain')).toBeDefined();
+    expect(stream.x).toBeGreaterThan(basin.x + 8);
+    expect(stream.x + stream.sprite.width).toBeLessThan(basin.x + basin.sprite.width - 8);
+    expect(foot).toBeGreaterThan(basin.y + 25);
+    expect(foot).toBeLessThan(basin.y + basin.sprite.height - 4);
+    const next = ready(drained, t);
+    const after = seen(drained, next, o);
+    expect(after).toEqual(expect.arrayContaining(['cooking.pot.drained', 'cooking.plate.empty', 'cooking.word.serve']));
+    expect(after).not.toContain('cooking.sink');
+  });
+
+  it.each(ORIENTATIONS)('the salt falls on the sauce, and stays on it until it is stirred in, %s', (o) => {
+    const l = layoutOf(o);
+    const { p, t } = at('salt', 2, o);
+    expect(seen(p, t, o)).not.toContain('cooking.salt.grains');
+    const salted = gesture(p, t, l);
+    const commands = draw(salted, t + 100, o);
+    const pan = commands.find(named('cooking.pan.sauce'))!;
+    const middleX = pan.x + pan.sprite.width / 2;
+    const fall = commands.find(named('cooking.stream.salt'))!;
+    expect(Math.abs(fall.x + fall.sprite.width / 2 - middleX)).toBeLessThanOrEqual(8);
+    const sauce = painted([pan]);
+    expect([...painted(commands.filter(named('cooking.salt.grains')))].filter((px) => !sauce.has(px))).toEqual([]);
+    const next = ready(salted, t);
+    expect(seen(salted, next, o)).toContain('cooking.salt.grains');
+    expect(seen(rub(salted, waiting(salted, next, l), 3, next, l), next, o)).not.toContain('cooking.salt.grains');
   });
 });
 

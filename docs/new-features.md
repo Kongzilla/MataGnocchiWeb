@@ -45,7 +45,7 @@ Agreed with the user on 2026-12-26, its open points on 2026-12-27. Part 1 is in 
 - **The save** goes to version 35: the dish wanted, and when the last craving was met. An old save gets a craving at its next visit.
 
 ### Decided: the recipes
-T: tap, D: drag onto a target, L: draw a line of sauce, R: rub back and forth, always 6 strokes, S: toss the wok, twice at least. **×3** is three gestures. The spaghetti has 15. The user tried them in plain shapes on 2026-12-27 and asked for the flip, the third chops, the lines of ketchup, the tosses and the soy sauce: the burger and the rice felt short beside the spaghetti.
+T: tap, D: drag onto a target, L: draw a line of sauce, R: rub back and forth, always 6 strokes, S: toss the wok, twice at least. **×3** is three gestures. The spaghetti has 18: it had 15, and felt too easy beside the other two once they were done, so on 2026-12-27 the user added stirring the pasta, draining it over the sink, and salt in the sauce before it is stirred. The user tried them in plain shapes on 2026-12-27 and asked for the flip, the third chops, the lines of ketchup, the tosses and the soy sauce: the burger and the rice felt short beside the spaghetti.
 
 | Step | Burger (19) | Fried rice (21) |
 |---|---|---|

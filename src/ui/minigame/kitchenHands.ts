@@ -1,16 +1,17 @@
 import type { Point } from '../../render/sprite';
+import type { Recipe } from '../../sim';
 import {
   DISH_SIZES,
   KITCHEN_LAYOUT,
   KITCHEN_SIZES,
   KNIFE,
+  POT_REACH,
   RECIPE,
   ROLL,
   SERVE_SIZES,
   STAGE_SIZE,
   TOOL_REACH,
   TOSS,
-  WASH_REACH,
 } from '../constants';
 import type { Orientation } from '../constants';
 import {
@@ -53,7 +54,7 @@ export function itemAt(play: CookPlay, item: KitchenItem, orientation: Orientati
   const place = KITCHEN_LAYOUT[orientation];
   const p = settle(play, realNow);
   const task = taskNow(p);
-  const from = task && (task.kind === 'tap' || task.kind === 'drag') && task.item === item ? task.from : undefined;
+  const from = task && task.kind !== 'wait' && task.kind !== 'toss' && task.item === item ? task.from : undefined;
   if (!from) return place.items[item];
   if (from !== 'rolling') return place[from];
   const far = Math.max(0, Math.min(1, (realNow - p.since) / ROLL.ms));
@@ -74,12 +75,21 @@ export function rollFrame(p: CookPlay, orientation: Orientation, realNow: number
 }
 
 /** What the thin tools stir in: a press anywhere on it takes them too. */
-const STIRRED_IN: Readonly<Partial<Record<KitchenItem, 'pan' | 'wok'>>> = { spoon: 'pan', spatula: 'wok' };
+function stirredIn(play: CookPlay, item: KitchenItem, realNow: number): 'pot' | 'pan' | 'wok' | null {
+  if (item === 'spatula') return 'wok';
+  if (item !== 'spoon') return null;
+  const task = taskNow(settle(play, realNow));
+  return task?.kind === 'rub' && task.from === 'inPot' ? 'pot' : 'pan';
+}
+
+/** Where the sink stands: beside the rice cooker, or beside the bigger stove. */
+export const sinkAt = (recipe: Recipe, orientation: Orientation): Point =>
+  KITCHEN_LAYOUT[orientation][recipe === 'spaghetti' ? 'sinkByHob' : 'sink'];
 
 /** Where a press takes an item. */
 function pressBox(play: CookPlay, item: KitchenItem, orientation: Orientation, realNow: number): Box {
   const at = itemAt(play, item, orientation, realNow);
-  const under = STIRRED_IN[item];
+  const under = stirredIn(play, item, realNow);
   if (!under) return box(at, KITCHEN_SIZES[item]);
   const [left, top] = KITCHEN_LAYOUT[orientation].items[under];
   const [width, height] = KITCHEN_SIZES[under];
@@ -167,9 +177,10 @@ function targetBox({ recipe }: CookPlay, onto: Target, orientation: Orientation)
       return box(place.dishes[recipe].dish, DISH_SIZES[recipe]);
     case 'board':
       return box(place.board, place.boardSize);
+    case 'sink':
+      return box(sinkAt(recipe, orientation), KITCHEN_SIZES.sink);
     case 'bun':
     case 'cooker':
-    case 'sink':
       return box(place[onto], KITCHEN_SIZES[onto]);
     default:
       return box(place.items[onto], KITCHEN_SIZES[onto]);
@@ -179,7 +190,8 @@ function targetBox({ recipe }: CookPlay, onto: Target, orientation: Orientation)
 /** What is in the hand, now: under the finger, but the spoon, the spatula and the rice being washed stay in their pot. */
 export function inHandAt(hold: Hold): Point {
   if (hold.item !== 'spoon' && hold.item !== 'spatula' && hold.item !== 'grains') return heldAt(hold);
-  const most = hold.item === 'grains' ? WASH_REACH : TOOL_REACH;
+  const inPot = hold.item === 'spoon' && hold.home[1] === KITCHEN_LAYOUT[hold.orientation].inPot[1];
+  const most = hold.item === 'grains' || inPot ? POT_REACH : TOOL_REACH;
   const [x, y] = hold.home;
   const reach = (by: number, far: number) => Math.max(-far, Math.min(far, by));
   return [x + reach(hold.at[0] - hold.start[0], most[0]), y + reach(hold.at[1] - hold.start[1], most[1])];
