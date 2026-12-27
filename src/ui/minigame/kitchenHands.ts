@@ -1,11 +1,11 @@
 import type { Point } from '../../render/sprite';
-import { KITCHEN_LAYOUT, KITCHEN_SIZES, TOOL_REACH } from '../constants';
-import { act, cookView, settle, stroke, taskNow, tasksOf } from './cooking';
+import { KITCHEN_LAYOUT, KITCHEN_SIZES, RECIPE, TOOL_REACH } from '../constants';
+import { act, cookView, isDone, settle, stroke, taskNow } from './cooking';
 import type { CookPlay } from './cooking';
 import type { HoldEvent } from './game';
 import { droppedOn, heldAt, rubTo, touchBox } from './gestures';
 import type { Box, Hold } from './gestures';
-import type { KitchenItem } from './recipes';
+import type { KitchenItem, Target } from './recipes';
 import type { StageLayout } from './stage';
 import { hitsBack, inBox } from './stageScene';
 
@@ -41,9 +41,10 @@ export function kitchenHit(
     const [petX, petY] = place.petEats;
     return within(x, y, touchBox([petX - w / 2, petY + 4 - h, w, h], layout)) ? 'pet' : null;
   }
-  const at = (item: KitchenItem) => (item === 'can' && phase === 'cook' ? place.overPan : place.items[item]);
-  const touches = (item: KitchenItem) => within(x, y, touchBox(box(at(item), KITCHEN_SIZES[item]), layout));
-  return waits !== null && waits !== 'eat' && touches(waits) ? waits : null;
+  if (waits === null || waits === 'eat') return null;
+  const task = taskNow(settle(play, realNow));
+  const at = (task?.kind === 'tap' || task?.kind === 'drag') && task.from ? place[task.from] : place.items[waits];
+  return within(x, y, touchBox(box(at, KITCHEN_SIZES[waits]), layout)) ? waits : null;
 }
 
 /** A press: it plays what is tapped, and takes what is dragged or rubbed. */
@@ -76,12 +77,16 @@ export function kitchenTap(
 
 /** The leaves of basil still to pick. */
 export function leavesLeft(p: CookPlay): number {
-  if (p.step !== 3 || p.phase !== 'cook') return 0;
-  const tasks = tasksOf(p.step);
-  const at = tasks.findIndex((t) => t.kind === 'drag' && t.item === 'basil');
-  const basil = tasks[at];
-  if (basil?.kind !== 'drag' || p.task > at) return 0;
-  return basil.times - (p.task === at ? p.count : 0);
+  if (p.step !== 3 || isDone(p, 'basil')) return 0;
+  return RECIPE.leaves - (isDone(p, 'parmesan') ? p.count : 0);
+}
+
+/** Where a drag onto this ends. */
+function targetBox(onto: Target, orientation: StageLayout['orientation']): Box {
+  const place = KITCHEN_LAYOUT[orientation];
+  if (onto === 'serve') return box(place.serve, KITCHEN_SIZES.plate);
+  if (onto === 'dish') return box(place.plate, KITCHEN_SIZES.plate);
+  return box(place.items[onto], KITCHEN_SIZES[onto]);
 }
 
 /** What is in the hand, now: under the finger, but the spoon stays in the pan. */
@@ -114,13 +119,9 @@ export function kitchenHold(play: CookPlay, layout: StageLayout, e: HoldEvent, r
   if (!rub) {
     if (e.kind === 'move') return { ...play, hold: moved };
     const task = taskNow(settle(play, realNow));
-    const place = KITCHEN_LAYOUT[layout.orientation];
     const onto = task?.kind === 'drag' ? task.onto : null;
-    const plate = play.step === 3 || play.phase === 'plate' ? place.plate : place.serve;
-    const target =
-      onto === 'pot' || onto === 'pan' ? box(place.items[onto], KITCHEN_SIZES[onto]) : box(plate, KITCHEN_SIZES.plate);
     const size = item === 'basil' ? KITCHEN_SIZES.leaf : KITCHEN_SIZES[item];
-    if (!onto || !droppedOn(moved, size, target)) return letGo(play, moved, realNow);
+    if (!onto || !droppedOn(moved, size, targetBox(onto, layout.orientation))) return letGo(play, moved, realNow);
     const dropped = act(play, item, realNow);
     if (dropped === play) return letGo(play, moved, realNow);
     // These two stay over the pan or the plate: they glide to its middle.

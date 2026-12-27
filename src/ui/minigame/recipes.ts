@@ -10,13 +10,22 @@ export type KitchenItem =
 /** The command words, which stay until the gesture is done. */
 export type CookWord = 'pour' | 'heat' | 'add' | 'stir' | 'grate' | 'serve' | 'open' | 'save' | 'catch';
 
-/** `doneMs`: how long the result of each gesture shows before anything else can be done. */
-export type Task =
-  | { kind: 'tap'; item: KitchenItem; word: CookWord; times: number; doneMs: number }
-  | { kind: 'drag'; item: KitchenItem; onto: 'pot' | 'pan' | 'plate'; word: CookWord; times: number; doneMs: number }
+/** Where a drag ends: `serve` is the dish while it is being filled, `dish` where it is eaten. */
+export type Target = 'pot' | 'pan' | 'serve' | 'dish';
+/** Where a gesture puts an item that then waits for another one. */
+export type Place = 'overPan' | 'overPlate';
+
+/**
+ * `id`: its name in its step. `surprise`: the recipe's own, skipped when it wasn't drawn. `from`: where the item is,
+ * when not at home. `doneMs`: how long the result of each gesture shows before anything else can be done.
+ */
+export type Task = { id: string; surprise?: true } & (
+  | { kind: 'tap'; item: KitchenItem; from?: Place; word: CookWord; times: number; doneMs: number }
+  | { kind: 'drag'; item: KitchenItem; from?: Place; onto: Target; word: CookWord; times: number; doneMs: number }
   | { kind: 'rub'; item: KitchenItem; word: CookWord; strokes: number; doneMs: number }
-  /** Ends by itself. `boilsOver`: the recipe's surprise can come in the middle of it. */
-  | { kind: 'wait'; ms: number; boilsOver?: true };
+  /** Ends by itself. */
+  | { kind: 'wait'; ms: number }
+);
 
 const { pourMs: POUR_MS, heatMs: HEAT_MS, doneMs: DONE_MS, cookMs: COOK_MS, strokes: STROKES } = RECIPE;
 
@@ -24,26 +33,28 @@ export const SPAGHETTI: { id: Recipe; steps: readonly [readonly Task[], readonly
   id: 'spaghetti',
   steps: [
     [
-      { kind: 'drag', item: 'jug', onto: 'pot', word: 'pour', times: 1, doneMs: POUR_MS },
-      { kind: 'tap', item: 'knob', word: 'heat', times: 1, doneMs: HEAT_MS },
-      { kind: 'drag', item: 'pasta', onto: 'pot', word: 'add', times: 1, doneMs: DONE_MS },
-      { kind: 'wait', ms: COOK_MS, boilsOver: true },
-      { kind: 'drag', item: 'pot', onto: 'plate', word: 'serve', times: 1, doneMs: POUR_MS },
+      { id: 'water', kind: 'drag', item: 'jug', onto: 'pot', word: 'pour', times: 1, doneMs: POUR_MS },
+      { id: 'heat', kind: 'tap', item: 'knob', word: 'heat', times: 1, doneMs: HEAT_MS },
+      { id: 'pasta', kind: 'drag', item: 'pasta', onto: 'pot', word: 'add', times: 1, doneMs: DONE_MS },
+      { id: 'boil', kind: 'wait', ms: COOK_MS / 2 },
+      { id: 'boilOver', surprise: true, kind: 'tap', item: 'knob', word: 'save', times: 1, doneMs: 0 },
+      { id: 'boilOn', kind: 'wait', ms: COOK_MS / 2 },
+      { id: 'serve', kind: 'drag', item: 'pot', onto: 'serve', word: 'serve', times: 1, doneMs: POUR_MS },
     ],
     [
-      { kind: 'drag', item: 'can', onto: 'pan', word: 'add', times: 1, doneMs: 0 },
-      { kind: 'tap', item: 'can', word: 'open', times: 1, doneMs: POUR_MS },
-      { kind: 'tap', item: 'knob', word: 'heat', times: 1, doneMs: HEAT_MS },
-      { kind: 'rub', item: 'spoon', word: 'stir', strokes: STROKES, doneMs: DONE_MS },
-      { kind: 'wait', ms: COOK_MS },
-      { kind: 'drag', item: 'pan', onto: 'plate', word: 'pour', times: 1, doneMs: POUR_MS },
+      { id: 'can', kind: 'drag', item: 'can', onto: 'pan', word: 'add', times: 1, doneMs: 0 },
+      { id: 'open', kind: 'tap', item: 'can', from: 'overPan', word: 'open', times: 1, doneMs: POUR_MS },
+      { id: 'heat', kind: 'tap', item: 'knob', word: 'heat', times: 1, doneMs: HEAT_MS },
+      { id: 'stir', kind: 'rub', item: 'spoon', word: 'stir', strokes: STROKES, doneMs: DONE_MS },
+      { id: 'simmer', kind: 'wait', ms: COOK_MS },
+      { id: 'pour', kind: 'drag', item: 'pan', onto: 'serve', word: 'pour', times: 1, doneMs: POUR_MS },
     ],
     [
-      { kind: 'drag', item: 'grater', onto: 'plate', word: 'grate', times: 1, doneMs: 0 },
+      { id: 'grater', kind: 'drag', item: 'grater', onto: 'dish', word: 'grate', times: 1, doneMs: 0 },
       // The basil can be used at once: the parmesan goes on for as long as the player holds it.
-      { kind: 'rub', item: 'parmesan', word: 'grate', strokes: STROKES, doneMs: 0 },
-      { kind: 'drag', item: 'basil', onto: 'plate', word: 'add', times: RECIPE.leaves, doneMs: DONE_MS },
-      { kind: 'drag', item: 'oil', onto: 'plate', word: 'pour', times: 1, doneMs: POUR_MS },
+      { id: 'parmesan', kind: 'rub', item: 'parmesan', word: 'grate', strokes: STROKES, doneMs: 0 },
+      { id: 'basil', kind: 'drag', item: 'basil', onto: 'dish', word: 'add', times: RECIPE.leaves, doneMs: DONE_MS },
+      { id: 'oil', kind: 'drag', item: 'oil', onto: 'dish', word: 'pour', times: 1, doneMs: POUR_MS },
     ],
   ],
 };

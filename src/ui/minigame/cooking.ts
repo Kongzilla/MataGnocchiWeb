@@ -15,7 +15,8 @@ import type { CookWord, KitchenItem, Task } from './recipes';
 export interface CookPlay extends KeyboardPlace {
   /** What each plate gives and costs: read once, at the start, since nothing else can change them meanwhile. */
   offers: readonly PlateOffer[];
-  surprises: { boilOver: boolean; bite: CookedStep | null };
+  /** `own`: the recipe's own surprise comes. `bite`: the plate the pet takes a bite from. */
+  surprises: { own: boolean; bite: CookedStep | null };
   /** `bite`: the pet is eating from the plate, just before the player's turn at it. */
   phase: 'cook' | 'bite' | 'plate';
   /** The step being cooked, or the one on the plate. */
@@ -26,8 +27,6 @@ export interface CookPlay extends KeyboardPlace {
   since: number;
   /** The gestures or strokes already done in this task. */
   count: number;
-  /** The pot that boiled over has been dealt with. */
-  calmed: boolean;
   /** The item under the pointer, its strokes when it is a tool, and an item on its way back. */
   hold: Hold | null;
   rub: Rub | null;
@@ -45,6 +44,8 @@ export interface CookView {
   phase: CookPlay['phase'];
   step: CookedStep;
   task: number;
+  /** The name of the task the player is at; null at a plate and during a bite. */
+  now: string | null;
   count: number;
   /** What blinks: the thing to press. */
   waits: KitchenItem | 'pet' | 'eat' | null;
@@ -53,7 +54,8 @@ export interface CookView {
   word: CookWord | null;
   /** The item whose gesture has just been done, while its result shows. */
   result: KitchenItem | null;
-  boilingOver: boolean;
+  /** The recipe's own surprise waits for the player. */
+  surprise: boolean;
   /** Something heats or cooks: the wait is normal. */
   clock: boolean;
   /** At a plate: what it gives and costs, and whether the next step can be cooked. */
@@ -67,18 +69,17 @@ export interface CookView {
 export function startCooking(seed: number, realNow: number, offers: readonly PlateOffer[]): CookPlay {
   // Always three draws, in this order, so that one surprise never changes the other.
   const h: RngHolder = { rng: seed >>> 0 };
-  const boilOver = randomInt(h, 0, 99) < COOK.surpriseChance;
+  const own = randomInt(h, 0, 99) < COOK.surpriseChance;
   const bites = randomInt(h, 0, 99) < COOK.surpriseChance;
   const plate = randomInt(h, 1, 3) as CookedStep;
   return {
     offers,
-    surprises: { boilOver, bite: bites ? plate : null },
+    surprises: { own, bite: bites ? plate : null },
     phase: 'cook',
     step: 1,
     task: 0,
     since: realNow,
     count: 0,
-    calmed: false,
     hold: null,
     rub: null,
     slide: null,
@@ -100,16 +101,40 @@ function canGoOn({ offers, step }: CookPlay): boolean {
   return offers.some((o) => o.step === step + 1 && o.affordable);
 }
 
-const boilsOver = (play: CookPlay, task: Task) =>
-  task.kind === 'wait' && task.boilsOver === true && play.surprises.boilOver && !play.calmed;
+/** This task isn't played: a surprise that wasn't drawn. */
+const isSkipped = (p: CookPlay, task: Task | undefined) => task?.surprise === true && !p.surprises.own;
+
+/** This task of the step is over. Always, once the step is. */
+export function isDone(p: CookPlay, id: string): boolean {
+  const at = tasksOf(p.step).findIndex((task) => task.id === id);
+  if (at < 0) throw new Error(`No task ${id} in step ${p.step}`);
+  return p.phase !== 'cook' || p.task > at;
+}
+
+/** The task played before the one the player is at. */
+function lastTask(p: CookPlay): Task | undefined {
+  const tasks = tasksOf(p.step);
+  let at = (p.phase === 'cook' ? p.task : tasks.length) - 1;
+  while (isSkipped(p, tasks[at])) at--;
+  return tasks[at];
+}
+
+/** The task is over at `since`: the next one, or the end of the step. */
+function goOn(p: CookPlay, since: number): CookPlay {
+  const tasks = tasksOf(p.step);
+  let task = p.task + 1;
+  while (isSkipped(p, tasks[task])) task++;
+  if (task < tasks.length) return { ...p, task, count: 0, since };
+  return { ...p, phase: p.surprises.bite === p.step ? 'bite' : 'plate', count: 0, since };
+}
 
 /** The play once every wait that has ended by `realNow` is over. The next task starts when the wait ended, not at this call. */
 export function settle(play: CookPlay, realNow: number): CookPlay {
   let p = play;
   for (;;) {
     const task = p.phase === 'cook' ? taskNow(p) : null;
-    if (task?.kind !== 'wait' || boilsOver(p, task) || realNow < p.since + task.ms) return p;
-    p = { ...p, task: p.task + 1, count: 0, since: p.since + task.ms };
+    if (task?.kind !== 'wait' || realNow < p.since + task.ms) return p;
+    p = goOn(p, p.since + task.ms);
   }
 }
 
@@ -119,8 +144,7 @@ function waiting(p: CookPlay, realNow: number): CookView['waits'] {
   if (p.phase === 'bite') return 'pet';
   const task = taskNow(p);
   if (task === null) return 'eat';
-  if (task.kind !== 'wait') return task.item;
-  return boilsOver(p, task) && realNow >= p.since + COOK.boilOverAtMs ? 'knob' : null;
+  return task.kind === 'wait' ? null : task.item;
 }
 
 /**
@@ -128,7 +152,7 @@ function waiting(p: CookPlay, realNow: number): CookView['waits'] {
  * changes. Once it is let go, the grater is put away.
  */
 export function gratesFreely(p: CookPlay): boolean {
-  const last = p.phase === 'cook' ? tasksOf(p.step)[p.task - 1] : undefined;
+  const last = p.phase === 'cook' ? lastTask(p) : undefined;
   return (
     last?.kind === 'rub' &&
     last.item === 'parmesan' &&
@@ -140,8 +164,7 @@ export function gratesFreely(p: CookPlay): boolean {
 /** The last gesture's task, while its result shows. */
 function resultTask(p: CookPlay, realNow: number): Exclude<Task, { kind: 'wait' }> | null {
   if (realNow >= p.since) return null;
-  const tasks = tasksOf(p.step);
-  const last = p.phase !== 'cook' ? tasks.at(-1) : p.count > 0 ? tasks[p.task] : tasks[p.task - 1];
+  const last = p.phase === 'cook' && p.count > 0 ? taskNow(p) : lastTask(p);
   return last && last.kind !== 'wait' ? last : null;
 }
 
@@ -150,25 +173,23 @@ export function cookView(play: CookPlay, realNow: number): CookView {
   const p = settle(play, realNow);
   const waits = waiting(p, realNow);
   const task = p.phase === 'cook' ? taskNow(p)! : null;
-  const boilingOver = waits === 'knob' && task?.kind === 'wait';
   const plate = p.phase === 'plate' && realNow >= p.since;
-  const from = p.since + (boilingOver ? COOK.boilOverAtMs : 0);
   const result = resultTask(p, realNow);
-  const cooks = task?.kind === 'wait' && !boilingOver && realNow >= p.since;
+  const cooks = task?.kind === 'wait' && realNow >= p.since;
   let word: CookWord | null = null;
   if (waits === 'pet') word = 'catch';
-  else if (boilingOver) word = 'save';
   else if (waits && task && task.kind !== 'wait') word = task.word;
   return {
     phase: p.phase,
     step: p.step,
     task: p.task,
+    now: task?.id ?? null,
     count: p.count,
     waits,
-    lit: waits !== null && Math.floor((realNow - from) / STAGE_BLINK_MS) % 2 === 1,
+    lit: waits !== null && Math.floor((realNow - p.since) / STAGE_BLINK_MS) % 2 === 1,
     word,
     result: result?.item ?? null,
-    boilingOver,
+    surprise: waits !== null && task?.surprise === true,
     clock: cooks || result?.word === 'heat',
     offer: plate ? (p.offers.find((o) => o.step === p.step) ?? null) : null,
     canGoOn: plate && canGoOn(p),
@@ -193,12 +214,8 @@ function done(p: CookPlay, realNow: number): CookPlay {
   const free = { ...p, hold: null, rub: null, slide: null, lastRubKey: null, onBack: false };
   const since = realNow + task.doneMs;
   if (!rubs && count < task.times) return { ...free, count, since };
-  if (p.task + 1 < tasksOf(p.step).length) {
-    // The parmesan stays in the hand: the grating goes on.
-    const kept = task.item === 'parmesan' ? { ...p, slide: null } : free;
-    return { ...kept, task: p.task + 1, count: 0, since };
-  }
-  return { ...free, phase: p.surprises.bite === p.step ? 'bite' : 'plate', count: 0, since };
+  // The parmesan stays in the hand: the grating goes on.
+  return goOn(task.item === 'parmesan' ? { ...p, slide: null } : free, since);
 }
 
 /** The player did what `what` is for: a tap on it, or its drop on the target. The same play when it isn't its turn. */
@@ -211,12 +228,9 @@ export function act(play: CookPlay, what: KitchenItem | 'pet' | 'eat', realNow: 
   }
   if (waits !== what) return play;
   if (what === 'pet') return { ...p, phase: 'plate', since: realNow, onBack: false };
-  const task = taskNow(p)!;
-  // The pot is calm again: the rest of the wait plays.
-  if (task.kind === 'wait') return { ...p, calmed: true, since: realNow - COOK.boilOverAtMs, onBack: false };
   const q = p.phase === 'plate' ? nextStep(p, realNow) : p;
   // A tool only takes strokes.
-  return task.kind === 'rub' ? play : done(q, realNow);
+  return taskNow(p)!.kind === 'rub' ? play : done(q, realNow);
 }
 
 /** One stroke of a tool. The same play when it isn't its turn. */

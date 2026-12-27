@@ -10,7 +10,7 @@ import type { CookedStep } from '../../sim';
 import { COOK, KITCHEN_LAYOUT, KITCHEN_SIZES, STAGE_LAYOUT, STAR_SHINE } from '../constants';
 import { GAME_ASSETS } from '../scene';
 import type { ScreenCommand } from '../scene';
-import { cookKey, cookView, gratesFreely, plateBar, settle, taskNow } from './cooking';
+import { cookKey, cookView, gratesFreely, isDone, plateBar, settle, taskNow } from './cooking';
 import type { CookPlay, CookView } from './cooking';
 import type { GameRules, StageDraw } from './game';
 import { slideAt } from './gestures';
@@ -88,7 +88,7 @@ function petCommands(view: CookView, draw: StageDraw): ScreenCommand[] {
     sneezing: false,
   };
   const happy = view.plateMs !== null && view.plateMs < COOK.petReactMs;
-  const name = view.boilingOver ? 'surprised' : view.waits === 'pet' ? 'bite' : happy ? 'happy' : 'watch';
+  const name = view.surprise ? 'surprised' : view.waits === 'pet' ? 'bite' : happy ? 'happy' : 'watch';
   const anim = assets.animations.get(`pose.cooking.${name}`);
   if (!anim) throw new Error(`Missing pose.cooking.${name}`);
   const pose = poseFrameAt(anim, happy ? realNow - view.plateMs! : 0, realNow);
@@ -170,9 +170,9 @@ export function kitchenCommands(play: CookPlay, draw: StageDraw): ScreenCommand[
   const { result } = view;
   /** The step's last result still shows: its scene stays until the plate comes. */
   const cooks = p.phase === 'cook' || result !== null;
-  const task = p.phase === 'cook' ? p.task : Number.POSITIVE_INFINITY;
+  const done = (id: string) => isDone(p, id);
   const waitsFor = p.phase === 'cook' ? taskNow(p) : null;
-  const serves = result === null && waitsFor?.kind === 'drag' && waitsFor.onto === 'plate';
+  const serves = result === null && waitsFor?.kind === 'drag' && waitsFor.onto === 'serve';
 
   const pet = petCommands(view, draw);
   const eats = view.waits === 'pet';
@@ -196,7 +196,7 @@ export function kitchenCommands(play: CookPlay, draw: StageDraw): ScreenCommand[
   }
 
   if (cooks && p.step < 3) {
-    const on = task >= (p.step === 1 ? 2 : 3);
+    const on = done('heat');
     out.push(
       put(`shadow.hob.${orientation}`, [place.hob[0] + 4, place.hob[1] + 4]),
       put(`hob.${orientation}`, place.hob),
@@ -208,27 +208,27 @@ export function kitchenCommands(play: CookPlay, draw: StageDraw): ScreenCommand[
       p.step === 1 ? [place.items.pot, [8, 8], 'boil'] : [place.items.pan, [8, 6], 'simmer'];
     const name = p.step === 1 ? 'pot' : 'pan';
     const onStove = result !== name && hold?.item !== name && !slidTo(name, cooker);
-    if (on && onStove && !view.boilingOver) {
+    if (on && onStove && !view.surprise) {
       inPot.push(put(`${bubbles}.${frame}`, [cooker[0] + over[0], cooker[1] + over[1]]));
     }
   }
   if (cooks && p.step === 1) {
-    const pot = view.boilingOver ? 'foam' : task < 1 ? 'empty' : task < 3 ? 'water' : 'pasta';
+    const pot = view.surprise ? 'foam' : !done('water') ? 'empty' : !done('pasta') ? 'water' : 'pasta';
     if (serves) out.push(...plate('empty', place.serve));
     if (result === 'pot')
       out.push(...plate('pasta', place.serve), over('pot.pour', place.serve, KITCHEN_SIZES.plate[0]));
     else out.push(...item('pot', `pot.${pot}`), ...inPot);
-    if (task < 1) out.push(...item('jug'));
-    if (task < 3) out.push(...item('pasta'));
+    if (!done('water')) out.push(...item('jug'));
+    if (!done('pasta')) out.push(...item('pasta'));
     if (result === 'jug') out.push(...pours('jug.pour', 'stream.water', place.items.pot, KITCHEN_SIZES.pot[0]));
   } else if (cooks && p.step === 2) {
     if (serves) out.push(...plate('pasta', place.serve));
     if (result === 'pan')
       out.push(...plate('sauce', place.serve), over('pan.pour', place.serve, KITCHEN_SIZES.plate[0]));
-    else out.push(...item('pan', `pan.${task < 2 ? 'empty' : 'sauce'}`), ...inPot);
-    if (task < 2) out.push(...item('can', 'can', task < 1 ? place.items.can : place.overPan));
+    else out.push(...item('pan', `pan.${done('open') ? 'sauce' : 'empty'}`), ...inPot);
+    if (!done('open')) out.push(...item('can', 'can', done('can') ? place.overPan : place.items.can));
     if (result === 'can') out.push(...pours('can.pour', 'stream.sauce', place.items.pan, KITCHEN_SIZES.pan[0]));
-    if (task === 3 && result === null) out.push(...spoon());
+    if (view.now === 'stir' && result === null) out.push(...spoon());
   } else {
     out.push(...plateFood(p, place.plate, put));
     if (eats) out.push(...pet.filter(isStrand));
@@ -236,8 +236,9 @@ export function kitchenCommands(play: CookPlay, draw: StageDraw): ScreenCommand[
       out.push(...pours('oil.pour', 'stream.oil', place.plate, KITCHEN_SIZES.plate[0], OIL_ABOVE));
     }
     if (p.step === 3 && p.phase === 'cook') {
-      if (task < 1) out.push(...item('grater'));
-      else if (task < 2 || gratesFreely(p)) out.push(...item('grater', 'grater', place.overPlate), ...parmesan());
+      if (!done('grater')) out.push(...item('grater'));
+      else if (!done('parmesan') || gratesFreely(p))
+        out.push(...item('grater', 'grater', place.overPlate), ...parmesan());
       const [basilX, basilY] = place.items.basil;
       out.push(put('shadow.standing', [basilX + 5, basilY + 28]));
       // The next leaf to pick is the plant's too, until it is in the hand: one line goes around them all.
@@ -331,6 +332,6 @@ export const COOKING_RULES: Omit<GameRules<CookPlay>, 'start'> = {
   hold: kitchenHold,
   isTarget: (play, layout, x, y, realNow) => kitchenHit(play, layout, x, y, realNow) !== null,
   commands: kitchenCommands,
-  solution: ({ surprises: { boilOver, bite } }) =>
-    [boilOver && 'the pot boils over', bite && `a bite at plate ${bite}`].filter(Boolean).join(', ') || 'no surprise',
+  solution: ({ surprises: { own, bite } }) =>
+    [own && 'the pot boils over', bite && `a bite at plate ${bite}`].filter(Boolean).join(', ') || 'no surprise',
 };

@@ -373,10 +373,10 @@ export const MATH_LAYOUT: Readonly<
 // ---------- cooking (milestone 12) ----------
 
 /**
- * When the pot boils over in its wait, the chance (in %) of each surprise, the most parmesan drawn, and how long
+ * The chance (in %) of each surprise, the most parmesan drawn, and how long
  * the pet is happy at a plate.
  */
-export const COOK = { boilOverAtMs: 1000, surpriseChance: 40, flakesMax: 24, petReactMs: 2000 } as const;
+export const COOK = { surpriseChance: 40, flakesMax: 24, petReactMs: 2000 } as const;
 /**
  * What the gestures of the recipes ask for and take (5.3): how long the result of a pour, of the stove heating up
  * and of anything else shows, how long the food cooks by itself, the strokes of the spoon and of the parmesan, and the leaves of basil.
