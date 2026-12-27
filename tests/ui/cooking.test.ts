@@ -12,7 +12,7 @@ import {
   tasksOf,
 } from '../../src/ui/minigame/cooking';
 import type { CookPlay } from '../../src/ui/minigame/cooking';
-import { kitchenHit, kitchenHold, leavesLeft } from '../../src/ui/minigame/kitchenHands';
+import { itemAt, kitchenHit, kitchenHold, leavesLeft } from '../../src/ui/minigame/kitchenHands';
 import { RECIPE_STEPS } from '../../src/ui/minigame/recipes';
 import type { KitchenItem, Task } from '../../src/ui/minigame/recipes';
 import type { StageLayout } from '../../src/ui/minigame/stage';
@@ -110,6 +110,28 @@ describe.each(COOKABLE)('every recipe: %s', (recipe) => {
       // Eat is at a plate only.
       const played = wrong.filter(([, q]) => q.eaten === null && progress(q) !== before).map(([name]) => name);
       expect(played, `${waits} at step ${step}`).toEqual([]);
+    }
+  });
+
+  it.each(ORIENTATIONS)('a tap, or a finger that shakes, never drops what is to be dragged, %s', (o) => {
+    const l = layoutOf(o);
+    for (const { p, t, now } of turns(recipe, seedWith(true, null), l)) {
+      if (now.kind !== 'drag') continue;
+      const [x, y] = itemAt(p, now.item, o, t);
+      const [w, h] = KITCHEN_SIZES[now.item];
+      const dropped: string[] = [];
+      for (let dy = 0; dy < h; dy += 2)
+        for (let dx = 0; dx < w; dx += 2)
+          for (const [mx, my] of [
+            [0, 0],
+            [-3, -4],
+            [3, 4],
+          ] as const) {
+            const at: At = [x + dx, y + dy];
+            const q = drag(p, at, [at[0] + mx, at[1] + my], t, l);
+            if (progress(q) !== progress(p)) dropped.push(`${dx},${dy} by ${mx},${my}`);
+          }
+      expect(dropped, `${now.id}: ${now.item}`).toEqual([]);
     }
   });
 

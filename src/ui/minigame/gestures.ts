@@ -52,12 +52,16 @@ export function slideAt({ from, startedAt }: SlideBack, home: Point, realNow: nu
 const inside = ([px, py]: Point, [x, y, width, height]: Box): boolean =>
   px >= x && py >= y && px < x + width && py < y + height;
 
-/** Let go here, the item (`size`) falls on the target: its centre or the finger is on it, or just beside. */
+/**
+ * Let go here, the item (`size`) falls on the target: its centre or the finger is on it, or just beside. Never where it
+ * was pressed: some items wait close to their target, and a tap isn't a drag.
+ */
 export function droppedOn(hold: Hold, size: Point, target: Box): boolean {
   const [x, y, width, height] = target;
   const margin = DRAG.dropMargin;
   const near: Box = [x - margin, y - margin, width + 2 * margin, height + 2 * margin];
   const [left, top] = heldAt(hold);
+  if (Math.hypot(hold.at[0] - hold.start[0], hold.at[1] - hold.start[1]) < DRAG.leastPx) return false;
   return inside(hold.at, near) || inside([left + size[0] / 2, top + size[1] / 2], near);
 }
 
