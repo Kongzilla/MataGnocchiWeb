@@ -185,7 +185,7 @@ The art.
 Vitest.
 
 - `tests/helpers.ts` has shared helpers (`newborn`, `runTo`, `setStats`, `surviveTo`, `rigNextRoll` / `rigNextRolls` / `performWithRoll` to force the next one or two RNG rolls, and `rollsAtCompletion` / `drawsBetween` to count rolls drawn)
-- `tests/sim/*.test.ts` cover each spec section; `debug.test.ts` the vitals and the cooldowns set by the debug panel
+- `tests/sim/*.test.ts` cover each spec section; `care.test.ts` petting and the perfume; `debug.test.ts` the vitals and the cooldowns set by the debug panel
 - `tests/app/playing-copy.test.ts` covers `PlayingCopy`: several copies sharing a fake lock manager, store and timers
 - `tests/app/storage.test.ts` the closable store
 - `tests/app/updates.test.ts` the switch to a new version with a fake registration

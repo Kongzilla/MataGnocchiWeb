@@ -478,7 +478,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(35);
+    expect(SAVE_VERSION).toBe(36);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -649,6 +649,8 @@ describe('Save / load', () => {
       minigame: null,
       wantedBoardGame: null,
       craving: null,
+      perfumedUntil: null,
+      pettingReadyAt: null,
     });
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
@@ -1128,7 +1130,25 @@ describe('Save / load', () => {
       expect(s).toEqual({ ...before, craving: null });
       expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
     }
-    expect(SAVE_VERSION).toBe(35);
+    expect(SAVE_VERSION).toBe(36);
+  });
+
+  it('migrates a version 35 save (before petting and the perfume): neither yet, and a running action goes on', () => {
+    const idle = adult('regular', { hunger: 4, happiness: 3, energy: 3, hygiene: 3 });
+    const busy = adult('regular', { hunger: 4, happiness: 3, energy: 3, hygiene: 3 });
+    startAction(busy, busy.lastSeenAt, 'reading');
+    for (const before of [idle, busy]) {
+      const file = JSON.parse(serialize(before));
+      for (const field of ['perfumedUntil', 'pettingReadyAt']) {
+        const { [field]: _, ...state } = file.state;
+        expect(deserialize(JSON.stringify({ ...file, state })), field).toBeNull(); // required in the current version
+      }
+      delete file.state.perfumedUntil;
+      delete file.state.pettingReadyAt;
+      const s = deserialize(JSON.stringify({ ...file, version: 35 }))!;
+      expect(s).toEqual({ ...before, perfumedUntil: null, pettingReadyAt: null });
+      expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+    }
   });
 
   it('keeps a craving, met or not, and rejects one for no real dish or met at no real time', () => {
@@ -1629,6 +1649,8 @@ function fromV6<
   minigame: null;
   wantedBoardGame: null;
   craving: null;
+  perfumedUntil: null;
+  pettingReadyAt: null;
 } {
   return {
     ...state,
@@ -1652,6 +1674,8 @@ function fromV6<
     minigame: null, // v31 → v32: no game running
     wantedBoardGame: null, // v31 → v32: none wanted
     craving: null, // v34 → v35: none yet
+    perfumedUntil: null, // v35 → v36: no perfume used yet
+    pettingReadyAt: null, // v35 → v36: never petted
   };
 }
 

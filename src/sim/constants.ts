@@ -457,6 +457,13 @@ export const VITAMINS = {
   health: 1,
   protectionMs: 6 * HOUR_MS,
 } as const;
+/** The perfume (4.4): no Hygiene is lost for `protectionMs`. */
+export const PERFUME = { protectionMs: 3 * HOUR_MS } as const;
+/**
+ * Petting (4.3): `happiness`, then nothing until a hidden wait is over, drawn in whole minutes (`waitMin`,
+ * both ends included).
+ */
+export const PETTING = { happiness: 0.5, waitMin: { min: 120, max: 360 } } as const;
 /**
  * The illness (4.10, 5.7). An adult is well enough to catch it while Health and `otherStats` of the four others
  * are above `above`. Each full count rolls `chance`, plus `chancePerStep` for every `stepYears` over

@@ -11,6 +11,7 @@ export {
   ackHatchAnimation,
   hatchNow,
   celebrateBirthday,
+  petThePet,
   startAction,
   unqueueAction,
   cancelAction,
@@ -64,6 +65,7 @@ export {
   currentPeriod,
   inCoffeeRush,
   isProtected,
+  isPerfumed,
   bedEnergyLimit,
   napEnergyLimit,
 } from './conditions';

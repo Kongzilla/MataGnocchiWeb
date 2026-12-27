@@ -46,8 +46,8 @@ export function debugSetVitals(s: GameState, now: number, value: number): SimEve
 }
 
 /**
- * End every cooldown and every hidden wait: the cake's, the salad's and the failed walk's bonuses, and the next
- * craving. The penalties already counted (coffees, cakes, overeats, busks) and what is running stay.
+ * End every cooldown and every hidden wait: the cake's, the salad's and the failed walk's bonuses, the petting's,
+ * and the next craving. The penalties already counted (coffees, cakes, overeats, busks) and what is running stay.
  */
 export function debugResetCooldowns(s: GameState, now: number): SimEvent[] {
   const events = advanceTo(s, now);
@@ -56,6 +56,7 @@ export function debugResetCooldowns(s: GameState, now: number): SimEvent[] {
   s.cakeBonusAt = null;
   s.saladBonusAt = null;
   s.walkConsolationAt = null;
+  s.pettingReadyAt = null;
   // A met craving is due again rather than forgotten: the next dish is another one (5.3).
   if (s.craving && s.craving.metAt !== null) s.craving.metAt = now - COOKING.craving.everyMs;
   return events;

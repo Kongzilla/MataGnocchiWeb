@@ -16,6 +16,7 @@ import {
   HOUR_MS,
   MINIGAME_IDS,
   MINUTE_MS,
+  PETTING,
   POWER_NAP,
   SALAD_BONUS,
   STAT_MAX,
@@ -75,6 +76,7 @@ export const REFUSALS: Record<RefusalReason, string> = {
   'too-energetic': `active: too energetic (Energy > ${ACTIVE_CALM_MAX_ENERGY}) for reading, video games, board games, arts and meditation`,
   'too-hungry': `Hunger below ${WORKOUT.minHunger}: too hungry to work out`,
   'too-dirty': 'Hygiene 0: too dirty for activities and work',
+  'petted-lately': 'petted lately: the hidden wait isn’t over',
 };
 
 const MINIGAMES: Record<MinigameId, string> = { boardGames: 'board games', cooking: 'cooking' };
@@ -154,6 +156,8 @@ export function describeEvent(e: SimEvent): string {
       return 'Caught an illness: sneezing';
     case 'sneezingStopped':
       return `Sneezing stopped by the ${e.by}`;
+    case 'petted':
+      return `Petted (+${PETTING.happiness} Happiness, within the cap): the hidden wait starts`;
     case 'cured':
       return `Cured by the ${e.by}`;
     case 'naturalDeathScheduled':
@@ -312,6 +316,12 @@ export function describeState(
     }
     if (s.protectedUntil !== null && now < s.protectedUntil) {
       L.push(`  vitamins: passive Health losses paused for ${fmtMs(s.protectedUntil - now)}`);
+    }
+    if (s.perfumedUntil !== null && now < s.perfumedUntil) {
+      L.push(`  perfume: no Hygiene lost for ${fmtMs(s.perfumedUntil - now)}`);
+    }
+    if (s.pettingReadyAt !== null && now < s.pettingReadyAt) {
+      L.push(`  petting gives Happiness again in ${fmtMs(s.pettingReadyAt - now)}`);
     }
     if (s.ill !== null) L.push(`  ill: ${s.ill} struck, at most ${illnessCap(s, s.ill)}`);
     if (s.sneezing) {
