@@ -1,6 +1,6 @@
 # Adjustments after milestone 12: agreed design
 
-Asked by the user on 2026-12-27, answered on a questions page the same day. Not built yet. When a part is built, its rules move into the spec, with the code and the tests, and its section here is deleted.
+Asked by the user on 2026-12-27, answered on a questions page the same day. Part 1 is built; parts 2 and 3 are not. When a part is built, its rules move into the spec, with the code and the tests, and its section here is deleted.
 
 **Why:** paid care must be worth its price, the pet must feel closer to the player, and testing must go faster.
 
@@ -17,44 +17,9 @@ Asked by the user on 2026-12-27, answered on a questions page the same day. Not 
 
 | Part | Branch | Contents | Save |
 |---|---|---|---|
-| 1 | `balance-13` | Debug tools, cake, therapy, outing prices, doctor, hospital | Unchanged |
+| 1 (done) | `balance-13` | Debug tools, cake, therapy, outing prices, doctor, hospital | Unchanged |
 | 2 | `petting-perfume` | Petting, perfume, the icons beside the bars | New version (36), old pets carry on |
 | 3 | `looks-13` | Lines between the stats, the goodbye button, the side smile, the menu's columns, the happy animation of "YAY!", the link preview | Unchanged |
-
-## Part 1: debug tools and balance
-
-### Debug tools
-- **A bar of shortcuts, always in view** at the top of the panel: the speed, skip hours, **Vitals to 3**, **Vitals to 5**, **Reset cooldowns**, and the result of the last command.
-- **Cards below it,** in a grid, one column on a phone: Pet (type, new egg, look), Stats (set one), Illness, Minigames (board games and cooking), Page (player away, theme, wipe the save, gallery).
-- **Then State and Log,** side by side. The raw state is folded away (call). No tool is removed. It follows the light and dark themes.
-- **Vitals to 3 or 5** sets Health, Happiness, Hunger, Hygiene and Energy, down as well as up. Happiness goes first: it limits Energy, and Hunger for the anorexic type. The limits of the type and of an illness still hold (call).
-- **Reset cooldowns** clears every action's and minigame's cooldown, and the hidden waits: the cake's, the salad's and the failed walk's bonuses, the craving, and the petting from part 2. It keeps the penalties (coffees and cakes already counted, overeating, the paired busk) and the effects that are running (call).
-
-### Numbers
-| What | Now | Next | Spec |
-|---|---|---|---|
-| Cake, Happiness | +0.5, once per 6 h | +1, once per 4 h | 5.3 |
-| Cake, Fitness | −0.5 from the 3rd cake within 12 h | −0.5 from the 3rd cake within 6 h | 5.3 |
-| Therapy | 7 coins, +2.5 (depressive +3) | 6 coins, +3 (depressive +3.5) | 5.7, 6 |
-| Restaurant | 6 coins | 5 | 5.9 |
-| Cinema | 5 coins | 4 | 5.9 |
-| Drinks, quiet, good, wild | 5 or 6, 7 or 8, 9 or 10 | 4 or 5, 5 or 6, 7 or 8 (split: call) | 5.9 |
-| Drinks, coins needed to go | 10 | 8 | 5.9 |
-| Spa | 10 coins | 9 | 5.9 |
-| Doctor | +2.5 Health | The same, +0.5 Happiness, Hunger, Hygiene and Energy | 5.7 |
-| Hospital | 40 min, +1 Health | 1 h, +1 Health, +0.5 in the four others | 5.7 |
-
-- The outings give what they gave: raising their Happiness was refused. The barber stays at 12 coins. The salad keeps its 6 h.
-- **Too many cakes with no Fitness left:** when the 3rd cake comes at Fitness 0, it costs 0.5 Health instead. A new pet starts at Fitness 0, so this counts from birth. It can kill, like the 5th coffee (call). Overeating at Fitness 0 still costs nothing (call).
-- One cake every 4 h never costs anything: the 3rd comes 8 h after the 1st.
-
-### Doctor and hospital
-- **Order** (call): the cure, Happiness, Hunger, Hygiene, Energy, then Health. The gains are ordinary: the types' Happiness caps and every other cap hold. The Hunger is not a meal: no overeating, no overflow, no Hygiene cost.
-- The refusals don't change (Health 5, unless ill; for the doctor, sneezing too).
-- **A pet can't die at the hospital:** during the visit, Health never goes below 0.5, and an old pet whose moment comes leaves right after the visit. The losses stopped at 0.5 are forgotten, not kept for later (call).
-- Cancelling ends the protection. The coffee haste still halves the hour (call).
-- The old pet leaves at the very moment the visit ends or is cancelled: nothing waiting in the queue starts first (call).
-- A pet that runs out of Energy during the visit still collapses at its end (−1 Health), but survives a completed visit: at least 0.5, +1, −1 (call).
 
 ## Part 2: petting, perfume and icons
 
@@ -62,6 +27,7 @@ Asked by the user on 2026-12-27, answered on a questions page the same day. Not 
 - **A tap on the pet:** for 0.5 s, its eyes are screwed shut ("> <") and its knees bend like in the idle animation. It faces the player where it is. A wandering pet stops, waits 1.5 s after the last tap, then goes on with its trip from there (call).
 - **Three taps,** each within 1.5 s of the one before (call): +0.5 Happiness, and a small red heart rises from its head for 1.5 s (call).
 - **Then a hidden wait** of 2 h to 6 h, drawn in whole minutes with the game's own random numbers. Meanwhile the pet still reacts to each tap, with no heart.
+- **Reset cooldowns,** in the debug panel, clears this wait too.
 - **When:** from birth, awake and free, or asleep in bed. Not during an action (the power nap is one), a minigame, a birthday cake, the hatching or a head shake.
 - **In bed** it sleeps on: its eyes stay closed, it sinks 1 px and smiles, and the third tap brings the same heart and Happiness. An ill pet doesn't smile (7.2) (call).
 - A sad, dirty, ill or sneezing pet can be petted too. The caps on Happiness hold. At the cap, the heart still comes and the wait still starts (call).
@@ -100,4 +66,4 @@ Never on a dead pet. The 12 extra years stay out, since the game never mentions 
 - Messaging apps keep an old preview for some days.
 
 ## Left to the builder
-The sprites within the looks above, the exact wording of the icons' names, the layout of the debug cards, and how the hospital's floor and the paused trip are coded.
+The sprites within the looks above, the exact wording of the icons' names, and how the paused trip is coded.
