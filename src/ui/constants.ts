@@ -119,6 +119,14 @@ export const GHOST_HIT_MARGIN = 2;
 export const EGG_TAPS = { count: 3, windowMs: 1500, squashMs: FRAME_MS, hitMargin: 2 } as const;
 
 /**
+ * Petting (4.3, 9.1): `count` taps on the pet, each less than `windowMs` after the one before, pet it (`petThePet`).
+ * It reacts to every tap for `reactMs` (one frame), and its side trip waits until `holdMs` after the last one.
+ */
+export const PET_TAPS = { count: 3, windowMs: 1500, reactMs: FRAME_MS, holdMs: 1500, hitMargin: 2 } as const;
+/** How far the heart has risen, in px, on each of its frames. */
+export const HEART_RISE = [0, 4, 8] as const;
+
+/**
  * Taps on the queue frame (9.1) are ignored for this long, in real time, once its icons have moved:
  * a finger on its way to an action that just ended would cancel or remove the next one.
  */

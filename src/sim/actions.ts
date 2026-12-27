@@ -1,4 +1,4 @@
-import { bedEnergyLimit, isAdult, isAsleep, isBusy, isMinigame, napEnergyLimit } from './conditions';
+import { bedEnergyLimit, isAdult, isAsleep, isBusy, isMinigame, isPerfumed, napEnergyLimit } from './conditions';
 import {
   ACTIVE_CALM_MAX_ENERGY,
   ACTIVITY_PACE,
@@ -46,6 +46,7 @@ import {
   NERD_WALK_BAD,
   OFFERED_FROM_STEP,
   OVEREAT,
+  PERFUME,
   RESTAURANT,
   POWER_NAP,
   READING,
@@ -196,6 +197,8 @@ function baseDurationMs(s: GameState, id: ActionId): number {
       return BATH.durationMs;
     case 'washHands':
       return WASH_HANDS.durationMs;
+    case 'perfume':
+      return PERFUME.durationMs;
     case 'reading':
       return READING.durationMs;
     case 'videoGames':
@@ -252,6 +255,8 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
       return 0;
     case 'washHands':
       return WASH_HANDS.cooldownMs;
+    case 'perfume':
+      return PERFUME.cooldownMs;
     case 'reading':
       return READING.cooldownMs;
     case 'videoGames':
@@ -309,6 +314,7 @@ export function actionCost(s: GameState, id: ChoiceId): number {
   if (isFood(id)) return FOOD[id].costByAgeStep[s.birthdaysCelebrated]!;
   // The cheapest plate: with less, there is nothing to eat (5.3).
   if (id === 'cooking') return cookedPlate(s, 1).cost;
+  if (id === 'perfume') return PERFUME.cost;
   if (id === 'doctor') return DOCTOR.costByAgeStep[s.birthdaysCelebrated]!;
   if (id === 'therapy') return THERAPY.cost;
   if (id === 'vitamins') return VITAMINS.cost;
@@ -954,9 +960,14 @@ export function bonusAvailable(lastAt: number | null, at: number, windowMs: numb
   return ready === null || at >= ready;
 }
 
+/** The Hygiene cost of an action that ends at `at` (4.4): meals, workouts, jobs, outings. None while perfumed. `amount` is negative. */
+function loseHygiene(s: GameState, amount: number, at: number): void {
+  if (!isPerfumed(s, at)) changeStat(s, 'hygiene', amount);
+}
+
 /** A meal's Hygiene (4.4): −1 now, −0.5 more 30 min later, applied by the minute step. */
 function mealHygiene(s: GameState, at: number): void {
-  changeStat(s, 'hygiene', -MEAL_HYGIENE.cost);
+  loseHygiene(s, -MEAL_HYGIENE.cost, at);
   s.mealHygieneDue.push(at + MEAL_HYGIENE.delayMs);
 }
 
@@ -1063,7 +1074,7 @@ function dine(s: GameState, at: number, c: Completion): void {
  * roll; the roll (always drawn) changes it; then the costs, the burnout, and the count of its decay
  * starts over (4.11; it runs from the adult cake, so it is set).
  */
-function stream(s: GameState, c: Completion): void {
+function stream(s: GameState, at: number, c: Completion): void {
   const before = s.stats.fame;
   pay(s, Math.floor(before));
   const result = streamResult(before, randomFloat(s));
@@ -1072,7 +1083,7 @@ function stream(s: GameState, c: Completion): void {
     c.fame = result;
   }
   changeStat(s, 'hunger', INFLUENCER.hunger);
-  changeStat(s, 'hygiene', INFLUENCER.hygiene);
+  loseHygiene(s, INFLUENCER.hygiene, at);
   if (before >= INFLUENCER.burnout.atFame) loseHappiness(s, INFLUENCER.burnout.happiness, c);
   s.timers.fameDecay = 0;
 }
@@ -1107,7 +1118,7 @@ export function rollDrinks(h: RngHolder): Evening {
  * Drinks with friends (5.9). Not a meal, so never through `eat`, and what the pet drinks is only a picture: no
  * coffee is counted. The Happiness first: it raises the anorexic Hunger cap and a sad pet's Energy cap.
  */
-function goForDrinks(s: GameState, c: Completion): void {
+function goForDrinks(s: GameState, at: number, c: Completion): void {
   const evening = rollDrinks(s);
   c.evening = evening.mood;
   pay(s, -evening.coins);
@@ -1115,7 +1126,7 @@ function goForDrinks(s: GameState, c: Completion): void {
   changeStat(s, 'hunger', evening.hunger);
   changeStat(s, 'energy', evening.energy);
   changeStat(s, 'health', DRINKS.health);
-  changeStat(s, 'hygiene', DRINKS.hygiene);
+  loseHygiene(s, DRINKS.hygiene, at);
 }
 
 /**
@@ -1232,6 +1243,10 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, events: S
     case 'washHands':
       changeStat(s, 'hygiene', WASH_HANDS.hygiene);
       return;
+    case 'perfume':
+      pay(s, -actionCost(s, 'perfume'));
+      s.perfumedUntil = at + PERFUME.protectionMs;
+      return;
     case 'reading':
       changeStat(s, 'intelligence', READING.intelligence);
       gainHappiness(s, READING.happiness);
@@ -1248,7 +1263,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, events: S
       changeStat(s, 'fitness', WORKOUT.fitness);
       changeStat(s, 'energy', costs.energy);
       changeStat(s, 'hunger', costs.hunger);
-      changeStat(s, 'hygiene', costs.hygiene);
+      loseHygiene(s, costs.hygiene, at);
       if (type === 'active') gainHappiness(s, WORKOUT_ACTIVE.happiness);
       s.timers.fitnessDecay = 0; // counted from the last completed exercise (4.6)
       return;
@@ -1308,7 +1323,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, events: S
       // The pay comes first: it uses the Intelligence from before any overdraft.
       pay(s, DESK_JOB.basePay + Math.floor(s.stats.intelligence));
       changeStat(s, 'energy', DESK_JOB.energy);
-      changeStat(s, 'hygiene', DESK_JOB.hygiene);
+      loseHygiene(s, DESK_JOB.hygiene, at);
       if (type === 'artistic') loseHappiness(s, WORK_ARTISTIC_HAPPINESS, c);
       return;
     case 'manualLabor': {
@@ -1316,7 +1331,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, events: S
       const costs = manualLaborCosts(s.stats.fitness);
       changeStat(s, 'energy', costs.energy);
       changeStat(s, 'hunger', costs.hunger);
-      changeStat(s, 'hygiene', MANUAL_LABOR.hygiene);
+      loseHygiene(s, MANUAL_LABOR.hygiene, at);
       if (type === 'nerd') loseHappiness(s, MANUAL_LABOR_NERD_HAPPINESS, c);
       if (type === 'artistic') loseHappiness(s, WORK_ARTISTIC_HAPPINESS, c);
       s.timers.fitnessDecay = 0; // counts as exercise, no Fitness gain (4.6)
@@ -1330,10 +1345,10 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, events: S
         c.fame = 'climb';
       }
       buskingEnergy(s, at);
-      changeStat(s, 'hygiene', BUSKING.hygiene); // nothing at Hygiene 0 (artistic): no overflow (4.0)
+      loseHygiene(s, BUSKING.hygiene, at); // nothing at Hygiene 0 (artistic): no overflow (4.0)
       return;
     case 'influencer':
-      stream(s, c);
+      stream(s, at, c);
       return;
     case 'restaurant':
       dine(s, at, c);
@@ -1345,10 +1360,10 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, events: S
       gainHappiness(s, rollRange(s, CINEMA.happiness));
       changeStat(s, 'hunger', CINEMA.hunger);
       changeStat(s, 'energy', CINEMA.energy);
-      changeStat(s, 'hygiene', CINEMA.hygiene);
+      loseHygiene(s, CINEMA.hygiene, at);
       return;
     case 'drinks':
-      goForDrinks(s, c);
+      goForDrinks(s, at, c);
       return;
     case 'barber':
       pay(s, -actionCost(s, 'barber'));

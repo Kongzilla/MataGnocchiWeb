@@ -1,4 +1,13 @@
-import { ageYears, birthdayProgress, isProtected, statShown } from '../sim';
+import {
+  ageYears,
+  birthdayProgress,
+  inCoffeeHaste,
+  isImmune,
+  isPerfumed,
+  isProtected,
+  statShown,
+  workoutCutState,
+} from '../sim';
 import type { BarStat, GameState } from '../sim';
 import { STAT_ROWS, barCaps, barSegments } from './bars';
 import type { Segment } from './bars';
@@ -94,7 +103,7 @@ export interface ControlsView {
   installCard: boolean;
 }
 
-export function statsView(s: GameState): StatsView {
+export function statsView(s: GameState, now: number): StatsView {
   return {
     kind: 'stats',
     rows: STAT_ROWS.filter(({ stat }) => statShown(s, stat)).map(({ stat, label, icon }) => ({
@@ -102,21 +111,37 @@ export function statsView(s: GameState): StatsView {
       label,
       icon,
       segments: barSegments(s.stats[stat], barCaps(s, stat)),
-      badges: statBadges(s, stat),
+      badges: statBadges(s, stat, now),
     })),
     counts: [moneyRow(s.stats.money), ageRow(ageYears(s), birthdayProgress(s))],
   };
 }
 
 /**
- * By the Health bar of a living pet (9.2): the skull while it is ill (4.10), then the pill while the
- * vitamins protect it (4.1).
+ * What protects or helps a living pet, beside the bar it is about (9.2). By Health: the skull while it is ill (4.10),
+ * the pill while the vitamins protect it (4.1), the shield while a cure keeps illness away (5.7). By Hygiene, the
+ * perfume (4.4). By Energy, the coffee's haste (5.1). By Fitness, a burger waiting for the next workout (5.3).
  */
-function statBadges(s: GameState, stat: BarStat): StatBadge[] {
+function statBadges(s: GameState, stat: BarStat, now: number): StatBadge[] {
+  if (s.phase !== 'alive') return [];
   const badges: StatBadge[] = [];
-  if (stat !== 'health' || s.phase !== 'alive') return badges;
-  if (s.ill !== null) badges.push(ILL_BADGE);
-  if (isProtected(s)) badges.push({ icon: 'icon.protected', label: 'Protected by the vitamins' });
+  switch (stat) {
+    case 'health':
+      if (s.ill !== null) badges.push(ILL_BADGE);
+      if (isProtected(s)) badges.push({ icon: 'icon.protected', label: 'Protected by the vitamins' });
+      if (isImmune(s)) badges.push({ icon: 'icon.immune', label: "Just cured: can't fall ill for now" });
+      break;
+    case 'hygiene':
+      if (isPerfumed(s)) badges.push({ icon: 'icon.perfumed', label: 'Perfumed: no Hygiene lost for now' });
+      break;
+    case 'energy':
+      if (inCoffeeHaste(s, now)) badges.push({ icon: 'icon.item.coffee', label: 'Coffee: actions take half the time' });
+      break;
+    case 'fitness':
+      if (workoutCutState(s, now) === 'stored')
+        badges.push({ icon: 'icon.hunger', label: 'Burger: a shorter wait after the next workout' });
+      break;
+  }
   return badges;
 }
 
@@ -135,7 +160,7 @@ function panelView(s: GameState, nav: Nav, now: number): PanelView {
     case 'minigame':
       return null;
     case 'stats':
-      return statsView(s);
+      return statsView(s, now);
     case 'menu': {
       if (nav.category === null) return { kind: 'categories', categories: categoryViews(s, now) };
       return itemsPanel(s, now, nav.category);

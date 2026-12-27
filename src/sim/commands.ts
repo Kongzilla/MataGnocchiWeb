@@ -4,16 +4,18 @@ import {
   beginAction,
   beginCookedMeal,
   bedStatus,
+  gainHappiness,
   joinsQueue,
   plateOffers,
   startNextQueued,
   statusRefusal,
 } from './actions';
-import { isMinigame } from './conditions';
-import { TIRED_WAKE_HAPPINESS, TIRED_WAKE_MAX_ENERGY, WAKE_MIN_ENERGY } from './constants';
+import { isBusy, isMinigame } from './conditions';
+import { MINUTE_MS, PETTING, TIRED_WAKE_HAPPINESS, TIRED_WAKE_MAX_ENERGY, WAKE_MIN_ENERGY } from './constants';
 import { seeSneezing } from './illness';
 import { birthdayPending, hatch, lookStage, startNextGeneration } from './lifecycle';
 import { beginMinigame, finishMinigame } from './minigames';
+import { randomInt } from './rng';
 import { advanceTo } from './simulate';
 import { checkAwayBedtime, enterBed, leaveBed } from './sleep';
 import { changeStat } from './stats';
@@ -56,6 +58,7 @@ const NO_HEAD_SHAKE: ReadonlySet<RefusalReason> = new Set<RefusalReason>([
   'no-hatch-animation',
   'not-egg',
   'no-birthday',
+  'petted-lately',
 ]);
 
 export function isHeadShake(reason: RefusalReason): boolean {
@@ -105,6 +108,22 @@ export function wakeUp(s: GameState, now: number): CommandResult {
   leaveBed(s, 'player', now, events);
   syncConditionalTimers(s);
   startNextQueued(s, now, events);
+  return { ok: true, events };
+}
+
+/**
+ * The player petted the pet (4.3): Happiness, within the type's cap, then a hidden wait. Awake and free, or asleep in
+ * bed. The UI counts the taps and plays the reaction, which shows during the wait too.
+ */
+export function petThePet(s: GameState, now: number): CommandResult {
+  const events = advanceTo(s, now);
+  if (s.phase !== 'alive') return refuse('not-alive', events);
+  if (isBusy(s)) return refuse('busy', events);
+  if (s.pettingReadyAt !== null && now < s.pettingReadyAt) return refuse('petted-lately', events);
+  gainHappiness(s, PETTING.happiness);
+  s.pettingReadyAt = now + randomInt(s, PETTING.waitMin.min, PETTING.waitMin.max) * MINUTE_MS;
+  events.push({ type: 'petted', at: now });
+  syncConditionalTimers(s);
   return { ok: true, events };
 }
 

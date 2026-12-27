@@ -59,8 +59,8 @@ The main UI (spec 9). Pure modules (no DOM, no clock), type-checked by `tsconfig
 - `installCard.ts`: which browsers need the install card, and its text
 - `view.ts`: `controlsView`: buttons, the open panel and the install card as plain data; `itemsPanel`: a category's items, and the money in its title when one has a price
 - `layout.ts`: `pageLayout`: where the controls go and the screen's scale, from the window's size and the display's pixel ratio
-- `effects.ts`: head shake, the taps on the egg (`tapEgg`, `isEggSquashed`), hatching, the birthday cake (`birthdayFrame`), the ghost's rise, the action clock, the idle clock, all on real time
-- `scene.ts`: `sceneCommands`: everything drawn in the 160×144 screen; `textCommands` (the pixel font), `isIdleTrip`, `isSneezing`, `hitEgg`, `hitGhost`
+- `effects.ts`: head shake, the taps on the egg (`tapEgg`, `isEggSquashed`) and on the pet (`tapPet`, `heartRise`, the held trip: `holdTrip`, `tripElapsed`), hatching, the birthday cake (`birthdayFrame`), the ghost's rise, the action clock, the idle clock, all on real time
+- `scene.ts`: `sceneCommands`: everything drawn in the 160×144 screen; `textCommands` (the pixel font), `isIdleTrip`, `isSneezing`, `hitEgg`, `hitGhost`, `hitPet`
 - `minigame/`: the minigames' full-screen stage (milestone 11), pure:
   - `stage.ts`: `stageLayout` (upright or sideways, the whole-pixel scale from the window and the pixel ratio), `placeStage` (where it goes in the page, and the room around it), `toStage` (css pixels to stage pixels)
   - `gestures.ts`: dragging and rubbing (milestone 12): what is held, a drop on a target, the slide back, a finger's target, the strokes of a rub
@@ -121,7 +121,7 @@ The art.
 
 - `gnocchi.ts`: trunk, arms and fit arms, legs, eyes (open, closed, squint), mouth (neutral, open), cheeks (the blush), idle animation
 - `traits.ts`: smile, sulk, the head shake's cross, the ill pet's skull, dust, dark circles, puffed (with and without blush) and hollow cheeks, glasses, headband, béret, eyebrow ring, the 13 haircuts, mustache, cane
-- `icons.ts`: bar segments (and the capped bars' half-wide end and grey segments), stat icons (Age included), the vitamins' pill and the skull of an ill pet (`icon.ill`), coin, chart, the menu's Back and Close, moon
+- `icons.ts`: bar segments (and the capped bars' half-wide end and grey segments), stat icons (Age included), the vitamins' pill and the skull of an ill pet (`icon.ill`), the shield of a cured one (`icon.immune`), the perfume's small bottle (`icon.perfumed`), coin, chart, the menu's Back and Close, moon
 - `menuIcons.ts`: category and item icons
 - `font.ts`: the 3×5 pixel font (`font.<char>`: digits and `m`)
 - `lifecycle.ts`: the egg (and its squash and stretch), the pop, the grave, the ghost, `pose.egg`, `pose.hatch`, `pose.ghost`
@@ -139,6 +139,8 @@ The art.
 - `numberGuessing.ts`: the tile, the pet's thought, its arrows and "...", the dot of a guess
 - `mentalMath.ts`: the blackboard, the card and its marked version
 - `sleep.ts`: bed, blanket, Zzz, armchair, `pose.sleep` and `pose.powerNap`
+- `perfume.ts`: the bottle, the droplets, `pose.perfume`
+- `petting.ts`: the heart, the petted frames, awake and in bed
 - `sneeze.ts`: the drops, the breath and the sneeze (put into the trips' stops by `idleTrip.ts`), `pose.idle.sneeze` (depressed) and `pose.sleep.sneeze`
 - `food.ts`: the holding, raised, fork, sip and overhead arms, the food, glass, mug, ketchup and the seven food poses
 - `bathing.ts`: the pot, fire, bubbles, steam, towel, sink, tap, the washing arms, `pose.bath` and `pose.washHands`
@@ -185,7 +187,7 @@ The art.
 Vitest.
 
 - `tests/helpers.ts` has shared helpers (`newborn`, `runTo`, `setStats`, `surviveTo`, `rigNextRoll` / `rigNextRolls` / `performWithRoll` to force the next one or two RNG rolls, and `rollsAtCompletion` / `drawsBetween` to count rolls drawn)
-- `tests/sim/*.test.ts` cover each spec section; `debug.test.ts` the vitals and the cooldowns set by the debug panel
+- `tests/sim/*.test.ts` cover each spec section; `care.test.ts` petting and the perfume; `debug.test.ts` the vitals and the cooldowns set by the debug panel
 - `tests/app/playing-copy.test.ts` covers `PlayingCopy`: several copies sharing a fake lock manager, store and timers
 - `tests/app/storage.test.ts` the closable store
 - `tests/app/updates.test.ts` the switch to a new version with a fake registration
@@ -212,7 +214,8 @@ Vitest.
   - `drinks.test.ts` covers the evening on the terrace (the order of events, the glasses, the faces of all three, the head shake)
   - `lifecycle.test.ts` covers the 5g poses (the wobble on the ground, the hatch jump, the ghost over the grave, the farewell's shots, carry, doors, coin and set-down, the street's seamless scrolling)
   - `completeness.test.ts` walks every type × status preset × age stage × situation (egg, farewell, ghost, idle, bed, each action; plus the hatching) and checks every requested sprite, pose and scenery (each frame's) exists, apart from `NOT_DRAWN_YET` (which must match exactly, and is empty since 5f) and the commented `FALLBACKS`
-- `tests/ui/*.test.ts` cover the UI's pure modules (`birthdayBar.test.ts`: the bar's line, tick and dot) and the controller (the birthdays in `controller.test.ts`; `tests/ui/helpers.ts`: `harness` with a fake game clock, a fake real clock and recorded saves; `deadPet`, `departedPet`), plus the ui purity and import-direction rules (`purity.test.ts`); `minigame-stage.test.ts` (the stage's orientation, scale and place in the page, `toStage`), `minigame-session.test.ts` (the session and the 3 min without input), `minigame-history.test.ts` (the back gesture, with a fake history), `rock-paper-scissors.test.ts` (the deal, the timeline, picks, the result, the keyboard) and `rps-scene.test.ts` (the hits, the Back button's target, every orientation fits, the cursor, the whole game's look)
+- `tests/ui/*.test.ts` cover the UI's pure modules (`birthdayBar.test.ts`: the bar's line, tick and dot) and the controller (the birthdays in `controller.test.ts`, petting in `petting.test.ts`; `tests/ui/helpers.ts`: `harness` with a fake game clock, a fake real clock and recorded saves; `deadPet`, `departedPet`), plus the ui purity and import-direction rules (`purity.test.ts`)
+- Minigames, in `tests/ui/`: `minigame-stage.test.ts` (the stage's orientation, scale and place in the page, `toStage`), `minigame-session.test.ts` (the session and the 3 min without input), `minigame-history.test.ts` (the back gesture, with a fake history), `rock-paper-scissors.test.ts` (the deal, the timeline, picks, the result, the keyboard) and `rps-scene.test.ts` (the hits, the Back button's target, every orientation fits, the cursor, the whole game's look)
   - `minigame-game.test.ts`: what every board game must do, whichever runs
   - `minigame-gestures.test.ts`, `minigame-pointer.test.ts`: dragging, rubbing, and which pointer plays
   - `minigame-away.test.ts`: a board game whose page is hidden

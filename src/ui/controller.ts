@@ -9,6 +9,7 @@ import {
   finishDeparture,
   goToBed,
   hatchNow,
+  petThePet,
   hungerMax,
   isBusy,
   sendGhostToHeaven,
@@ -35,7 +36,18 @@ import {
   QUEUE_TAP_BLOCK_MS,
   SUSPEND_GAP_MS,
 } from './constants';
-import { actionClock, idleClock, noEffects, tapEgg } from './effects';
+import {
+  actionClock,
+  holdTrip,
+  idleClock,
+  isHeadShaking,
+  isPetHeld,
+  noEffects,
+  releaseTrip,
+  tapEgg,
+  tapPet,
+  tripElapsed,
+} from './effects';
 import type { Effects } from './effects';
 import { ACTION_LABELS, BED_LABELS } from './menu';
 import type { MenuItemId } from './menu';
@@ -47,7 +59,7 @@ import { MAIN, back, cancelAsks, mainButtons, normalizeNav, openCategory, toggle
 import type { CategoryId, Nav } from './nav';
 import { queueMoved, queuePlaces, showsQueue } from './queue';
 import type { QueuePlaces } from './queue';
-import { hitEgg, hitGhost, isIdleTrip, isSneezing, layersInOrder, sceneLayers } from './scene';
+import { hitEgg, hitGhost, hitPet, isIdleTrip, isSneezing, layersInOrder, sceneLayers } from './scene';
 import type { Scene, ScreenCommand } from './scene';
 import { controlsView } from './view';
 import type { ControlsView } from './view';
@@ -192,6 +204,7 @@ export class GameController {
       this.joined = { index: this.state.queue.length - 1, at: this.deps.realNow() };
     }
     if (events.some((e) => e.type === 'queueRefused' && e.headShake)) this.effects.headShakeAt = this.deps.realNow();
+    if (events.some((e) => e.type === 'petted')) this.effects.heartAt = this.deps.realNow();
     // Back home (5.9): the new haircut sparkles, and an evening with friends shows how it went. A cure
     // (4.10): crosses for a healed illness, the stars when only the sneezing stopped. A stream or a busk
     // (5.8): how the Fame went, when something happened.
@@ -392,15 +405,16 @@ export class GameController {
   }
 
   /**
-   * True when the pet is in the middle of the screen in front view: always, except on an idle side
-   * trip (7.1) away from the middle or walking. A trip whose clock hasn't started yet starts there.
+   * True when the pet is in the middle of the screen in front view: always, except while it is being petted (4.3),
+   * and on an idle side trip (7.1) away from the middle or walking. A trip whose clock hasn't started yet starts there.
    */
   private inTheMiddle(real: number): boolean {
-    const start = this.effects.idleClock;
+    const { idleClock: start, petTappedAt, tripHold } = this.effects;
+    if (isPetHeld(petTappedAt, real)) return false;
     if (start === null || !isIdleTrip(pickAnimation(appearanceFromState(this.state), ANIMATIONS).animation)) {
       return true;
     }
-    return idleTripInMiddle(start, real - start);
+    return idleTripInMiddle(start, tripElapsed(start, tripHold, real));
   }
 
   /** Run a sim command now: head shake on a refusal that asks for it, then save. */
@@ -599,8 +613,15 @@ export class GameController {
     fx.actionClock = actionClock(fx.actionClock, this.state.action?.startedAt ?? null, this.now(), real);
     const pose = pickAnimation(appearanceFromState(this.state), ANIMATIONS).animation;
     const cake = this.birthdayPlaying();
+    const trips = fx.idleClock;
     fx.idleClock = idleClock(fx.idleClock, !cake && !this.state.minigame && isIdleTrip(pose), real);
     fx.sneezeClock = idleClock(fx.sneezeClock, !cake && isSneezing(pose), real);
+    // Other trips, or none: nothing of the petting's wait is left. Any other pose ends the petting itself (4.3).
+    if (fx.idleClock !== trips) fx.tripHold = null;
+    if (!this.canPet()) {
+      Object.assign(fx, { petTaps: [], petTappedAt: null, heartAt: null });
+      if (fx.tripHold) fx.tripHold = releaseTrip(fx.tripHold, real);
+    }
   }
 
   /** The game screen right now, layer by layer: background, world, filter, glow, overlay. */
@@ -612,6 +633,17 @@ export class GameController {
       realNow: this.deps.realNow(),
       effects: this.effects,
     });
+  }
+
+  /**
+   * True when a tap on the pet pets it (4.3): awake and free, or asleep in bed. Not during its hatching, its birthday
+   * cake or a head shake.
+   */
+  canPet(): boolean {
+    const { state: s, effects: fx } = this;
+    const hatching = s.hatchAnimationPending || fx.popStartedAt !== null;
+    const shaking = isHeadShaking(fx.headShakeAt, this.deps.realNow());
+    return s.phase === 'alive' && !isBusy(s) && !hatching && !this.birthdayPlaying() && !shaking;
   }
 
   /** Every sprite on the game screen right now, back to front. */
@@ -635,7 +667,8 @@ export class GameController {
   /**
    * A click or tap on the game screen (screen pixels). Tapping the waiting bag squashes it, and the
    * third tap within 1.5 s hatches it at once (8.1, 9.1). Clicking the ghost starts its rise (8.3);
-   * `update()` sends it to heaven once it is off the screen. True when the click did something.
+   * `update()` sends it to heaven once it is off the screen. A tap on the pet makes it react, and the third pets it
+   * (4.3): a secret, so the DOM shows no pointer there. True when the click did something.
    */
   clickScreen(x: number, y: number): boolean {
     if (this.isEggAt(x, y)) {
@@ -644,8 +677,23 @@ export class GameController {
       if (hatch) this.command('Egg tapped 3 times', hatchNow);
       return true;
     }
+    if (this.canPet() && hitPet(this.scene(), x, y)) {
+      this.tapPet();
+      return true;
+    }
     if (!this.isGhostAt(x, y)) return false;
     this.effects.ghostRiseAt = this.deps.realNow();
     return true;
+  }
+
+  /** The pet reacts to the tap, its side trip waits, and the third tap pets it: the sim says whether that gives anything. */
+  private tapPet(): void {
+    const fx = this.effects;
+    const real = this.deps.realNow();
+    const { taps, third } = tapPet(fx.petTaps, real);
+    fx.petTaps = taps;
+    fx.petTappedAt = real;
+    if (fx.idleClock !== null) fx.tripHold = holdTrip(fx.tripHold, real);
+    if (third) this.command('Pet petted', petThePet);
   }
 }

@@ -240,6 +240,7 @@ export const COFFEE_HASTE = { windowMs: 90 * MINUTE_MS, durationFactor: 0.5 } as
 export const OFFERED_FROM_STEP: Readonly<Partial<Record<ActionId, 1 | 2>>> = {
   coffee: 1,
   potato: 1,
+  perfume: 1,
   vitamins: 1,
   hospital: 1,
   restaurant: 1,
@@ -295,6 +296,14 @@ export const POWER_NAP = { durationMs: 15 * MINUTE_MS, cooldownMs: 3 * HOUR_MS, 
 export const BATH = { steps: 10, durationMs: 50 * SECOND_MS, hygienePerStep: 0.5 } as const;
 /** Wash hands (5.5): all-or-nothing. */
 export const WASH_HANDS = { durationMs: 3 * SECOND_MS, cooldownMs: 15 * MINUTE_MS, hygiene: 1 } as const;
+
+/** Perfume (5.5): all-or-nothing, never refused. For `protectionMs` from its completion, no Hygiene is lost (4.4). */
+export const PERFUME = {
+  durationMs: 5 * SECOND_MS,
+  cost: 1,
+  cooldownMs: 5 * HOUR_MS,
+  protectionMs: 3 * HOUR_MS,
+} as const;
 
 /** Activities (5.6). */
 export const READING = {
@@ -457,6 +466,11 @@ export const VITAMINS = {
   health: 1,
   protectionMs: 6 * HOUR_MS,
 } as const;
+/**
+ * Petting (4.3): `happiness`, then nothing until a hidden wait is over, drawn in whole minutes (`waitMin`,
+ * both ends included).
+ */
+export const PETTING = { happiness: 0.5, waitMin: { min: 120, max: 360 } } as const;
 /**
  * The illness (4.10, 5.7). An adult is well enough to catch it while Health and `otherStats` of the four others
  * are above `above`. Each full count rolls `chance`, plus `chancePerStep` for every `stepYears` over

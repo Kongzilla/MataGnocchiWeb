@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { BAR_STATS, HOUR_MS, MINUTE_MS, actionCost, advanceTo, debugFallIll, debugSetField } from '../../src/sim';
+import {
+  BAR_STATS,
+  HOUR_MS,
+  MINUTE_MS,
+  actionCost,
+  advanceTo,
+  debugFallIll,
+  debugSetField,
+  workoutCutState,
+} from '../../src/sim';
 import type { GameState } from '../../src/sim';
 import { CATEGORIES } from '../../src/ui/menu';
 import { MAIN, STATS } from '../../src/ui/nav';
 import type { CategoryId, Nav } from '../../src/ui/nav';
 import { controlsView, statsView } from '../../src/ui/view';
 import { adult, perform, pet, setStats } from '../helpers';
-import { deadPet, harness } from './helpers';
+import { deadPet, departedPet, harness } from './helpers';
 
 describe('stats screen (9.2)', () => {
   it('a bar for every 0–5 stat, then Money as a coin count, then Age as a number', () => {
@@ -23,11 +32,15 @@ describe('stats screen (9.2)', () => {
   });
 
   it('the fame row shows from the adult cake, after Art (9.2)', () => {
-    const rows = (s: GameState) => statsView(s).rows.map(({ stat }) => stat);
+    const rows = (s: GameState) => statsView(s, s.lastSeenAt).rows.map(({ stat }) => stat);
     expect(rows(pet())).not.toContain('fame');
     const grown = adult();
     expect(rows(grown)).toEqual(BAR_STATS);
-    expect(statsView(grown).rows.at(-1)).toMatchObject({ stat: 'fame', label: 'Fame', icon: 'icon.fame' });
+    expect(statsView(grown, grown.lastSeenAt).rows.at(-1)).toMatchObject({
+      stat: 'fame',
+      label: 'Fame',
+      icon: 'icon.fame',
+    });
     setStats(grown, { health: 0 });
     advanceTo(grown, grown.lastSeenAt + MINUTE_MS);
     expect(grown.phase).toBe('dead');
@@ -49,7 +62,7 @@ describe('stats screen (9.2)', () => {
 });
 
 describe('the pill by the Health bar (4.1, 9.2)', () => {
-  const badges = (s: GameState) => statsView(s).rows.map((r) => r.badges);
+  const badges = (s: GameState) => statsView(s, s.lastSeenAt).rows.map((r) => r.badges);
 
   it('shows on the Health row alone, for the 6 h of the vitamins’ protection', () => {
     const s = adult('regular', { money: 20, health: 3 });
@@ -72,16 +85,18 @@ describe('the pill by the Health bar (4.1, 9.2)', () => {
 });
 
 describe('the skull by the Health bar (4.10, 9.2)', () => {
-  const health = (s: GameState) => statsView(s).rows.find((r) => r.stat === 'health')!.badges;
+  const health = (s: GameState) => statsView(s, s.lastSeenAt).rows.find((r) => r.stat === 'health')!.badges;
   const skull = { icon: 'icon.ill', label: 'Ill: needs the doctor or the hospital' };
   const pill = { icon: 'icon.protected', label: 'Protected by the vitamins' };
 
   it('shows on the Health row alone while the pet is ill, and goes with the cure', () => {
     const s = adult('regular', { money: 50, health: 4, hunger: 5, hygiene: 5, energy: 5, happiness: 5 });
     debugFallIll(s, s.lastSeenAt, 'hygiene');
-    expect(statsView(s).rows.map((r) => r.badges)).toEqual(BAR_STATS.map((stat) => (stat === 'health' ? [skull] : [])));
+    expect(statsView(s, s.lastSeenAt).rows.map((r) => r.badges)).toEqual(
+      BAR_STATS.map((stat) => (stat === 'health' ? [skull] : [])),
+    );
     perform(s, s.lastSeenAt, 'doctor');
-    expect(health(s)).toEqual([]);
+    expect(health(s)).toEqual([{ icon: 'icon.immune', label: "Just cured: can't fall ill for now" }]); // then the shield
   });
 
   it('comes before the vitamins’ pill when both show', () => {
@@ -98,8 +113,95 @@ describe('the skull by the Health bar (4.10, 9.2)', () => {
   });
 });
 
+describe('the shield, the perfume, the coffee and the burger beside the bars (9.2)', () => {
+  /** The icons shown at `now`, by stat. */
+  const shown = (s: GameState, now = s.lastSeenAt) =>
+    Object.fromEntries(
+      statsView(s, now)
+        .rows.filter((r) => r.badges.length > 0)
+        .map((r) => [r.stat, r.badges.map((b) => b.icon)]),
+    );
+  const eater = () => adult('regular', { money: 50, hunger: 1, health: 4, energy: 3, hygiene: 4, happiness: 3 });
+
+  it('the shield shows by the Health bar for the 6 h after a cure, after the pill', () => {
+    const s = adult('regular', { money: 50, health: 3 });
+    s.immuneUntil = s.lastTickAt + 6 * HOUR_MS;
+    const until = s.immuneUntil;
+    expect(shown(s)).toEqual({ health: ['icon.immune'] });
+    s.protectedUntil = until + HOUR_MS;
+    expect(shown(s)).toEqual({ health: ['icon.protected', 'icon.immune'] });
+    advanceTo(s, until - MINUTE_MS);
+    expect(shown(s).health).toEqual(['icon.protected', 'icon.immune']);
+    advanceTo(s, until + MINUTE_MS);
+    expect(shown(s).health).toEqual(['icon.protected']);
+  });
+
+  it('the bottle shows by the Hygiene bar for the 3 h of the perfume', () => {
+    const s = adult('regular', { money: 5 });
+    perform(s, s.lastSeenAt, 'perfume');
+    const until = s.perfumedUntil!;
+    expect(shown(s)).toEqual({ hygiene: ['icon.perfumed'] });
+    advanceTo(s, until - MINUTE_MS);
+    expect(shown(s)).toEqual({ hygiene: ['icon.perfumed'] });
+    advanceTo(s, until + MINUTE_MS);
+    expect(shown(s)).toEqual({});
+  });
+
+  it('the coffee cup shows by the Energy bar while actions take half the time, to the millisecond', () => {
+    const s = eater();
+    perform(s, s.lastSeenAt, 'coffee');
+    const end = s.lastSeenAt + 90 * MINUTE_MS;
+    expect(shown(s)).toEqual({ energy: ['icon.item.coffee'] });
+    expect(shown(s, end - 1)).toEqual({ energy: ['icon.item.coffee'] });
+    expect(shown(s, end)).toEqual({});
+  });
+
+  it('the burger shows by the Fitness bar while it waits for a workout, and goes with it', () => {
+    const s = eater();
+    perform(s, s.lastSeenAt, 'burger');
+    expect(shown(s)).toEqual({ fitness: ['icon.hunger'] });
+    perform(s, s.lastSeenAt, 'workout');
+    expect(shown(s)).toEqual({});
+  });
+
+  it('a burger that shortens a running cooldown at once shows nothing', () => {
+    const s = eater();
+    setStats(s, { hunger: 3 });
+    perform(s, s.lastSeenAt, 'workout');
+    perform(s, s.lastSeenAt, 'burger');
+    expect(workoutCutState(s, s.lastSeenAt)).toBe('used');
+    expect(shown(s)).toEqual({});
+  });
+
+  it('each has a name', () => {
+    const s = eater();
+    s.immuneUntil = s.lastTickAt + HOUR_MS;
+    s.perfumedUntil = s.lastTickAt + HOUR_MS;
+    s.coffeeLog = [s.lastSeenAt];
+    s.workoutCutStored = true;
+    expect(statsView(s, s.lastSeenAt).rows.flatMap((r) => r.badges.map((b) => b.label))).toEqual([
+      "Just cured: can't fall ill for now",
+      'Perfumed: no Hygiene lost for now',
+      'Coffee: actions take half the time',
+      'Burger: a shorter wait after the next workout',
+    ]);
+  });
+
+  it.each([
+    ['dead', deadPet],
+    ['departed', departedPet],
+  ] as const)('none on a pet that is %s', (_, make) => {
+    const s = make();
+    s.immuneUntil = s.lastTickAt + HOUR_MS;
+    s.perfumedUntil = s.lastTickAt + HOUR_MS;
+    s.coffeeLog = [s.lastSeenAt];
+    s.workoutCutStored = true;
+    expect(shown(s)).toEqual({});
+  });
+});
+
 describe('the birthday bar under the Age number (9.2)', () => {
-  const bar = (s: GameState): number | null => statsView(s).counts.find((r) => r.id === 'age')!.birthday;
+  const bar = (s: GameState): number | null => statsView(s, s.lastSeenAt).counts.find((r) => r.id === 'age')!.birthday;
   /** A pet of `years` years (plus `minutes`) that has had `cakes` birthday cakes. */
   const aged = (years: number, cakes: number, minutes = 0): GameState => {
     const s = pet('regular', { age: years });
@@ -127,7 +229,7 @@ describe('the birthday bar under the Age number (9.2)', () => {
 
   it('no bar once the 50 years cake has played; none on the Money row', () => {
     expect(bar(aged(50, 2))).toBeNull();
-    expect(statsView(pet()).counts.find((r) => r.id === 'money')!.birthday).toBeNull();
+    expect(statsView(pet(), 0).counts.find((r) => r.id === 'money')!.birthday).toBeNull();
   });
 
   it('a dead pet’s bar is frozen, like its stats', () => {
@@ -146,12 +248,13 @@ describe('money in the title of a menu with priced items (9.3)', () => {
     return view.panel.balance;
   };
 
-  it('shown on the food, healing and outings menus, hidden on the menus without a price', () => {
+  it('shown on the food, bathing, healing and outings menus, hidden on the menus without a price', () => {
     const s = adult('regular', { money: 12 });
     expect(balance(s, 'food')).toBe(12);
+    expect(balance(s, 'bathing')).toBe(12); // the perfume
     expect(balance(s, 'healing')).toBe(12);
     expect(balance(s, 'outings')).toBe(12);
-    for (const id of ['sleeping', 'bathing', 'activities', 'work'] as const) expect(balance(s, id), id).toBeNull();
+    for (const id of ['sleeping', 'activities', 'work'] as const) expect(balance(s, id), id).toBeNull();
   });
 
   it('decided by the prices: every menu with a priced item shows it, every other one does not', () => {
@@ -166,7 +269,7 @@ describe('money in the title of a menu with priced items (9.3)', () => {
     for (const money of [0, 3, 12, 123_456]) {
       const s = pet('regular', { money });
       expect(balance(s, 'food')).toBe(money);
-      expect(balance(s, 'food')).toBe(statsView(s).counts.find((r) => r.id === 'money')!.amount);
+      expect(balance(s, 'food')).toBe(statsView(s, s.lastSeenAt).counts.find((r) => r.id === 'money')!.amount);
     }
     // Shown even when nothing in the menu is affordable.
     const broke = pet('regular', { money: 0 });

@@ -72,6 +72,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
   - Actions only (food, activities, work): ketchup (−0.5), the nerd's bad walk (−0.5, which in practice can't overdraw: the walk always succeeds at Happiness 0, and at 0.5 the loss lands on 0), the artistic type's desk job and manual labor (−1), the nerd's manual labor (−0.5). Not the tired wake (4.5) nor any passive decay.
   - The anorexic type's food is exempt (ketchup and its own hunger-overflow loss), not its activities or work.
   - The desk job's pay is computed before its costs, so it uses the Intelligence from before the loss.
+- **Petting,** a secret the game never mentions, in no text: three taps on the pet (9.1, `9-interface.md`) give +0.5 Happiness, from birth. Then petting gives nothing for a hidden wait of 2 h to 6 h, drawn in whole minutes. The pet must be awake and free, or asleep in bed (it sleeps on): not busy with an action (the power nap is one) or a minigame. A sad, dirty, ill or sneezing pet can be petted too. An ordinary gain, so every cap holds, and at the cap the wait starts all the same.
 - **Type caps (6, `6-types.md`):** the depressive type's Happiness gains are capped at 3, the hyperphagic type's at 4. A gain that would cross the cap is clamped to it, and a gain while at or above the cap has no effect. Losses are not affected. Each type has its own cap-exempt sources. The drinks with friends raise the depressive cap to 4, and the board games go past either cap by 0.5 at most: up to 3.5 and 4.5 (see 6, `6-types.md`).
 
 ### 4.4 Hygiene
@@ -83,6 +84,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - Working out costs −2 Hygiene, or −2.5 for the active type from Fitness 1 to 2.5 (4.6).
 - Work costs Hygiene, every type (5.8, `5-actions.md`): −1.5 for the desk job and busking, −2.5 for manual labor.
 - So do two outings (5.9, `5-actions.md`): −1 for the cinema, −1.5 for the drinks with friends.
+- **Perfumed** (5.5, `5-actions.md`), the pet loses no Hygiene for 3 h: the decay is paused and keeps its progress, and the meals, the workouts, the work and the outings that end within the 3 h cost none. A meal's later loss that falls due within them is gone, not delayed; one that falls due after them is still lost. Only an illness striking the Hygiene (4.10) takes it. The bath and washing hands clean as usual.
 - Hygiene doesn't overflow (4.0): at Hygiene 0, its decay, meal, work and outing costs have no effect. The only Hygiene-0 damage is H4 (−0.5 Health every 6 h, awake or asleep).
 - Hygiene < 2 (1.5 and below), awake: the happiness decay is 1 h faster (4.3).
 - **Too dirty:** at Hygiene 0, the pet refuses all activities (5.6, `5-actions.md`), work (5.8, `5-actions.md`) and outings (5.9, `5-actions.md`) with a head shake. Exception: the artistic type can still do arts and busking. Food, sleeping, bathing and healing stay available. An action already running when Hygiene reaches 0 completes normally.

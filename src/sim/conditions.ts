@@ -82,6 +82,14 @@ export function isProtected(s: GameState): boolean {
   return s.protectedUntil !== null && s.lastTickAt < s.protectedUntil;
 }
 
+/**
+ * The perfume keeps the Hygiene (4.4) at the time `at`: an action's end, a meal's delayed loss, or by default the
+ * minute being simulated (the same boundary as the vitamins' protection).
+ */
+export function isPerfumed(s: GameState, at: number = s.lastTickAt): boolean {
+  return s.perfumedUntil !== null && at < s.perfumedUntil;
+}
+
 /** A cured pet can't catch an illness for a while (4.10): the same boundary as the vitamins' protection. */
 export function isImmune(s: GameState): boolean {
   return s.immuneUntil !== null && s.lastTickAt < s.immuneUntil;
@@ -109,12 +117,14 @@ export function napEnergyLimit(s: GameState): number {
 /**
  * A paused timer keeps its progress and gains none, unlike one whose condition is false (it resets).
  * The old pet's Intelligence loss counts the time awake (4.7), and the vitamins pause every passive
- * Health loss (4.1). The count toward an illness only runs while the pet is well enough, and unprotected (4.10).
+ * Health loss (4.1), as the perfume does the Hygiene's (4.4). The count toward an illness only runs while the pet is well enough, and unprotected (4.10).
  */
 export function isPaused(s: GameState, key: TimerKey): boolean {
   switch (key) {
     case 'intelligenceDecay':
       return isAsleep(s);
+    case 'hygieneDecay':
+      return isPerfumed(s);
     case 'starving':
     case 'filthy':
     case 'miserable':

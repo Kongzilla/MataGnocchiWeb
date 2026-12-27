@@ -1,6 +1,6 @@
 import { startNextQueued } from './actions';
-import { healthRegenAmount } from './conditions';
-import { DECAY_STEP, MEAL_HYGIENE, MINUTE_MS } from './constants';
+import { healthRegenAmount, isPerfumed } from './conditions';
+import { DECAY_STEP, MEAL_HYGIENE, MINUTE_MS, PERFUME } from './constants';
 import { checkIllness } from './illness';
 import { checkHealthDeath, checkNaturalDeath } from './lifecycle';
 import { trimQueue } from './queue';
@@ -59,10 +59,14 @@ export function tick(s: GameState, events: SimEvent[]): void {
 
 /**
  * The meals' delayed Hygiene losses (4.4) due by the end of this minute: −0.5 each (nothing at
- * Hygiene 0, which doesn't overflow), then forgotten.
+ * Hygiene 0, which doesn't overflow, nor when it falls due while the pet is perfumed), then forgotten.
+ * A perfume used later in the same minute doesn't save the ones due before it.
  */
 function applyDueMealHygiene(s: GameState, at: number): void {
   if (!s.mealHygieneDue.some((t) => t <= at)) return;
-  for (const t of s.mealHygieneDue) if (t <= at) changeStat(s, 'hygiene', -MEAL_HYGIENE.delayedCost);
+  const perfumedFrom = s.perfumedUntil === null ? Infinity : s.perfumedUntil - PERFUME.protectionMs;
+  for (const t of s.mealHygieneDue) {
+    if (t <= at && !(t >= perfumedFrom && isPerfumed(s, t))) changeStat(s, 'hygiene', -MEAL_HYGIENE.delayedCost);
+  }
   s.mealHygieneDue = s.mealHygieneDue.filter((t) => t > at);
 }

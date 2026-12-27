@@ -122,6 +122,7 @@ export const ACTION_IDS = [
   'powerNap',
   'bath',
   'washHands',
+  'perfume',
   'reading',
   'videoGames',
   'workout',
@@ -299,6 +300,10 @@ export interface GameState {
    * their completion + 6 h. Kept once past (harmless).
    */
   protectedUntil: number | null;
+  /** Wall-clock ms until which the perfume keeps the Hygiene from dropping (4.4), or null. Kept once past (harmless). */
+  perfumedUntil: number | null;
+  /** Wall-clock ms from which petting gives Happiness again (4.3), or null. The player is never told. Kept once past. */
+  pettingReadyAt: number | null;
   /** The stat the illness struck, capped until the cure (4.10), or null when the pet isn't ill. */
   ill: IllnessStat | null;
   /** Wall-clock ms until which a cured pet can't catch another illness (5.7), or null. Kept once past (harmless). */
@@ -360,6 +365,8 @@ export const WALL_CLOCK_FIELDS = [
   'cakeLog',
   'coffeeRushUntil',
   'protectedUntil',
+  'perfumedUntil',
+  'pettingReadyAt',
   'immuneUntil',
   'unpairedBuskAt',
   'unpairedOvereatAt',
@@ -400,6 +407,8 @@ export type SimEvent =
   | { type: 'sneezingStopped'; at: number; by: 'doctor' | 'vitamins' }
   /** The illness strikes (4.10): the main stat, capped until the cure, and the two others it took a little of. */
   | { type: 'fellIll'; at: number; stat: IllnessStat; others: IllnessStat[] }
+  /** The player petted the pet, and it gave Happiness (4.3). */
+  | { type: 'petted'; at: number }
   | { type: 'cured'; at: number; by: 'doctor' | 'hospital' }
   | { type: 'naturalDeathScheduled'; at: number; atMinute: number }
   | { type: 'naturalDeathCancelled'; at: number }
@@ -491,7 +500,9 @@ export type RefusalReason =
   | 'too-energetic'
   /** Working out at Hunger < 2. */
   | 'too-hungry'
-  | 'too-dirty';
+  | 'too-dirty'
+  /** Petted again during the hidden wait (4.3). */
+  | 'petted-lately';
 
 export type CommandResult =
   | { ok: true; events: SimEvent[] }

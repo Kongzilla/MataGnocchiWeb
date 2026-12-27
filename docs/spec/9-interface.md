@@ -35,6 +35,8 @@ What the main screen shows in each phase:
 | Departed (8.2, `8-lifecycle.md`) | The farewell (17.5 s), then the next egg. No bars | Chart, Actions greyed out |
 | Dead (8.3, `8-lifecycle.md`) | The grave and the ghost, no bars. Clicking or tapping the ghost makes it float up off the screen (3 s), then sends it to heaven. A rising ghost can't be clicked again | Chart (frozen stats), Actions greyed out |
 
+- **Tapping the pet** pets it (4.3, `4-passive.md`): it reacts to each click or tap on it, within 2 px (7.1, `7-visuals.md`). Three taps, each less than 1.5 s after the one before, give the Happiness, or nothing during the hidden wait. While it is awake and free, or asleep in bed; not while hatching, blowing out its candles or shaking its head. Nothing tells the player: no text, and no pointer over the pet, unlike the egg and the ghost.
+- A birthday cake (8.5, `8-lifecycle.md`) that comes due meanwhile waits until 1.5 s after the last tap.
 - While a young pet sleeps in bed, the actions menu still opens, but only **Wake up** can be selected.
 - While an adult is busy or in bed, the actions menu opens as usual, every category included. The actions that can't wait are greyed out (5.1 and 5.2, `5-actions.md`), all of them once the queue is full.
 
@@ -45,7 +47,17 @@ What the main screen shows in each phase:
   - **Hard caps** (the stat can't go above them: the Energy cap by Happiness, 4.5, `4-passive.md`, the anorexic Hunger cap, 4.2, `4-passive.md`, and the illness's cap of 3 on the stat it struck, 4.10, `4-passive.md`, which comes on top of a conditional cap): the segments above the cap are not drawn at all. A cap at x.5 ends the bar with the left half of a segment (filled when the stat is at the cap), open on the right: only a whole segment has a right outline. Energy at Happiness 0.5 shows three segments and a half one.
   - **Conditional caps** (gains stop there, but some sources go past: the depressive type's Happiness cap 3 and the hyperphagic type's 4, 6, `6-types.md`): the empty segments above the cap are grey, outlined in dark grey. A Happiness already above the cap shows as usual, only its empty part above the cap is grey: in a half-filled segment, the empty half is grey with a dark grey outline, and the filled half keeps its black outline.
 - Each row has its icon: the stat icons of section 2 (`1-3-core.md`), a coin for Money, and for Age a blue stick figure, slightly hunched, with a cane.
-- **Skull and pill** just left of the Health bar: a small white skull while the pet is ill (4.10, `4-passive.md`), then a small red and white pill while the vitamins protect it (4.1, `4-passive.md`). Neither is shown on a dead pet's stats.
+- **What is running on a stat** shows as small icons just left of its bar, each with its name. None on a dead pet's stats. The penalties and the 12 extra years never show.
+
+| Bar | Icon | While |
+|---|---|---|
+| Health | A white skull | The pet is ill (4.10, `4-passive.md`) |
+| Health | Then a red and white pill | The vitamins protect it (4.1, `4-passive.md`) |
+| Health | Then a blue shield | The 6 h without illness after a cure (4.10, `4-passive.md`) |
+| Hygiene | A pink perfume bottle | The 3 h without Hygiene loss after a perfume (4.4, `4-passive.md`) |
+| Energy | A cup of coffee | Actions take half the time (5.1, `5-actions.md`) |
+| Fitness | A burger | A burger waits to shorten the next workout's cooldown (5.3, `5-actions.md`); not once it is used |
+
 - The chart button opens it and closes it again.
 - When the rows don't fit the space below the screen, the icons and bars are drawn one size smaller (×2 instead of ×3), and whatever still doesn't fit scrolls.
 
@@ -54,7 +66,7 @@ What the main screen shows in each phase:
 |---|---|---|
 | Food | Knife and fork | Burger, cake, salad bowl, cooking, potato, ketchup, coffee, water (the potato and the coffee from the adult birthday cake, 5.3, `5-actions.md`) |
 | Sleeping | zZz | Sleep in bed / Wake up, power nap |
-| Bathing | Sponge and foamy soap | Bath, wash hands |
+| Bathing | Sponge and foamy soap | Bath, wash hands, perfume (from the adult birthday cake, 5.5, `5-actions.md`) |
 | Activities | Gamepad and tennis racket with ball | Reading, video games, board games, working out, arts, go for a walk, gardening, meditation (the last two from the old birthday cake, 5.6, `5-actions.md`) |
 | Healing | Green medkit | Doctor, therapy, vitamins, hospital (the last two from the adult birthday cake, 5.7, `5-actions.md`) |
 | Work | Coin | Desk job, manual labor, busking, influencer (from the adult birthday cake, 5.8, `5-actions.md`) |
@@ -63,7 +75,7 @@ What the main screen shows in each phase:
 - Two levels: the category icons, then the items of the chosen category. A category with nothing for the pet yet (Outings before the adult cake) is left out. Both are **tiles**, on every screen size: **four per row** for the categories, so that all seven fit in two rows, and **three per row** for the items.
 - **Title row:** at the top of the menu, always in view. The items have **Back** at the left (a pixel-art U-turn arrow), then the category's icon and name; the categories have the title "Actions", 12 px in from the tiles' left edge, and no Back. **Close** (a pixel-art ×) is at the right. Both are at least 48 px tall.
 - **Item tile:** the icon, the name under it (on two lines if it has to), then an information line, kept empty when there is nothing to say so all the tiles of a menu have the same height: the job's level, the price and the countdown, in that order, those that apply ("Lv 2  2h 05m"). A category tile has only its icon and name, in the middle. The tiles are 76 px tall, and up to 88 px where two rows of them fit: they take the room left once the size of the screen is settled, never the other way round.
-- **Money in the title:** when at least one item of the category has a price (today Food, Healing and Outings), the title row shows the pet's money before the Close button: the amount, the same number as on the Money row (9.2), then the coin icon ("12" and the coin), in the same order as the item prices below it. It is decided from the items' prices, so a category that gains a priced item shows it too, and one with none (Sleeping, Bathing, Activities, Work) doesn't. It always shows the current money and follows it while the menu is open. When there is no room, it moves under the title rather than overlap it.
+- **Money in the title:** when at least one item of the category has a price (today Food, Healing, Outings, and Bathing from the adult cake), the title row shows the pet's money before the Close button: the amount, the same number as on the Money row (9.2), then the coin icon ("12" and the coin), in the same order as the item prices below it. It is decided from the items' prices, so a category that gains a priced item shows it too, and one with none (Sleeping, Activities, Work) doesn't. It always shows the current money and follows it while the menu is open. When there is no room, it moves under the title rather than overlap it.
 - Each item shows its price in coins when it costs something: "4", or "4-8" when it varies: the drinks with friends (5.9, `5-actions.md`), greyed out below the highest, and cooking ("1-2", "1-3" from the adult cake, 5.3, `5-actions.md`), greyed out below the lowest. Each job shows its level (5.8, `5-actions.md`), "Lv 4", whether the tile is greyed out or not. It follows the stat. An item the pet can't afford is greyed out with its price (5.2, `5-actions.md`). An item on cooldown is greyed out with its countdown (5.2, `5-actions.md`): hours and minutes from one hour on ("2h 05m"), minutes and seconds below ("4:59").
 - **Ill** (4.10, `4-passive.md`): while the pet is ill, a small white skull sits in the top right corner of the Healing category's tile and of the doctor's and the hospital's, those that cure it. A phone has no mouse, so a tooltip isn't enough. Nothing shows while it only sneezes.
 - Selecting an item that starts (or going to bed, or waking up) closes the menu. A refusal plays the head shake and leaves the menu open. An action that joins the queue (5.1, `5-actions.md`) leaves it open too, so a second one is quick to add, and so does a waiting action that starts.
@@ -76,7 +88,7 @@ What the main screen shows in each phase:
 
 ### 9.5 Animation clocks
 - Countdowns and the busy clock follow game time, so the debug time multiplier speeds them up too.
-- Purely visual animations (idle, sleeping, every action's animation and its scenery, the head shake, the egg's wobble, the hatching, the birthday cake, the farewell, the ghost's bob and rise) follow real time, so they keep their speed at any debug multiplier. The idle animation with side trips (7.1, `7-visuals.md`) starts when the pet becomes idle. An action's animation starts with the action and plays from there in real time; when the game is reloaded mid-action, it picks up as far in as the action has run. At a high multiplier the action may end before its animation has played through. Both come from elapsed time, never from counting frames (3.1, `1-3-core.md`).
+- Purely visual animations (idle, sleeping, every action's animation and its scenery, the head shake, the egg's wobble, the hatching, the birthday cake, the farewell, the ghost's bob and rise) follow real time, so they keep their speed at any debug multiplier. The idle animation with side trips (7.1, `7-visuals.md`) starts when the pet becomes idle, and stands still while the player pets it. The taps on the pet are counted in real time too. An action's animation starts with the action and plays from there in real time; when the game is reloaded mid-action, it picks up as far in as the action has run. At a high multiplier the action may end before its animation has played through. Both come from elapsed time, never from counting frames (3.1, `1-3-core.md`).
 
 ### 9.6 Link preview and icon
 - Sharing the game's address (WhatsApp, messages, social networks) shows a preview card: the title "MataGnocchi", the description "A tiny virtual gnocchi that lives in your browser. Feed it, wash it, send it to work and keep it happy.", and a 1200×630 image (Open Graph and X/Twitter card tags, pointing to the production site).

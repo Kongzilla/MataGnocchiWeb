@@ -46,6 +46,7 @@ describe('debugResetCooldowns', () => {
     perform(s, s.lastSeenAt, 'salad');
     perform(s, s.lastSeenAt, 'doctor');
     s.walkConsolationAt = s.lastSeenAt;
+    s.pettingReadyAt = s.lastSeenAt + HOUR_MS;
     s.workoutCutCooldownEnd = s.lastSeenAt + 1;
     s.craving = { recipe: 'spaghetti', metAt: s.lastSeenAt };
     debugResetCooldowns(s, s.lastSeenAt);
@@ -54,6 +55,7 @@ describe('debugResetCooldowns', () => {
       cakeBonusAt: null,
       saladBonusAt: null,
       walkConsolationAt: null,
+      pettingReadyAt: null,
       workoutCutCooldownEnd: null,
       craving: { recipe: 'spaghetti', metAt: s.lastSeenAt - 6 * HOUR_MS }, // due, and the next dish is another
     });
@@ -64,7 +66,9 @@ describe('debugResetCooldowns', () => {
     perform(s, s.lastSeenAt, 'coffee');
     s.craving = { recipe: 'burger', metAt: null };
     s.workoutCutStored = true;
+    s.perfumedUntil = s.lastSeenAt + HOUR_MS;
     const kept = structuredClone({
+      perfumedUntil: s.perfumedUntil,
       cakeLog: s.cakeLog,
       coffeeLog: s.coffeeLog,
       coffeeRushUntil: s.coffeeRushUntil,
