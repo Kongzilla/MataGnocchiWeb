@@ -10,7 +10,7 @@ import {
   QUEUE_FRAME,
   SCREEN_BORDER,
   SMALL_SCREEN_SCALE,
-  STATS_HEIGHT,
+  STATS,
   TILE_GAP,
   TILE_HEIGHT,
   TILE_HEIGHT_MAX,
@@ -37,6 +37,16 @@ const EPSILON = 1e-9;
 function roomBelow(rows: number): number {
   const menu = PANEL_CHROME + BUTTON_ROW + PANEL_GAP + rows * TILE_HEIGHT + (rows - 1) * TILE_GAP;
   return 2 * PAGE_PADDING + 2 * SCREEN_BORDER + PAGE_GAP + MAIN_BUTTONS + PAGE_GAP + menu;
+}
+
+/**
+ * The height of the stats screen at its normal size (9.2), its frame included. Fame's row and the queue frame come with
+ * the same birthday cake (8.5) and go with the next egg.
+ */
+export function statsHeight(queueFrame: boolean): number {
+  const { row, gap, line, lines, rows, rowsWithFame } = STATS;
+  const shown = queueFrame ? rowsWithFame : rows;
+  return PANEL_CHROME + shown * row + lines * line + (shown + lines - 1) * gap;
 }
 
 /**
@@ -76,7 +86,7 @@ export function pageLayout(width: number, height: number, dpr: number, queueFram
     beside,
     scale,
     sideBorders: SCREEN_WIDTH * scale + 2 * SCREEN_BORDER <= width,
-    compactStats: panelHeight < STATS_HEIGHT,
+    compactStats: panelHeight < statsHeight(queueFrame),
     tileHeight: Math.max(TILE_HEIGHT, Math.min(TILE_HEIGHT_MAX, Math.floor(twoRows / 2))),
   };
 }

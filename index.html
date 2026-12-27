@@ -164,6 +164,10 @@
       .tiles button { position: relative; }
       .tiles .ill { position: absolute; top: 3px; right: 3px; }
       .stats-grid { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 10px; }
+      /* One size smaller (spec 9.2): the rows closer together too, so that an adult's fit on most tall phones. */
+      .stats-grid.compact { row-gap: 4px; }
+      /* Between two groups of stats. Not the border's color: that one vanishes on the dark panel. */
+      .stats-grid .line { grid-column: 1 / -1; height: 2px; background: var(--dashes); }
       /* A running effect's icons (the skull of an ill pet, the coffee) stand right beside the bar. */
       .stats-grid .label { display: flex; align-items: center; justify-content: space-between; }
       .stats-grid .badges { display: flex; align-items: center; gap: 4px; }

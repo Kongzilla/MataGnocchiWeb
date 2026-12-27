@@ -12,7 +12,7 @@ import {
   TILE_HEIGHT,
   TILE_HEIGHT_MAX,
 } from '../../src/ui/constants';
-import { pageLayout } from '../../src/ui/layout';
+import { pageLayout, statsHeight } from '../../src/ui/layout';
 
 // The size of the screen and the place of the controls (spec 7.1, 9.0), on the windows of
 // docs/mobile-app.md.
@@ -120,6 +120,19 @@ describe('pageLayout (9.0)', () => {
   it('leaves the side borders out only where they do not fit', () => {
     expect(pageLayout(430, 850, 3).sideBorders).toBe(false);
     expect(pageLayout(390, 763, 3).sideBorders).toBe(true);
+  });
+
+  it('the stats screen counts its rows, Fame from the adult cake, and its two lines (9.2)', () => {
+    expect(statsHeight(false)).toBe(452);
+    expect(statsHeight(true)).toBe(494);
+  });
+
+  it.each([false, true])('full-size stats from exactly their height on (queue frame: %s)', (frame) => {
+    // Wider than tall: the controls are beside the screen, so the column's height is the window's.
+    const around = 2 * PAGE_PADDING + MAIN_BUTTONS + PAGE_GAP + (frame ? QUEUE_FRAME + PAGE_GAP : 0);
+    const height = around + statsHeight(frame);
+    expect(pageLayout(1280, height, 1, frame).compactStats).toBe(false);
+    expect(pageLayout(1280, height - 1, 1, frame).compactStats).toBe(true);
   });
 
   it('compact stats only where the full rows do not fit', () => {

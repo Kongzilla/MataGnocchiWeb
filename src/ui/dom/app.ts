@@ -208,6 +208,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
 
   function renderStats(stats: StatsView, theme: Theme): Node[] {
     const scale = compactStats ? HTML_ICON_SCALE_SMALL : HTML_ICON_SCALE;
+    const line = () => el('div', { className: 'line' });
     const cells: Node[] = [];
     for (const r of stats.rows) {
       const bar = barCanvas(r.segments, barRecolor(r.stat), scale);
@@ -221,7 +222,9 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
           ),
         );
       cells.push(iconCanvas(r.icon, scale), el('div', { className: 'label' }, label), bar);
+      if (r.lineAfter) cells.push(line());
     }
+    cells.push(line());
     for (const r of stats.counts) {
       const value: Node[] = [el('span', { textContent: r.value })];
       // The birthday bar under the Age number (9.2).
@@ -232,7 +235,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
         el('div', { className: 'value' }, value),
       );
     }
-    return [scroll(el('div', { className: 'stats-grid' }, cells))];
+    return [scroll(el('div', { className: compactStats ? 'stats-grid compact' : 'stats-grid' }, cells))];
   }
 
   /** How to install the game, under the waiting egg on an iPhone or iPad (9.7). */

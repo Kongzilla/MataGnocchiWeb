@@ -29,6 +29,8 @@ export interface StatRowView {
   segments: Segment[];
   /** Small icons beside the bar, for the effects on this stat that are running (9.2), in their order. */
   badges: readonly StatBadge[];
+  /** A thin line under it: it ends the group of the five needs (9.2). Another one comes before the count rows. */
+  lineAfter: boolean;
 }
 
 export interface StatBadge {
@@ -112,6 +114,7 @@ export function statsView(s: GameState, now: number): StatsView {
       icon,
       segments: barSegments(s.stats[stat], barCaps(s, stat)),
       badges: statBadges(s, stat, now),
+      lineAfter: stat === 'energy',
     })),
     counts: [moneyRow(s.stats.money), ageRow(ageYears(s), birthdayProgress(s))],
   };

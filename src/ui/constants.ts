@@ -235,8 +235,11 @@ export const COLUMN_MIN = 288;
 export const COLUMN_MAX = 360;
 /** Below this scale, one row of tiles is enough room under the screen. */
 export const SMALL_SCREEN_SCALE = 1.5;
-/** The stats screen at its normal icon size: with less room, it is drawn one size smaller (9.2). */
-export const STATS_HEIGHT = 440;
+/**
+ * The stats screen at its normal icon size (9.2): a row, the gap between two, a line between two groups of stats and
+ * how many there are, and the rows, Fame's from the adult cake. With less room, it is drawn one size smaller.
+ */
+export const STATS = { row: 36, gap: 6, line: 2, lines: 2, rows: 10, rowsWithFame: 11 } as const;
 
 // ---------- minigames (milestone 11) ----------
 
