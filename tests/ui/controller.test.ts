@@ -17,6 +17,7 @@ import {
   BIRTHDAY_MS,
   DEPARTURE_MS,
   GHOST_RISE_MS,
+  GOODBYE_BLOCK_MS,
   HATCH_POP_MS,
   RPS,
   MINIGAME_IDLE_CANCEL_MS,
@@ -27,7 +28,7 @@ import {
 } from '../../src/ui/constants';
 import { FRAME_MS, PET_SCREEN_ORIGIN } from '../../src/render/constants';
 import { cycleLength, tripCycle } from '../../src/render/sprites/idleTrip';
-import { T0, adult, begin, pet, rigNextRoll, rigNextRolls } from '../helpers';
+import { T0, adult, begin, pet, rigNextRoll, rigNextRolls, setStats } from '../helpers';
 import type { BoardGame, GameState, SimEvent } from '../../src/sim';
 import type { ControllerNotice } from '../../src/ui/controller';
 import { startGame } from '../../src/ui/minigame/games';
@@ -277,6 +278,76 @@ describe('lifecycle hooks (8.1–8.3)', () => {
     expect(h.controller.effects.ghostRiseAt).toBeNull();
     expect(h.saves.at(-1)!.phase).toBe('egg');
     expect(h.controller.isGhostAt(ghost.x + 8, ghost.y + 9)).toBe(false);
+  });
+
+  describe('Say goodbye, the button under a grave (8.3, 9.1)', () => {
+    const goodbye = (h: ReturnType<typeof harness>) => h.controller.press({ kind: 'goodbye' });
+    const button = (h: ReturnType<typeof harness>) => h.controller.view().buttons.primary;
+    const onGrave = () => {
+      const h = harness(deadPet());
+      h.controller.update();
+      return h;
+    };
+
+    it('starts the rise that a tap on the ghost starts, once, then the egg comes', () => {
+      const h = onGrave();
+      expect(button(h)).toEqual({ kind: 'goodbye', enabled: true });
+      goodbye(h);
+      const pressedAt = h.real.t;
+      expect(h.controller.effects.ghostRiseAt).toBe(pressedAt);
+      expect(button(h)).toEqual({ kind: 'goodbye', enabled: false });
+      h.advance(1000);
+      goodbye(h);
+      expect(h.controller.effects.ghostRiseAt).toBe(pressedAt);
+      h.advance(GHOST_RISE_MS - 1001);
+      h.controller.update();
+      expect(h.controller.state.phase).toBe('dead');
+      h.advance(1);
+      h.controller.update();
+      expect(h.controller.state.phase).toBe('egg');
+      expect(button(h)).toBeNull();
+    });
+
+    it('a tap on the ghost greys it out too', () => {
+      const h = onGrave();
+      const ghost = h.controller.scene().find((c) => c.sprite.name === 'ghost')!;
+      h.controller.clickScreen(ghost.x + 8, ghost.y + 9);
+      expect(button(h)).toEqual({ kind: 'goodbye', enabled: false });
+    });
+
+    it('does nothing for 0.5 s after the death: the tap was meant for Actions or Cancel', () => {
+      const s = pet();
+      setStats(s, { health: 0 });
+      const h = harness(s);
+      h.advance(MINUTE_MS);
+      h.controller.update();
+      expect(h.controller.state.phase).toBe('dead');
+      h.advance(GOODBYE_BLOCK_MS - 1);
+      goodbye(h);
+      expect(h.controller.effects.ghostRiseAt).toBeNull();
+      h.advance(1);
+      goodbye(h);
+      expect(h.controller.effects.ghostRiseAt).toBe(h.real.t);
+    });
+
+    it('with the stats open, they stay until the egg, then close', () => {
+      const h = onGrave();
+      h.controller.press({ kind: 'chart' });
+      goodbye(h);
+      h.controller.update();
+      expect(h.controller.view().panel?.kind).toBe('stats');
+      h.advance(GHOST_RISE_MS);
+      h.controller.update();
+      expect(h.controller.view().panel).toBeNull();
+    });
+
+    it('does nothing for a living or a departed pet', () => {
+      for (const s of [pet(), departedPet()]) {
+        const h = harness(s);
+        goodbye(h);
+        expect(h.controller.effects.ghostRiseAt).toBeNull();
+      }
+    });
   });
 
   it('dead or departed: the chart still opens the frozen stats, the menu does not open', () => {

@@ -31,6 +31,11 @@ describe('stats screen (9.2)', () => {
     ]);
   });
 
+  it('a line after Energy, and after no other stat (9.2)', () => {
+    for (const s of [pet(), adult()])
+      expect(statsView(s, s.lastSeenAt).rows.flatMap((r) => (r.lineAfter ? [r.stat] : []))).toEqual(['energy']);
+  });
+
   it('the fame row shows from the adult cake, after Art (9.2)', () => {
     const rows = (s: GameState) => statsView(s, s.lastSeenAt).rows.map(({ stat }) => stat);
     expect(rows(pet())).not.toContain('fame');

@@ -58,7 +58,7 @@ The main UI (spec 9). Pure modules (no DOM, no clock), type-checked by `tsconfig
 - `queue.ts`: the queue frame: `queueView`, its places, and `queueMoved`, which holds its taps back
 - `installCard.ts`: which browsers need the install card, and its text
 - `view.ts`: `controlsView`: buttons, the open panel and the install card as plain data; `itemsPanel`: a category's items, and the money in its title when one has a price
-- `layout.ts`: `pageLayout`: where the controls go and the screen's scale, from the window's size and the display's pixel ratio
+- `layout.ts`: `pageLayout`: where the controls go, the screen's scale, the tiles' height and the categories' columns, from the window's size and the display's pixel ratio; `statsHeight`: what the stats screen needs at its usual size
 - `effects.ts`: head shake, the taps on the egg (`tapEgg`, `isEggSquashed`) and on the pet (`tapPet`, `heartRise`, the held trip: `holdTrip`, `tripElapsed`), hatching, the birthday cake (`birthdayFrame`), the ghost's rise, the action clock, the idle clock, all on real time
 - `scene.ts`: `sceneCommands`: everything drawn in the 160×144 screen; `textCommands` (the pixel font), `isIdleTrip`, `isSneezing`, `hitEgg`, `hitGhost`, `hitPet`
 - `minigame/`: the minigames' full-screen stage (milestone 11), pure:
@@ -166,7 +166,8 @@ The art.
 - `src/preview/`: the link preview image and the icons (spec 9.6), never imported by the game (tested). Pure:
   - `raster.ts`: `Raster`, an RGBA buffer: draw sprites with the palette, fill, rect, `multiply` (the night filter), whole-number scale, crop, blit, `opaqueBounds`
   - `encode.ts`: `encodePng` with the caller's deflate, `crc32`, `encodeSvg`: one crisp rectangle per run of a row
-  - `images.ts`: `PREVIEW` layout, `MIDDLE_PET` and `SCREENS`, made-up pets through the debug setters and `startAction` or `goToBed`, `screenRaster` from `sceneLayers` (night filter included), `petRaster`, `previewLayout`, `previewRaster`, `ICONS`, `iconRaster` (the favicon), `appIconRaster` (the app icon: the pet as big as a round crop allows), `previewFiles`
+  - `images.ts`: `PREVIEW` layout, `MIDDLE_PET` and `SCREENS`, made-up pets through the debug setters and `startAction`, each with how it is drawn, `screenRaster` from `sceneLayers`, `petRaster`, `previewLayout`, `previewRaster`, `ICONS`, `iconRaster` (the favicon), `appIconRaster` (the app icon: the pet as big as a round crop allows), `previewFiles`
+  - `stages.ts`: the two minigames of the preview, from their own scenes: `kitchenRaster` (the finished spaghetti) and `lostRoundRaster` (rock paper scissors)
 - `public/`: copied as is into `dist`: `og-image.png`, `favicon.svg` and the app icon (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`), written by `npm run images` and committed; `manifest.webmanifest` (spec 9.7), written by hand
 - `gallery.html`, `src/gallery/main.ts`: sprite gallery (development only): the Board games section first (any of the four games, or cooking, played on both stages, upright and sideways, with the pointer and the keys; the reactions; every type's game faces), then composer with the pose player (pose picker, the lifecycle poses, the Art variants and the idle trips included, play/pause, time scrubber, head shake), combinations matrix (every type × a few looks, blushing and wired ones included, at the player's pose and time), animations, sceneries, sprites with anchors, palette; scale and background selectors
 

@@ -29,6 +29,8 @@ export interface StatRowView {
   segments: Segment[];
   /** Small icons beside the bar, for the effects on this stat that are running (9.2), in their order. */
   badges: readonly StatBadge[];
+  /** A thin line under it: it ends the group of the five needs (9.2). Another one comes before the count rows. */
+  lineAfter: boolean;
 }
 
 export interface StatBadge {
@@ -112,6 +114,7 @@ export function statsView(s: GameState, now: number): StatsView {
       icon,
       segments: barSegments(s.stats[stat], barCaps(s, stat)),
       badges: statBadges(s, stat, now),
+      lineAfter: stat === 'energy',
     })),
     counts: [moneyRow(s.stats.money), ageRow(ageYears(s), birthdayProgress(s))],
   };
@@ -171,6 +174,8 @@ function panelView(s: GameState, nav: Nav, now: number): PanelView {
 export interface ControlsOptions {
   /** A birthday cake is playing (8.5): Actions is greyed out. */
   birthday?: boolean;
+  /** The ghost is rising (8.3): Say goodbye is greyed out. */
+  rising?: boolean;
   /** This browser needs the install card (9.7, `needsInstallCard`). */
   installCard?: boolean;
   /** What the taps on the queue frame, or on the young pet's Cancel, have set going (9.1). */
@@ -179,7 +184,7 @@ export interface ControlsOptions {
 
 export function controlsView(s: GameState, nav: Nav, now: number, opts: ControlsOptions = {}): ControlsView {
   const a = s.action;
-  const buttons = mainButtons(s, opts.birthday ?? false, opts.queue?.asking ?? false);
+  const buttons = mainButtons(s, opts.birthday, opts.queue?.asking, opts.rising);
   const canAdd = buttons.primary?.kind === 'actions' && buttons.primary.enabled;
   return {
     buttons,

@@ -4,7 +4,7 @@ A tiny virtual gnocchi that lives in your browser. Feed it, wash it, send it to 
 
 **[Play it here](https://matagnocchiweb.netlify.app/)**
 
-![A pixel-art gnocchi, smiling, between four game screens: busking, reading, video games and asleep in bed.](public/og-image.png)
+![A pixel-art gnocchi, smiling, between four game screens: a plate of spaghetti in the kitchen, busking, drinks with friends at night and rock paper scissors.](public/og-image.png)
 
 The name combines "Tamagotchi", "gnocchi" and "Mata ne!" (Japanese for "see you later").
 

@@ -108,6 +108,14 @@ export const BIRTHDAY_MS = playedOnce(BIRTHDAY_POSE);
 export const GHOST_RISE_OFFSETS = [-3, -9, -19, -34, -56, -90] as const;
 export const GHOST_RISE_MS = GHOST_RISE_OFFSETS.length * FRAME_MS;
 
+/** The button under a grave (9.1): it starts the same rise. */
+export const GOODBYE_LABEL = 'Say goodbye';
+/**
+ * It does nothing for this long after the death, in real time: it comes where Actions or Cancel was, and a tap on its
+ * way to them would send away a ghost the player hasn't seen.
+ */
+export const GOODBYE_BLOCK_MS = 500;
+
 /** The ghost (8.3) can be clicked this many pixels around its drawn pixels. */
 export const GHOST_HIT_MARGIN = 2;
 
@@ -227,16 +235,24 @@ export const PANEL_CHROME = 22;
 export const PANEL_GAP = 8;
 /** The smallest tiles: the room kept for the menu counts these. */
 export const TILE_HEIGHT = 76;
-/** The tiles grow up to this where two rows of them fit, the screen's size being settled first. */
+/** The tiles grow up to this where their rows fit (two, or three of categories), the screen's size being settled first. */
 export const TILE_HEIGHT_MAX = 88;
 export const TILE_GAP = 6;
+/**
+ * The categories per row (9.3): three like the items, so an adult's seven take three rows; or four where three rows of
+ * the smallest tiles don't fit under the queue frame.
+ */
+export const CATEGORY_COLUMNS = { usual: 3, small: 4 } as const;
 /** The controls column beside the screen. */
 export const COLUMN_MIN = 288;
 export const COLUMN_MAX = 360;
 /** Below this scale, one row of tiles is enough room under the screen. */
 export const SMALL_SCREEN_SCALE = 1.5;
-/** The stats screen at its normal icon size: with less room, it is drawn one size smaller (9.2). */
-export const STATS_HEIGHT = 440;
+/**
+ * The stats screen at its normal icon size (9.2): a row, the gap between two, a line between two groups of stats and
+ * how many there are, and the rows, Fame's from the adult cake. With less room, it is drawn one size smaller.
+ */
+export const STATS = { row: 36, gap: 6, line: 2, lines: 2, rows: 10, rowsWithFame: 11 } as const;
 
 // ---------- minigames (milestone 11) ----------
 

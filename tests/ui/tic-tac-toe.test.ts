@@ -141,6 +141,7 @@ describe('a round of tic tac toe', () => {
 describe('the whole game', () => {
   it('always plays its three rounds, and succeeds with two losses or more', () => {
     const seen = new Set<string>();
+    const lastReactions = new Set<string | null>();
     for (let seed = 1; seed <= 150; seed++) {
       for (const choose of [careful, winner]) {
         const { view, steps } = whole(seed, choose);
@@ -150,11 +151,15 @@ describe('the whole game', () => {
         expect(steps.filter((s) => s.view.step === 'reaction')).toHaveLength(TTT.rounds);
         expect(view.result).toBe(good >= 2 ? 'success' : 'failure');
         const end = steps.at(-2)!;
-        expect(end.view).toMatchObject({ step: 'end', word: good >= 2 ? 'yay' : 'aww' });
+        expect(end.view).toMatchObject({ step: 'end', word: good >= 2 ? 'yay' : 'aww', reactionMs: 0 });
+        // Won: the pet hops, even if the last round has just made it cry.
+        expect(end.view.reaction).toBe(good >= 2 ? 'happy' : null);
+        if (good >= 2) lastReactions.add(steps.at(-3)!.view.reaction);
         expect(steps.at(-1)!.t - end.t).toBe(STAGE_TIMES.endWordMs);
         seen.add(`${good} lost`);
       }
     }
+    expect([...lastReactions].sort()).toEqual(['happy', 'sad']);
     expect([...seen].sort()).toEqual(['0 lost', '1 lost', '2 lost', '3 lost']);
   });
 

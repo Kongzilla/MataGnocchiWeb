@@ -14,6 +14,7 @@
 - The Health bar, alone: Energy and the other stats are on the stats screen (9.2).
 - A **chart** button that opens the stats screen.
 - An **Actions** button that opens the actions menu. While a young pet is busy, it is replaced by **Cancel** (5.1, `5-actions.md`). From the adult cake (8.5, `8-lifecycle.md`) it stays, and Cancel is on the queue frame.
+- Under a grave (8.3, `8-lifecycle.md`), **Say goodbye** takes the place of Actions, for a young pet and an adult alike. It does nothing for the first 0.5 s after the death, in real time, so a tap meant for Actions or Cancel doesn't send the ghost away.
 - **The queue frame**, from the adult cake: a row of flat places under the two buttons, with a small gap between them. Under Stats, the running action; under Actions, one place for each action that can wait (5.1, `5-actions.md`): one, or two from Intelligence 4.
   - Each action shows only its icon, with a small × in its corner. The running one is light blue. While the pet sleeps in bed, it is the bed.
   - **A tap on the running action** only asks: its place turns pink with **Cancel?** (**Wake up?** for the bed). A second tap within 3 s does it, by the usual rules (4.5, `4-passive.md`). The question goes away after the 3 s, with any other button, and when the action ends. The young pet's Cancel button asks the same way for a dish the player has cooked (5.3, `5-actions.md`), and for nothing else.
@@ -33,7 +34,7 @@ What the main screen shows in each phase:
 | Playing a minigame (5.1, `5-actions.md`) | The minigame's stage, over the whole page (9.8) | The stage's own Back button |
 | Birthday (8.5, `8-lifecycle.md`) | The pet blows out the candles of its birthday cake (about 5.5 s), and the Health bar. Its new look shows after it | Chart, Actions greyed out |
 | Departed (8.2, `8-lifecycle.md`) | The farewell (17.5 s), then the next egg. No bars | Chart, Actions greyed out |
-| Dead (8.3, `8-lifecycle.md`) | The grave and the ghost, no bars. Clicking or tapping the ghost makes it float up off the screen (3 s), then sends it to heaven. A rising ghost can't be clicked again | Chart (frozen stats), Actions greyed out |
+| Dead (8.3, `8-lifecycle.md`) | The grave and the ghost, no bars. Clicking or tapping the ghost, or **Say goodbye**, makes it float up off the screen (3 s), then sends it to heaven. A rising ghost can't be clicked again | Chart (frozen stats), **Say goodbye** instead of Actions, greyed out while the ghost rises |
 
 - **Tapping the pet** pets it (4.3, `4-passive.md`): it reacts to each click or tap on it, within 2 px (7.1, `7-visuals.md`). Three taps, each less than 1.5 s after the one before, give the Happiness, or nothing during the hidden wait. While it is awake and free, or asleep in bed; not while hatching, blowing out its candles or shaking its head. Nothing tells the player: no text, and no pointer over the pet, unlike the egg and the ghost.
 - A birthday cake (8.5, `8-lifecycle.md`) that comes due meanwhile waits until 1.5 s after the last tap.
@@ -42,6 +43,7 @@ What the main screen shows in each phase:
 
 ### 9.2 Stats screen
 - Bars for all 0–5 stats, then Money as a coin count, then Age as a number. Fame's bar, after Art, shows from the adult cake (8.5, `8-lifecycle.md`), and stays on a dead adult's stats.
+- **Two thin lines** split the screen in three groups: one after Energy, one before Money.
 - **Birthday bar:** under the Age number, a thin line exactly as wide as the stat bars, with a small upright tick at its right end, and a dot on the line showing how far the pet has come toward its next age step (8.5, `8-lifecycle.md`): from birth to 20 years (40 h) while young, from 20 to 50 years (60 h) once adult. The dot follows the exact time since the last step, not whole years, moving one pixel at a time. While a birthday cake is waiting, the dot stays on the tick; it starts again from the left once the cake has played. After the old step's cake there is no bar. A dead pet's bar is frozen, like its stats.
 - **Caps on the bars,** half points included:
   - **Hard caps** (the stat can't go above them: the Energy cap by Happiness, 4.5, `4-passive.md`, the anorexic Hunger cap, 4.2, `4-passive.md`, and the illness's cap of 3 on the stat it struck, 4.10, `4-passive.md`, which comes on top of a conditional cap): the segments above the cap are not drawn at all. A cap at x.5 ends the bar with the left half of a segment (filled when the stat is at the cap), open on the right: only a whole segment has a right outline. Energy at Happiness 0.5 shows three segments and a half one.
@@ -59,7 +61,7 @@ What the main screen shows in each phase:
 | Fitness | A burger | A burger waits to shorten the next workout's cooldown (5.3, `5-actions.md`); not once it is used |
 
 - The chart button opens it and closes it again.
-- When the rows don't fit the space below the screen, the icons and bars are drawn one size smaller (×2 instead of ×3), and whatever still doesn't fit scrolls.
+- When the rows and the two lines don't fit the space below the screen, the icons and bars are drawn one size smaller (×2 instead of ×3), the rows a little closer together, and whatever still doesn't fit scrolls.
 
 ### 9.3 Actions menu
 | Category | Icon | Contents |
@@ -72,9 +74,9 @@ What the main screen shows in each phase:
 | Work | Coin | Desk job, manual labor, busking, influencer (from the adult birthday cake, 5.8, `5-actions.md`) |
 | Outings | Buildings with lit windows | Restaurant, cinema, drinks with friends, barber, spa (the whole category from the adult birthday cake, 5.9, `5-actions.md`) |
 
-- Two levels: the category icons, then the items of the chosen category. A category with nothing for the pet yet (Outings before the adult cake) is left out. Both are **tiles**, on every screen size: **four per row** for the categories, so that all seven fit in two rows, and **three per row** for the items.
+- Two levels: the category icons, then the items of the chosen category. A category with nothing for the pet yet (Outings before the adult cake) is left out. Both are **tiles**, on every screen size, **three per row**. Where three rows of the smallest tiles don't fit without scrolling, the categories go **four per row**, so that all seven fit in two rows. The room is measured with the queue frame there (9.1), for every pet, so no tile moves at the adult cake: only the window's size counts.
 - **Title row:** at the top of the menu, always in view. The items have **Back** at the left (a pixel-art U-turn arrow), then the category's icon and name; the categories have the title "Actions", 12 px in from the tiles' left edge, and no Back. **Close** (a pixel-art ×) is at the right. Both are at least 48 px tall.
-- **Item tile:** the icon, the name under it (on two lines if it has to), then an information line, kept empty when there is nothing to say so all the tiles of a menu have the same height: the job's level, the price and the countdown, in that order, those that apply ("Lv 2  2h 05m"). A category tile has only its icon and name, in the middle. The tiles are 76 px tall, and up to 88 px where two rows of them fit: they take the room left once the size of the screen is settled, never the other way round.
+- **Item tile:** the icon, the name under it (on two lines if it has to), then an information line, kept empty when there is nothing to say so all the tiles of a menu have the same height: the job's level, the price and the countdown, in that order, those that apply ("Lv 2  2h 05m"). A category tile has only its icon and name, in the middle. The tiles are 76 px tall, and up to 88 px where two rows of them fit, or three where the categories take three: they take the room left once the size of the screen is settled, never the other way round.
 - **Money in the title:** when at least one item of the category has a price (today Food, Healing, Outings, and Bathing from the adult cake), the title row shows the pet's money before the Close button: the amount, the same number as on the Money row (9.2), then the coin icon ("12" and the coin), in the same order as the item prices below it. It is decided from the items' prices, so a category that gains a priced item shows it too, and one with none (Sleeping, Activities, Work) doesn't. It always shows the current money and follows it while the menu is open. When there is no room, it moves under the title rather than overlap it.
 - Each item shows its price in coins when it costs something: "4", or "4-8" when it varies: the drinks with friends (5.9, `5-actions.md`), greyed out below the highest, and cooking ("1-2", "1-3" from the adult cake, 5.3, `5-actions.md`), greyed out below the lowest. Each job shows its level (5.8, `5-actions.md`), "Lv 4", whether the tile is greyed out or not. It follows the stat. An item the pet can't afford is greyed out with its price (5.2, `5-actions.md`). An item on cooldown is greyed out with its countdown (5.2, `5-actions.md`): hours and minutes from one hour on ("2h 05m"), minutes and seconds below ("4:59").
 - **Ill** (4.10, `4-passive.md`): while the pet is ill, a small white skull sits in the top right corner of the Healing category's tile and of the doctor's and the hospital's, those that cure it. A phone has no mouse, so a tooltip isn't enough. Nothing shows while it only sneezes.
@@ -94,7 +96,11 @@ What the main screen shows in each phase:
 - Sharing the game's address (WhatsApp, messages, social networks) shows a preview card: the title "MataGnocchi", the description "A tiny virtual gnocchi that lives in your browser. Feed it, wash it, send it to work and keep it happy.", and a 1200×630 image (Open Graph and X/Twitter card tags, pointing to the production site).
 - The image is drawn from the game's own sprites and screens, at whole-number scales so the pixels stay square, on the page's cream background:
   - In the middle, big: the plain young regular gnocchi (no haircut, no type trait), blushing and smiling, so a square crop of the middle still shows it.
-  - Two game screens on each side, as the game draws them (Health bar, busy clock or moon included), each with a dark border, all four pets blushing: left, the artistic type with the side sweep and the mustache busking at Art 5, then the nerd with the side ponytail reading, thinking of space; right, the hyperphagic type with the side part and flower playing video games, smiling, then a regular gnocchi with the kiss curl asleep in bed, at night.
+  - Two game screens on each side, as the game draws them (Health bar and busy clock included), each with a dark border. The two minigames are on a diagonal.
+    - Top left: cooking. The finished spaghetti in the upright kitchen, the dish the pet craved (the thought with its heart), and behind it the hyperphagic type with the side part and flower, smiling and blushing: its face once its happy animation is over.
+    - Bottom left: the artistic type with the side sweep and the mustache busking at Art 5.
+    - Top right: drinks at night (5.9, `5-actions.md`). A regular gnocchi with the kiss curl, two friends of different types, three different drinks.
+    - Bottom right: rock paper scissors, a round the pet has just lost: the player's card beats its own, and the active type with the spring curl is sad, a tear on its cheek.
 - **Icon:** the browser tab shows the same plain regular gnocchi as the image's middle, drawn from the same pixels (a sharp SVG, transparent around the pet).
 - **App icon** (home screen, 9.7): the same whole pet, centered on a plain tomato red (`#c8423a`), with enough margin that nothing is cut when a phone crops it round. The same picture on iPhone (180×180) and Android (192×192 and 512×512). Also drawn from the sprites by `npm run images`.
 

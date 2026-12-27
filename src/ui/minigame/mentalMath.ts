@@ -1,6 +1,7 @@
 import { randomInt } from '../../sim';
 import type { RngHolder } from '../../sim';
 import { MATH, STAGE_BLINK_MS, STAGE_TIMES } from '../constants';
+import { lastWord } from './game';
 import type { GameResult } from './game';
 import { cardRowKey } from './keyboard';
 import type { KeyboardPlace } from './keyboard';
@@ -136,9 +137,8 @@ export function mathView(play: MathPlay, realNow: number): MathView {
     t += STAGE_TIMES.reactionMs;
   }
   const result = pips.filter((p) => p === 'good').length >= MATH.rightToSucceed ? 'success' : 'failure';
-  const ending = realNow < t + STAGE_TIMES.endWordMs;
-  const word = ending ? (result === 'success' ? 'yay' : 'aww') : null;
-  return { ...base, step: ending ? 'end' : 'done', round: play.deal.length - 1, word, result };
+  const end = lastWord(result, realNow - t);
+  return { ...base, ...end, step: end.word ? 'end' : 'done', round: play.deal.length - 1, result };
 }
 
 /** An answer: only while the cards wait for one, else the same play. */

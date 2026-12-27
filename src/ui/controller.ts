@@ -29,6 +29,7 @@ import {
   CLOSED_GAP_MS,
   DEPARTURE_MS,
   GHOST_RISE_MS,
+  GOODBYE_BLOCK_MS,
   HATCH_POP_MS,
   MINIGAME_IDLE_CANCEL_MS,
   QUEUE_CONFIRM_MS,
@@ -95,6 +96,8 @@ export interface ControllerNotice {
 export type Press =
   | { kind: 'chart' }
   | { kind: 'actions' }
+  /** Under a grave: send the ghost to heaven (8.3). */
+  | { kind: 'goodbye' }
   | { kind: 'category'; id: CategoryId }
   /** A menu item: start the action, or go to bed / wake up. */
   | { kind: 'item'; id: MenuItemId }
@@ -125,6 +128,8 @@ export class GameController {
   nav: Nav = MAIN;
   effects: Effects = noEffects();
   private readonly listeners: ((n: ControllerNotice) => void)[] = [];
+  /** Real time of a death seen by this page (8.3), for the taps that were meant for another button. */
+  private diedAt = -Infinity;
   private saved = { lastTickAt: NaN, phase: '', generation: NaN };
   /** Wall-clock ms of the last update or command, or null before the first one. */
   private lastWall: number | null = null;
@@ -204,6 +209,7 @@ export class GameController {
       this.joined = { index: this.state.queue.length - 1, at: this.deps.realNow() };
     }
     if (events.some((e) => e.type === 'queueRefused' && e.headShake)) this.effects.headShakeAt = this.deps.realNow();
+    if (events.some((e) => e.type === 'diedOfHealth')) this.diedAt = this.deps.realNow();
     if (events.some((e) => e.type === 'petted')) this.effects.heartAt = this.deps.realNow();
     // Back home (5.9): the new haircut sparkles, and an evening with friends shows how it went. A cure
     // (4.10): crosses for a healed illness, the stars when only the sneezing stopped. A stream or a busk
@@ -516,6 +522,7 @@ export class GameController {
     this.places = queuePlaces(s);
     this.askedAt = null;
     this.joined = null;
+    this.diedAt = -Infinity;
     this.session = syncSession(null, s, this.deps.realNow());
     this.save();
     this.notify({ events: [] });
@@ -532,6 +539,9 @@ export class GameController {
         break;
       case 'actions':
         if (buttons.primary?.kind === 'actions' && buttons.primary.enabled) this.nav = toggleMenu(this.nav);
+        break;
+      case 'goodbye':
+        if (this.deps.realNow() - this.diedAt >= GOODBYE_BLOCK_MS) this.sendGhostOff();
         break;
       case 'category':
         this.nav = openCategory(p.id);
@@ -588,7 +598,12 @@ export class GameController {
     const { installCard } = this.deps;
     const hopping = this.joined !== null && this.deps.realNow() - this.joined.at < QUEUE_JOIN_MS;
     const queue = { asking: this.asking(), joined: hopping ? this.joined!.index : null };
-    return controlsView(this.state, this.nav, this.now(), { birthday: this.birthdayPlaying(), installCard, queue });
+    return controlsView(this.state, this.nav, this.now(), {
+      birthday: this.birthdayPlaying(),
+      rising: this.effects.ghostRiseAt !== null,
+      installCard,
+      queue,
+    });
   }
 
   /**
@@ -682,8 +697,13 @@ export class GameController {
       return true;
     }
     if (!this.isGhostAt(x, y)) return false;
-    this.effects.ghostRiseAt = this.deps.realNow();
+    this.sendGhostOff();
     return true;
+  }
+
+  /** The ghost starts to rise (8.3), once: a tap on it, or Say goodbye. */
+  private sendGhostOff(): void {
+    if (this.state.phase === 'dead') this.effects.ghostRiseAt ??= this.deps.realNow();
   }
 
   /** The pet reacts to the tap, its side trip waits, and the third tap pets it: the sim says whether that gives anything. */

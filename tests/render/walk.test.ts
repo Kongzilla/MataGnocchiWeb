@@ -122,6 +122,44 @@ describe('the side view (7.1)', () => {
   });
 });
 
+describe('the side mouths (7.1)', () => {
+  const last = (row: string) => row.lastIndexOf('k');
+
+  /** From the mouth's front end to the trunk's front edge (px), in every pose seen from the side. */
+  function gaps(happy: boolean): number[] {
+    const id = happy ? 'mouth.smile.side' : 'mouth.neutral.side';
+    const out: number[] = [];
+    for (const { frames } of ALL_ANIMATIONS)
+      for (const frame of frames) {
+        if (frame.view !== 'side') continue;
+        // The trunk and the mouth as they are drawn, before the pose turns (bench press) or flips (walking left).
+        const cmds = draw(look({ statuses: { ...look().statuses, happy } }), {
+          ...frame,
+          turn: undefined,
+          flip: false,
+        });
+        const mouth = cmds.find((c) => c.sprite.name === id);
+        const trunk = cmds.find((c) => c.sprite.name.startsWith('gnocchi.side.trunk'));
+        if (!mouth || !trunk) continue;
+        const edge = trunk.x + last(trunk.sprite.rows[mouth.y - trunk.y]!);
+        out.push(edge - (mouth.x + last(mouth.sprite.rows[0]!)));
+      }
+    return out;
+  }
+
+  it("the smile's end joins the front edge, in every pose seen from the side", () => {
+    const all = gaps(true);
+    expect(all.length).toBeGreaterThan(10);
+    expect(new Set(all)).toEqual(new Set([0]));
+  });
+
+  it('the normal mouth is whole, right beside the front edge, in every pose seen from the side', () => {
+    const all = gaps(false);
+    expect(all.length).toBeGreaterThan(10);
+    expect(new Set(all)).toEqual(new Set([1]));
+  });
+});
+
 describe('the walk (5.6)', () => {
   const frames = WALK_POSE.frames;
   const legs = (f: PoseFrame) => f.body[0]!.id;

@@ -135,6 +135,14 @@ describe('the whole game', () => {
     }
   });
 
+  it('won although the last answer was wrong: the pet has just cried, and hops from the first frame (5.6)', () => {
+    const won = answered(3, [T, T, T, T, T, F]);
+    expect(mathView(won, END - 1)).toMatchObject({ reaction: 'sad' });
+    expect(mathView(won, END)).toMatchObject({ word: 'yay', reaction: 'happy', reactionMs: 0 });
+    expect(mathView(won, END + 700)).toMatchObject({ word: 'yay', reaction: 'happy', reactionMs: 700 });
+    expect(mathView(answered(3, [F, F, F, F, F, T]), END)).toMatchObject({ word: 'aww', reaction: null });
+  });
+
   it('4 right answers succeed, 3 fail', () => {
     for (const [answers, result, word] of [
       [[T, F, T, F, T, T], 'success', 'yay'],

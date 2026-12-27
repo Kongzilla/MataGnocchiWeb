@@ -22,7 +22,7 @@
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="A pixel-art gnocchi, smiling, between four game screens: busking, reading, video games and asleep in bed." />
+    <meta property="og:image:alt" content="A pixel-art gnocchi, smiling, between four game screens: a plate of spaghetti in the kitchen, busking, drinks with friends at night and rock paper scissors." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="MataGnocchi" />
     <meta name="twitter:description" content="A tiny virtual gnocchi that lives in your browser. Feed it, wash it, send it to work and keep it happy." />
@@ -74,12 +74,14 @@
         color: var(--fg);
         font: bold 15px/1.3 ui-monospace, Consolas, monospace;
       }
+      /* No grey flash where the game itself is tapped: petting is a secret (spec 9.1). The buttons keep theirs. */
+      canvas, .minigame .stage { -webkit-tap-highlight-color: transparent; }
       canvas { image-rendering: pixelated; touch-action: manipulation; }
 
       /* ----- game: fills the window (spec 9.0), clear of the notch and the home bar. The sizes are those of
          src/ui/constants.ts, from which pageLayout works out the screen's scale. ----- */
       .game {
-        --tile-height: 76px; /* app.ts sets it from pageLayout */
+        --tile-height: 76px; --category-columns: 4; /* app.ts sets them from pageLayout */
         height: 100vh; height: 100dvh;
         padding: calc(8px + env(safe-area-inset-top)) env(safe-area-inset-right) calc(8px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
         display: flex; flex-direction: column; align-items: center; gap: 10px;
@@ -145,14 +147,14 @@
       .title-row h2 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 6px; }
       .title-row .balance { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; max-width: 100%; }
       .title-row .balance span { min-width: 0; overflow-wrap: anywhere; }
-      /* Three tiles per row (four for the categories, so that all seven fit in two rows), all of the same height. */
+      /* Three tiles per row, all of the same height. The categories: four where three rows of them don't fit. */
       .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 6px; }
       .tiles button {
         flex-direction: column; gap: 0; min-height: var(--tile-height); padding: calc(4px + (var(--tile-height) - 76px) / 4) 0;
         font-size: 11px; line-height: 12px;
       }
       .tiles .name { flex: 1; display: flex; align-items: center; text-align: center; }
-      .tiles.categories { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .tiles.categories { grid-template-columns: repeat(var(--category-columns), minmax(0, 1fr)); }
       /* No information line: the icon and the name in the middle. */
       .tiles.categories .name { flex: none; margin-top: 5px; }
       .tiles .info { height: 14px; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
@@ -162,6 +164,10 @@
       .tiles button { position: relative; }
       .tiles .ill { position: absolute; top: 3px; right: 3px; }
       .stats-grid { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 10px; }
+      /* One size smaller (spec 9.2): the rows closer together too, so that an adult's fit on most tall phones. */
+      .stats-grid.compact { row-gap: 4px; }
+      /* Between two groups of stats. Not the border's color: that one vanishes on the dark panel. */
+      .stats-grid .line { grid-column: 1 / -1; height: 2px; background: var(--dashes); }
       /* A running effect's icons (the skull of an ill pet, the coffee) stand right beside the bar. */
       .stats-grid .label { display: flex; align-items: center; justify-content: space-between; }
       .stats-grid .badges { display: flex; align-items: center; gap: 4px; }

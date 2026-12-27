@@ -1,6 +1,7 @@
 import { randomInt } from '../../sim';
 import type { RngHolder } from '../../sim';
 import { RPS, STAGE_BLINK_MS, STAGE_TIMES } from '../constants';
+import { lastWord } from './game';
 import type { GameResult } from './game';
 import { cardRowKey } from './keyboard';
 import type { KeyboardPlace } from './keyboard';
@@ -142,9 +143,8 @@ export function rpsView(play: RpsPlay, realNow: number): RpsView {
     }
     const result = rpsResult(play.deal, play.picks.slice(0, round + 1));
     if (result) {
-      const ending = since < AFTER_PICK_MS + STAGE_TIMES.endWordMs;
-      const word = ending ? (result === 'success' ? 'yay' : 'aww') : null;
-      return { ...base, round, step: ending ? 'end' : 'done', word, result };
+      const end = lastWord(result, since - AFTER_PICK_MS);
+      return { ...base, ...end, round, step: end.word ? 'end' : 'done', result };
     }
     start = pick.at + AFTER_PICK_MS;
   }

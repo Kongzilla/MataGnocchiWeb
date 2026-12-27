@@ -1,6 +1,7 @@
 import { randomInt } from '../../sim';
 import type { RngHolder } from '../../sim';
 import { GUESS, STAGE_BLINK_MS, STAGE_TIMES } from '../constants';
+import { lastWord } from './game';
 import type { GameResult } from './game';
 import { backKey, isEnter } from './keyboard';
 import type { KeyboardPlace } from './keyboard';
@@ -140,9 +141,8 @@ export function guessView(play: GuessPlay, realNow: number): GuessView {
     t += STAGE_TIMES.reactionMs;
     const result = resultOf(rounds);
     if (result) {
-      const ending = realNow < t + STAGE_TIMES.endWordMs;
-      const word = ending ? (result === 'success' ? 'yay' : 'aww') : null;
-      return show(ending ? 'end' : 'done', { round: found.round, word, result });
+      const end = lastWord(result, realNow - t);
+      return show(end.word ? 'end' : 'done', { round: found.round, ...end, result });
     }
   }
 }

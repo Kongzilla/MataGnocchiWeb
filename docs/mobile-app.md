@@ -14,7 +14,7 @@ Picked by the user, with what was left aside:
 
 | Question | Chosen | Left aside |
 |---|---|---|
-| A menu longer than the space | Tiles, three per row (four for the categories since milestone 9, when the seventh came) | Rows that scroll (3 or 4 items in view); shrinking the pet while the menu is open (the picture jumps) |
+| A menu longer than the space | Tiles, three per row (on a small window, four for the categories: spec 9.3) | Rows that scroll (3 or 4 items in view); shrinking the pet while the menu is open (the picture jumps) |
 | Phone held sideways | Works both ways | Upright only: iPhone and browsers can't be locked |
 | New version | Silent, on coming back | A button (nags); at once (interrupts) |
 | App icon | Whole pet on tomato red | Cream (pale on light wallpapers), basil green, a close-up (arms cut off) |
@@ -43,7 +43,7 @@ Picked by the user, with what was left aside:
 | 780×360 (sideways) | 3 | 381 px (×2.33), controls beside it |
 | 1280×900 | 1 | a whole-number scale, as before |
 
-- The tiles were cramped at 76 px on a real phone (the user's Pixel 8a), though most phones have room to spare under two rows: they grow with that room, up to 88 px. A taller fixed size would have made the menu scroll on a phone held sideways, and cost some phones a step of scale.
+- The tiles were cramped at 76 px on a real phone (the user's Pixel 8a), though most phones have room to spare under two rows (three where the categories take three, on the tallest phones and computers): they grow with that room, up to 88 px. A taller fixed size would have made the menu scroll on a phone held sideways, and cost some phones a step of scale.
 - A minigame's stage (spec 9.8) covers the display, notch and home bar included: the room's wall and floor go on to the edges, and the stage itself is centered in the safe area, so its Back button is never under the notch. Turning the phone in the middle of a round only draws it in the other shape: the round isn't part of the layout. Two-finger zoom doesn't start on the stage (`touch-action: none`), only around it.
 - The debug panel stays under the game in debug builds, so there the page scrolls to reach it. Production has nothing below the game.
 - The iPhone card is HTML in the controls' place. Detection lives in `dom/`; the pure view gets a flag. Safari's default layout since iOS 26 puts Share behind "⋯", hence the card's wording.

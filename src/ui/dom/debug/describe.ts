@@ -165,7 +165,7 @@ export function describeEvent(e: SimEvent): string {
     case 'naturalDeathCancelled':
       return 'Lifespan back above age: scheduled natural death cancelled';
     case 'diedOfHealth':
-      return 'Died (Health 0): grave and ghost, everything frozen (click the ghost)';
+      return 'Died (Health 0): grave and ghost, everything frozen (click the ghost, or Say goodbye)';
     case 'departed':
       return 'Natural death: farewell animation';
     case 'clockMovedBack':

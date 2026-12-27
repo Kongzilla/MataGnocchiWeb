@@ -134,5 +134,15 @@ Milestone 9, part 2 (the outings) is done on branch `milestone-9-outings`: from 
 - The stats screen shows four more icons beside the bars: the 6 h without illness after a cure, the perfume, a coffee's half-time actions, and a burger waiting for the next workout.
 - The work poses have their own notes, `docs/sprites/work.md`.
 
+## Looks
+- The looks are done on branch `looks-13`, the last of the three parts of the adjustments asked after milestone 12. The save format didn't change.
+- The stats screen has a thin line after Energy and another before Money.
+- Under a grave, "Say goodbye" takes the place of Actions and does what a tap on the ghost does. It is greyed while the ghost rises.
+- The menu's categories go to 3 columns, like the items, and keep 4 on a phone too small for their third row.
+- The pet hops with joy under "YAY!" in the four board games, where it stood still.
+- Seen from the side, the smile joins the front edge and the normal mouth sits right beside it.
+- The link preview shows the kitchen, drinks with friends, busking and a lost round of rock paper scissors around the big pet.
+- A tap on the game screen no longer flashes grey on a phone.
+
 ## Next
-Next: part 3 of the adjustments, looks (`adjustments.md`), then milestone 13, notifications (`new-features.md`).
+Next: milestone 13, notifications (`new-features.md`).
