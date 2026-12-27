@@ -514,8 +514,8 @@ export interface DishPlaces {
 export const PAGE = { pickMs: 300 } as const;
 /** The dishes to choose from, on their page: the two at the back look smaller than the one at the front. */
 export const PAGE_SIZES: Readonly<Record<'back' | 'front', Readonly<Record<Recipe, Point>>>> = {
-  back: { spaghetti: [54, 28], burger: [46, 34], friedRice: [42, 32] },
-  front: { spaghetti: [70, 37], burger: [66, 49], friedRice: [56, 43] },
+  back: { spaghetti: [54, 28], burger: [46, 34], friedRice: [42, 35] },
+  front: { spaghetti: [70, 37], burger: [66, 49], friedRice: [56, 47] },
 };
 /**
  * The page's places, in stage pixels: the middle of the bottom of each dish, from left to right (the second is at the

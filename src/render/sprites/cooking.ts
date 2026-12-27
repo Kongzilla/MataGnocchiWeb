@@ -8,7 +8,7 @@ import * as BURGER from './burgerArt';
 import * as ART from './cookingArt';
 import type { Drawing } from './cookingArt';
 import { IDLE, LEGS, TRUNK } from './gnocchi';
-import { PLAIN_KITCHEN } from './plainKitchen';
+import * as PAGE from './pageArt';
 import * as RICE from './riceArt';
 
 // The kitchen (milestone 12): what its shaded drawings (cookingArt.ts) are called and where they hang from, the
@@ -84,6 +84,13 @@ const THINGS: readonly Sprite[] = [
   ...drawn('cooking.riceOil', RICE.RICE_OIL),
   ...drawn('cooking.soy', RICE.SOY),
   ...drawn('cooking.stream', RICE.STREAMS),
+  ...drawn('cooking.page', PAGE.PAGE_SPAGHETTI),
+  ...drawn('cooking.page', PAGE.PAGE_BURGER),
+  ...drawn('cooking.page', PAGE.PAGE_RICE),
+  ...drawn('cooking.craving', PAGE.CRAVING_SPAGHETTI),
+  ...drawn('cooking.craving', PAGE.CRAVING_BURGER),
+  ...drawn('cooking.craving', PAGE.CRAVING_RICE),
+  ...drawn('cooking.heart', PAGE.HEART),
 ];
 
 // ---------- the shadows ----------
@@ -260,7 +267,6 @@ const ARMS_GRAB = defineSprite({
 const STRANDS = drawn('prop.cooking.strand', ART.STRAND, [2, 0]);
 
 export const COOKING_SPRITES: readonly Sprite[] = [
-  ...PLAIN_KITCHEN,
   ...THINGS,
   ...SHADOWS,
   BAR,

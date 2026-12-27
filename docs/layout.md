@@ -130,8 +130,8 @@ The art.
 - `cooking.ts`: the kitchen's sprites (milestone 12): the names of the drawings, the shadows, the bar and its star, the words, `pose.cooking.*`
 - `cookingArt.ts`: the kitchen's drawings, rows and their own shaded colors
 - `burgerArt.ts`, `riceArt.ts`: the same for the burger and the fried rice
-- `plainKitchen.ts`: the plain shapes of what isn't drawn yet
-- `cookedMeals.ts`: the plate the pet eats on the main screen, one pose per step
+- `pageArt.ts`: the same for the recipe page: the small dishes, the ones in the pet's thought, the heart
+- `cookedMeals.ts`: the cooked dishes the pet eats on the main screen, one pose per dish and step
 - `boldLetters.ts`: the letters of the kitchen's words and of Eat
 - `ticTacToe.ts`: tic tac toe's board, X, O, free square and winning lines
 - `digits.ts`: the big digits and signs (`digits.*`)

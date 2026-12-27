@@ -9,7 +9,7 @@ The art of milestone 12, from the drafts the user approved on 2026-12-26. It is 
 - Nothing on the stage uses the gnocchi body colors (`b s h B S H`), like the props and the scenery (tested).
 
 ## Where it lives
-- `sprites/cookingArt.ts`, `burgerArt.ts` for the burger and `riceArt.ts` for the fried rice: the drawings, as rows and colors, one entry per thing with its states. They were made with a drawing script that isn't in the repository, like the rest of the art. States that share rows reuse them.
+- `sprites/cookingArt.ts`, `burgerArt.ts` for the burger, `riceArt.ts` for the fried rice and `pageArt.ts` for the recipe page: the drawings, as rows and colors, one entry per thing with its states. They were made with a drawing script that isn't in the repository, like the rest of the art. States that share rows reuse them.
 - `sprites/cooking.ts`: their names, the shadows, the bar, the star, the words and the pet's poses. `boldLetters.ts`: the letters of the words and of Eat.
 - `kitchen.ts`: the room, the only art drawn by code, since its size follows the window. `kitchenRoom` gives the wall and the worktop as two sprites, so the pet stands between them, and keeps the last few sizes.
 - The sizes are `KITCHEN_SIZES` and `DISH_SIZES`, and the places `KITCHEN_LAYOUT` (`src/ui/constants.ts`): the art fills them, it never changes them (tested).
@@ -51,6 +51,11 @@ The art of milestone 12, from the drafts the user approved on 2026-12-26. It is 
 - **The scallions** lie on their own small board, white ends on the left. Each chop turns the green end, on the right, into rings. The small knife is the chef's knife, shorter, and is seen from above in the hand too.
 - **The bottles:** the rice's oil is a plain yellow one with a red cap, not the olive oil of the shelf; the soy sauce is a dark bottle with a red cap. Both are tipped beside the middle, like the olive oil, so their stream falls on the food.
 - The raw rice and the vegetables wait in small pale green bowls, so they don't look like the bowl to eat from.
+
+## The recipe page
+- **The dishes** (`page.back.*`, `page.front.*`) are the finished dishes, smaller, so what the page promises is what gets cooked. They were made from the big drawings with their own shades and a new dark edge; the frets of the bowl are drawn again at each size, since they turn to noise when reduced. When a big dish changes, its small ones do too.
+- Their sizes are `PAGE_SIZES`; they stand on the middle of their bottom, each with its shadow.
+- **The thought** is number guessing's bubble, as it is. The spaghetti and the rice in it (`craving.*`) are reduced the same way; the burger is drawn by hand, without its plate, which would leave it too small. The **heart** has a light upper left and goes over the bubble's corner.
 
 ## Blinking and holding
 - What waits for the player gets a yellow line around it (`haloOf`), drawn under it, so its picture never changes. For the pet that takes a bite, the lines of all its parts are drawn before the parts, so the line goes around the whole pet and its face stays clear.

@@ -113,7 +113,10 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 
 **What they look like** (front view, no table; the food never covers the eyes or the mouth):
 - **Meals** (burger, cake, salad, potato): the food is held in both hands. Every 2 s the pet raises it to just under its mouth and takes a bite with its mouth wide open (a chomp, flat on top), then lowers it and chews (its body bobs once). The food shrinks at a few bites (whole, then three eaten stages), and the last bite finishes it. For the last 2 s the hands are free and a few crumbs fall. The salad is a bowl in the left hand and a fork in the right, which brings a leaf up to the mouth. The potato is a plain boiled potato, small and round, brown with a few darker spots, nothing else; its bites show its yellow inside, and its 8 s make three bites, so it has two eaten stages. The cane is put aside while the hands are busy.
-- **A cooked dish:** like the salad, the plate in the left hand and the fork in the right, as far as the recipe went: plain pasta, with its sauce, or with the parmesan and the basil.
+- **A cooked dish,** as far as the recipe went:
+  - **Spaghetti:** like the salad, the plate in the left hand and the fork in the right: plain pasta, with its sauce, or with the parmesan and the basil.
+  - **Burger:** in both hands, like the bought one: the steak, then tomato and cheese, then lettuce and mustard too.
+  - **Fried rice:** like the salad, with its blue and white bowl and red chopsticks: white rice, then with egg, then golden under its scallions.
 - **Coffee:** a white mug held by its handle in the left hand, at the side, steam rising from it. The pet raises it under its mouth for two sips. The right hand keeps the cane.
 - **Water:** a glass held in both hands, raised for two sips, the water level dropping at each one.
 - **Ketchup:** the pet holds the red bottle upside down over its head with both hands, its arms in front of the haircut and every accessory, and squeezes it twice into its open mouth with its eyes screwed shut ("> <"), then shivers.
