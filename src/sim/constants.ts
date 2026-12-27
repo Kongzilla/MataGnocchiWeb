@@ -258,12 +258,17 @@ export const KETCHUP_HAPPINESS = -0.5;
  * once per cooldown.
  */
 export const BURGER_WORKOUT_CUT_MS = 2 * HOUR_MS;
-/** Cake overindulgence (5.3): a cake completed with this many already in the window costs `fitness`. */
-export const CAKE_OVERINDULGENCE = { freeCount: 2, windowMs: 12 * HOUR_MS, fitness: -0.5 } as const;
+/** Cake overindulgence (5.3): a cake completed with this many already in the window costs `fitness`, or Health when there is no Fitness left. */
+export const CAKE_OVERINDULGENCE = {
+  freeCount: 2,
+  windowMs: 6 * HOUR_MS,
+  fitness: -0.5,
+  healthAtNoFitness: -0.5,
+} as const;
 /** Too sad to eat (4.3): food is refused at Happiness <= maxHappiness, unless Hunger is below minHunger. */
 export const FOOD_REFUSAL_SAD = { maxHappiness: 1, minHunger: 1 } as const;
 /** The bonuses of the cake and the salad (5.3), each given at most once per `windowMs`, counted from the last one given. */
-export const CAKE_BONUS = { happiness: 0.5, windowMs: 6 * HOUR_MS } as const;
+export const CAKE_BONUS = { happiness: 1, windowMs: 4 * HOUR_MS } as const;
 export const SALAD_BONUS = { health: 0.5, windowMs: 6 * HOUR_MS } as const;
 /**
  * Overeating (4.2): a meal pushing Hunger at least `margin` above a maximum of 5. Overeats come in

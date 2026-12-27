@@ -1139,13 +1139,17 @@ function drinkCoffee(s: GameState, at: number): void {
 }
 
 /**
- * Cake overindulgence (5.3): with 2+ cakes completed in the previous 12 h, this one costs Fitness.
- * Every completed cake is logged, the costly ones too. Stacks with the overeating penalty.
+ * Cake overindulgence (5.3): with 2+ cakes completed in the previous 6 h, this one costs Fitness, or Health when
+ * no Fitness is left (it can kill, like too much coffee). Every completed cake is logged, the costly ones too.
+ * Stacks with the overeating penalty, which has already been taken.
  */
 function eatCake(s: GameState, at: number): void {
   const since = at - CAKE_OVERINDULGENCE.windowMs;
   s.cakeLog = s.cakeLog.filter((t) => t > since);
-  if (s.cakeLog.length >= CAKE_OVERINDULGENCE.freeCount) changeStat(s, 'fitness', CAKE_OVERINDULGENCE.fitness);
+  if (s.cakeLog.length >= CAKE_OVERINDULGENCE.freeCount) {
+    if (s.stats.fitness > 0) changeStat(s, 'fitness', CAKE_OVERINDULGENCE.fitness);
+    else changeStat(s, 'health', CAKE_OVERINDULGENCE.healthAtNoFitness);
+  }
   s.cakeLog.push(at);
 }
 
