@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { CookedStep } from '../../src/sim';
-import { COOK, DRAG, KITCHEN_LAYOUT, KITCHEN_SIZES, RECIPE } from '../../src/ui/constants';
+import type { CookedStep, Recipe } from '../../src/sim';
+import { COOK, DRAG, KITCHEN_LAYOUT, KITCHEN_SIZES, RECIPE, TOSS } from '../../src/ui/constants';
 import {
   cookKey,
   cookView,
@@ -14,7 +14,7 @@ import {
 import type { CookPlay } from '../../src/ui/minigame/cooking';
 import { kitchenHit, kitchenHold, leavesLeft } from '../../src/ui/minigame/kitchenHands';
 import { RECIPE_STEPS } from '../../src/ui/minigame/recipes';
-import type { KitchenItem, KitchenRecipe, Task } from '../../src/ui/minigame/recipes';
+import type { KitchenItem, Task } from '../../src/ui/minigame/recipes';
 import type { StageLayout } from '../../src/ui/minigame/stage';
 import {
   ADULT,
@@ -50,7 +50,7 @@ const progress = ({ phase, step, task, count, flakes, eaten }: CookPlay) =>
   JSON.stringify({ phase, step, task, count, flakes, eaten });
 
 /** Every moment of a recipe when something waits for the player. */
-function turns(recipe: KitchenRecipe, seed: number, o: StageLayout) {
+function turns(recipe: Recipe, seed: number, o: StageLayout) {
   const out: { p: CookPlay; t: number; now: Task; step: CookedStep; phase: CookPlay['phase'] }[] = [];
   let p = cook(recipe, seed);
   let t = 0;
@@ -65,7 +65,7 @@ function turns(recipe: KitchenRecipe, seed: number, o: StageLayout) {
 }
 
 describe.each(COOKABLE)('every recipe: %s', (recipe) => {
-  const COUNT: Record<KitchenRecipe, number> = { spaghetti: 15, burger: 19 };
+  const COUNT: Record<Recipe, number> = { spaghetti: 15, burger: 19, friedRice: 19 };
 
   it.each(ORIENTATIONS)('is cooked and eaten in its gestures and Eat, %s', (o) => {
     const { p, t, gestures } = cookUntil(cook(recipe), atPlate(3), layoutOf(o));
@@ -98,7 +98,8 @@ describe.each(COOKABLE)('every recipe: %s', (recipe) => {
         // Pressing what waits for a tap is the tap, whatever the finger does next.
         if (same && now.kind === 'tap') continue;
         wrong.push([`tap ${item}`, tap(p, at, t)]);
-        if (same && now.kind === 'rub') continue;
+        // So is moving the wok up, wherever it goes next.
+        if (same && (now.kind === 'rub' || now.kind === 'toss')) continue;
         wrong.push([`rub ${item}`, rub(p, at, 6, t)]);
         for (const onto of targets) {
           const to = target(onto, UP, recipe);
@@ -161,6 +162,8 @@ describe.each(COOKABLE)('every recipe: %s', (recipe) => {
         if (next === 'cancel') throw new Error('cancelled');
         p = next;
       }
+      // The next toss, once the food is back in the wok.
+      if (kind === 'toss') t += TOSS.ms;
     }
     expect(p.eaten).toBe(3);
     expect([...seen].sort()).toEqual([...new Set([...items, 'pet', 'eat'])].sort());

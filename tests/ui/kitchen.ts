@@ -1,10 +1,10 @@
-import type { CookedStep, PlateOffer } from '../../src/sim';
+import type { CookedStep, PlateOffer, Recipe } from '../../src/sim';
 import { DISH_SIZES, KITCHEN_LAYOUT, KITCHEN_SIZES, SAUCE, SERVE_SIZES } from '../../src/ui/constants';
 import { cookView, startCooking, tasksOf } from '../../src/ui/minigame/cooking';
 import type { CookPlay } from '../../src/ui/minigame/cooking';
 import { itemAt, kitchenHold, kitchenTap } from '../../src/ui/minigame/kitchenHands';
 import { RECIPE_STEPS } from '../../src/ui/minigame/recipes';
-import type { KitchenItem, KitchenRecipe, Target } from '../../src/ui/minigame/recipes';
+import type { KitchenItem, Target } from '../../src/ui/minigame/recipes';
 import { layoutOf } from './stage';
 
 // A player in the kitchen (milestone 12), for the tests: the gestures, and cooking up to a moment.
@@ -30,8 +30,8 @@ export function seedWith(own: boolean, bite: CookedStep | null): number {
 }
 export const CALM = seedWith(false, null);
 /** Every recipe the kitchen can cook. */
-export const COOKABLE = Object.keys(RECIPE_STEPS) as KitchenRecipe[];
-export const cook = (recipe: KitchenRecipe, seed = CALM, plates = YOUNG) => startCooking(seed, 0, plates, recipe);
+export const COOKABLE = Object.keys(RECIPE_STEPS) as Recipe[];
+export const cook = (recipe: Recipe, seed = CALM, plates = YOUNG) => startCooking(seed, 0, plates, recipe);
 
 export type At = readonly [number, number];
 export const middle = (item: KitchenItem, o = UP): At => {
@@ -49,15 +49,15 @@ export const waiting = (play: CookPlay, t: number, o = UP): At => {
   return [x + Math.floor(w / 2), y + Math.floor(h / 2)];
 };
 /** Where a drag ends, and its size. */
-export function targetBox(onto: Target, o = UP, recipe: KitchenRecipe = 'spaghetti'): [At, At] {
+export function targetBox(onto: Target, o = UP, recipe: Recipe = 'spaghetti'): [At, At] {
   const place = KITCHEN_LAYOUT[o.orientation];
   if (onto === 'serve') return [place.dishes[recipe].serve, SERVE_SIZES[recipe]];
   if (onto === 'dish') return [place.dishes[recipe].dish, DISH_SIZES[recipe]];
   if (onto === 'board') return [place.board, place.boardSize];
-  if (onto === 'bun') return [place.bun, KITCHEN_SIZES.bun];
+  if (onto === 'bun' || onto === 'cooker') return [place[onto], KITCHEN_SIZES[onto]];
   return [place.items[onto], KITCHEN_SIZES[onto]];
 }
-export const target = (onto: Target, o = UP, recipe: KitchenRecipe = 'spaghetti'): At => {
+export const target = (onto: Target, o = UP, recipe: Recipe = 'spaghetti'): At => {
   const [[x, y], [w, h]] = targetBox(onto, o, recipe);
   return [x + w / 2, y + h / 2];
 };
@@ -106,6 +106,17 @@ export function squeeze(play: CookPlay, far: number, t: number, o = UP): CookPla
   return up(p, along(far), t, o);
 }
 
+/** Takes the wok, tosses `times` times, 600 ms apart from `t` on, and lets it go if it still can. */
+export function shake(play: CookPlay, times: number, t: number, o = UP): CookPlay {
+  const [x, y] = waiting(play, t, o);
+  let p = down(play, [x, y], t, o);
+  for (let i = 0; i < times; i++) {
+    const at = t + 600 * i;
+    p = move(move(p, [x, y], at + 1, o), [x, y - 12], at + 50, o);
+  }
+  return p.hold ? up(p, [x, y - 12], t + 600 * times, o) : p;
+}
+
 /** The first moment from `t` on when something waits for the player. */
 export function ready(play: CookPlay, t: number): number {
   for (let at = t; at < t + 20_000; at += 50) if (cookView(play, at).waits) return at;
@@ -121,6 +132,7 @@ export function gesture(play: CookPlay, t: number, o = UP): CookPlay {
   const now =
     phase === 'plate' ? tasksOf(play.recipe, (step + 1) as CookedStep)[0]! : tasksOf(play.recipe, step)[task]!;
   if (waits === 'mustard' || waits === 'ketchup') return squeeze(play, 20, t, o);
+  if (now.kind === 'toss') return shake(play, now.times, t, o);
   if (now.kind === 'drag') return drag(play, waiting(play, t, o), target(now.onto, o, play.recipe), t, o);
   if (waits === 'parmesan') return grate(play, now.kind === 'rub' ? now.strokes : 0, t, o);
   if (now.kind === 'rub') return rub(play, middle(waits, o), now.strokes, t, o);

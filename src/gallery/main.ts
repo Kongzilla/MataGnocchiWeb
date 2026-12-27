@@ -10,6 +10,7 @@ import type {
   PetType,
   Phase,
   PlateOffer,
+  Recipe,
   RunningActionId,
 } from '../sim/types';
 import { frameAt, frameIndex, sceneryOf } from '../render/animation';
@@ -52,7 +53,6 @@ import type { StageGame } from '../ui/minigame/game';
 import { GUESS_RULES } from '../ui/minigame/guessScene';
 import { COOKING_RULES } from '../ui/minigame/kitchenScene';
 import { RECIPE_STEPS } from '../ui/minigame/recipes';
-import type { KitchenRecipe } from '../ui/minigame/recipes';
 import { MATH_RULES } from '../ui/minigame/mathScene';
 import { RPS_RULES } from '../ui/minigame/rpsScene';
 import { stagePixel } from '../ui/minigame/stage';
@@ -995,7 +995,7 @@ function boardGamesSection(): HTMLElement {
   type GameId = keyof typeof GAMES;
   const settings = {
     game: 'rockPaperScissors' as GameId,
-    recipe: 'spaghetti' as KitchenRecipe,
+    recipe: 'spaghetti' as Recipe,
     petType: 'regular' as PetType,
     mustache: false,
     ill: null as IllLook | null,
@@ -1172,8 +1172,8 @@ function boardGamesSection(): HTMLElement {
     playButton,
     el('label', {}, [
       'cooking: recipe',
-      select<KitchenRecipe>(
-        (Object.keys(RECIPE_STEPS) as KitchenRecipe[]).map((r): [KitchenRecipe, string] => [r, r]),
+      select<Recipe>(
+        (Object.keys(RECIPE_STEPS) as Recipe[]).map((r): [Recipe, string] => [r, r]),
         settings.recipe,
         (v) => {
           settings.recipe = v;

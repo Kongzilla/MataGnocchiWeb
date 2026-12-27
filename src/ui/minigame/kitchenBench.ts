@@ -34,6 +34,8 @@ const SHADOWS: Readonly<Partial<Record<KitchenItem, readonly [string, Point]>>> 
   grater: ['standing', [1, 32]],
   parmesan: ['small', [5, 13]],
   oil: ['small', [1, 33]],
+  riceOil: ['small', [1, 33]],
+  soy: ['small', [1, 33]],
   steak: ['wide', [-2, 9]],
   patty: ['wide', [-2, 9]],
   ketchup: ['small', [1, 33]],
@@ -44,18 +46,29 @@ const SHADOWS: Readonly<Partial<Record<KitchenItem, readonly [string, Point]>>> 
   cut: ['wide', [4, 13]],
   mustard: ['small', [1, 33]],
   topBun: ['pot', [4, 18]],
+  cup: ['standing', [2, 22]],
+  wok: ['pot', [7, 22]],
+  eggs: ['standing', [3, 16]],
+  rice: ['wide', [1, 16]],
+  lid: ['pot', [7, 12]],
+  vegetables: ['wide', [1, 16]],
+  scallions: ['small.board', [3, 3]],
 };
 /** Where each stream starts, from the corner of what is tipped. */
 const STREAM_FROM: Readonly<Record<string, Point>> = {
   'stream.water': [-1, 14],
   'stream.sauce': [2, 18],
   'stream.oil': [1, 24],
+  'stream.riceOil': [1, 24],
+  'stream.soy': [1, 24],
 };
 const IN_HAND: Point = [3, 5];
 /** How far to the side the jug and the can stand while they pour. */
 const ASIDE = 13;
 /** What is on the stove stands on it, with no shadow of its own. */
-const ON_STOVE: readonly string[] = ['pot', 'pan', 'patty'];
+const ON_STOVE: readonly string[] = ['pot', 'pan', 'patty', 'wok'];
+/** How far the spoon and the spatula move at each stroke from the keyboard, sideways. */
+const KEY_STROKE = 6;
 
 /** The worktop at one moment of one play. What it gives is back to front. */
 export interface Bench {
@@ -85,6 +98,8 @@ export interface Bench {
    * it lies at `home`, and comes down `over` the food for each chop.
    */
   knife(id: string, home: Point, over: Point, chops: boolean): ScreenCommand;
+  /** The spoon or the spatula in what it stirs: from the keyboard, it goes from side to side. */
+  stirs(tool: 'spoon' | 'spatula'): ScreenCommand[];
   /** Where an item is on its way back to its place; null once it is home, though the play still holds its slide. */
   slidTo(name: KitchenItem, home: Point): Point | null;
   /** Turned over a target, its middle on the target's far edge, or `aside` of it, or `above` it. */
@@ -94,7 +109,7 @@ export interface Bench {
   /** The stove, its burner and its knob. */
   hob(on: boolean): ScreenCommand[];
   /** The bubbles over what cooks, `over` from the corner of the pot or the pan: only while it stands on the stove. */
-  bubbles(cooker: 'pot' | 'pan', id: string, over: Point): ScreenCommand[];
+  bubbles(cooker: 'pot' | 'pan' | 'wok', id: string, over: Point): ScreenCommand[];
 }
 
 /** `hold`: what is in the hand, null when the phone has turned since. */
@@ -160,6 +175,11 @@ export function bench(p: CookPlay, view: CookView, draw: StageDraw, hold: Hold |
       if (held) return put(id, [held[0], Math.max(place.top + 2, held[1] - (chops ? 0 : KNIFE.upPx))]);
       if (chops) return put(id, [chop[0], Math.max(place.top + 2, chop[1])]);
       return put(id, (p.knife.slide && slideAt(p.knife.slide, home, realNow)) ?? home);
+    },
+    stirs(tool) {
+      if (hold?.item === tool || !p.lastRubKey) return item(tool);
+      const [x, y] = place.items[tool];
+      return thing(tool, put(tool, [x + (p.lastRubKey === 'ArrowLeft' ? -KEY_STROKE : KEY_STROKE), y]));
     },
     pours(id, stream, onto, width, above) {
       const tipped = over(id, onto, width, ASIDE, above);

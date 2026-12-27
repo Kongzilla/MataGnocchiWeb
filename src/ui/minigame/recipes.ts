@@ -4,8 +4,6 @@ import { RECIPE } from '../constants';
 // The recipes, as data (spec 5.3): what the player does, in order. Nothing in the
 // kitchen's rules knows one recipe from another.
 
-/** The recipes the kitchen can cook so far. */
-export type KitchenRecipe = Extract<Recipe, 'spaghetti' | 'burger'>;
 /** What the player can press in the kitchen. */
 export type KitchenItem =
   | 'jug'
@@ -29,13 +27,25 @@ export type KitchenItem =
   | 'lettuce'
   | 'cut'
   | 'mustard'
-  | 'topBun';
+  | 'topBun'
+  // The fried rice's. `rice` is cooked; `scallions` lie on their own small board.
+  | 'cup'
+  | 'button'
+  | 'wok'
+  | 'eggs'
+  | 'rice'
+  | 'spatula'
+  | 'lid'
+  | 'vegetables'
+  | 'scallions'
+  | 'riceOil'
+  | 'soy';
 /** The command words, which stay until the gesture is done. */
 export type CookWord =
-  'pour' | 'heat' | 'add' | 'stir' | 'grate' | 'serve' | 'open' | 'save' | 'catch' | 'chop' | 'flip';
+  'pour' | 'heat' | 'add' | 'stir' | 'grate' | 'serve' | 'open' | 'save' | 'catch' | 'chop' | 'flip' | 'toss';
 
 /** Where a drag ends: `serve` is the dish while it is being filled, `dish` where it is eaten. */
-export type Target = 'pot' | 'pan' | 'bun' | 'board' | 'serve' | 'dish';
+export type Target = 'pot' | 'pan' | 'bun' | 'board' | 'cooker' | 'wok' | 'serve' | 'dish';
 /**
  * Where an item waits when it isn't at home: put there by the gesture before, `rolling` away from the board, or the
  * ketchup's second place, `besideMustard`.
@@ -60,6 +70,7 @@ export type Task = { id: string; surprise?: true } & (
   | { kind: 'drag'; item: KitchenItem; from?: Place; onto: Target; word: CookWord; times: number; doneMs: number }
   | { kind: 'rub'; item: KitchenItem; word: CookWord; strokes: number; doneMs: number }
   /** Held, and moved up quickly: each time counts, in one hold or several. */
+  | { kind: 'toss'; item: 'wok'; word: CookWord; times: number; doneMs: number }
   /** Ends by itself. */
   | { kind: 'wait'; ms: number }
 );
@@ -145,4 +156,55 @@ const BURGER: RecipeSteps = [
   ],
 ];
 
-export const RECIPE_STEPS: Readonly<Record<KitchenRecipe, RecipeSteps>> = { spaghetti: SPAGHETTI, burger: BURGER };
+const stirWok = (id: string): Task => ({
+  id,
+  kind: 'rub',
+  item: 'spatula',
+  word: 'stir',
+  strokes: STROKES,
+  doneMs: DONE_MS,
+});
+
+const tossWok = (id: string): Task => ({
+  id,
+  kind: 'toss',
+  item: 'wok',
+  word: 'toss',
+  times: RECIPE.tosses,
+  doneMs: DONE_MS,
+});
+
+/** The bowl fills by itself at the end of the first two steps. */
+const FRIED_RICE: RecipeSteps = [
+  [
+    { id: 'water', kind: 'drag', item: 'jug', onto: 'cooker', word: 'pour', times: 1, doneMs: POUR_MS },
+    { id: 'rice', kind: 'drag', item: 'cup', onto: 'cooker', word: 'add', times: 1, doneMs: DONE_MS },
+    { id: 'button', kind: 'tap', item: 'button', word: 'heat', times: 1, doneMs: 0 },
+    { id: 'steam', kind: 'wait', ms: COOK_MS },
+  ],
+  [
+    { id: 'oil', kind: 'drag', item: 'riceOil', onto: 'wok', word: 'pour', times: 1, doneMs: POUR_MS },
+    { id: 'heat', kind: 'tap', item: 'knob', word: 'heat', times: 1, doneMs: HEAT_MS },
+    { id: 'eggs', kind: 'drag', item: 'eggs', onto: 'wok', word: 'add', times: 1, doneMs: DONE_MS },
+    stirWok('stirEggs'),
+    { id: 'addRice', kind: 'drag', item: 'rice', onto: 'wok', word: 'add', times: 1, doneMs: DONE_MS },
+    { id: 'fire', surprise: true, kind: 'drag', item: 'lid', onto: 'wok', word: 'save', times: 1, doneMs: DONE_MS },
+    stirWok('stirRice'),
+    tossWok('tossRice'),
+  ],
+  [
+    { id: 'vegetables', kind: 'drag', item: 'vegetables', onto: 'wok', word: 'add', times: 1, doneMs: DONE_MS },
+    stirWok('stirAll'),
+    tossWok('tossAll'),
+    { id: 'chop', item: 'scallions', ...CHOP },
+    { id: 'serve', kind: 'drag', item: 'wok', onto: 'serve', word: 'serve', times: 1, doneMs: POUR_MS },
+    { id: 'scallions', kind: 'drag', item: 'scallions', onto: 'dish', word: 'add', times: 1, doneMs: DONE_MS },
+    { id: 'soy', kind: 'drag', item: 'soy', onto: 'dish', word: 'pour', times: 1, doneMs: POUR_MS },
+  ],
+];
+
+export const RECIPE_STEPS: Readonly<Record<Recipe, RecipeSteps>> = {
+  spaghetti: SPAGHETTI,
+  burger: BURGER,
+  friedRice: FRIED_RICE,
+};

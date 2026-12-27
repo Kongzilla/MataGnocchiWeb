@@ -80,6 +80,8 @@ const SHADOWS = [
   shadow('standing', [26, 8]),
   shadow('small', [20, 6]),
   shadow('wide', [38, 12]),
+  shadow('bowl', [66, 18]),
+  flatShadow('small.board', [54, 28]),
   flatShadow('board.upright', [103, 74]),
   flatShadow('board.sideways', [103, 62]),
   ...Object.entries(ART.HOB.rows).map(([orientation, rows]) => silhouette(`hob.${orientation}`, rows)),
@@ -156,6 +158,7 @@ const WORDS = Object.entries({
   catch: 'CATCH!',
   chop: 'CHOP!',
   flip: 'FLIP!',
+  toss: 'TOSS!',
 }).map(([id, text]) => boldWord(`cooking.word.${id}`, text));
 
 /** The wait is normal: a clock that stands still, where the word goes. */

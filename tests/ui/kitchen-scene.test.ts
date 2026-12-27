@@ -4,7 +4,7 @@ import type { Appearance } from '../../src/render/appearance';
 import { spriteColor } from '../../src/render/sprite';
 import { LIBRARY } from '../../src/render/sprites';
 import { HAIR_STYLES, PET_TYPES } from '../../src/sim';
-import type { CookedDish } from '../../src/sim';
+import type { CookedDish, Recipe } from '../../src/sim';
 import { DISH_SIZES, DRAG, KITCHEN_LAYOUT, KITCHEN_SIZES, STAGE_SIZE, STAR_SHINE } from '../../src/ui/constants';
 import type { Orientation } from '../../src/ui/constants';
 import { cookView, startCooking, tasksOf } from '../../src/ui/minigame/cooking';
@@ -12,7 +12,6 @@ import type { CookPlay } from '../../src/ui/minigame/cooking';
 import { stageGame } from '../../src/ui/minigame/game';
 import { kitchenHit } from '../../src/ui/minigame/kitchenHands';
 import { COOKING_RULES } from '../../src/ui/minigame/kitchenScene';
-import type { KitchenRecipe } from '../../src/ui/minigame/recipes';
 import type { ScreenCommand } from '../../src/ui/scene';
 import {
   CALM,
@@ -59,7 +58,7 @@ const boxesMeet = (a: ScreenCommand, b: ScreenCommand) =>
   b.y < a.y + a.sprite.height;
 
 /** Every moment of a whole recipe: what waits, then the middle of each gesture's result. */
-function moments(recipe: KitchenRecipe, seed: number, o: Orientation): [string, CookPlay, number][] {
+function moments(recipe: Recipe, seed: number, o: Orientation): [string, CookPlay, number][] {
   const out: [string, CookPlay, number][] = [];
   let p = cook(recipe, seed);
   let t = 0;
@@ -68,7 +67,8 @@ function moments(recipe: KitchenRecipe, seed: number, o: Orientation): [string, 
     const { step, phase, waits } = cookView(p, t);
     out.push([`${step} ${phase} ${waits}`, p, t]);
     p = gesture(p, t, layoutOf(o));
-    out.push([`${step} ${phase} ${waits}, done`, p, t + 250]);
+    // The wok is tossed twice: its last result comes later.
+    out.push([`${step} ${phase} ${waits}, done`, p, Math.max(t, p.tossedAt ?? 0) + 250]);
   }
   return out;
 }
@@ -409,7 +409,7 @@ describe('the pet behind the worktop', () => {
   it.each(ORIENTATIONS)('takes its bite behind the plate, its face clear above the food, %s', (o) => {
     const bites = ALL.filter((s) => s.o === o && cookView(s.p, s.t).waits === 'pet');
     expect(bites).toHaveLength(3 * COOKABLE.length);
-    const isDish = named('cooking.plate', 'cooking.burger', 'cooking.topBun');
+    const isDish = named('cooking.plate', 'cooking.burger', 'cooking.topBun', 'cooking.bowl');
     for (const { p, t, name, recipe } of bites) {
       // Listed once: the plate is the same for every look, and it is big.
       const food = painted(draw(p, t, o).filter(isDish));

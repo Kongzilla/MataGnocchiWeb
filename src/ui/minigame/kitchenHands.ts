@@ -9,9 +9,23 @@ import {
   SERVE_SIZES,
   STAGE_SIZE,
   TOOL_REACH,
+  TOSS,
 } from '../constants';
 import type { Orientation } from '../constants';
-import { act, cookView, drawSauce, isDone, isLine, sauceNow, settle, stroke, taskNow, tasksOf } from './cooking';
+import {
+  act,
+  cookView,
+  drawSauce,
+  isDone,
+  isLine,
+  sauceNow,
+  settle,
+  stroke,
+  taskNow,
+  tasksOf,
+  toss,
+  tossOf,
+} from './cooking';
 import type { CookPlay } from './cooking';
 import type { HoldEvent } from './game';
 import { droppedOn, heldAt, rubTo, touchBox } from './gestures';
@@ -86,7 +100,7 @@ export function kitchenTap(
   const task = taskNow(p);
   const rubs = task?.kind === 'rub' && task.item === hit;
   const { orientation } = layout;
-  if (hit === 'eat' || hit === 'pet' || (!rubs && task?.kind !== 'drag')) {
+  if (hit === 'eat' || hit === 'pet' || (!rubs && task?.kind !== 'drag' && task?.kind !== 'toss')) {
     return act(play, hit, realNow);
   }
 
@@ -100,7 +114,14 @@ export function kitchenTap(
         ? [Math.round(x - bottleWidth / 2), Math.round(y - bottleHeight)]
         : itemAt(p, hit, orientation, realNow);
   const hold: Hold = { item: hit, orientation, home, start: [x, y], at: [x, y] };
-  return { ...p, hold, rub: rubs ? { from: [x, y], dir: null, strokes: 0 } : null, slide: null, onBack: false };
+  return {
+    ...p,
+    hold,
+    rub: rubs ? { from: [x, y], dir: null, strokes: 0 } : null,
+    slide: null,
+    lift: hit === 'wok' ? { y, at: realNow, fresh: true } : null,
+    onBack: false,
+  };
 }
 
 /** The leaves of basil still to pick. */
@@ -120,15 +141,16 @@ function targetBox({ recipe }: CookPlay, onto: Target, orientation: Orientation)
     case 'board':
       return box(place.board, place.boardSize);
     case 'bun':
-      return box(place.bun, KITCHEN_SIZES.bun);
+    case 'cooker':
+      return box(place[onto], KITCHEN_SIZES[onto]);
     default:
       return box(place.items[onto], KITCHEN_SIZES[onto]);
   }
 }
 
-/** What is in the hand, now: under the finger, but the spoon stays in the pan. */
+/** What is in the hand, now: under the finger, but the spoon stays in the pan and the spatula in the wok. */
 export function inHandAt(hold: Hold): Point {
-  if (hold.item !== 'spoon') return heldAt(hold);
+  if (hold.item !== 'spoon' && hold.item !== 'spatula') return heldAt(hold);
   const [x, y] = hold.home;
   const reach = (by: number, most: number) => Math.max(-most, Math.min(most, by));
   return [x + reach(hold.at[0] - hold.start[0], TOOL_REACH[0]), y + reach(hold.at[1] - hold.start[1], TOOL_REACH[1])];
@@ -148,7 +170,8 @@ export function kitchenHold(play: CookPlay, layout: StageLayout, e: HoldEvent, r
   const { hold, rub } = play;
   if (!hold) return play;
   // The phone turned: every place has moved. The item is back home at once.
-  if (hold.orientation !== layout.orientation) return { ...play, hold: null, rub: null, slide: null, lastRubKey: null };
+  if (hold.orientation !== layout.orientation)
+    return { ...play, hold: null, rub: null, slide: null, lift: null, lastRubKey: null };
   const item = hold.item as KitchenItem;
 
   if (e.kind === 'cancel') return letGo(play, hold, realNow);
@@ -163,7 +186,12 @@ export function kitchenHold(play: CookPlay, layout: StageLayout, e: HoldEvent, r
     return isLine(sauce) ? act(drawn, item, realNow) : letGo(drawn, moved, realNow);
   }
   if (!rub) {
-    if (e.kind === 'move') return { ...play, hold: moved };
+    if (e.kind === 'move') {
+      const held = { ...play, hold: moved };
+      if (!play.lift) return held;
+      const { lift, tossed } = tossOf(play.lift, e.y, realNow);
+      return tossed ? toss({ ...held, lift }, realNow) : { ...held, lift };
+    }
     const task = taskNow(settle(play, realNow));
     const onto = task?.kind === 'drag' ? task.onto : null;
     const size = item === 'basil' ? KITCHEN_SIZES.leaf : KITCHEN_SIZES[item];
@@ -187,7 +215,13 @@ export function kitchenHold(play: CookPlay, layout: StageLayout, e: HoldEvent, r
 /** What was in the hand slides back to its place. */
 function letGo(play: CookPlay, hold: Hold, realNow: number): CookPlay {
   const slide = { item: hold.item, from: inHandAt(hold), startedAt: realNow };
-  return { ...play, hold: null, rub: null, slide, lastRubKey: null };
+  const home = { ...play, hold: null, rub: null, slide, lift: null, lastRubKey: null };
+  if (hold.item !== 'wok') return home;
+  // The food flies as the wok goes back. When tossing is what is asked for, only if it was lifted and hasn't tossed yet:
+  // a slow hand gets there too.
+  const asked = taskNow(settle(play, realNow))?.kind === 'toss';
+  const lifted = play.lift?.fresh === true && hold.start[1] - hold.at[1] >= TOSS.upPx;
+  return !asked || lifted ? toss(home, realNow) : home;
 }
 
 /** The board something is still to be chopped on in this step, or null. */
@@ -202,7 +236,7 @@ function choppingBoard(p: CookPlay, orientation: Orientation): Box | null {
 export function knifeAt(p: CookPlay, orientation: Orientation): Point | null {
   const { at, orientation: turned } = p.knife;
   if (!at || turned !== orientation) return null;
-  const [width, height] = KNIFE.size[orientation];
+  const [width, height] = knifeSize(p, orientation);
   const [stageWidth, stageHeight] = STAGE_SIZE[orientation];
   const keep = (v: number, least: number, most: number) => Math.round(Math.max(least, Math.min(most, v)));
   const { top } = KITCHEN_LAYOUT[orientation];
@@ -211,6 +245,8 @@ export function knifeAt(p: CookPlay, orientation: Orientation): Point | null {
     keep(at[1] - height * KNIFE.along, top + 2, stageHeight - height),
   ];
 }
+const knifeSize = (p: CookPlay, orientation: Orientation): Point =>
+  p.recipe === 'friedRice' ? KITCHEN_SIZES.smallKnife : KNIFE.size[orientation];
 
 /** The pointer is here, pressed or not, or has left the stage: the knife comes to it over the board, and goes home after. */
 export function kitchenHover(play: CookPlay, layout: StageLayout, at: Point | null, realNow: number): CookPlay {

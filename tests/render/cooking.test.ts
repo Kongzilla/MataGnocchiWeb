@@ -42,6 +42,23 @@ describe('the sprites of the kitchen', () => {
       ['cut', ['cut']],
       ['mustard', ['mustard', 'mustard.pour']],
       ['topBun', ['topBun']],
+      ['cooker', ['cooker.empty', 'cooker.water', 'cooker.rice', 'cooker.closed']],
+      ['button', ['button', 'button.on']],
+      ['cup', ['cup']],
+      [
+        'wok',
+        ['wok.empty', 'wok.oil', 'wok.eggs', 'wok.omelette', 'wok.rice', 'wok.fried', 'wok.vegetables', 'wok.mixed'],
+      ],
+      ['wok', ['wok.pour']],
+      ['eggs', ['eggs']],
+      ['rice', ['rice']],
+      ['spatula', ['spatula']],
+      ['lid', ['lid']],
+      ['vegetables', ['vegetables']],
+      ['scallions', ['scallions', 'scallions.1', 'scallions.2', 'scallions.cut']],
+      ['riceOil', ['riceOil', 'riceOil.pour']],
+      ['soy', ['soy', 'soy.pour']],
+      ['smallKnife', ['smallKnife']],
       ['leaf', ['leaf.1', 'leaf.2', 'leaf.3']],
       ['bar', ['bar']],
       ['clock', ['clock']],
@@ -52,6 +69,8 @@ describe('the sprites of the kitchen', () => {
       expect(size(id), id).toEqual([...DISH_SIZES.spaghetti]);
     for (const id of ['burger.patty', 'burger.cheese', 'burger.tomato', 'burger.lettuce'])
       expect(size(id), id).toEqual([...SERVE_SIZES.burger]);
+    for (const id of ['bowl.empty', 'bowl.1', 'bowl.2', 'bowl.3', 'bowl.golden', 'bowl.scallions'])
+      expect(size(id), id).toEqual([...DISH_SIZES.friedRice]);
     for (const o of ['upright', 'sideways'] as const)
       expect(size(`board.${o}`), o).toEqual([...KITCHEN_LAYOUT[o].boardSize]);
   });
@@ -69,6 +88,14 @@ describe('the sprites of the kitchen', () => {
       ['tomato', 'tomato.1', 'tomato.2'],
       ['lettuce', 'lettuce.1', 'lettuce.2'],
       ['patty', 'patty.raw', 'patty.side'],
+      ['cooker.empty', 'cooker.water', 'cooker.rice', 'cooker.closed'],
+      ['button', 'button.on'],
+      ['wok.empty', 'wok.oil', 'wok.eggs', 'wok.omelette', 'wok.rice', 'wok.fried', 'wok.vegetables', 'wok.mixed'],
+      ['scallions', 'scallions.1', 'scallions.2', 'scallions.cut'],
+      ['bowl.empty', 'bowl.1', 'bowl.2', 'bowl.3', 'bowl.golden'],
+      ['fire.1', 'fire.2'],
+      ['steam.1', 'steam.2'],
+      ['toss.rice.1', 'toss.rice.2', 'toss.mixed.1', 'toss.mixed.2'],
       ['burger.patty', 'burger.cheese', 'burger.tomato', 'burger.lettuce'],
       ['leaf.1', 'leaf.2', 'leaf.3'],
       ['star', 'star.empty'],
@@ -118,7 +145,20 @@ describe('the sprites of the kitchen', () => {
   );
 
   it('every command word fits beside the Back button, 17 px tall', () => {
-    for (const word of ['pour', 'heat', 'add', 'stir', 'grate', 'serve', 'catch', 'open', 'save', 'chop', 'flip']) {
+    for (const word of [
+      'pour',
+      'heat',
+      'add',
+      'stir',
+      'grate',
+      'serve',
+      'catch',
+      'open',
+      'save',
+      'chop',
+      'flip',
+      'toss',
+    ]) {
       const [width, height] = size(`word.${word}`);
       expect(height, word).toBe(17);
       expect(width, word).toBeLessThanOrEqual(74);

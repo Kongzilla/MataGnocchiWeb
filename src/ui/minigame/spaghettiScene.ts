@@ -22,7 +22,7 @@ const FLAKES: readonly Point[] = Array.from({ length: COOK.flakesMax * FLAKES_A_
   const angle = 2 * Math.PI * ((i * 0.5698) % 1);
   return [Math.round(44 + 21 * far * Math.cos(angle)), Math.round(13 + 9 * far * Math.sin(angle))];
 });
-/** How far a tool moves at each stroke from the keyboard. */
+/** How far the parmesan moves at each stroke from the keyboard, up and down the grater. */
 const KEY_STROKE = 6;
 const PLATE_WIDTH = DISH_SIZES.spaghetti[0];
 
@@ -30,8 +30,6 @@ const plate = ({ put }: Bench, food: string, [x, y]: Point) => [
   put('shadow.plate', [x + 3, y + 12]),
   put(`plate.${food}`, [x, y]),
 ];
-/** The keyboard's strokes move the spoon sideways, and the parmesan up and down the grater. */
-const byKeys = ({ p }: Bench) => (p.lastRubKey === 'ArrowLeft' ? -KEY_STROKE : KEY_STROKE);
 
 function pasta(b: Bench): ScreenCommand[] {
   const { view, place, dishes, done, item } = b;
@@ -48,7 +46,7 @@ function pasta(b: Bench): ScreenCommand[] {
 }
 
 function sauce(b: Bench): ScreenCommand[] {
-  const { p, view, place, dishes, done, item } = b;
+  const { view, place, dishes, done, item } = b;
   const { result } = view;
   const out = b.hob(done('heat'));
   if (b.serves) out.push(...plate(b, 'pasta', dishes.serve));
@@ -59,11 +57,7 @@ function sauce(b: Bench): ScreenCommand[] {
   }
   if (!done('open')) out.push(...item('can', 'can', done('can') ? place.overPan : place.items.can));
   if (result === 'can') out.push(...b.pours('can.pour', 'stream.sauce', place.items.pan, KITCHEN_SIZES.pan[0]));
-  if (view.now === 'stir' && result === null) {
-    const [x, y] = place.items.spoon;
-    const inHand = p.hold?.item === 'spoon' || !p.lastRubKey;
-    out.push(...(inHand ? item('spoon') : b.thing('spoon', b.put('spoon', [x + byKeys(b), y]))));
-  }
+  if (view.now === 'stir' && result === null) out.push(...b.stirs('spoon'));
   return out;
 }
 
@@ -77,7 +71,14 @@ function finish(b: Bench): ScreenCommand[] {
     out.push(...item('grater', 'grater', place.overPlate));
     const [x, y] = place.overPlate;
     const inHand = p.hold?.item === 'parmesan' || !p.lastRubKey;
-    out.push(...(inHand ? item('parmesan') : b.thing('parmesan', put('parmesan', [x - 1, y + 10 + byKeys(b)]))));
+    out.push(
+      ...(inHand
+        ? item('parmesan')
+        : b.thing(
+            'parmesan',
+            put('parmesan', [x - 1, y + 10 + (p.lastRubKey === 'ArrowLeft' ? -KEY_STROKE : KEY_STROKE)]),
+          )),
+    );
   }
   const [basilX, basilY] = place.items.basil;
   out.push(put('shadow.standing', [basilX + 5, basilY + 28]));

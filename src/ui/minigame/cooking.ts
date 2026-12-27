@@ -1,13 +1,14 @@
 import { randomInt } from '../../sim';
-import type { CookedStep, PlateOffer, RngHolder } from '../../sim';
+import type { CookedStep, PlateOffer, Recipe, RngHolder } from '../../sim';
 import type { Point } from '../../render/sprite';
-import { COOK, SAUCE, STAGE_BLINK_MS } from '../constants';
+import { COOK, SAUCE, STAGE_BLINK_MS, TOSS } from '../constants';
 import type { Orientation } from '../constants';
+import { heldAt } from './gestures';
 import type { Hold, Rub, SlideBack } from './gestures';
 import { backKey, isEnter } from './keyboard';
 import type { KeyboardPlace } from './keyboard';
 import { RECIPE_STEPS } from './recipes';
-import type { CookWord, KitchenItem, KitchenRecipe, Task } from './recipes';
+import type { CookWord, KitchenItem, Task } from './recipes';
 
 // Cooking (spec 5.3, 9.8): where the player is in the recipe, what each gesture does, the
 // two surprises, the plates. No failing: a gesture that isn't the one asked for gives the same play. Everything
@@ -15,7 +16,7 @@ import type { CookWord, KitchenItem, KitchenRecipe, Task } from './recipes';
 
 /** The keyboard at a plate: `cursor` 1 is Eat, anything else the next item. */
 export interface CookPlay extends KeyboardPlace {
-  recipe: KitchenRecipe;
+  recipe: Recipe;
   /** It is the dish the pet craves. */
   craved: boolean;
   /** What each plate gives and costs: read once, at the start, since nothing else can change them meanwhile. */
@@ -43,8 +44,18 @@ export interface CookPlay extends KeyboardPlace {
   sauces: Readonly<Record<SauceLine, readonly Point[]>>;
   /** The knife that follows the pointer over the board, and its way back once the pointer has left: for the look only. */
   knife: Knife;
+  /** Where the wok's last move up started, in the hand; and when it last tossed the rice: for the look only. */
+  lift: Lift | null;
+  tossedAt: number | null;
   /** The plate the player chose to eat: the game is over. */
   eaten: CookedStep | null;
+}
+
+/** The height the wok goes up from, in stage pixels, and when. `fresh`: it hasn't tossed the food since it was taken. */
+export interface Lift {
+  y: number;
+  at: number;
+  fresh: boolean;
 }
 
 /** The ketchup on the bottom bun, then the two lines on the lettuce. */
@@ -89,7 +100,7 @@ export function startCooking(
   seed: number,
   realNow: number,
   offers: readonly PlateOffer[],
-  recipe: KitchenRecipe,
+  recipe: Recipe,
   craved = false,
 ): CookPlay {
   // Always three draws, in this order, so that one surprise never changes the other.
@@ -114,11 +125,13 @@ export function startCooking(
     flakes: 0,
     sauces: { bun: [], ketchup: [], mustard: [] },
     knife: { at: null, orientation: 'upright', slide: null },
+    lift: null,
+    tossedAt: null,
     eaten: null,
   };
 }
 
-export const tasksOf = (recipe: KitchenRecipe, step: CookedStep): readonly Task[] => RECIPE_STEPS[recipe][step - 1]!;
+export const tasksOf = (recipe: Recipe, step: CookedStep): readonly Task[] => RECIPE_STEPS[recipe][step - 1]!;
 
 /** The task the player is at; at a plate, the first of the next step (null: there is nothing to go on with). */
 export function taskNow(play: CookPlay): Task | null {
@@ -264,6 +277,7 @@ export function act(play: CookPlay, what: KitchenItem | 'pet' | 'eat', realNow: 
   const { kind } = taskNow(p)!;
   // A tool only takes strokes.
   if (kind === 'rub') return play;
+  if (kind === 'toss') return isFlying(p, realNow) ? play : toss(p, realNow);
   // The keyboard draws the line by itself.
   const line = sauceNow(q);
   const sauces = line && !isLine(q.sauces[line]) ? { ...q.sauces, [line]: ZIGZAGS[line] } : q.sauces;
@@ -308,6 +322,26 @@ export const ZIGZAGS: Readonly<Record<SauceLine, readonly Point[]>> = {
   mustard: zigzag('mustard'),
 };
 
+/** The wok held at this height now: from where it goes up, and whether that tosses the food. */
+export function tossOf(lift: Lift, y: number, realNow: number): { lift: Lift; tossed: boolean } {
+  const tossed = realNow - lift.at <= TOSS.withinMs && lift.y - y >= TOSS.upPx;
+  const goesOn = !tossed && y < lift.y && realNow - lift.at <= TOSS.withinMs;
+  return { lift: goesOn ? lift : { y, at: realNow, fresh: lift.fresh && !tossed }, tossed };
+}
+
+const isFlying = (p: CookPlay, realNow: number) => p.tossedAt !== null && realNow < p.tossedAt + TOSS.ms;
+
+/** The food flies, unless it already does. It counts when the recipe asks for it: the last toss puts the wok back. */
+export function toss(p: CookPlay, realNow: number): CookPlay {
+  if (isFlying(p, realNow)) return p;
+  const flies = { ...p, tossedAt: realNow };
+  const task = p.phase === 'cook' ? taskNow(p) : null;
+  if (task?.kind !== 'toss' || realNow < p.since) return flies;
+  if (p.count + 1 < task.times) return { ...flies, count: p.count + 1 };
+  const slide = p.hold ? { item: p.hold.item, from: heldAt(p.hold), startedAt: realNow } : p.slide;
+  return goOn({ ...flies, hold: null, lift: null, slide, onBack: false }, realNow + task.doneMs);
+}
+
 /** One stroke of a tool. The same play when it isn't its turn. */
 export function stroke(play: CookPlay, tool: KitchenItem, realNow: number): CookPlay {
   const p = settle(play, realNow);
@@ -324,7 +358,8 @@ const ON_EAT = 1;
 
 /**
  * A key: Enter or Space does what blinks (a tap or a drag); left and right in turn are the strokes of a tool; at a
- * plate they move between Eat, on the left, and the next item. Up and down are the Back button's (`backKey`).
+ * plate they move between Eat, on the left, and the next item, and they toss the food in the wok. Up and down are the
+ * Back button's (`backKey`).
  */
 export function cookKey(play: CookPlay, key: string, realNow: number): CookPlay | 'cancel' {
   const back = backKey(play, key, null);
@@ -340,6 +375,7 @@ export function cookKey(play: CookPlay, key: string, realNow: number): CookPlay 
   if (p.phase === 'plate') {
     return waits === null || !canGoOn(p) ? play : { ...p, cursor: key === 'ArrowLeft' ? ON_EAT : 0 };
   }
+  if (waits === 'wok') return isFlying(p, realNow) ? play : toss(p, realNow);
   const tool = gratesFreely(p) ? 'parmesan' : taskNow(p)?.kind === 'rub' ? waits : null;
   // The same arrow again, or held down: no stroke.
   if (tool === null || tool === 'pet' || tool === 'eat' || key === p.lastRubKey) return play;

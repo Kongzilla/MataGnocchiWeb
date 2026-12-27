@@ -15,7 +15,8 @@ import {
   FAME_VIRAL_1,
   FAME_VIRAL_2,
 } from '../render/sprites/influencer';
-import type { KitchenItem, KitchenRecipe } from './minigame/recipes';
+import type { Recipe } from '../sim';
+import type { KitchenItem } from './minigame/recipes';
 
 // Every number of the main UI (spec 9 and the layout agreed for milestone 4). Sprite and pet
 // numbers of spec 7 stay in src/render/constants.ts. Positions are in game-screen pixels
@@ -380,7 +381,8 @@ export const COOK = { surpriseChance: 40, flakesMax: 24, petReactMs: 2000 } as c
 /**
  * What the gestures of the recipes ask for and take (5.3): how long the result of a pour, of the stove heating up
  * and of anything else shows, and how soon after a chop the next one can come; how long the food cooks by itself, the
- * strokes of the spoon and of the parmesan, the leaves of basil, and the chops of anything on a board.
+ * strokes of the spoon and of the parmesan, the leaves of basil, the chops of anything on a board, and the tosses of the
+ * wok after each stir.
  */
 export const RECIPE = {
   pourMs: 1000,
@@ -391,6 +393,7 @@ export const RECIPE = {
   strokes: 6,
   leaves: 3,
   chops: 3,
+  tosses: 2,
 } as const;
 /** The burger's surprise: how long the tomato rolls, from the board to where it stops. */
 export const ROLL = { ms: 2500 } as const;
@@ -423,6 +426,8 @@ export const KNIFE = {
   upPx: 6,
   size: { upright: [18, 62], sideways: [18, 54] },
 } as const;
+/** The wok in the hand tosses the food when it goes up this far within this time; how long the food flies. */
+export const TOSS = { upPx: 8, withinMs: 150, ms: 500 } as const;
 /**
  * The white shine on the star once the recipe is finished (9.8): how long after the plate it starts, how long it
  * takes to cross, from one start to the next, and its width in stage pixels.
@@ -457,18 +462,32 @@ export const KITCHEN_SIZES = {
   cut: [44, 22],
   mustard: [14, 38],
   topBun: [52, 30],
+  cooker: [60, 56],
+  button: [14, 10],
+  cup: [24, 28],
+  wok: [62, 34],
+  spatula: [8, 34],
+  eggs: [30, 22],
+  rice: [36, 26],
+  lid: [62, 24],
+  vegetables: [36, 26],
+  scallions: [54, 28],
+  riceOil: [14, 38],
+  soy: [14, 38],
+  smallKnife: [12, 40],
   bar: [76, 16],
   eat: [52, 16],
   clock: [17, 17],
   petEating: [32, 44],
 } as const satisfies Record<string, Point>;
 /** The dish of each recipe with its plate, as big as it gets, in stage pixels. */
-export const DISH_SIZES: Readonly<Record<KitchenRecipe, Point>> = {
+export const DISH_SIZES: Readonly<Record<Recipe, Point>> = {
   spaghetti: [90, 47],
   burger: [90, 66],
+  friedRice: [74, 56],
 };
 /** The dish while it is being filled: the burger has no top bun yet. */
-export const SERVE_SIZES: Readonly<Record<KitchenRecipe, Point>> = { ...DISH_SIZES, burger: [90, 48] };
+export const SERVE_SIZES: Readonly<Record<Recipe, Point>> = { ...DISH_SIZES, burger: [90, 48] };
 /** Where a recipe's dish stands, and what goes around it, as top left corners in stage pixels. */
 export interface DishPlaces {
   /** The dish while it is being filled, and the one to eat or to finish. */
@@ -514,9 +533,12 @@ export const KITCHEN_LAYOUT: Readonly<
       rolling: Point;
       /** The ketchup at the end. */
       besideMustard: Point;
+      /** The fried rice's: the rice cooker, and the knife beside the scallions. */
+      cooker: Point;
+      smallKnife: Point;
       /** The leaves to pick, from the corner of the basil's plant. */
       leaves: readonly [Point, Point, Point];
-      dishes: Readonly<Record<KitchenRecipe, DishPlaces>>;
+      dishes: Readonly<Record<Recipe, DishPlaces>>;
     }
   >
 > = {
@@ -552,6 +574,17 @@ export const KITCHEN_LAYOUT: Readonly<
       cut: [26, 104],
       mustard: [18, 160],
       topBun: [56, 164],
+      cup: [16, 166],
+      button: [53, 124],
+      wok: [29, 96],
+      eggs: [52, 176],
+      rice: [10, 172],
+      spatula: [56, 88],
+      lid: [29, 160],
+      vegetables: [74, 176],
+      scallions: [22, 170],
+      riceOil: [88, 168],
+      soy: [88, 160],
     },
     leaves: [
       [1, 3],
@@ -567,6 +600,8 @@ export const KITCHEN_LAYOUT: Readonly<
     onBoard: [26, 104],
     rolling: [40, 168],
     besideMustard: [37, 160],
+    cooker: [30, 86],
+    smallKnife: [84, 160],
     dishes: {
       spaghetti: {
         serve: [15, 155],
@@ -583,6 +618,14 @@ export const KITCHEN_LAYOUT: Readonly<
         eat: [10, 181],
         eatAlone: [34, 181],
         petEats: [60, 96],
+      },
+      friedRice: {
+        serve: [23, 150],
+        dish: [23, 84],
+        bar: [22, 143],
+        eat: [10, 176],
+        eatAlone: [34, 176],
+        petEats: [60, 90],
       },
     },
   },
@@ -618,6 +661,17 @@ export const KITCHEN_LAYOUT: Readonly<
       cut: [22, 68],
       mustard: [120, 74],
       topBun: [142, 80],
+      cup: [112, 76],
+      button: [39, 94],
+      wok: [17, 64],
+      eggs: [146, 86],
+      rice: [100, 82],
+      spatula: [44, 56],
+      lid: [110, 80],
+      vegetables: [162, 80],
+      scallions: [106, 80],
+      riceOil: [184, 72],
+      soy: [172, 74],
     },
     leaves: [
       [1, 3],
@@ -633,6 +687,8 @@ export const KITCHEN_LAYOUT: Readonly<
     onBoard: [22, 68],
     rolling: [130, 82],
     besideMustard: [103, 74],
+    cooker: [16, 56],
+    smallKnife: [172, 74],
     dishes: {
       spaghetti: {
         serve: [106, 67],
@@ -649,6 +705,15 @@ export const KITCHEN_LAYOUT: Readonly<
         eat: [103, 94],
         eatAlone: [124, 90],
         petEats: [55, 57],
+        biteWord: [106, 1],
+      },
+      friedRice: {
+        serve: [110, 60],
+        dish: [18, 58],
+        bar: [112, 56],
+        eat: [102, 94],
+        eatAlone: [124, 90],
+        petEats: [55, 63],
         biteWord: [106, 1],
       },
     },
