@@ -9,7 +9,7 @@ import { BATH_POSE, TOWEL, WASH_HANDS_POSE } from '../../src/render/sprites/bath
 import { ARMS_OVERHEAD, ARMS_SIP, KETCHUP_POSE } from '../../src/render/sprites/food';
 import { ARMS } from '../../src/render/sprites/gnocchi';
 import { COOKING, FOOD, WASH_HANDS } from '../../src/sim/constants';
-import { HAIR_STYLES, PET_TYPES } from '../../src/sim/types';
+import { HAIR_STYLES, PET_TYPES, RECIPES } from '../../src/sim/types';
 import type { GameState } from '../../src/sim/types';
 import { noEffects } from '../../src/ui/effects';
 import { sceneLayers } from '../../src/ui/scene';
@@ -63,7 +63,7 @@ function look(overrides: Partial<Appearance> = {}): Appearance {
 const pose = (action: string): Animation => ANIMATIONS.get(`pose.${action}`)!;
 const MEALS = ['burger', 'cake', 'salad', 'potato'] as const;
 const FOOD_POSES = ['burger', 'cake', 'salad', 'potato', 'coffee', 'water', 'ketchup'] as const;
-const DISH_POSES = [1, 2, 3].map((step) => `cookedMeal.spaghetti.${step}`);
+const DISH_POSES = RECIPES.flatMap((recipe) => [1, 2, 3].map((step) => `cookedMeal.${recipe}.${step}`));
 const POSES_5D = [...FOOD_POSES, 'bath', 'washHands'] as const;
 const armsOf = (f: PoseFrame) => f.body.find((b) => b.id.startsWith('gnocchi.arms'))!.id;
 /** The screen pixels a command paints, as "x,y". */
@@ -83,11 +83,14 @@ describe('food and bathing poses (5.3, 5.5)', () => {
 
   it('each plate of a cooked dish has its pose, exactly as long as eating it (5.3)', () => {
     COOKING.plates.forEach(({ durationMs }, i) => {
-      const { frames } = pose(DISH_POSES[i]!);
-      expect(frames.length * FRAME_MS, DISH_POSES[i]).toBe(durationMs);
-      // It starts with a full plate of its own, and ends with free hands.
+      for (const recipe of RECIPES) {
+        const { frames } = pose(`cookedMeal.${recipe}.${i + 1}`);
+        expect(frames.length * FRAME_MS, `${recipe} ${i + 1}`).toBe(durationMs);
+        expect(frames.at(-1)!.props).toEqual([]);
+      }
+      // It starts with a full plate of its own.
+      const { frames } = pose(`cookedMeal.spaghetti.${i + 1}`);
       expect(frames[0]!.props!.map((p) => p.id)).toContain(`prop.spaghetti.${i + 1}.full`);
-      expect(frames.at(-1)!.props).toEqual([]);
     });
   });
 

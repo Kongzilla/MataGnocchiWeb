@@ -3,7 +3,7 @@ import type { Appearance } from '../../render/appearance';
 import { composeAppearance } from '../../render/compose';
 import { kitchenRoom } from '../../render/kitchen';
 import { shineOf } from '../../render/sprite';
-import type { CookedStep, Recipe } from '../../sim';
+import type { CookedStep } from '../../sim';
 import { COOK, KITCHEN_LAYOUT, KITCHEN_SIZES, STAGE_LAYOUT, STAR_SHINE } from '../constants';
 import { GAME_ASSETS } from '../scene';
 import type { ScreenCommand } from '../scene';
@@ -13,6 +13,7 @@ import type { GameRules, StageDraw } from './game';
 import { bench, halo } from './kitchenBench';
 import type { RecipeScene } from './kitchenBench';
 import { kitchenHit, kitchenHold, kitchenTap } from './kitchenHands';
+import type { KitchenRecipe } from './recipes';
 import { SPAGHETTI_SCENE } from './spaghettiScene';
 import { NOTHING_AROUND } from './stage';
 import { FOCUSED, placer, stageSprite } from './stageScene';
@@ -20,7 +21,7 @@ import { FOCUSED, placer, stageSprite } from './stageScene';
 // The kitchen's stage (milestone 12), as a list of sprites in stage pixels, back to front: the wall, the pet, the
 // worktop over its feet, what cooks and what to use (each recipe's own picture), the word or the plate's bar, Back. Pure: the DOM draws the list.
 
-const SCENES: Readonly<Record<Recipe, RecipeScene>> = { spaghetti: SPAGHETTI_SCENE };
+const SCENES: Readonly<Record<KitchenRecipe, RecipeScene>> = { spaghetti: SPAGHETTI_SCENE };
 /** The bar: its icon, its first point, and from one point to the next. */
 const BAR = { icon: [3, 2], points: [17, 3], step: 11, half: 5 } as const;
 

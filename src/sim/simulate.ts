@@ -60,6 +60,7 @@ function shiftWallClock(s: GameState, byMs: number): void {
   }
   if (s.minigame) s.minigame.startedAt -= byMs;
   if (s.sneezing) s.sneezing.strikesAt -= byMs;
+  if (s.craving && s.craving.metAt !== null) s.craving.metAt -= byMs;
   for (const id of Object.keys(s.cooldownUntil) as (keyof typeof s.cooldownUntil)[]) {
     s.cooldownUntil[id]! -= byMs;
   }

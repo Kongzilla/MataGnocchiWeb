@@ -1,11 +1,11 @@
 import { randomInt } from '../../sim';
-import type { CookedStep, PlateOffer, Recipe, RngHolder } from '../../sim';
+import type { CookedStep, PlateOffer, RngHolder } from '../../sim';
 import { COOK, STAGE_BLINK_MS } from '../constants';
 import type { Hold, Rub, SlideBack } from './gestures';
 import { backKey, isEnter } from './keyboard';
 import type { KeyboardPlace } from './keyboard';
 import { RECIPE_STEPS } from './recipes';
-import type { CookWord, KitchenItem, Task } from './recipes';
+import type { CookWord, KitchenItem, KitchenRecipe, Task } from './recipes';
 
 // Cooking (spec 5.3, 9.8): where the player is in the recipe, what each gesture does, the
 // two surprises, the plates. No failing: a gesture that isn't the one asked for gives the same play. Everything
@@ -13,7 +13,7 @@ import type { CookWord, KitchenItem, Task } from './recipes';
 
 /** The keyboard at a plate: `cursor` 1 is Eat, anything else the next item. */
 export interface CookPlay extends KeyboardPlace {
-  recipe: Recipe;
+  recipe: KitchenRecipe;
   /** It is the dish the pet craves. */
   craved: boolean;
   /** What each plate gives and costs: read once, at the start, since nothing else can change them meanwhile. */
@@ -73,7 +73,7 @@ export function startCooking(
   seed: number,
   realNow: number,
   offers: readonly PlateOffer[],
-  recipe: Recipe,
+  recipe: KitchenRecipe,
   craved = false,
 ): CookPlay {
   // Always three draws, in this order, so that one surprise never changes the other.
@@ -100,7 +100,7 @@ export function startCooking(
   };
 }
 
-export const tasksOf = (recipe: Recipe, step: CookedStep): readonly Task[] => RECIPE_STEPS[recipe][step - 1]!;
+export const tasksOf = (recipe: KitchenRecipe, step: CookedStep): readonly Task[] => RECIPE_STEPS[recipe][step - 1]!;
 
 /** The task the player is at; at a plate, the first of the next step (null: there is nothing to go on with). */
 export function taskNow(play: CookPlay): Task | null {

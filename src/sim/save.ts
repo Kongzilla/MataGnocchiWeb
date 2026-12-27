@@ -16,7 +16,7 @@ import type { GameState } from './types';
  * Bump when the save format changes, and add a migration from the previous version to MIGRATIONS.
  * Versions without a migration path are rejected.
  */
-export const SAVE_VERSION = 34;
+export const SAVE_VERSION = 35;
 
 type Migration = (state: Record<string, unknown>) => void;
 
@@ -235,6 +235,11 @@ const MIGRATIONS: Record<number, Migration> = {
   33: (state) => {
     if (isRecord(state.action)) state.action.dish = null;
   },
+  // v34 → v35 (milestone 12, part 2): the craving. None yet: the next visit to the kitchen draws one. Two more dishes
+  // can be in a save, which a version 34 build must leave alone.
+  34: (state) => {
+    state.craving = null;
+  },
 };
 
 interface SaveFile {
@@ -302,8 +307,14 @@ const isActionId = (v: unknown): boolean => (ACTION_IDS as readonly unknown[]).i
 const isMinigameId = (v: unknown): boolean => (MINIGAME_IDS as readonly unknown[]).includes(v);
 const isBoardGame = (v: unknown): boolean => (BOARD_GAMES as readonly unknown[]).includes(v);
 
+const isRecipe = (v: unknown): boolean => (RECIPES as readonly unknown[]).includes(v);
+
+function isCraving(v: unknown): boolean {
+  return isRecord(v) && isRecipe(v.recipe) && isNumOrNull(v.metAt);
+}
+
 function isDish(v: unknown): boolean {
-  return isRecord(v) && (RECIPES as readonly unknown[]).includes(v.recipe) && [1, 2, 3].includes(v.step as number);
+  return isRecord(v) && isRecipe(v.recipe) && [1, 2, 3].includes(v.step as number);
 }
 
 function isActiveAction(v: unknown): boolean {
@@ -360,6 +371,7 @@ function isGameState(v: unknown): v is GameState {
     (v.action === null || isActiveAction(v.action)) &&
     (v.minigame === null || isRunningMinigame(v.minigame)) &&
     (v.wantedBoardGame === null || isBoardGame(v.wantedBoardGame)) &&
+    (v.craving === null || isCraving(v.craving)) &&
     Array.isArray(v.queue) &&
     v.queue.every((id) => id === 'bed' || isActionId(id)) &&
     isRecord(v.cooldownUntil) &&

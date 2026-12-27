@@ -6,7 +6,7 @@ import { trimQueue } from './queue';
 import { advanceTo } from './simulate';
 import { cutToCaps, setStat } from './stats';
 import { syncConditionalTimers } from './timers';
-import type { BarStat, BoardGame, GameState, HairStyle, IllnessStat, PetType, SimEvent } from './types';
+import type { BarStat, BoardGame, GameState, HairStyle, IllnessStat, PetType, Recipe, SimEvent } from './types';
 
 // Debug tools (spec 1: "a way to set stats and force a pet type"). Development builds only.
 
@@ -80,6 +80,13 @@ export function debugCure(s: GameState, now: number): SimEvent[] {
 export function debugWantBoardGame(s: GameState, now: number, game: BoardGame | null): SimEvent[] {
   const events = advanceTo(s, now);
   s.wantedBoardGame = game;
+  return events;
+}
+
+/** The dish the pet craves from now on (5.3), or null: the next visit to the kitchen draws one. */
+export function debugWantRecipe(s: GameState, now: number, recipe: Recipe | null): SimEvent[] {
+  const events = advanceTo(s, now);
+  s.craving = recipe === null ? null : { recipe, metAt: null };
   return events;
 }
 

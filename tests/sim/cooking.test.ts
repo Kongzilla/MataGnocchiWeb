@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   HOUR_MS,
   MINUTE_MS,
+  RECIPES,
   SECOND_MS,
   actionPriceRange,
   actionRefusal,
@@ -10,14 +11,21 @@ import {
   birthdayPending,
   busyInfo,
   cancelAction,
+  cravedRecipe,
+  createGame,
+  debugWantRecipe,
+  deserialize,
   eatCooked,
   endMinigame,
+  happinessCap,
   isBusy,
   plateOffers,
+  sendGhostToHeaven,
+  serialize,
   setAway,
   startAction,
 } from '../../src/sim';
-import type { CookedStep, GameState, SimEvent } from '../../src/sim';
+import type { CookedStep, GameState, Recipe, SimEvent } from '../../src/sim';
 import {
   adult,
   at,
@@ -34,7 +42,7 @@ import {
 // Cooking in the simulation (spec 5.3): the kitchen is a minigame, then the dish is an ordinary meal.
 
 const WELL = { hunger: 1, happiness: 3, hygiene: 5, energy: 3, health: 4, money: 10 } as const;
-const dish = (step: CookedStep) => ({ recipe: 'spaghetti', step }) as const;
+const dish = (step: CookedStep, recipe: Recipe = 'spaghetti') => ({ recipe, step }) as const;
 
 function cook(s: GameState, now = s.lastSeenAt): SimEvent[] {
   const r = startAction(s, now, 'cooking');
@@ -42,13 +50,14 @@ function cook(s: GameState, now = s.lastSeenAt): SimEvent[] {
   return r.events;
 }
 /** Cook, and start eating this plate. Returns when it will be finished. */
-function serve(s: GameState, step: CookedStep, now = s.lastSeenAt): number {
+function serve(s: GameState, step: CookedStep, now = s.lastSeenAt, recipe?: Recipe): number {
   cook(s, now);
-  const r = eatCooked(s, now, s.minigame!.startedAt, dish(step));
+  const r = eatCooked(s, now, s.minigame!.startedAt, dish(step, recipe));
   if (!r.ok) throw new Error(`Eat refused: ${r.reason}`);
   return s.action!.endsAt;
 }
-const eat = (s: GameState, step: CookedStep, now = s.lastSeenAt) => advanceTo(s, serve(s, step, now));
+const eat = (s: GameState, step: CookedStep, now = s.lastSeenAt, recipe?: Recipe) =>
+  advanceTo(s, serve(s, step, now, recipe));
 const types = (events: SimEvent[]) => events.map((e) => e.type);
 
 describe('the plates', () => {
@@ -91,13 +100,13 @@ describe('the plates', () => {
 });
 
 describe('starting to cook', () => {
-  it('opens the kitchen from birth, drawing only its seed, and leaves the wanted board game alone', () => {
+  it('opens the kitchen from birth, drawing a first craving and its seed, and leaves the wanted board game alone', () => {
     const s = pet('regular', WELL);
     s.wantedBoardGame = 'mentalMath';
     const rng = s.rng;
     const now = s.lastSeenAt;
     const events = cook(s);
-    expect(drawsBetween(rng, s.rng)).toBe(1);
+    expect(drawsBetween(rng, s.rng)).toBe(2);
     const seed = s.minigame!.seed;
     expect(s.minigame).toEqual({ id: 'cooking', game: null, seed, startedAt: now });
     expect(events).toEqual([{ type: 'minigameStarted', at: now, minigame: 'cooking', game: null, seed }]);
@@ -353,5 +362,142 @@ describe('the cooldown and the cancels', () => {
       expect(types(events)).toContain(eats ? 'actionInterrupted' : 'minigameInterrupted');
       expect(s.stats.money).toBe(10);
     }
+  });
+});
+
+describe('the craving', () => {
+  const other = (recipe: Recipe | null) => RECIPES.find((r) => r !== recipe)!;
+  /** A pet that already craves this dish. */
+  const craving = (recipe: Recipe, stats: object = {}) => {
+    const s = pet('regular', { ...WELL, ...stats });
+    s.craving = { recipe, metAt: null };
+    return s;
+  };
+
+  it('is drawn at the first visit, each dish as often, and kept until it is met', () => {
+    const seen = { spaghetti: 0, burger: 0, friedRice: 0 };
+    for (let seed = 1; seed <= 300; seed++) {
+      const s = pet('regular', WELL);
+      s.rng = seed * 7919;
+      expect(cravedRecipe(s)).toBeNull();
+      cook(s);
+      seen[cravedRecipe(s)!]++;
+    }
+    for (const recipe of RECIPES) expect(seen[recipe], recipe).toBeGreaterThan(75);
+
+    // Leaving, cancelling the meal, another recipe, a reload: it still wants the same.
+    const s = pet('regular', { ...WELL, money: 50 });
+    cook(s);
+    const wanted = cravedRecipe(s)!;
+    endMinigame(s, s.lastSeenAt, s.minigame!.startedAt, 'cancelled');
+    serve(s, 3, s.lastSeenAt, wanted);
+    cancelAction(s, s.lastSeenAt);
+    setStats(s, { hunger: 1 });
+    const change = completedChanges(eat(s, 3, s.lastSeenAt, other(wanted)));
+    expect(change).not.toHaveProperty('happiness');
+    const loaded = deserialize(serialize(s))!;
+    for (const q of [s, loaded]) expect(q.craving).toEqual({ recipe: wanted, metAt: null });
+  });
+
+  it('a kitchen opened while a craving stands draws only its seed', () => {
+    const s = craving('burger');
+    const { rng } = s;
+    cook(s);
+    expect(drawsBetween(rng, s.rng)).toBe(1);
+    expect(cravedRecipe(s)).toBe('burger');
+  });
+
+  it.each(RECIPES)('finished, the dish it wants gives +0.5 Happiness at the end of the meal (%s)', (recipe) => {
+    const s = craving(recipe);
+    const ends = serve(s, 3, s.lastSeenAt, recipe);
+    advanceTo(s, ends - 1);
+    expect(s.stats.happiness).toBe(3);
+    expect(cravedRecipe(s)).toBe(recipe);
+    expect(completedChanges(advanceTo(s, ends))).toMatchObject({ happiness: 0.5, energy: -0.5 });
+    expect(s.craving).toEqual({ recipe, metAt: ends });
+    expect(cravedRecipe(s)).toBeNull();
+  });
+
+  it('eaten before its last step, it gives nothing and is still wanted', () => {
+    for (const step of [1, 2] as const) {
+      const s = craving('burger');
+      expect(completedChanges(eat(s, step, s.lastSeenAt, 'burger'))).not.toHaveProperty('happiness');
+      expect(s.craving).toEqual({ recipe: 'burger', metAt: null });
+    }
+  });
+
+  it('is met even when nothing can be gained: Happiness 5, or a depressive pet at its limit', () => {
+    const full = craving('burger', { happiness: 5 });
+    const capped = pet('depressive', { ...WELL, happiness: 2 });
+    setStats(capped, { happiness: happinessCap('depressive', 'normal') });
+    capped.craving = { recipe: 'burger', metAt: null };
+    for (const s of [full, capped]) {
+      expect(completedChanges(eat(s, 3, s.lastSeenAt, 'burger'))).not.toHaveProperty('happiness');
+      expect(s.craving).toEqual({ recipe: 'burger', metAt: s.lastSeenAt });
+    }
+  });
+
+  it('a meal that ends with the page closed meets it once, like live', () => {
+    const live = craving('friedRice');
+    const ends = serve(live, 3, live.lastSeenAt, 'friedRice');
+    const offline = structuredClone(live);
+    for (let t = ends - 5000; t <= ends + 3 * HOUR_MS; t += 5000) advanceTo(live, t);
+    const events = advanceTo(offline, ends + 3 * HOUR_MS);
+    advanceTo(live, ends + 3 * HOUR_MS);
+    expect(offline).toEqual(live);
+    expect(offline.craving).toEqual({ recipe: 'friedRice', metAt: ends });
+    expect(completedChanges(events).happiness).toBe(0.5);
+  });
+
+  it('the next one comes 6 h after that meal, and is one of the other two dishes', () => {
+    const met = (seed: number) => {
+      const s = pet('regular', WELL);
+      s.rng = seed * 7919;
+      s.craving = { recipe: 'burger', metAt: s.lastSeenAt - 6 * HOUR_MS };
+      return s;
+    };
+    const early = met(1);
+    early.craving!.metAt! += 1;
+    const { rng } = early;
+    cook(early);
+    expect(cravedRecipe(early)).toBeNull();
+    expect(drawsBetween(rng, early.rng)).toBe(1);
+
+    const seen = { spaghetti: 0, burger: 0, friedRice: 0 };
+    for (let seed = 1; seed <= 300; seed++) {
+      const s = met(seed);
+      cook(s);
+      seen[cravedRecipe(s)!]++;
+    }
+    expect(seen.burger).toBe(0);
+    for (const recipe of ['spaghetti', 'friedRice'] as const) {
+      expect(seen[recipe], recipe).toBeGreaterThan(120);
+      expect(seen[recipe], recipe).toBeLessThan(180);
+    }
+  });
+
+  it('moves back with the clock, like the other times', () => {
+    const s = craving('burger');
+    s.craving!.metAt = s.lastSeenAt;
+    const before = s.lastSeenAt;
+    advanceTo(s, before - HOUR_MS);
+    expect(s.craving).toEqual({ recipe: 'burger', metAt: before - HOUR_MS });
+  });
+
+  it("is the pet's own: the next one has none until its first visit", () => {
+    expect(createGame(1, 0).craving).toBeNull();
+    const s = craving('burger');
+    setStats(s, { health: 0 });
+    advanceTo(s, s.lastSeenAt + MINUTE_MS);
+    sendGhostToHeaven(s, s.lastSeenAt);
+    expect(s).toMatchObject({ phase: 'egg', craving: null });
+  });
+
+  it('the debug tool chooses it, or lets the next visit draw one', () => {
+    const s = craving('burger');
+    debugWantRecipe(s, s.lastSeenAt, 'friedRice');
+    expect(cravedRecipe(s)).toBe('friedRice');
+    debugWantRecipe(s, s.lastSeenAt, null);
+    expect(s.craving).toBeNull();
   });
 });

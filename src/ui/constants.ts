@@ -15,8 +15,7 @@ import {
   FAME_VIRAL_1,
   FAME_VIRAL_2,
 } from '../render/sprites/influencer';
-import type { Recipe } from '../sim';
-import type { KitchenItem } from './minigame/recipes';
+import type { KitchenItem, KitchenRecipe } from './minigame/recipes';
 
 // Every number of the main UI (spec 9 and the layout agreed for milestone 4). Sprite and pet
 // numbers of spec 7 stay in src/render/constants.ts. Positions are in game-screen pixels
@@ -412,7 +411,7 @@ export const KITCHEN_SIZES = {
   petEating: [32, 44],
 } as const satisfies Record<string, Point>;
 /** The dish of each recipe with its plate, as big as it gets, in stage pixels. */
-export const DISH_SIZES: Readonly<Record<Recipe, Point>> = { spaghetti: [90, 47] };
+export const DISH_SIZES: Readonly<Record<KitchenRecipe, Point>> = { spaghetti: [90, 47] };
 /** Where a recipe's dish stands, and what goes around it, as top left corners in stage pixels. */
 export interface DishPlaces {
   /** The dish while it is being filled, and the one to eat or to finish. */
@@ -449,7 +448,7 @@ export const KITCHEN_LAYOUT: Readonly<
       overPlate: Point;
       /** The leaves to pick, from the corner of the basil's plant. */
       leaves: readonly [Point, Point, Point];
-      dishes: Readonly<Record<Recipe, DishPlaces>>;
+      dishes: Readonly<Record<KitchenRecipe, DishPlaces>>;
     }
   >
 > = {

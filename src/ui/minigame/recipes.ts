@@ -4,6 +4,8 @@ import { RECIPE } from '../constants';
 // The recipes, as data (spec 5.3): what the player does, in order. Nothing in the
 // kitchen's rules knows one recipe from another.
 
+/** The recipes the kitchen can cook so far. */
+export type KitchenRecipe = Extract<Recipe, 'spaghetti'>;
 /** What the player can press in the kitchen. */
 export type KitchenItem =
   'jug' | 'pasta' | 'pot' | 'knob' | 'can' | 'spoon' | 'pan' | 'grater' | 'parmesan' | 'basil' | 'oil';
@@ -59,4 +61,4 @@ const SPAGHETTI: RecipeSteps = [
   ],
 ];
 
-export const RECIPE_STEPS: Readonly<Record<Recipe, RecipeSteps>> = { spaghetti: SPAGHETTI };
+export const RECIPE_STEPS: Readonly<Record<KitchenRecipe, RecipeSteps>> = { spaghetti: SPAGHETTI };

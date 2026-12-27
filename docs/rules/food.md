@@ -11,6 +11,7 @@
 - **Two parts** (milestone 12): the kitchen is a minigame (`minigame.id` `cooking`, `game` null), and `eatCooked(s, now, startedAt, dish)` ends it and starts the action `cookedMeal` at the same moment, without `afterActionEnds`, so a waiting cake or collapse stays behind the meal and the price can't change in between. `cookedMeal` is a `RunningActionId`, never an `ActionId`: it can't be chosen or queued.
 - **What the sim knows:** the plate chosen, never the gestures. `plateOffers(s)` (`COOKING.plates`, one value per age step) tells the kitchen what each plate gives, costs, and whether the pet can pay. `eatCooked` checks the money again and the kitchen's start, not the refusals.
 - **At the end of the meal:** `takeFood`, like every meal at home; at step 3 also `COOKING.finishedEnergy` (`changeStat`: it overflows and can collapse) and `cutWorkoutCooldown`. The cooldown is kept under `cooldownUntil.cooking`.
+- **The craving** (`craving`: `recipe`, `metAt`): drawn by `beginMinigame` before the seed, only when none stands and 6 h have passed since `metAt`. The last dish stays there once met, so that the next one is another. `cravedRecipe` gives the one still wanted. Met in `eatDish`, after the Energy and the workout cut, and used up even if nothing could be gained, like the cake's bonus.
 - **`endMinigame`** only takes `cancelled` for the kitchen: `success` and `failure` are refused (`not-playing`).
 
 ## Too much food

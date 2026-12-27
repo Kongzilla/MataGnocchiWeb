@@ -332,7 +332,7 @@ describe('3.1 Clock moved backward during an action', () => {
   });
 
   it('classifies every field of the state: a new one fails here until it says whether it holds a time', () => {
-    const special = ['action', 'cooldownUntil', 'lastSeenAt', 'minigame', 'sneezing'];
+    const special = ['action', 'cooldownUntil', 'craving', 'lastSeenAt', 'minigame', 'sneezing'];
     const notTimes = [
       'rng',
       'generation',

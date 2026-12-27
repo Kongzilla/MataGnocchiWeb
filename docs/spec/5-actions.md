@@ -75,7 +75,7 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 
 **Adult food:** coffee and the potato are offered only from the adult birthday cake (8.5, `8-lifecycle.md`): before it, they are not in the menu at all, not even greyed out. A pet that is 20 but whose cake is still waiting doesn't have them yet. It is checked at the start only: one already running still completes.
 
-**Cooking:** from birth, the player cooks a recipe in 3 steps, in a minigame (5.1, 9.8, `9-interface.md`), then the pet eats it. One recipe: spaghetti al pomodoro.
+**Cooking:** from birth, the player cooks a recipe in 3 steps, in a minigame (5.1, 9.8, `9-interface.md`), then the pet eats it. Three recipes, equal in everything below: spaghetti al pomodoro, a burger and fried rice.
 - After each step the food is on a plate, with **Eat** and its price: the player eats it, or goes on with the next step. After step 3, only Eat is left. The plate chosen gives and costs, in all and not on top of the ones before:
 
 | Eaten after | Hunger, young | Coins, young | Hunger, from the adult cake | Coins, from the adult cake | Eating takes |
@@ -85,6 +85,8 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 | Step 3 | +3.5 | 2 | +3.5 | 3 | 30 s |
 
 - **A finished recipe** (step 3) also costs 0.5 Energy, and takes 2 h off the workout cooldown like a burger (below): at most once per cooldown, bought and cooked meals together.
+- **The craving:** from its first visit to the kitchen, the pet wants one of the three dishes, drawn at random when the kitchen opens. It wants it until it has finished eating that dish, cooked to step 3: leaving the kitchen, cancelling the meal, another dish or a reload don't change it. That meal then gives +0.5 Happiness when it ends (a normal gain: the types' caps apply, 4.3, `4-passive.md`).
+- **The next craving** comes 6 h after the end of that meal, even if Happiness was already at its limit, and is one of the other two dishes.
 - **Money:** 1 coin is enough to start. When the pet can't pay for the next plate, only Eat shows.
 - **It is a meal:** the usual refusals, Hygiene cost, overeating and hunger overflow apply. It is not an activity: no type rolls, and no type or Hygiene 0 refuses it. The refusals are checked when the cooking starts, not at Eat.
 - **Eating is an action,** on the main screen. The coffee haste applies to it, not to the cooking. The coins, the effects and the 1 h cooldown come when it is finished. Cancelling it costs nothing and loses the dish.

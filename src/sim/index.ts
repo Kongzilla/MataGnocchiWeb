@@ -69,6 +69,7 @@ export {
 } from './conditions';
 export { buskingFameChance, streamChances, streamResult, FAME_CHANGE } from './fame';
 export { queueSlots } from './queue';
+export { cravedRecipe } from './minigames';
 export { nextUint32, randomInt, type RngHolder } from './rng';
 export { energyCap, energyCapAt, hungerMax, hungerMaxAt, illnessCap, statShown } from './stats';
 export { timerInfo, ALL_TIMERS, type TimerInfo } from './timers';
@@ -81,6 +82,7 @@ export {
   debugSneeze,
   debugCure,
   debugWantBoardGame,
+  debugWantRecipe,
   debugNewEgg,
   type DebugField,
 } from './debug';
