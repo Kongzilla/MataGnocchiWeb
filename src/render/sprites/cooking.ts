@@ -4,9 +4,12 @@ import type { PaletteKey } from '../palette';
 import { defineSprite } from '../sprite';
 import type { Point, Sprite } from '../sprite';
 import { boldWord, eatButton } from './boldLetters';
+import * as BURGER from './burgerArt';
 import * as ART from './cookingArt';
 import type { Drawing } from './cookingArt';
 import { IDLE, LEGS, TRUNK } from './gnocchi';
+import * as PAGE from './pageArt';
+import * as RICE from './riceArt';
 
 // The kitchen (milestone 12): what its shaded drawings (cookingArt.ts) are called and where they hang from, the
 // shadows, the bar, the words, and the pet's poses. The room is render/kitchen.ts.
@@ -24,14 +27,20 @@ const THINGS: readonly Sprite[] = [
   ...drawn('cooking.burner', ART.BURNER),
   ...drawn('cooking.knob', ART.KNOB),
   ...drawn('cooking.pot', ART.POT),
+  ...drawn('cooking.pot', ART.POT_STIRRED),
+  ...drawn('cooking.pot', ART.POT_DRAIN),
   ...drawn('cooking.boil', ART.BOIL),
   ...drawn('cooking.pan', ART.PAN),
   ...drawn('cooking.simmer', ART.SIMMER),
   ...drawn('cooking.spoon', ART.SPOON),
+  ...drawn('cooking.spoon', ART.SPOON_IN_WATER),
+  ...drawn('cooking.salt', ART.SALT),
   ...drawn('cooking.jug', ART.JUG),
   ...drawn('cooking.pasta', ART.PASTA),
   ...drawn('cooking.can', ART.CAN),
   ...drawn('cooking.stream', ART.STREAM),
+  ...drawn('cooking.stream', ART.STREAM_DRAIN),
+  ...drawn('cooking.stream', ART.STREAM_SALT),
   ...drawn('cooking.grater', ART.GRATER),
   ...drawn('cooking.parmesan', ART.PARMESAN),
   ...drawn('cooking.basil', ART.BASIL),
@@ -40,6 +49,54 @@ const THINGS: readonly Sprite[] = [
   ...drawn('cooking.oil', ART.OIL),
   ...drawn('cooking.plate', ART.PLATE),
   ...drawn('cooking.shine', ART.SHINE),
+  ...drawn('cooking.burger', BURGER.BURGER),
+  ...drawn('cooking.topBun', BURGER.TOP_BUN),
+  ...drawn('cooking.bun', BURGER.BUN),
+  ...drawn('cooking.steak', BURGER.STEAK),
+  ...drawn('cooking.patty', BURGER.PATTY),
+  ...drawn('cooking.sizzle', BURGER.SIZZLE),
+  ...drawn('cooking.ketchup', BURGER.KETCHUP),
+  ...drawn('cooking.mustard', BURGER.MUSTARD),
+  ...drawn('cooking.board', BURGER.BOARD),
+  ...drawn('cooking.knife', BURGER.KNIFE),
+  ...drawn('cooking.fryingPan', BURGER.FRYING_PAN),
+  ...drawn('cooking.tomato', BURGER.TOMATO),
+  ...drawn('cooking.tomato.rolling', BURGER.ROLLING),
+  ...drawn('cooking.slices', BURGER.SLICES),
+  ...drawn('cooking.cheese', BURGER.CHEESE),
+  ...drawn('cooking.lettuce', BURGER.LETTUCE),
+  ...drawn('cooking.cut', BURGER.CUT),
+  ...drawn('cooking.bowl', RICE.BOWL),
+  ...drawn('cooking.bowl', RICE.ON_TOP),
+  ...drawn('cooking.cooker', RICE.COOKER),
+  ...drawn('cooking.innerPot', RICE.INNER_POT),
+  ...drawn('cooking.ripple', RICE.RIPPLE),
+  ...drawn('cooking.sink', RICE.SINK),
+  ...drawn('cooking.button', RICE.BUTTON),
+  ...drawn('cooking.steam', RICE.STEAM),
+  ...drawn('cooking.cup', RICE.CUP),
+  ...drawn('cooking.wok', RICE.WOK),
+  ...drawn('cooking.flames', RICE.FLAMES_FRONT),
+  ...drawn('cooking.flames', RICE.FLAMES),
+  ...drawn('cooking.toss', RICE.TOSS),
+  ...drawn('cooking.fire', RICE.FIRE),
+  ...drawn('cooking.lid', RICE.LID),
+  ...drawn('cooking.spatula', RICE.SPATULA),
+  ...drawn('cooking.eggs', RICE.EGGS),
+  ...drawn('cooking.rice', RICE.RICE),
+  ...drawn('cooking.vegetables', RICE.VEGETABLES),
+  ...drawn('cooking.scallions', RICE.SCALLIONS),
+  ...drawn('cooking.smallKnife', RICE.SMALL_KNIFE),
+  ...drawn('cooking.riceOil', RICE.RICE_OIL),
+  ...drawn('cooking.soy', RICE.SOY),
+  ...drawn('cooking.stream', RICE.STREAMS),
+  ...drawn('cooking.page', PAGE.PAGE_SPAGHETTI),
+  ...drawn('cooking.page', PAGE.PAGE_BURGER),
+  ...drawn('cooking.page', PAGE.PAGE_RICE),
+  ...drawn('cooking.craving', PAGE.CRAVING_SPAGHETTI),
+  ...drawn('cooking.craving', PAGE.CRAVING_BURGER),
+  ...drawn('cooking.craving', PAGE.CRAVING_RICE),
+  ...drawn('cooking.heart', PAGE.HEART),
 ];
 
 // ---------- the shadows ----------
@@ -78,8 +135,16 @@ const SHADOWS = [
   shadow('pot', [48, 16]),
   shadow('standing', [26, 8]),
   shadow('small', [20, 6]),
+  shadow('wide', [38, 12]),
+  shadow('bowl', [66, 18]),
+  flatShadow('small.board', [54, 28]),
+  shadow('topBun', [50, 22]),
   ...Object.entries(ART.HOB.rows).map(([orientation, rows]) => silhouette(`hob.${orientation}`, rows)),
+  ...Object.entries(BURGER.BOARD.rows).map(([orientation, rows]) => silhouette(`board.${orientation}`, rows)),
   flatShadow('pasta', [12, 42]),
+  flatShadow('knife.upright', [8, 58]),
+  flatShadow('knife.sideways', [8, 50]),
+  flatShadow('smallKnife', [6, 37]),
 ];
 
 // ---------- the plate's bar ----------
@@ -150,6 +215,11 @@ const WORDS = Object.entries({
   open: 'OPEN!',
   save: 'SAVE!',
   catch: 'CATCH!',
+  chop: 'CHOP!',
+  flip: 'FLIP!',
+  toss: 'TOSS!',
+  wash: 'WASH!',
+  drain: 'DRAIN!',
 }).map(([id, text]) => boldWord(`cooking.word.${id}`, text));
 
 /** The wait is normal: a clock that stands still, where the word goes. */
@@ -229,13 +299,15 @@ const chef = (frame: PoseFrame): PoseFrame => ({
 const STILL = IDLE.frames[0]!;
 const hop = (up: boolean): PoseFrame => chef({ ...STILL, eyes: 'squint', mouth: 'open', ...(up ? { offset: [0, -2] } : {}) });
 
-/** `sunk`: the body goes down a pixel, the hands stay. */
-const slurp = (sunk: 0 | 1): PoseFrame => {
-  const frame = chef({
+/** Behind the dish it eats from. `sunk`: the body goes down a pixel, the hands stay. */
+const munch = (sunk: 0 | 1): PoseFrame =>
+  chef({
     ...STILL,
     mouth: 'open',
     body: [{ id: LEGS.name }, { id: TRUNK.name, offset: [0, sunk] }, { id: ARMS_GRAB.name }],
   });
+const slurp = (sunk: 0 | 1): PoseFrame => {
+  const frame = munch(sunk);
   const strand: PropPart = { layer: 'front', id: STRANDS[sunk]!.name, anchor: 'mouth', offset: [0, 1] };
   return { ...frame, props: [...frame.props!, strand] };
 };
@@ -247,6 +319,7 @@ export const COOKING_ANIMATIONS: readonly Animation[] = [
   { name: 'pose.cooking.happy', frames: [hop(true), hop(false), hop(true), hop(false)] },
   /** The pot boils over: it jumps, its mouth open. */
   { name: 'pose.cooking.surprised', frames: [chef({ ...STILL, mouth: 'open', offset: [0, -2] }), chef({ ...STILL, mouth: 'open' })] },
-  /** On the worktop, eating from the plate. */
+  /** On the worktop, eating from the plate: its pasta, or anything else. */
   { name: 'pose.cooking.bite', frames: [slurp(0), slurp(1)] },
+  { name: 'pose.cooking.munch', frames: [munch(0), munch(1)] },
 ];

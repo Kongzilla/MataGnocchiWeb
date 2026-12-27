@@ -937,7 +937,7 @@ export function bonusReadyAt(lastAt: number | null, windowMs: number): number | 
   return lastAt === null ? null : lastAt + windowMs;
 }
 
-function bonusAvailable(lastAt: number | null, at: number, windowMs: number): boolean {
+export function bonusAvailable(lastAt: number | null, at: number, windowMs: number): boolean {
   const ready = bonusReadyAt(lastAt, windowMs);
   return ready === null || at >= ready;
 }
@@ -988,13 +988,17 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
   });
 }
 
-/** The end of a cooked dish (5.3): a meal, and after a finished recipe its Energy and the burger's cut. */
-function eatDish(s: GameState, { step }: CookedDish, at: number, events: SimEvent[], c: Completion): void {
+/** The end of a cooked dish (5.3): a meal, and after a finished recipe its Energy, the burger's cut and the craving. */
+function eatDish(s: GameState, { recipe, step }: CookedDish, at: number, events: SimEvent[], c: Completion): void {
   const { hunger, cost } = cookedPlate(s, step);
   takeFood(s, { hunger, cost, meal: true }, at, events, c, () => {
     if (step !== COOKING.finishedStep) return;
     changeStat(s, 'energy', COOKING.finishedEnergy);
     cutWorkoutCooldown(s, at);
+    if (s.craving?.metAt === null && s.craving.recipe === recipe) {
+      gainHappiness(s, COOKING.craving.happiness);
+      s.craving.metAt = at;
+    }
   });
 }
 

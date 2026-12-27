@@ -19,6 +19,7 @@ import {
 } from '../sim';
 import { appearanceFromState } from '../render/appearance';
 import { pickAnimation } from '../render/compose';
+import type { Point } from '../render/sprite';
 import { ANIMATIONS } from '../render/sprites';
 import { idleTripInMiddle } from '../render/sprites/idleTrip';
 import type { CommandResult, CookedDish, GameState, MinigameResult, SimEvent } from '../sim';
@@ -309,6 +310,12 @@ export class GameController {
     else next = session.game.hold(layout, input, real);
     if (next === 'cancel') this.endGame('cancelled');
     else session.game = next;
+  }
+
+  /** Where the pointer is on the stage, null once a mouse has left it (9.8). Looking isn't an input. */
+  stageHover(at: Point | null, layout: StageLayout): void {
+    const { session } = this;
+    if (session) session.game = session.game.hover(layout, at, this.deps.realNow());
   }
 
   /** A press at stage pixel (x, y) would do something: a mouse shows a hand there. Looking isn't an input. */

@@ -4,7 +4,16 @@ import { hexToRgba } from '../../src/render/palette';
 import { spriteColor, validateSprite } from '../../src/render/sprite';
 import type { Sprite } from '../../src/render/sprite';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
-import { KITCHEN_LAYOUT, KITCHEN_SIZES, STAGE_SIZE } from '../../src/ui/constants';
+import { RECIPES } from '../../src/sim';
+import {
+  DISH_SIZES,
+  KITCHEN_LAYOUT,
+  KITCHEN_SIZES,
+  KNIFE,
+  PAGE_SIZES,
+  SERVE_SIZES,
+  STAGE_SIZE,
+} from '../../src/ui/constants';
 
 // The kitchen's sprites (milestone 12): their sizes, which the layout relies on, and the pet's poses.
 
@@ -15,15 +24,19 @@ const sprite = (id: string): Sprite => {
 };
 const size = (id: string) => [sprite(id).width, sprite(id).height];
 
+const POT = ['water', 'rice', 'cloudy.1', 'cloudy.2', 'washed'].map((id) => `innerPot.${id}`);
+
 describe('the sprites of the kitchen', () => {
   it('have the sizes the layout is made for', () => {
     const ids: [keyof typeof KITCHEN_SIZES, string[]][] = [
       ['hob', ['hob.upright', 'hob.sideways']],
       ['burner', ['burner.off', 'burner.on.1', 'burner.on.2']],
       ['knob', ['knob', 'knob.on']],
-      ['pot', ['pot.empty', 'pot.water', 'pot.pasta', 'pot.foam', 'pot.pour']],
+      ['pot', ['pot.empty', 'pot.water', 'pot.bundle', 'pot.pasta', 'pot.foam', 'pot.drained', 'pot.pour']],
+      ['fryingPan', ['fryingPan']],
       ['pan', ['pan.empty', 'pan.sauce', 'pan.pour']],
-      ['spoon', ['spoon']],
+      ['spoon', ['spoon', 'spoon.water']],
+      ['salt', ['salt']],
       ['jug', ['jug']],
       ['pasta', ['pasta']],
       ['can', ['can']],
@@ -31,24 +44,108 @@ describe('the sprites of the kitchen', () => {
       ['parmesan', ['parmesan']],
       ['basil', ['basil']],
       ['oil', ['oil']],
+      ['steak', ['steak']],
+      ['bun', ['bun']],
+      ['ketchup', ['ketchup', 'ketchup.pour']],
+      ['patty', ['patty', 'patty.raw', 'patty.side']],
+      ['tomato', ['tomato', 'tomato.1', 'tomato.2']],
+      ['cheese', ['cheese']],
+      ['slices', ['slices']],
+      ['lettuce', ['lettuce', 'lettuce.1', 'lettuce.2']],
+      ['cut', ['cut']],
+      ['mustard', ['mustard', 'mustard.pour']],
+      ['topBun', ['topBun']],
+      ['cooker', ['cooker.open', 'cooker.closed']],
+      ['innerPot', [...POT, 'innerPot.held']],
+      ['sink', ['sink']],
+      ['button', ['button', 'button.on']],
+      ['cup', ['cup']],
+      [
+        'wok',
+        [
+          'wok.empty',
+          'wok.oil',
+          'wok.eggs',
+          'wok.omelette',
+          'wok.rice',
+          'wok.fried',
+          'wok.vegetables',
+          'wok.mixed',
+          'wok.soy',
+          'wok.golden',
+        ],
+      ],
+      ['wok', ['wok.pour']],
+      ['eggs', ['eggs']],
+      ['rice', ['rice']],
+      ['spatula', ['spatula']],
+      ['lid', ['lid']],
+      ['vegetables', ['vegetables']],
+      ['scallions', ['scallions', 'scallions.1', 'scallions.2', 'scallions.cut']],
+      ['riceOil', ['riceOil']],
+      ['soy', ['soy']],
+      ['smallKnife', ['smallKnife']],
       ['leaf', ['leaf.1', 'leaf.2', 'leaf.3']],
-      ['plate', ['plate.empty', 'plate.pasta', 'plate.sauce', 'shine', 'shine.top']],
       ['bar', ['bar']],
       ['clock', ['clock']],
       ['eat', ['eat.1', 'eat.2', 'eat.3']],
     ];
     for (const [key, sprites] of ids) for (const id of sprites) expect(size(id), id).toEqual([...KITCHEN_SIZES[key]]);
+    for (const id of ['plate.empty', 'plate.pasta', 'plate.sauce', 'shine', 'shine.top'])
+      expect(size(id), id).toEqual([...DISH_SIZES.spaghetti]);
+    // The open burger's leaves reach 8 px above its place.
+    for (const id of ['burger.patty', 'burger.cheese', 'burger.tomato', 'burger.lettuce'])
+      expect(size(id), id).toEqual([SERVE_SIZES.burger[0], SERVE_SIZES.burger[1] + 8]);
+    for (const id of ['bowl.empty', 'bowl.1', 'bowl.2', 'bowl.3'])
+      expect(size(id), id).toEqual([...DISH_SIZES.friedRice]);
+    // The scallions reach 6 px above it.
+    expect(size('bowl.scallions')).toEqual([DISH_SIZES.friedRice[0], DISH_SIZES.friedRice[1] + 6]);
+    for (const row of ['back', 'front'] as const)
+      for (const recipe of RECIPES)
+        expect(size(`page.${row}.${recipe}`), `${row} ${recipe}`).toEqual([...PAGE_SIZES[row][recipe]]);
+    for (const o of ['upright', 'sideways'] as const)
+      expect(size(`board.${o}`), o).toEqual([...KITCHEN_LAYOUT[o].boardSize]);
   });
 
   it('the stove, the pot, the pan and the plate have a picture for each state', () => {
     for (const ids of [
       ['burner.off', 'burner.on.1', 'burner.on.2'],
       ['knob', 'knob.on'],
-      ['pot.empty', 'pot.water', 'pot.pasta', 'pot.foam', 'pot.pour'],
+      ['pot.empty', 'pot.water', 'pot.bundle', 'pot.pasta', 'pot.foam', 'pot.drained', 'pot.pour'],
+      ['stream.salt.1', 'stream.salt.2'],
       ['pan.empty', 'pan.sauce', 'pan.pour'],
       ['plate.empty', 'plate.pasta', 'plate.sauce'],
       ['boil.1', 'boil.2'],
       ['simmer.1', 'simmer.2'],
+      ['sizzle.back.1', 'sizzle.back.2'],
+      ['sizzle.front.1', 'sizzle.front.2'],
+      ['tomato', 'tomato.1', 'tomato.2'],
+      ['lettuce', 'lettuce.1', 'lettuce.2'],
+      ['patty', 'patty.raw', 'patty.side'],
+      ['cooker.open', 'cooker.closed'],
+      [...POT, 'innerPot.held', 'innerPot.pour'],
+      ['ripple.1', 'ripple.2'],
+      ['button', 'button.on'],
+      [
+        'wok.empty',
+        'wok.oil',
+        'wok.eggs',
+        'wok.omelette',
+        'wok.rice',
+        'wok.fried',
+        'wok.vegetables',
+        'wok.mixed',
+        'wok.soy',
+        'wok.golden',
+      ],
+      ['scallions', 'scallions.1', 'scallions.2', 'scallions.cut'],
+      ['bowl.empty', 'bowl.1', 'bowl.2', 'bowl.3'],
+      ['fire.1', 'fire.2'],
+      ['flames.back.1', 'flames.back.2'],
+      ['flames.front.1', 'flames.front.2'],
+      ['steam.1', 'steam.2'],
+      ['toss.rice.1', 'toss.rice.2', 'toss.golden.1', 'toss.golden.2'],
+      ['burger.patty', 'burger.cheese', 'burger.tomato', 'burger.lettuce'],
       ['leaf.1', 'leaf.2', 'leaf.3'],
       ['star', 'star.empty'],
     ]) {
@@ -57,6 +154,88 @@ describe('the sprites of the kitchen', () => {
         return s.rows.flatMap((row) => [...row].map((c) => (c === '.' ? '' : spriteColor(s, c, null)))).join();
       });
       expect(new Set(pictures).size, ids.join()).toBe(ids.length);
+    }
+  });
+
+  it.each(['upright', 'sideways'] as const)('the steak lies inside the rim of the frying pan, %s', (o) => {
+    const { pan, patty } = KITCHEN_LAYOUT[o].items;
+    const under = sprite('fryingPan');
+    const bright = (x: number, y: number) => {
+      const c = under.rows[y]?.[x] ?? '.';
+      return (
+        c !== '.' &&
+        hexToRgba(spriteColor(under, c, null))
+          .slice(0, 3)
+          .every((v) => v > 130)
+      );
+    };
+    for (const id of ['patty', 'patty.raw'])
+      sprite(id).rows.forEach((row, j) => {
+        [...row].forEach((c, i) => {
+          if (c === '.') return;
+          const [x, y] = [patty[0] + i - pan[0], patty[1] + j - pan[1]];
+          const rows = Array.from({ length: under.height }, (_, n) => n).filter((n) => bright(x, n));
+          expect(rows.some((n) => n < y) && rows.some((n) => n > y), `${id} ${i},${j}`).toBe(true);
+        });
+      });
+  });
+
+  it('the food in the wok lies inside its rim', () => {
+    const [empty, ...full] = [
+      'empty',
+      'oil',
+      'eggs',
+      'omelette',
+      'rice',
+      'fried',
+      'vegetables',
+      'mixed',
+      'soy',
+      'golden',
+    ].map((id) => sprite(`wok.${id}`));
+    const color = (s: Sprite, x: number, y: number) => {
+      const c = s.rows[y]?.[x] ?? '.';
+      return c === '.' ? null : spriteColor(s, c, null);
+    };
+    const light = (x: number, y: number) =>
+      hexToRgba(color(empty!, x, y) ?? '#000000')
+        .slice(0, 3)
+        .every((v) => v > 110);
+    for (const s of full) {
+      let changed = 0;
+      for (let y = 0; y < s.height; y++)
+        for (let x = 0; x < s.width; x++) {
+          if (color(s, x, y) === color(empty!, x, y)) continue;
+          changed++;
+          const rim = Array.from({ length: 28 }, (_, n) => n).filter((n) => light(x, n));
+          expect(rim.some((n) => n < y) && rim.some((n) => n > y), `${s.name} ${x},${y}`).toBe(true);
+        }
+      expect(changed, s.name).toBeGreaterThan(200);
+    }
+  });
+
+  it('the knife in the hand has the size it is held by', () => {
+    for (const o of ['upright', 'sideways'] as const) expect(size(`knife.${o}.held`)).toEqual([...KNIFE.size[o]]);
+    expect(size('smallKnife.held')).toEqual([...KNIFE.size.small]);
+  });
+
+  it.each(['upright', 'sideways'] as const)("the board's sides run to the same point as the planks, %s", (o) => {
+    const [width, height] = STAGE_SIZE[o];
+    const [toX, toY] = vanishingPoint({ width, height, top: KITCHEN_LAYOUT[o].top });
+    const [x, y] = KITCHEN_LAYOUT[o].board;
+    const { rows } = sprite(`board.${o}`);
+    const sides = (row: number) => [
+      rows[row]!.search(/[^.]/),
+      rows[row]!.length - 1 - [...rows[row]!].reverse().findIndex((c) => c !== '.'),
+    ];
+    // Its near edge is thicker, and its corners are round.
+    const near = rows.length - 8;
+    for (const side of [0, 1]) {
+      const from = x + sides(near)[side]!;
+      for (let row = 4; row < near; row++) {
+        const line = toX + ((from - toX) * (y + row - toY)) / (y + near - toY);
+        expect(Math.abs(x + sides(row)[side]! - line), `row ${row}`).toBeLessThanOrEqual(1.5);
+      }
     }
   });
 
@@ -97,7 +276,22 @@ describe('the sprites of the kitchen', () => {
   );
 
   it('every command word fits beside the Back button, 17 px tall', () => {
-    for (const word of ['pour', 'heat', 'add', 'stir', 'grate', 'serve', 'catch', 'open', 'save']) {
+    for (const word of [
+      'pour',
+      'heat',
+      'add',
+      'stir',
+      'grate',
+      'serve',
+      'catch',
+      'open',
+      'save',
+      'chop',
+      'flip',
+      'toss',
+      'wash',
+      'drain',
+    ]) {
       const [width, height] = size(`word.${word}`);
       expect(height, word).toBe(17);
       expect(width, word).toBeLessThanOrEqual(74);
@@ -161,7 +355,7 @@ describe("the kitchen's room", () => {
 
 describe('the pet in the kitchen', () => {
   it('wears the hat in every pose, with no béret, headband or cane', () => {
-    for (const name of ['watch', 'happy', 'surprised', 'bite']) {
+    for (const name of ['watch', 'happy', 'surprised', 'bite', 'munch']) {
       const frames = ANIMATIONS.get(`pose.cooking.${name}`)!.frames;
       expect(frames.length).toBeGreaterThan(1);
       for (const f of frames) {

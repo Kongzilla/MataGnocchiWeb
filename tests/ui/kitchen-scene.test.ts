@@ -4,19 +4,21 @@ import type { Appearance } from '../../src/render/appearance';
 import { spriteColor } from '../../src/render/sprite';
 import { LIBRARY } from '../../src/render/sprites';
 import { HAIR_STYLES, PET_TYPES } from '../../src/sim';
-import type { CookedDish } from '../../src/sim';
-import { DRAG, KITCHEN_LAYOUT, KITCHEN_SIZES, STAGE_SIZE, STAR_SHINE } from '../../src/ui/constants';
+import type { CookedDish, Recipe } from '../../src/sim';
+import { DISH_SIZES, DRAG, KITCHEN_LAYOUT, KITCHEN_SIZES, STAGE_SIZE, STAR_SHINE } from '../../src/ui/constants';
 import type { Orientation } from '../../src/ui/constants';
-import { cookView, startCooking, tasksOf } from '../../src/ui/minigame/cooking';
+import { cookView, settle, startCooking, tasksOf } from '../../src/ui/minigame/cooking';
 import type { CookPlay } from '../../src/ui/minigame/cooking';
 import { stageGame } from '../../src/ui/minigame/game';
-import { kitchenHit } from '../../src/ui/minigame/kitchenHands';
-import { COOKING_RULES } from '../../src/ui/minigame/kitchenScene';
+import { kitchenHit, petEatsAt } from '../../src/ui/minigame/kitchenHands';
+import { RECIPE_RULES } from '../../src/ui/minigame/kitchenScene';
 import type { ScreenCommand } from '../../src/ui/scene';
 import {
   CALM,
+  COOKABLE,
   YOUNG,
   atPlate,
+  cook,
   cookUntil,
   down,
   drag,
@@ -35,7 +37,7 @@ import { ORIENTATIONS, WIDEST_PET, backAt, isPet, layoutOf, named, painted } fro
 // The kitchen's stage (milestone 12): what is drawn where, and what a press hits.
 
 const draw = (p: CookPlay, t: number, o: Orientation, pet: Appearance = WIDEST_PET) =>
-  COOKING_RULES.commands(p, { layout: layoutOf(o), pet, realNow: t, hunger: { value: 1, max: 5 } });
+  RECIPE_RULES.commands(p, { layout: layoutOf(o), pet, realNow: t, hunger: { value: 1, max: 5 } });
 const names = (c: readonly ScreenCommand[]) => new Set(c.map((x) => x.sprite.name));
 const isRoom = named('cooking.wall', 'cooking.worktop');
 /** What must always be readable. */
@@ -56,22 +58,25 @@ const boxesMeet = (a: ScreenCommand, b: ScreenCommand) =>
   b.y < a.y + a.sprite.height;
 
 /** Every moment of a whole recipe: what waits, then the middle of each gesture's result. */
-function moments(seed: number, o: Orientation): [string, CookPlay, number][] {
+function moments(recipe: Recipe, seed: number, o: Orientation): [string, CookPlay, number][] {
   const out: [string, CookPlay, number][] = [];
-  let p = startCooking(seed, 0, YOUNG);
+  let p = cook(recipe, seed);
   let t = 0;
   while (p.eaten === null) {
     t = ready(p, t);
     const { step, phase, waits } = cookView(p, t);
     out.push([`${step} ${phase} ${waits}`, p, t]);
     p = gesture(p, t, layoutOf(o));
-    out.push([`${step} ${phase} ${waits}, done`, p, t + 250]);
+    // The wok is tossed twice before it is let go: its result comes later.
+    out.push([`${step} ${phase} ${waits}, done`, p, Math.max(t, p.slide?.startedAt ?? 0) + 250]);
   }
   return out;
 }
-const ALL = ORIENTATIONS.flatMap((o) =>
-  [seedWith(true, 1), seedWith(false, 2), seedWith(true, 3)].flatMap((seed) =>
-    moments(seed, o).map(([name, p, t]) => ({ name: `${o} ${name}`, o, p, t })),
+const ALL = COOKABLE.flatMap((recipe) =>
+  ORIENTATIONS.flatMap((o) =>
+    [seedWith(true, 1), seedWith(false, 2), seedWith(true, 3)].flatMap((seed) =>
+      moments(recipe, seed, o).map(([name, p, t]) => ({ name: `${recipe} ${o} ${name}`, recipe, o, p, t })),
+    ),
   ),
 );
 
@@ -111,13 +116,17 @@ describe('the kitchen', () => {
   it('whatever starts a drag, and Eat, is at least 10 px from the sides', () => {
     for (const o of ORIENTATIONS) {
       const place = KITCHEN_LAYOUT[o];
-      const drags = ([1, 2, 3] as const).flatMap((s) => tasksOf(s)).flatMap((t) => (t.kind === 'drag' ? [t.item] : []));
+      const drags = COOKABLE.flatMap((recipe) => ([1, 2, 3] as const).flatMap((s) => tasksOf(recipe, s))).flatMap(
+        (t) => (t.kind === 'drag' ? [t.item] : []),
+      );
+      for (const x of [place.besideMustard[0], place.besideSink[0]]) expect(x).toBeGreaterThanOrEqual(10);
+      expect(place.besideSink[0] + KITCHEN_SIZES.jug[0]).toBeLessThanOrEqual(STAGE_SIZE[o][0] - 10);
       for (const item of [...drags, 'parmesan'] as const) {
         const x = place.items[item][0];
         expect(x, `${o} ${item}`).toBeGreaterThanOrEqual(10);
         expect(x + KITCHEN_SIZES[item][0], `${o} ${item}`).toBeLessThanOrEqual(STAGE_SIZE[o][0] - 10);
       }
-      for (const [x] of [place.eat, place.eatAlone]) {
+      for (const [x] of COOKABLE.flatMap((recipe) => [place.dishes[recipe].eat, place.dishes[recipe].eatAlone])) {
         expect(x).toBeGreaterThanOrEqual(10);
         expect(x + KITCHEN_SIZES.eat[0]).toBeLessThanOrEqual(STAGE_SIZE[o][0] - 10);
       }
@@ -160,13 +169,13 @@ describe('the kitchen', () => {
   it('the Back button answers at every step', () => {
     for (const { name, o, p, t } of ALL) {
       const [x, y] = backAt(o);
-      expect(COOKING_RULES.tap(p, layoutOf(o), x, y, t), name).toBe('cancel');
+      expect(RECIPE_RULES.tap(p, layoutOf(o), x, y, t), name).toBe('cancel');
       expect(names(draw(p, t, o)), name).toContain('boardGames.button.back');
     }
   });
 
   it.each(ORIENTATIONS)('the plate, the bar and Eat hide once the next item is used, %s', (o) => {
-    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), atPlate(1), layoutOf(o));
+    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), atPlate(1), layoutOf(o));
     const shown = [...names(draw(p, t, o))];
     expect(shown).toEqual(
       expect.arrayContaining(['cooking.plate.pasta', 'cooking.eat.1', 'cooking.bar', 'cooking.can']),
@@ -179,7 +188,7 @@ describe('the kitchen', () => {
 /** The first and the last row of the sauce on the plate to eat: what the two plates don't share. */
 function sauceRows(o: Orientation): [number, number] {
   const plate = (step: 1 | 2) => {
-    const at = cookUntil(startCooking(CALM, 0, YOUNG), atPlate(step), layoutOf(o));
+    const at = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), atPlate(step), layoutOf(o));
     return draw(at.p, at.t, o).find(named('cooking.plate.'))!;
   };
   const [bare, sauced] = [plate(1), plate(2)];
@@ -199,13 +208,15 @@ describe('what is put over the pan or the plate', () => {
   it.each(ORIENTATIONS)('stands in the middle of it, %s', (o) => {
     const centre = ([x]: readonly [number, number], [w]: readonly [number, number]) => x + w / 2;
     expect(centre(place[o].overPan, KITCHEN_SIZES.can)).toBe(centre(place[o].items.pan, KITCHEN_SIZES.pan));
-    expect(centre(place[o].overPlate, KITCHEN_SIZES.grater)).toBe(centre(place[o].plate, KITCHEN_SIZES.plate));
+    expect(centre(place[o].overPlate, KITCHEN_SIZES.grater)).toBe(
+      centre(place[o].dishes.spaghetti.dish, DISH_SIZES.spaghetti),
+    );
     for (const [waits, id, at] of [
       ['can', 'can', place[o].overPan],
       ['parmesan', 'grater', place[o].overPlate],
     ] as const) {
       const { p, t } = cookUntil(
-        startCooking(CALM, 0, YOUNG),
+        startCooking(CALM, 0, YOUNG, 'spaghetti'),
         (q, now) => cookView(q, now).phase === 'cook' && cookView(q, now).waits === waits,
         layoutOf(o),
       );
@@ -226,7 +237,7 @@ describe('what is put over the pan or the plate', () => {
       ['can', 'can.pour', 'stream.sauce', 'pan'],
     ] as const) {
       const { p, t } = cookUntil(
-        startCooking(CALM, 0, YOUNG),
+        startCooking(CALM, 0, YOUNG, 'spaghetti'),
         (q, now) => cookView(q, now).waits === waits && (waits === 'jug' || cookView(q, now).word === 'open'),
         layoutOf(o),
       );
@@ -249,7 +260,7 @@ describe('what is put over the pan or the plate', () => {
     (step, item, onto, word) => {
       for (const o of ORIENTATIONS) {
         const l = layoutOf(o);
-        const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), atPlate(step), l);
+        const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), atPlate(step), l);
         const [x, y] = middle(item, l);
         const held = move(down(p, [x, y], t, l), [x - 2, y - 2], t, l);
         const seen = [...names(draw(held, t, o))];
@@ -262,7 +273,10 @@ describe('what is put over the pan or the plate', () => {
   );
 
   it('the grater and the parmesan go as soon as enough is grated and the parmesan is let go', () => {
-    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), (q, at) => cookView(q, at).waits === 'parmesan');
+    const { p, t } = cookUntil(
+      startCooking(CALM, 0, YOUNG, 'spaghetti'),
+      (q, at) => cookView(q, at).waits === 'parmesan',
+    );
     const tools = (q: CookPlay) => [...names(draw(q, t, 'upright'))].filter((n) => /grater|parmesan/.test(n)).sort();
     const both = ['cooking.grater', 'cooking.parmesan'];
     expect(tools(grate(p, 5, t))).toEqual(both);
@@ -294,8 +308,8 @@ it('a clock that stands still takes the place of the word, only during a wait', 
 
 it.each([1, 4])('the star is empty until the recipe is finished, with Hunger at %d', (hunger) => {
   const star = (step: 1 | 2 | 3) => {
-    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), atPlate(step));
-    const commands = COOKING_RULES.commands(p, {
+    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), atPlate(step));
+    const commands = RECIPE_RULES.commands(p, {
       layout: layoutOf('upright'),
       pet: WIDEST_PET,
       realNow: t,
@@ -307,7 +321,7 @@ it.each([1, 4])('the star is empty until the recipe is finished, with Hunger at 
 });
 
 it('Eat keeps its black letters when it blinks', () => {
-  const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), atPlate(3));
+  const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), atPlate(3));
   const eat = (at: number) => draw(p, at, 'upright').find((c) => c.sprite.name === 'cooking.eat.2')!.recolor;
   expect(eat(t)).toBeNull();
   expect(eat(t + 500)).toMatchObject({ w: 'y' });
@@ -315,7 +329,7 @@ it('Eat keeps its black letters when it blinks', () => {
 });
 
 it('the parmesan spreads over the food from the first strokes', () => {
-  const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), atPlate(3));
+  const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), atPlate(3));
   const flakes = (n: number) =>
     draw({ ...p, flakes: n }, t, 'upright').filter((c) => c.sprite.name.startsWith('cooking.flake.'));
   const xs = flakes(4).map((c) => c.x);
@@ -326,7 +340,11 @@ it('the parmesan spreads over the food from the first strokes', () => {
 });
 
 it.each(ORIENTATIONS)('the oil pours from the side onto the food, which shines from then on, %s', (o) => {
-  const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), (q, at) => cookView(q, at).waits === 'oil', layoutOf(o));
+  const { p, t } = cookUntil(
+    startCooking(CALM, 0, YOUNG, 'spaghetti'),
+    (q, at) => cookView(q, at).waits === 'oil',
+    layoutOf(o),
+  );
   const seen = (q: CookPlay, at: number) => draw(q, at, o);
   const now = [...names(seen(p, t))];
   expect(now.filter((n) => /cooking\.(leaf|oil|shine)/.test(n)).sort()).toEqual([
@@ -350,7 +368,7 @@ it.each(ORIENTATIONS)('the oil pours from the side onto the food, which shines f
 });
 
 it('the parmesan and the basil reach the top of the sauce', () => {
-  const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), atPlate(3));
+  const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), atPlate(3));
   const commands = draw({ ...p, flakes: 24 }, t, 'upright');
   const [top, bottom] = sauceRows('upright');
   const flakes = commands.filter(named('cooking.flake.')).map((c) => c.y);
@@ -376,7 +394,7 @@ describe('the pet behind the worktop', () => {
 
   it.each(ORIENTATIONS)('its feet are hidden, never its eyes or its mouth, %s', (o) => {
     const { top } = KITCHEN_LAYOUT[o];
-    const below = (c: ScreenCommand) => [...painted([c])].some((px) => Number(px.split(',')[1]) >= top);
+    const below = (c: ScreenCommand) => c.sprite.rows.some((row, j) => c.y + j >= top && /[^.]/.test(row));
     const states = ALL.filter(
       (s) => s.o === o && /plate|knob|jug$/.test(s.name) && cookView(s.p, s.t).phase !== 'bite',
     );
@@ -392,33 +410,49 @@ describe('the pet behind the worktop', () => {
 
   it.each(ORIENTATIONS)('takes its bite behind the plate, its face clear above the food, %s', (o) => {
     const bites = ALL.filter((s) => s.o === o && cookView(s.p, s.t).waits === 'pet');
-    expect(bites).toHaveLength(3);
-    for (const { p, t, name } of bites) {
+    expect(bites).toHaveLength(3 * COOKABLE.length);
+    const isDish = named('cooking.plate', 'cooking.burger', 'cooking.topBun', 'cooking.bowl');
+    for (const { p, t, name, recipe } of bites) {
       // Listed once: the plate is the same for every look, and it is big.
-      const food = painted(draw(p, t, o).filter(named('cooking.plate')));
+      const dish = draw(p, t, o).filter(isDish);
+      const food = painted(dish);
+      const held = painted(dish.filter(named('cooking.topBun', 'cooking.bowl')));
+      const [middle] = petEatsAt(settle(p, t), o);
       for (const pet of looks) {
         for (const at of [t, t + 500]) {
           const commands = draw(p, at, o, pet);
           const index = (...of: string[]) => commands.findIndex(named(...of));
-          const plate = index('cooking.plate');
+          const plate = commands.findIndex(isDish);
           expect(index('gnocchi.legs'), name).toBeGreaterThan(index('cooking.worktop'));
-          for (const part of ['gnocchi.legs', 'gnocchi.trunk', 'gnocchi.arms']) {
+          for (const part of ['gnocchi.legs', 'gnocchi.trunk']) {
             expect(plate, `${name} ${part}`).toBeGreaterThan(index(part));
           }
-          // It slurps from the food: the strand, over it, ends in it.
+          // Its hands are on the bun or the rice, behind the plate of spaghetti.
+          if (recipe !== 'spaghetti') {
+            expect(index('gnocchi.arms'), name).toBeGreaterThan(plate);
+            const touching = [...painted(commands.filter(named('gnocchi.arms')))].filter((px) => held.has(px));
+            const xs = touching.map((px) => Number(`${px}`.split(',')[0]));
+            expect(xs.filter((x) => x < middle).length, name).toBeGreaterThan(5);
+            expect(xs.filter((x) => x > middle).length, name).toBeGreaterThan(5);
+          } else expect(plate, name).toBeGreaterThan(index('gnocchi.arms'));
+          // It slurps the pasta: the strand, over the food, ends in it.
           const strand = [...painted(commands.filter(named('prop.cooking.strand')))];
-          expect(index('prop.cooking.strand'), name).toBeGreaterThan(plate);
-          expect(strand.filter((px) => food.has(px)).length, name).toBeGreaterThan(3);
+          if (recipe === 'spaghetti') {
+            expect(index('prop.cooking.strand'), name).toBeGreaterThan(plate);
+            expect(strand.filter((px) => food.has(px)).length, name).toBeGreaterThan(3);
+          } else expect(strand, name).toEqual([]);
           // Its face stays clear: only the strand crosses its mouth.
           const face = commands.filter(named('eyes', 'mouth'));
           expect(face.length, name).toBeGreaterThan(0);
-          const over = painted(
-            commands.slice(plate).filter((c) => !named('prop.cooking.strand')(c) && face.some((f) => boxesMeet(c, f))),
-          );
-          expect(
-            [...painted(face)].filter((px) => over.has(px)),
-            name,
-          ).toEqual([]);
+          const over = commands
+            .slice(plate)
+            .filter((c) => !named('prop.cooking.strand')(c) && face.some((f) => boxesMeet(c, f)));
+          const hides = (c: ScreenCommand, x: number, y: number) => (c.sprite.rows[y - c.y]?.[x - c.x] ?? '.') !== '.';
+          const hidden = [...painted(face)].filter((px) => {
+            const [x, y] = px.split(',').map(Number) as [number, number];
+            return over.some((c) => hides(c, x, y));
+          });
+          expect(hidden, name).toEqual([]);
         }
       }
     }
@@ -427,7 +461,12 @@ describe('the pet behind the worktop', () => {
   it('wears the hat, not its béret, its headband or its cane, and keeps its other looks', () => {
     for (const petType of ['artistic', 'active'] as const) {
       const shown = names(
-        draw(startCooking(CALM, 0, YOUNG), 0, 'upright', { ...WIDEST_PET, petType, asleep: true, shaking: true }),
+        draw(startCooking(CALM, 0, YOUNG, 'spaghetti'), 0, 'upright', {
+          ...WIDEST_PET,
+          petType,
+          asleep: true,
+          shaking: true,
+        }),
       );
       expect([...shown]).toContain('prop.cooking.hat');
       expect([...shown].filter((n) => /beret|headband|cane|closed|cross/i.test(n))).toEqual([]);
@@ -474,7 +513,11 @@ describe('what waits for the player', () => {
 
   it.each(ORIENTATIONS)('a leaf dropped beside the plate is part of the plant again once it is back, %s', (o) => {
     const layout = layoutOf(o);
-    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), (q, now) => cookView(q, now).waits === 'basil', layout);
+    const { p, t } = cookUntil(
+      startCooking(CALM, 0, YOUNG, 'spaghetti'),
+      (q, now) => cookView(q, now).waits === 'basil',
+      layout,
+    );
     const missed = drag(p, middle('basil', layout), [2, 2], t, layout);
     expect(missed.slide?.item).toBe('basil');
     const drawn = (q: CookPlay) => draw(q, t + 1500, o).map((c) => [c.sprite.name, c.x, c.y]);
@@ -483,8 +526,12 @@ describe('what waits for the player', () => {
 });
 
 describe('the stove', () => {
-  const heating = (o: Orientation, waits: string) =>
-    cookUntil(startCooking(CALM, 0, YOUNG), (q, now) => cookView(q, now).waits === waits, layoutOf(o));
+  const heating = (o: Orientation, waits: string, step = 1) =>
+    cookUntil(
+      startCooking(CALM, 0, YOUNG, 'spaghetti'),
+      (q, now) => cookView(q, now).waits === waits && cookView(q, now).step === step,
+      layoutOf(o),
+    );
 
   it.each(ORIENTATIONS)('turned on: the knob turns, the flame flickers and the water bubbles, %s', (o) => {
     const cold = heating(o, 'knob');
@@ -499,7 +546,7 @@ describe('the stove', () => {
       );
   });
 
-  it.each(ORIENTATIONS)('bubbles on after a missed drop or a few strokes, not while the pot slides home, %s', (o) => {
+  it.each(ORIENTATIONS)('bubbles on after a missed drop or a few strokes, not while the pan slides home, %s', (o) => {
     const layout = layoutOf(o);
     const bubbles = (p: CookPlay, t: number) =>
       [...names(draw(p, t, o))].some((n) => /^cooking\.(boil|simmer)\./.test(n));
@@ -507,22 +554,22 @@ describe('the stove', () => {
     const pasta = heating(o, 'pasta');
     const missed = drag(pasta.p, middle('pasta', layout), beside, pasta.t, layout);
     const spoon = heating(o, 'spoon');
-    const stirred = rub(spoon.p, middle('spoon', layout), 3, spoon.t, layout);
-    const pot = heating(o, 'pot');
-    const spilled = drag(pot.p, middle('pot', layout), beside, pot.t, layout);
+    const stirred = rub(spoon.p, waiting(spoon.p, spoon.t, layout), 3, spoon.t, layout);
+    const pan = heating(o, 'pan', 2);
+    const spilled = drag(pan.p, middle('pan', layout), beside, pan.t, layout);
     for (const [p, t] of [
       [missed, pasta.t],
       [stirred, spoon.t],
-      [spilled, pot.t],
+      [spilled, pan.t],
     ] as const) {
       expect(p.slide).not.toBeNull();
       expect(bubbles(p, t + 1000)).toBe(true);
     }
-    expect(bubbles(spilled, pot.t + DRAG.slideBackMs / 2)).toBe(false);
+    expect(bubbles(spilled, pan.t + DRAG.slideBackMs / 2)).toBe(false);
   });
 
   it.each(['pot', 'pan'] as const)('its bubbles stay on what cooks in the %s, over its whole surface', (cooker) => {
-    const { p, t } = heating('upright', cooker === 'pot' ? 'pasta' : 'spoon');
+    const { p, t } = cooker === 'pot' ? heating('upright', 'pasta') : heating('upright', 'spoon', 2);
     const [x, y] = KITCHEN_LAYOUT.upright.items[cooker];
     const colors = (id: string) => {
       const s = LIBRARY.get(`cooking.${id}`)!;
@@ -546,10 +593,109 @@ describe('the stove', () => {
   });
 });
 
+describe('the pasta, stirred, then drained (5.3)', () => {
+  const at = (id: string, step: 1 | 2, o: Orientation) =>
+    cookUntil(
+      cook('spaghetti'),
+      (q, now) => cookView(q, now).step === step && cookView(q, now).now === id,
+      layoutOf(o),
+    );
+  const seen = (p: CookPlay, t: number, o: Orientation) => [...names(draw(p, t, o))];
+
+  it.each(ORIENTATIONS)('goes in as a bundle, which the spoon loosens, %s', (o) => {
+    const l = layoutOf(o);
+    const { p, t } = at('stir', 1, o);
+    expect(seen(p, t, o)).toEqual(
+      expect.arrayContaining(['cooking.pot.bundle', 'cooking.spoon.water', 'cooking.sink']),
+    );
+    const half = rub(p, waiting(p, t, l), 3, t, l);
+    expect(seen(half, t + 1000, o)).toContain('cooking.pot.pasta');
+    expect(seen(gesture(p, t, l), t + 100, o)).not.toContain('cooking.spoon.water');
+  });
+
+  it.each(ORIENTATIONS)('the spoon stands in what it stirs, as far as it goes, %s', (o) => {
+    const l = layoutOf(o);
+    for (const [step, cooker] of [
+      [1, 'pot'],
+      [2, 'pan'],
+    ] as const) {
+      const { p, t } = cookUntil(
+        cook('spaghetti'),
+        (q, now) => cookView(q, now).waits === 'spoon' && cookView(q, now).step === step,
+        l,
+      );
+      const [x, y] = waiting(p, t, l);
+      const [left, top] = KITCHEN_LAYOUT[o].items[cooker];
+      // In the pot, its end never reaches the rim, even in a corner.
+      if (step === 1) {
+        for (const [dx, dy] of [
+          [-40, -40],
+          [40, -40],
+          [-40, 40],
+          [40, 40],
+        ] as const) {
+          const spoon = draw(move(down(p, [x, y], t, l), [x + dx, y + dy], t, l), t, o).find(named('cooking.spoon'))!;
+          const [endX, endY] = [spoon.x + 4 - (left + 27), spoon.y + 24 - (top + 12)];
+          expect(Math.hypot(endX / 19, endY / 7), `${dx} ${dy}`).toBeLessThan(1);
+        }
+      }
+      for (const dx of [-40, 0, 40]) {
+        const spoon = draw(move(down(p, [x, y], t, l), [x + dx, y], t, l), t, o).find(named('cooking.spoon'))!;
+        expect(spoon.x, `${step} ${dx}`).toBeGreaterThan(left + 4);
+        expect(spoon.x + spoon.sprite.width, `${step} ${dx}`).toBeLessThan(left + KITCHEN_SIZES[cooker][0] - 4);
+      }
+    }
+  });
+
+  it.each(ORIENTATIONS)('the stove goes off, and its water falls in the sink, which then goes, %s', (o) => {
+    const l = layoutOf(o);
+    const { p, t } = at('drain', 1, o);
+    const before = seen(p, t, o);
+    expect(before).toEqual(
+      expect.arrayContaining(['cooking.burner.off', 'cooking.knob', 'cooking.sink', 'cooking.pot.pasta']),
+    );
+    expect(before.filter((n) => /boil|plate/.test(n))).toEqual([]);
+    // The hob, the sink and what is left on the worktop don't touch.
+    const things = [named('cooking.hob'), named('cooking.sink')].map((is) => painted(draw(p, t, o).filter(is)));
+    expect([...things[0]!].filter((px) => things[1]!.has(px))).toEqual([]);
+    const drained = gesture(p, t, l);
+    const commands = draw(drained, t + 100, o);
+    const one = (id: string) => commands.find((c) => c.sprite.name === `cooking.${id}`)!;
+    const [basin, stream] = [one('sink'), one('stream.pasta')];
+    const foot = stream.y + stream.sprite.height;
+    expect(one('pot.drain')).toBeDefined();
+    expect(stream.x).toBeGreaterThan(basin.x + 8);
+    expect(stream.x + stream.sprite.width).toBeLessThan(basin.x + basin.sprite.width - 8);
+    expect(foot).toBeGreaterThan(basin.y + 25);
+    expect(foot).toBeLessThan(basin.y + basin.sprite.height - 4);
+    const next = ready(drained, t);
+    const after = seen(drained, next, o);
+    expect(after).toEqual(expect.arrayContaining(['cooking.pot.drained', 'cooking.plate.empty', 'cooking.word.serve']));
+    expect(after).not.toContain('cooking.sink');
+  });
+
+  it.each(ORIENTATIONS)('the salt falls on the sauce, and stays on it until it is stirred in, %s', (o) => {
+    const l = layoutOf(o);
+    const { p, t } = at('salt', 2, o);
+    expect(seen(p, t, o)).not.toContain('cooking.salt.grains');
+    const salted = gesture(p, t, l);
+    const commands = draw(salted, t + 100, o);
+    const pan = commands.find(named('cooking.pan.sauce'))!;
+    const middleX = pan.x + pan.sprite.width / 2;
+    const fall = commands.find(named('cooking.stream.salt'))!;
+    expect(Math.abs(fall.x + fall.sprite.width / 2 - middleX)).toBeLessThanOrEqual(8);
+    const sauce = painted([pan]);
+    expect([...painted(commands.filter(named('cooking.salt.grains')))].filter((px) => !sauce.has(px))).toEqual([]);
+    const next = ready(salted, t);
+    expect(seen(salted, next, o)).toContain('cooking.salt.grains');
+    expect(seen(rub(salted, waiting(salted, next, l), 3, next, l), next, o)).not.toContain('cooking.salt.grains');
+  });
+});
+
 describe('the finished recipe (9.8)', () => {
   /** The columns, in stage pixels, that the shine lights at `ms` after the plate came. */
   const shine = (step: 2 | 3, ms: number, o: Orientation) => {
-    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), atPlate(step), layoutOf(o));
+    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), atPlate(step), layoutOf(o));
     const commands = draw(p, t + ms, o).filter(named('shine.'));
     return { commands, xs: [...painted(commands)].map((px) => Number(px.split(',')[0])) };
   };
@@ -558,7 +704,7 @@ describe('the finished recipe (9.8)', () => {
     'a thin white shine crosses the star from left to right, over its outline too, then again, %s',
     (o) => {
       const { afterMs, sweepMs, everyMs, width } = STAR_SHINE;
-      const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), atPlate(3), layoutOf(o));
+      const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), atPlate(3), layoutOf(o));
       const star = draw(p, t, o).find(named('cooking.star'))!;
       const outline = painted([star]);
       for (const start of [afterMs, afterMs + everyMs]) {
@@ -591,7 +737,7 @@ describe('the finished recipe (9.8)', () => {
 
 describe('an item in the hand', () => {
   it('leaves the worktop: its shadow falls further from it', () => {
-    const start = startCooking(CALM, 0, YOUNG);
+    const start = startCooking(CALM, 0, YOUNG, 'spaghetti');
     const gap = (p: CookPlay) => {
       const commands = draw(p, 0, 'upright');
       const jug = commands.findIndex(named('cooking.jug'));
@@ -603,7 +749,7 @@ describe('an item in the hand', () => {
   });
 
   it('follows the pointer off the stage, and goes back home when the phone turns', () => {
-    const start = startCooking(CALM, 0, YOUNG);
+    const start = startCooking(CALM, 0, YOUNG, 'spaghetti');
     const [x, y] = middle('jug');
     const held = move(down(start, [x, y], 0), [-20, 230], 10);
     const at = (p: CookPlay, o: Orientation) => draw(p, 10, o).find((c) => c.sprite.name === 'cooking.jug')!;
@@ -615,11 +761,11 @@ describe('an item in the hand', () => {
 });
 
 it('the rules make a game that ends on the dish the player eats', () => {
-  const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), atPlate(3));
-  expect(stageGame(COOKING_RULES, p).over(t)).toBeNull();
+  const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), atPlate(3));
+  expect(stageGame(RECIPE_RULES, p).over(t)).toBeNull();
   const dish: CookedDish = { recipe: 'spaghetti', step: 3 };
-  expect(stageGame(COOKING_RULES, gesture(p, t)).over(t)).toEqual(dish);
-  expect(COOKING_RULES.solution(startCooking(seedWith(true, 2), 0, YOUNG), 0)).toBe(
+  expect(stageGame(RECIPE_RULES, gesture(p, t)).over(t)).toEqual(dish);
+  expect(RECIPE_RULES.solution(startCooking(seedWith(true, 2), 0, YOUNG, 'spaghetti'), 0)).toBe(
     'the pot boils over, a bite at plate 2',
   );
 });

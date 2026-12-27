@@ -75,7 +75,8 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 
 **Adult food:** coffee and the potato are offered only from the adult birthday cake (8.5, `8-lifecycle.md`): before it, they are not in the menu at all, not even greyed out. A pet that is 20 but whose cake is still waiting doesn't have them yet. It is checked at the start only: one already running still completes.
 
-**Cooking:** from birth, the player cooks a recipe in 3 steps, in a minigame (5.1, 9.8, `9-interface.md`), then the pet eats it. One recipe: spaghetti al pomodoro.
+**Cooking:** from birth, the player cooks a recipe in 3 steps, in a minigame (5.1, 9.8, `9-interface.md`), then the pet eats it. Three recipes, equal in everything below: spaghetti al pomodoro, a burger and fried rice.
+- The kitchen opens on a page of the three recipes, and the player picks one. Leaving it is always leaving the kitchen: there is no way back to the page.
 - After each step the food is on a plate, with **Eat** and its price: the player eats it, or goes on with the next step. After step 3, only Eat is left. The plate chosen gives and costs, in all and not on top of the ones before:
 
 | Eaten after | Hunger, young | Coins, young | Hunger, from the adult cake | Coins, from the adult cake | Eating takes |
@@ -85,13 +86,17 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 | Step 3 | +3.5 | 2 | +3.5 | 3 | 30 s |
 
 - **A finished recipe** (step 3) also costs 0.5 Energy, and takes 2 h off the workout cooldown like a burger (below): at most once per cooldown, bought and cooked meals together.
+- **The craving:** from its first visit to the kitchen, the pet wants one of the three dishes, drawn at random when the kitchen opens. It wants it until it has finished eating that dish, cooked to step 3: leaving the kitchen, cancelling the meal, another dish or a reload don't change it. That meal then gives +0.5 Happiness when it ends (a normal gain: the types' caps apply, 4.3, `4-passive.md`).
+- **The next craving** comes 6 h after the end of that meal, even if Happiness was already at its limit, and is one of the other two dishes.
 - **Money:** 1 coin is enough to start. When the pet can't pay for the next plate, only Eat shows.
 - **It is a meal:** the usual refusals, Hygiene cost, overeating and hunger overflow apply. It is not an activity: no type rolls, and no type or Hygiene 0 refuses it. The refusals are checked when the cooking starts, not at Eat.
 - **Eating is an action,** on the main screen. The coffee haste applies to it, not to the cooking. The coins, the effects and the 1 h cooldown come when it is finished. Cancelling it costs nothing and loses the dish.
 - **It starts right at Eat:** a birthday cake or a collapse that waits for the pet to be free comes after the meal.
-- **The steps of the spaghetti:** (1) water in the pot, the stove, the pasta, 2 s of cooking, then onto the plate; (2) the can of tomatoes over the pan, then opened, the stove, stirring, 2 s, then over the pasta; (3) the grater over the plate, parmesan rubbed against it, then three leaves picked from the basil plant, one by one, and a dash of olive oil, only for the look: the dish shines. The stove takes 1 s to heat.
+- **The steps of the spaghetti:** (1) water in the pot, the stove, the pasta, stirring, 2 s of cooking, the pot tipped over the sink, then the pasta onto the plate; (2) the can of tomatoes over the pan, then opened, the stove, salt, stirring, 2 s, then over the pasta; (3) the grater over the plate, parmesan rubbed against it, then three leaves picked from the basil plant, one by one, and a dash of olive oil, only for the look: the dish shines. The stove takes 1 s to heat.
+- **The steps of the burger:** (1) the stove, the steak in the pan, 2 s of cooking, a flip, 2 s on the other side, a line of ketchup on the bottom bun, then the steak on it; (2) the tomato on the board, 3 chops, a slice of cheese on the burger, then the tomato; (3) the lettuce on the board, 3 chops, the lettuce on the burger, a line of ketchup, a line of mustard, then the top bun. On the plates of steps 1 and 2 the top bun is there by itself, and lifts off when the player goes on.
+- **The steps of the fried rice:** (1) the rice in the rice cooker's pot, which has water in it, washing it until the water turns milky, the pot tipped over the sink, clean water, the button, then 2 s of cooking; (2) plain oil in the wok, the stove, the eggs, stirring, the rice, stirring, at least 2 tosses of the wok; (3) carrots and peas in the wok, stirring, a dash of soy sauce, at least 2 tosses, which turn the rice golden, 3 chops of the scallions, the wok over the bowl, then the scallions on top. The bowl of steps 1 and 2 fills by itself, and the wok comes back with the rice in it when the player goes on.
 - **No failing:** a wrong gesture does nothing, and an item dropped in the wrong place slides back.
-- **Two surprises,** 40% each, new at every start: the pot boils over in the middle of the 2 s (tap the stove), and the pet climbs on the worktop to eat from one of the three plates (it stands behind it, a little hidden by the food), just before Eat shows (tap the pet).
+- **Two surprises,** 40% each, new at every start. The recipe's own: the spaghetti's pot boils over in the middle of the 2 s (tap the stove); the burger's tomato rolls slowly off the board before the first chop, and stops at the front of the worktop (tap it, while it rolls too); the fried rice's wok flames up once the rice is in it (drag the lid on it, which only appears then). And the pet's: it climbs on the worktop to eat from one of the three plates (it stands behind it, a little hidden by the food), just before Eat shows (tap the pet).
 
 **Burger and the workout:** a burger, or a finished recipe, takes 2 h off a workout cooldown, at most once per cooldown. Every type alike.
 - When a burger completes while the workout cooldown is running and that cooldown hasn't had a cut, the cooldown ends 2 h earlier, but never before the burger's completion: the rest of the 2 h is lost.
@@ -108,7 +113,10 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 
 **What they look like** (front view, no table; the food never covers the eyes or the mouth):
 - **Meals** (burger, cake, salad, potato): the food is held in both hands. Every 2 s the pet raises it to just under its mouth and takes a bite with its mouth wide open (a chomp, flat on top), then lowers it and chews (its body bobs once). The food shrinks at a few bites (whole, then three eaten stages), and the last bite finishes it. For the last 2 s the hands are free and a few crumbs fall. The salad is a bowl in the left hand and a fork in the right, which brings a leaf up to the mouth. The potato is a plain boiled potato, small and round, brown with a few darker spots, nothing else; its bites show its yellow inside, and its 8 s make three bites, so it has two eaten stages. The cane is put aside while the hands are busy.
-- **A cooked dish:** like the salad, the plate in the left hand and the fork in the right, as far as the recipe went: plain pasta, with its sauce, or with the parmesan and the basil.
+- **A cooked dish,** as far as the recipe went:
+  - **Spaghetti:** like the salad, the plate in the left hand and the fork in the right: plain pasta, with its sauce, or with the parmesan and the basil.
+  - **Burger:** in both hands, like the bought one: the steak, then tomato and cheese, then lettuce and mustard too.
+  - **Fried rice:** like the salad, with its blue and white bowl and red chopsticks: white rice, then with egg, then golden under its scallions.
 - **Coffee:** a white mug held by its handle in the left hand, at the side, steam rising from it. The pet raises it under its mouth for two sips. The right hand keeps the cane.
 - **Water:** a glass held in both hands, raised for two sips, the water level dropping at each one.
 - **Ketchup:** the pet holds the red bottle upside down over its head with both hands, its arms in front of the haircut and every accessory, and squeezes it twice into its open mouth with its eyes screwed shut ("> <"), then shivers.

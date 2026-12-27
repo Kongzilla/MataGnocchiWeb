@@ -10,6 +10,7 @@ import type {
   PetType,
   Phase,
   PlateOffer,
+  Recipe,
   RunningActionId,
 } from '../sim/types';
 import { frameAt, frameIndex, sceneryOf } from '../render/animation';
@@ -46,13 +47,13 @@ import { pieSprite } from '../ui/pie';
 import type { BarCaps } from '../ui/bars';
 import { BAR_OFFSET, BAR_SEGMENTS, BAR_SEGMENT_STEP, ICON_SIZE, STAGE_SIZE } from '../ui/constants';
 import type { Orientation } from '../ui/constants';
-import { startCooking } from '../ui/minigame/cooking';
 import { gameStarter, stageGame } from '../ui/minigame/game';
 import type { StageGame } from '../ui/minigame/game';
 import { GUESS_RULES } from '../ui/minigame/guessScene';
-import { COOKING_RULES } from '../ui/minigame/kitchenScene';
+import { COOKING_RULES, startKitchen } from '../ui/minigame/recipePage';
 import { MATH_RULES } from '../ui/minigame/mathScene';
 import { RPS_RULES } from '../ui/minigame/rpsScene';
+import { stagePixel } from '../ui/minigame/stage';
 import { TTT_RULES } from '../ui/minigame/tttScene';
 import { trackPointer } from '../ui/minigame/pointer';
 import type { RawPointer } from '../ui/minigame/pointer';
@@ -976,8 +977,9 @@ function boardGamesSection(): HTMLElement {
     numberGuessing: { name: 'number guessing', start: gameStarter(GUESS_RULES), keys: '1-9, 0 for 10, the arrows' },
     mentalMath: { name: 'mental math', start: gameStarter(MATH_RULES), keys: 'the arrows' },
     cooking: {
-      name: 'cooking spaghetti',
-      start: (seed: number, now: number) => stageGame(COOKING_RULES, startCooking(seed, now, settingsOffers())),
+      name: 'cooking',
+      start: (seed: number, now: number) =>
+        stageGame(COOKING_RULES, startKitchen(seed, now, settingsOffers(), settings.craving)),
       keys: 'Enter, left and right',
     },
   };
@@ -991,6 +993,7 @@ function boardGamesSection(): HTMLElement {
   type GameId = keyof typeof GAMES;
   const settings = {
     game: 'rockPaperScissors' as GameId,
+    craving: 'burger' as Recipe | null,
     petType: 'regular' as PetType,
     mustache: false,
     ill: null as IllLook | null,
@@ -1054,10 +1057,12 @@ function boardGamesSection(): HTMLElement {
       const raw = { kind, id: e.pointerId, primary: e.isPrimary, button: e.button, buttons: e.buttons, x, y };
       const { held: now, input } = trackPointer(held, raw, layout);
       held = now;
-      if (!input || cancelled || input.kind === 'key') return;
-      if (input.kind !== 'down') return played(game.hold(layout, input, Date.now()));
-      canvas.setPointerCapture(e.pointerId);
-      played(game.tap(layout, input.x, input.y, Date.now()));
+      if (cancelled || input?.kind === 'key') return;
+      if (input?.kind === 'down') {
+        canvas.setPointerCapture(e.pointerId);
+        played(game.tap(layout, input.x, input.y, Date.now()));
+      } else if (input) played(game.hold(layout, input, Date.now()));
+      if (!cancelled && kind !== 'cancel') played(game.hover(layout, stagePixel(layout, x, y), Date.now()));
     };
     canvas.addEventListener('pointerdown', pointer('down'));
     canvas.addEventListener('pointermove', pointer('move'));
@@ -1163,6 +1168,17 @@ function boardGamesSection(): HTMLElement {
     ]),
     el('label', {}, ['seed', seedInput]),
     playButton,
+    el('label', {}, [
+      'cooking: craves',
+      select<string>(
+        ['none', ...RECIPES].map((r): [string, string] => [r, r]),
+        settings.craving ?? 'none',
+        (v) => {
+          settings.craving = v === 'none' ? null : (v as Recipe);
+          restart();
+        },
+      ),
+    ]),
     checkbox('cooking: adult prices', settings.adult, (v) => {
       settings.adult = v;
       restart();

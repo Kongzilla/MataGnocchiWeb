@@ -979,7 +979,7 @@ const body = (arms: Sprite, sink = 0): BodyPart[] => [
 
 /** A two-handed prop sits between the hands: 3 px right of the left hand's white, 2 px above it. */
 const HELD: Point = [3, -2];
-const held = (s: Sprite): PropPart[] => [{ layer: 'propFront', id: s.name, anchor: 'handL', offset: HELD }];
+export const held = (s: Sprite): PropPart[] => [{ layer: 'propFront', id: s.name, anchor: 'handL', offset: HELD }];
 const frames = (durationMs: number) => durationMs / FRAME_MS;
 
 /** Crumbs fall below the mouth once the meal is eaten. */
@@ -1028,7 +1028,7 @@ export function meal({ food, durationMs, crumbs, props, arms }: Meal): PoseFrame
   return out;
 }
 
-const twoHands = (raised: boolean) => (raised ? ARMS_RAISE : ARMS_HOLD);
+export const twoHands = (raised: boolean) => (raised ? ARMS_RAISE : ARMS_HOLD);
 
 export const BURGER_POSE: Animation = {
   name: 'pose.burger',

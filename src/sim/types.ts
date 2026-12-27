@@ -157,8 +157,13 @@ export const BOARD_GAMES = ['rockPaperScissors', 'ticTacToe', 'numberGuessing', 
 export type BoardGame = (typeof BOARD_GAMES)[number];
 
 /** What the pet can cook (5.3). */
-export const RECIPES = ['spaghetti'] as const;
+export const RECIPES = ['spaghetti', 'burger', 'friedRice'] as const;
 export type Recipe = (typeof RECIPES)[number];
+/** The dish the pet wants to be cooked (5.3). `metAt`: wall-clock ms at which it got it, null while it still wants it. */
+export interface Craving {
+  recipe: Recipe;
+  metAt: number | null;
+}
 /** How many of a recipe's three steps are cooked: each one ends on a plate the pet can eat. */
 export type CookedStep = 1 | 2 | 3;
 /** A cooked dish: the recipe, eaten after this step. */
@@ -265,6 +270,8 @@ export interface GameState {
   minigame: RunningMinigame | null;
   /** The board game the pet wants (5.6), or null: drawn at a start, kept on a cancel, cleared once completed. */
   wantedBoardGame: BoardGame | null;
+  /** The dish the pet wants, or the last one it wanted and got (5.3). Null: none yet, drawn at the next visit to the kitchen. */
+  craving: Craving | null;
   /**
    * What waits for the running action to end, or for the pet to wake up, the next one first (5.1): at
    * most `queueSlots`. Empty before the adult cake, and once dead or departed.

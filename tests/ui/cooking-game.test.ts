@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { eatCooked, plateOffers, startAction } from '../../src/sim';
-import type { CookedStep, GameState, SimEvent } from '../../src/sim';
-import { MINIGAME_IDLE_CANCEL_MS, QUEUE_CONFIRM_MS } from '../../src/ui/constants';
+import { RECIPES, cravedRecipe, eatCooked, plateOffers, startAction } from '../../src/sim';
+import type { CookedStep, GameState, Recipe, SimEvent } from '../../src/sim';
+import { MINIGAME_IDLE_CANCEL_MS, PAGE, QUEUE_CONFIRM_MS } from '../../src/ui/constants';
 import { itemView, itemViews } from '../../src/ui/menu';
 import { startRunning } from '../../src/ui/minigame/games';
 import { syncSession } from '../../src/ui/minigame/session';
@@ -17,8 +17,8 @@ import { layoutOf } from './stage';
 const WELL = { hunger: 1, happiness: 3, hygiene: 5, energy: 3, health: 4, money: 10 } as const;
 const UPRIGHT = layoutOf('upright');
 
-/** The kitchen, opened from the menu. */
-function cooking(s: GameState = pet('regular', WELL)) {
+/** The kitchen, opened from the menu: on its page, or with this recipe chosen. */
+function cooking(s: GameState = pet('regular', WELL), recipe: Recipe | null = 'spaghetti') {
   s.hatchAnimationPending = false;
   const h = harness(s);
   h.controller.update();
@@ -28,10 +28,20 @@ function cooking(s: GameState = pet('regular', WELL)) {
   if (!r?.ok) throw new Error('the kitchen did not open');
   const names = () => (h.controller.stageCommands(UPRIGHT) ?? []).map((c) => c.sprite.name);
   const key = (k: string) => h.controller.stageInput({ kind: 'key', key: k }, UPRIGHT);
+  if (recipe) {
+    // The first arrow shows the burger, in the middle.
+    key('ArrowLeft');
+    if (recipe !== 'burger') key(recipe === 'spaghetti' ? 'ArrowLeft' : 'ArrowRight');
+    key('Enter');
+    h.advance(PAGE.pickMs);
+    h.controller.update();
+  }
   /** With the keyboard, up to the first plate. */
   const toPlate = () => {
     for (let i = 0; i < 400 && !names().some((n) => n.startsWith('cooking.eat.')); i++) {
       key('Enter');
+      // What is rubbed takes the arrows.
+      key(i % 2 === 0 ? 'ArrowLeft' : 'ArrowRight');
       h.advance(100);
       h.controller.update();
     }
@@ -90,6 +100,31 @@ describe('the kitchen (9.8)', () => {
     expect(s.stats).toMatchObject({ hunger: 2.5, money: 9 });
   });
 
+  it.each(RECIPES)('the dish chosen on the page is the one eaten: %s', (recipe) => {
+    const { h, toPlate, chooseEat } = cooking(pet('regular', WELL), recipe);
+    toPlate();
+    chooseEat();
+    expect(h.controller.state.action).toMatchObject({ id: 'cookedMeal', dish: { recipe, step: 1 } });
+  });
+
+  it('the page shows what the pet craves, and the same after a while hidden', () => {
+    const { h, names } = cooking(pet('regular', WELL), null);
+    const craved = cravedRecipe(h.controller.state)!;
+    expect(RECIPES).toContain(craved);
+    expect(names()).toContain(`cooking.craving.${craved}`);
+    h.controller.setAway(true);
+    h.suspend(MINIGAME_IDLE_CANCEL_MS - 1000);
+    h.controller.setAway(false);
+    h.controller.update();
+    expect(names()).toContain(`cooking.craving.${craved}`);
+    expect(names().filter((n) => n.startsWith('cooking.page.'))).toHaveLength(3);
+    // Left alone on the page, the kitchen closes; the pet still wants the same.
+    h.advance(MINIGAME_IDLE_CANCEL_MS);
+    h.controller.update();
+    expect(h.controller.state.minigame).toBeNull();
+    expect(cravedRecipe(h.controller.state)).toBe(craved);
+  });
+
   it("the plate's bar shows the pet's own Hunger, up to its cap", () => {
     const bar = (s: GameState) => {
       const { names, toPlate } = cooking(s);
@@ -111,10 +146,12 @@ describe('the kitchen (9.8)', () => {
   });
 
   it('Back, Escape and 3 min without an input cancel it', () => {
-    for (const key of ['Escape', 'Backspace']) {
-      const { h, key: press } = cooking();
-      press(key);
-      expect(h.controller.state).toMatchObject({ minigame: null, action: null, cooldownUntil: {} });
+    for (const recipe of [null, ...RECIPES]) {
+      for (const key of ['Escape', 'Backspace']) {
+        const { h, key: press } = cooking(pet('regular', WELL), recipe);
+        press(key);
+        expect(h.controller.state).toMatchObject({ minigame: null, action: null, cooldownUntil: {} });
+      }
     }
     const { h } = cooking();
     h.advance(MINIGAME_IDLE_CANCEL_MS);
@@ -182,7 +219,7 @@ describe('the page hidden while cooking (9.8)', () => {
   });
 
   it('it is worth coming back to until the 3 min are over', () => {
-    const { h } = cooking();
+    const { h } = cooking(undefined, null);
     h.controller.setAway(true);
     h.suspend(MINIGAME_IDLE_CANCEL_MS - 1);
     expect(h.controller.minigameGoesOn()).toBe(true);

@@ -111,5 +111,13 @@ Milestone 9, part 2 (the outings) is done on branch `milestone-9-outings`: from 
 - A hidden page no longer cancels a minigame, board games included: it waits 3 min for the player, like a visible one.
 - The kitchen is more realistic than the rest of the game: sprites can carry their own shaded colors, only there. Backspace leaves every minigame.
 
+## Milestone 12, part 2
+- Milestone 12, part 2 (the other recipes) is done on branch `milestone-12-recipes`: the kitchen opens on a page of three recipes, equal in what they give and cost: spaghetti, a burger (19 gestures) and fried rice (21).
+- The pet craves one of the three dishes, shown in a thought and at the front of the page. Cooked to step 3 and eaten, it gives +0.5 Happiness, and the next craving comes 6 h later (save v35).
+- New gestures: chopping with a knife that follows the pointer, flipping the steak, lines of ketchup and mustard drawn by hand, washing and draining the rice, tossing the wok for as long as the player likes.
+- A surprise for each new recipe: the tomato rolls off the board, the wok flames up.
+- The spaghetti goes from 15 to 18 gestures, too easy beside the others: the pasta is stirred, then drained, and the sauce is salted.
+- The spoon and the spatula are taken anywhere on what they stir in.
+
 ## Next
-Next: milestone 12, part 2 (the burger, the fried rice, the recipe page, the craving), then milestone 13 (notifications) (`new-features.md`).
+Next: milestone 13 (notifications) (`new-features.md`).

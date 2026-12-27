@@ -1,6 +1,6 @@
 # New features: agreed design and roadmap
 
-Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 11 and part 1 of milestone 12 are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
+Agreed with the user on 2026-12-18, after a full review against the spec as of balance update 12. Milestones 6 to 12 are built; nothing else here is in the game yet. Milestone 13 was added on 2026-12-19.
 
 **How to use this file**
 - `docs/spec/` stays the source of truth for what the game does. When a milestone below is built, its rules move into the spec, with the code and the tests, and its section here is deleted.
@@ -24,40 +24,10 @@ Agreed with the user on 2026-12-18, after a full review against the spec as of b
 | 11, part 1 (done) | The shared minigame code, the Board games item, rock paper scissors (spec 4.3, 4.7, 5.1, 5.2, 5.6, 6, 9.1, 9.3, 9.8) | First minigame: it pays for the shared code. Rock paper scissors reuses the existing faces |
 | 11, part 2 (done) | Tic tac toe, number guessing, mental math (spec 5.6, 9.8) | The pet's choice then covers all four games |
 | 12, part 1 (done) | The kitchen, its gestures, the plates and spaghetti (spec 5.1, 5.3, 7.1, 9.3, 9.8) | It pays for the shared code and the style |
-| 12, part 2 | The burger, the fried rice, the recipe page and the craving | The most new art |
+| 12, part 2 (done) | The burger, the fried rice, the recipe page and the craving (spec 5.3, 9.8) | The most new art |
 | 13 | Notifications | Needs the installed app (6) and a small server. Independent of 7 to 12, so it can move earlier |
 
 Each milestone, or part of one, gets its own branch, its own plan and its own pull request.
-
----
-
-## Milestone 12, part 2: cooking, the other recipes
-
-Agreed with the user on 2026-12-26. Part 1 is in the spec (5.3, 9.8), with its art in `sprites/cooking.md` and its code in `ui.md` (Minigames): what holds for the spaghetti holds for every recipe, and isn't repeated here.
-
-### Decided: the rules
-- **The recipe page:** Cooking opens on it, and the player picks one of three recipes. On a keyboard, the arrows choose.
-- **The three recipes are equal:** the same plates, prices, Hunger, eating times and finished-recipe effects (spec 5.3).
-- **The craving:** a thought bubble on the recipe page shows the dish the pet wants, drawn at random. Finishing that recipe gives +0.5 Happiness (a normal gain: the types' caps apply). The next craving comes 6 h later.
-
-### Decided: the recipes
-T: tap, D: drag onto a target, R: rub back and forth. **×2** and **×3** are that many gestures. The spaghetti has 15.
-
-| Step | Burger (15) | Fried rice (14) |
-|---|---|---|
-| 1 | Stove (T), steak in the pan (D), 2 s, sauce on the bun (D), steak on the bun (D) | Water in the rice cooker (D), rice (D), button (T), 2 s |
-| 2 | Tomato on the board (D), chop (T ×2), cheese (D), tomato (D) | Stove under the wok (T), oil (D), eggs (D), stir (R), the rice in the wok (D), stir (R) |
-| 3 | Lettuce on the board (D), chop (T ×3), lettuce (D), sauce (D) | Carrots and peas (D), stir (R), chop the scallions (T ×2), serve (D) |
-
-- **A free moment in each recipe,** only for the look and never saved, like the parmesan: the burger's sauce line drawn with a finger, the wok tossed.
-- **Surprises,** 40% each: the recipe's own (the tomato rolls away: tap it; the wok flames up: drag the lid on), and the pet's bite, as in the spaghetti.
-- One more command word: CHOP!.
-
-### Decided: the look
-- **The burger's** draft is approved, on a plate.
-- **The fried rice** has carrot cubes, peas and omelette flakes spread up to the edge and a small, uneven handful of scallions on top, in a white bowl with a blue traditional Chinese pattern.
-- **The knife** is a chef's knife, lying on the board with its handle towards us, its point away and its cutting edge on the left.
-- Everything else follows the kitchen of part 1. The dishes the pet eats on the normal screen keep the style of the other meals.
 
 ---
 

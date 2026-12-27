@@ -131,6 +131,7 @@ function freshLife(petType: PetType, look: Look, now: number): LifeFields {
     action: null,
     minigame: null,
     wantedBoardGame: null,
+    craving: null,
     queue: [],
     cooldownUntil: {},
     cakeBonusAt: null,

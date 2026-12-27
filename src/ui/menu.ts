@@ -111,7 +111,11 @@ export const ACTION_ICONS: Readonly<Record<ChoiceId, string>> = {
   spa: 'icon.item.spa',
 };
 
-const RECIPE_LABELS: Readonly<Record<Recipe, string>> = { spaghetti: 'Spaghetti' };
+const RECIPE_LABELS: Readonly<Record<Recipe, string>> = {
+  spaghetti: 'Spaghetti',
+  burger: 'Burger',
+  friedRice: 'Fried rice',
+};
 
 /** The name and the icon of what the pet is doing: its dish, under the icon of cooking, when it eats one (5.3). */
 export function runningAction({ id, dish }: ActiveAction): { label: string; icon: string } {

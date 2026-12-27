@@ -22,6 +22,7 @@ import {
   MINUTE_MS,
   PET_TYPES,
   POWER_NAP,
+  RECIPES,
   SALAD_HEALTH_BONUS,
   STAT_MAX,
   STAT_STEP,
@@ -32,11 +33,13 @@ import {
   ageYears,
   bonusReadyAt,
   busyInfo,
+  cravedRecipe,
   lookStage,
   queueSlots,
   createGame,
   debugCure,
   debugWantBoardGame,
+  debugWantRecipe,
   debugFallIll,
   debugSneeze,
   debugNewEgg,
@@ -60,6 +63,7 @@ import type {
   IllnessStat,
   PetType,
   MinigameId,
+  Recipe,
   RefusalReason,
   SimEvent,
   Stats,
@@ -575,9 +579,23 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
       refresh();
     }),
   );
+  const recipeSelect = el(
+    'select',
+    {},
+    RECIPES.map((r) => el('option', { value: r, textContent: r })),
+  );
+  // The dish the pet craves (5.3): '' lets the next visit to the kitchen draw one. It follows the state too.
+  const cravingSelect = el('select', {}, [
+    el('option', { value: '', textContent: 'none' }),
+    ...RECIPES.map((r) => el('option', { value: r, textContent: r })),
+  ]);
+  cravingSelect.addEventListener('change', () => {
+    const recipe = (cravingSelect.value || null) as Recipe | null;
+    debugChange(`craves ${recipe ?? 'nothing yet'}`, (s, now) => debugWantRecipe(s, now, recipe));
+  });
   const eatButtons = ([1, 2, 3] as const).map((step) =>
     button(`Eat plate ${step}`, () => {
-      controller.eatDish({ recipe: 'spaghetti', step }, 'debug');
+      controller.eatDish({ recipe: recipeSelect.value as Recipe, step }, 'debug');
       refresh();
     }),
   );
@@ -586,6 +604,8 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
   function showMinigame(): void {
     const wanted = controller.state.wantedBoardGame ?? '';
     if (nextGameSelect.value !== wanted) nextGameSelect.value = wanted;
+    const craved = cravedRecipe(controller.state) ?? '';
+    if (cravingSelect.value !== craved) cravingSelect.value = craved;
     const solution = controller.gameSolution();
     const running = controller.state.minigame?.id;
     for (const b of endButtons) b.disabled = running !== 'boardGames';
@@ -641,7 +661,7 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     row(`Look (${AGE_STEP_YEARS[0]}+)`, hairSelect, el('label', {}, [mustacheInput, 'mustache']), setLookButton),
     row('Illness', illnessSelect, fallIllButton, sneezeButton, healthyButton),
     row('Minigame', el('label', {}, ['Next game ', nextGameSelect]), ...endButtons),
-    row('Cooking', ...eatButtons),
+    row('Cooking', el('label', {}, ['Craves ', cravingSelect]), recipeSelect, ...eatButtons),
     row('', el('label', {}, [solutionInput, 'Show the solution']), solutionText),
     row('Player', awayButton),
     row('Theme', themeSelect),

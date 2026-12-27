@@ -4,7 +4,7 @@ import { resolveColor } from '../../render/palette';
 import type { GameController, StageInput } from '../controller';
 import { trackPointer } from '../minigame/pointer';
 import type { RawPointer } from '../minigame/pointer';
-import { NOTHING_AROUND, placeStage, toStage } from '../minigame/stage';
+import { NOTHING_AROUND, placeStage, stagePixel, toStage } from '../minigame/stage';
 import { MinigameHistory } from './minigameHistory';
 
 // DOM glue of the minigames (spec 9.8): the full-screen stage, its pointer and keys, and the back gesture.
@@ -139,10 +139,13 @@ export function mountMinigame(root: HTMLElement, controller: GameController, cha
     const raw = { kind, id: e.pointerId, primary: e.isPrimary, button: e.button, buttons: e.buttons, x, y };
     const next = trackPointer(held, raw, place.layout);
     held = next.held;
-    if (!next.input) return;
-    // Its moves and its release come here even outside the stage.
-    if (kind === 'down') touch.setPointerCapture(e.pointerId);
-    input(next.input);
+    if (next.input) {
+      // Its moves and its release come here even outside the stage.
+      if (kind === 'down') touch.setPointerCapture(e.pointerId);
+      input(next.input);
+    }
+    // After the input: what was just put on the board waits for the knife. A finger that is lifted leaves it there.
+    if (kind !== 'cancel' && e.isPrimary) controller.stageHover(stagePixel(place.layout, x, y), place.layout);
   };
   touch.addEventListener('pointerdown', pointer('down'));
   touch.addEventListener('pointermove', pointer('move'));
@@ -150,8 +153,9 @@ export function mountMinigame(root: HTMLElement, controller: GameController, cha
   // The browser took the gesture, or something else took the pointer. After a release too, where it says nothing.
   touch.addEventListener('pointercancel', pointer('cancel'));
   touch.addEventListener('lostpointercapture', pointer('cancel'));
-  touch.addEventListener('pointerleave', () => {
+  touch.addEventListener('pointerleave', (e) => {
     mouse = null;
+    if (e.pointerType === 'mouse') controller.stageHover(null, place.layout);
   });
   // A tap on the Back button hides the stage before the finger is up: without this, the browser would then
   // send the tap's click to the game's button under it.

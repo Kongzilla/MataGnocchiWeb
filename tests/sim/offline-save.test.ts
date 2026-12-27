@@ -3,6 +3,7 @@ import {
   ADULT_FROM_AGE,
   BOARD_GAMES,
   MINUTE_MS,
+  RECIPES,
   SAVE_VERSION,
   actionStatus,
   advanceTo,
@@ -477,7 +478,7 @@ describe('Save / load', () => {
     // next save is the current version.
     expect(actionStatus(s, s.lastSeenAt, 'busking')).toEqual({ kind: 'refused', reason: 'too-dirty' });
     expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(34);
+    expect(SAVE_VERSION).toBe(35);
   });
 
   it('migrates a version 3 save (before balance update 2): timer progress × 3', () => {
@@ -647,6 +648,7 @@ describe('Save / load', () => {
       sneezing: null,
       minigame: null,
       wantedBoardGame: null,
+      craving: null,
     });
 
     // The kept timers keep their progress, at the new periods: the happiness decay at Hunger 0 and
@@ -1111,6 +1113,42 @@ describe('Save / load', () => {
       expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
     }
     expect(reading.action).toMatchObject({ id: 'reading', dish: null });
+  });
+
+  it('migrates a version 34 save (before the craving): none yet, and a dish being eaten goes on', () => {
+    const idle = adult('regular', { hunger: 4, happiness: 3, energy: 3, hygiene: 3 });
+    const eating = adult('regular', { hunger: 1, happiness: 3, energy: 3, hygiene: 3, money: 5 });
+    startAction(eating, eating.lastSeenAt, 'cooking');
+    eatCooked(eating, eating.lastSeenAt, eating.minigame!.startedAt, { recipe: 'spaghetti', step: 3 });
+    for (const before of [idle, eating]) {
+      const file = JSON.parse(serialize(before));
+      delete file.state.craving;
+      expect(deserialize(JSON.stringify(file))).toBeNull(); // required in the current version
+      const s = deserialize(JSON.stringify({ ...file, version: 34 }))!;
+      expect(s).toEqual({ ...before, craving: null });
+      expect(JSON.parse(serialize(s)).version).toBe(SAVE_VERSION);
+    }
+    expect(SAVE_VERSION).toBe(35);
+  });
+
+  it('keeps a craving, met or not, and rejects one for no real dish or met at no real time', () => {
+    const load = (craving: unknown) => {
+      const file = JSON.parse(serialize(newborn()));
+      file.state.craving = craving;
+      return deserialize(JSON.stringify(file));
+    };
+    for (const recipe of RECIPES) {
+      for (const metAt of [null, T0]) expect(load({ recipe, metAt })!.craving).toEqual({ recipe, metAt });
+    }
+    expect(load(null)!.craving).toBeNull();
+    for (const bad of [
+      'burger',
+      { recipe: 'pizza', metAt: null },
+      { recipe: 'burger' },
+      { recipe: 'burger', metAt: 'now' },
+    ]) {
+      expect(load(bad), JSON.stringify(bad)).toBeNull();
+    }
   });
 
   it.each([1, 2, 3] as const)('keeps the kitchen, a dish being eaten and its step (%i)', (step) => {
@@ -1590,6 +1628,7 @@ function fromV6<
   sneezing: null;
   minigame: null;
   wantedBoardGame: null;
+  craving: null;
 } {
   return {
     ...state,
@@ -1612,6 +1651,7 @@ function fromV6<
     sneezing: null, // v29 → v30: not catching anything
     minigame: null, // v31 → v32: no game running
     wantedBoardGame: null, // v31 → v32: none wanted
+    craving: null, // v34 → v35: none yet
   };
 }
 

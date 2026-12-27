@@ -1,9 +1,10 @@
-import type { CookedStep, PlateOffer } from '../../src/sim';
-import { KITCHEN_LAYOUT, KITCHEN_SIZES } from '../../src/ui/constants';
-import { cookView, startCooking, tasksOf } from '../../src/ui/minigame/cooking';
+import type { CookedStep, PlateOffer, Recipe } from '../../src/sim';
+import { DISH_SIZES, KITCHEN_LAYOUT, KITCHEN_SIZES, SAUCE, SERVE_SIZES } from '../../src/ui/constants';
+import { cookView, settle, startCooking, tasksOf } from '../../src/ui/minigame/cooking';
 import type { CookPlay } from '../../src/ui/minigame/cooking';
-import { kitchenHold, kitchenTap } from '../../src/ui/minigame/kitchenHands';
-import type { KitchenItem } from '../../src/ui/minigame/recipes';
+import { itemAt, kitchenHold, kitchenTap, petEatsAt, sinkAt } from '../../src/ui/minigame/kitchenHands';
+import { RECIPE_STEPS } from '../../src/ui/minigame/recipes';
+import type { KitchenItem, Target } from '../../src/ui/minigame/recipes';
 import { layoutOf } from './stage';
 
 // A player in the kitchen (milestone 12), for the tests: the gestures, and cooking up to a moment.
@@ -20,35 +21,45 @@ export const ADULT = offers(1, 2, 3).map((o) => (o.step === 2 ? { ...o, hunger: 
 export const UP = layoutOf('upright');
 
 /** A seed whose surprises are these. */
-export function seedWith(boilOver: boolean, bite: CookedStep | null): number {
+export function seedWith(own: boolean, bite: CookedStep | null): number {
   for (let seed = 1; seed < 5000; seed++) {
-    const { surprises } = startCooking(seed, 0, YOUNG);
-    if (surprises.boilOver === boilOver && surprises.bite === bite) return seed;
+    const { surprises } = startCooking(seed, 0, YOUNG, 'spaghetti');
+    if (surprises.own === own && surprises.bite === bite) return seed;
   }
   throw new Error('no such seed');
 }
 export const CALM = seedWith(false, null);
+/** Every recipe the kitchen can cook. */
+export const COOKABLE = Object.keys(RECIPE_STEPS) as Recipe[];
+export const cook = (recipe: Recipe, seed = CALM, plates = YOUNG) => startCooking(seed, 0, plates, recipe);
 
 export type At = readonly [number, number];
 export const middle = (item: KitchenItem, o = UP): At => {
-  const [x, y] = KITCHEN_LAYOUT[o.orientation].items[item];
+  const place = KITCHEN_LAYOUT[o.orientation];
+  const [x, y] = place.items[item];
   const [w, h] = KITCHEN_SIZES[item];
   return [x + Math.floor(w / 2), y + Math.floor(h / 2)];
 };
-/** The middle of what waits: the can stands over the pan once it has been put there. */
+/** The middle of what waits, where it is now: over the pan, on the board, rolling. */
 export const waiting = (play: CookPlay, t: number, o = UP): At => {
-  const { waits, phase } = cookView(play, t);
+  const { waits } = cookView(play, t);
   if (waits === null || waits === 'pet' || waits === 'eat') throw new Error(`no item waits, but ${waits}`);
-  if (waits !== 'can' || phase === 'plate') return middle(waits, o);
-  const [x, y] = KITCHEN_LAYOUT[o.orientation].overPan;
-  return [x + KITCHEN_SIZES.can[0] / 2, y + KITCHEN_SIZES.can[1] / 2];
+  const [x, y] = itemAt(play, waits, o.orientation, t);
+  const [w, h] = KITCHEN_SIZES[waits];
+  return [x + Math.floor(w / 2), y + Math.floor(h / 2)];
 };
-export const target = (onto: 'pot' | 'pan' | 'plate', step: CookedStep, o = UP): At => {
+/** Where a drag ends, and its size. */
+export function targetBox(onto: Target, o = UP, recipe: Recipe = 'spaghetti'): [At, At] {
   const place = KITCHEN_LAYOUT[o.orientation];
-  const [[x, y], [w, h]] =
-    onto !== 'plate'
-      ? [place.items[onto], KITCHEN_SIZES[onto]]
-      : [step === 3 ? place.plate : place.serve, KITCHEN_SIZES.plate];
+  if (onto === 'serve') return [place.dishes[recipe].serve, SERVE_SIZES[recipe]];
+  if (onto === 'dish') return [place.dishes[recipe].dish, DISH_SIZES[recipe]];
+  if (onto === 'board') return [place.board, place.boardSize];
+  if (onto === 'sink') return [sinkAt(recipe, o.orientation), KITCHEN_SIZES.sink];
+  if (onto === 'bun' || onto === 'cooker') return [place[onto], KITCHEN_SIZES[onto]];
+  return [place.items[onto], KITCHEN_SIZES[onto]];
+}
+export const target = (onto: Target, o = UP, recipe: Recipe = 'spaghetti'): At => {
+  const [[x, y], [w, h]] = targetBox(onto, o, recipe);
   return [x + w / 2, y + h / 2];
 };
 
@@ -84,6 +95,29 @@ export function grate(play: CookPlay, strokes: number, t: number, o = UP): CookP
   return p.hold ? up(p, on(strokes % 2 === 0 ? 0 : 12), t, o) : p;
 }
 
+/** Draws a line of the sauce that waits across the bottom bun or the lettuce, `far` px long, and lets it go. */
+export function squeeze(play: CookPlay, far: number, t: number, o = UP): CookPlay {
+  const place = KITCHEN_LAYOUT[o.orientation];
+  const [on, [x, y]] =
+    cookView(play, t).step === 1 ? (['bun', place.bun] as const) : (['lettuce', place.dishes.burger.dish] as const);
+  const { middle: mid, radii } = SAUCE.ovals[on];
+  const along = (dx: number): At => [x + mid[0] - radii[0] + 5 + dx, y + mid[1]];
+  let p = move(down(play, waiting(play, t, o), t, o), along(0), t, o);
+  for (let dx = 2; dx <= far; dx += 2) p = move(p, along(dx), t, o);
+  return up(p, along(far), t, o);
+}
+
+/** Takes the wok, tosses `times` times, 600 ms apart from `t` on, and lets it go if it still can. */
+export function shake(play: CookPlay, times: number, t: number, o = UP): CookPlay {
+  const [x, y] = waiting(play, t, o);
+  let p = down(play, [x, y], t, o);
+  for (let i = 0; i < times; i++) {
+    const at = t + 600 * i;
+    p = move(move(p, [x, y], at + 1, o), [x, y - 12], at + 50, o);
+  }
+  return p.hold ? up(p, [x, y - 12], t + 600 * times, o) : p;
+}
+
 /** The first moment from `t` on when something waits for the player. */
 export function ready(play: CookPlay, t: number): number {
   for (let at = t; at < t + 20_000; at += 50) if (cookView(play, at).waits) return at;
@@ -93,21 +127,19 @@ export function ready(play: CookPlay, t: number): number {
 export function gesture(play: CookPlay, t: number, o = UP): CookPlay {
   const { waits, step, task, phase } = cookView(play, t);
   if (waits === null) throw new Error('nothing waits');
-  const place = KITCHEN_LAYOUT[o.orientation];
+  const place = KITCHEN_LAYOUT[o.orientation].dishes[play.recipe];
   if (waits === 'eat') return tap(play, [place.eatAlone[0] + 5, place.eatAlone[1] + 5], t, o);
-  if (waits === 'pet') return tap(play, [place.petEats[0], place.petEats[1] - 15], t, o);
-  const now = phase === 'plate' ? tasksOf((step + 1) as CookedStep)[0]! : tasksOf(step)[task]!;
-  if (now.kind === 'drag') {
-    return drag(
-      play,
-      middle(waits, o),
-      target(now.onto, phase === 'plate' ? ((step + 1) as CookedStep) : step, o),
-      t,
-      o,
-    );
+  if (waits === 'pet') {
+    const [x, y] = petEatsAt(settle(play, t), o.orientation);
+    return tap(play, [x, y - 15], t, o);
   }
+  const now =
+    phase === 'plate' ? tasksOf(play.recipe, (step + 1) as CookedStep)[0]! : tasksOf(play.recipe, step)[task]!;
+  if (waits === 'mustard' || waits === 'ketchup') return squeeze(play, 20, t, o);
+  if (now.kind === 'toss') return shake(play, now.times, t, o);
+  if (now.kind === 'drag') return drag(play, waiting(play, t, o), target(now.onto, o, play.recipe), t, o);
   if (waits === 'parmesan') return grate(play, now.kind === 'rub' ? now.strokes : 0, t, o);
-  if (now.kind === 'rub') return rub(play, middle(waits, o), now.strokes, t, o);
+  if (now.kind === 'rub') return rub(play, waiting(play, t, o), now.strokes, t, o);
   return tap(play, waiting(play, t, o), t, o);
 }
 /** Plays on until `stop`, and how many gestures it took. */
@@ -122,6 +154,11 @@ export function cookUntil(play: CookPlay, stop: (p: CookPlay, t: number) => bool
   }
   throw new Error('never got there');
 }
+/** The spoon waits: in the pot at step 1, in the pan at step 2. */
+export const atSpoon = (step: CookedStep) => (p: CookPlay, t: number) => {
+  const v = cookView(p, t);
+  return v.waits === 'spoon' && v.step === step;
+};
 export const atPlate = (step: CookedStep) => (p: CookPlay, t: number) => {
   const v = cookView(p, t);
   return v.phase === 'plate' && v.step === step;

@@ -410,6 +410,8 @@ export const COOKING = {
   ],
   finishedStep: 3,
   finishedEnergy: -0.5,
+  /** The dish the pet craves, finished; the next craving comes `everyMs` after the end of that meal. */
+  craving: { happiness: 0.5, everyMs: 6 * HOUR_MS },
 } as const;
 /**
  * The board games (5.6): no duration, a minigame lasts as long as the player plays. A success adds
