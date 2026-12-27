@@ -122,6 +122,38 @@ describe('the side view (7.1)', () => {
   });
 });
 
+describe('the side smile (7.1)', () => {
+  const last = (row: string) => row.lastIndexOf('k');
+
+  it('its end joins the front edge, in every pose seen from the side', () => {
+    let seen = 0;
+    for (const { frames } of ALL_ANIMATIONS)
+      for (const frame of frames) {
+        if (frame.view !== 'side') continue;
+        // The trunk and the mouth as they are drawn, before the pose turns (bench press) or flips (walking left).
+        const cmds = draw(look({ statuses: { ...look().statuses, happy: true } }), {
+          ...frame,
+          turn: undefined,
+          flip: false,
+        });
+        const smile = cmds.find((c) => c.sprite.name === 'mouth.smile.side');
+        const trunk = cmds.find((c) => c.sprite.name.startsWith('gnocchi.side.trunk'));
+        if (!smile || !trunk) continue;
+        seen += 1;
+        const edge = trunk.x + last(trunk.sprite.rows[smile.y - trunk.y]!);
+        expect(smile.x + last(smile.sprite.rows[0]!)).toBe(edge);
+      }
+    expect(seen).toBeGreaterThan(10);
+  });
+
+  it('the plain mouth stays 2 px from it', () => {
+    const cmds = draw(look(), WALK_POSE.frames[1]!);
+    const trunk = cmds.find((c) => c.sprite.name === 'gnocchi.side.trunk')!;
+    const mouth = cmds.find((c) => c.sprite.name === 'mouth.neutral.side')!;
+    expect(trunk.x + last(trunk.sprite.rows[mouth.y - trunk.y]!) - (mouth.x + 1)).toBe(2);
+  });
+});
+
 describe('the walk (5.6)', () => {
   const frames = WALK_POSE.frames;
   const legs = (f: PoseFrame) => f.body[0]!.id;
