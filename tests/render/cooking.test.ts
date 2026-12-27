@@ -4,7 +4,7 @@ import { hexToRgba } from '../../src/render/palette';
 import { spriteColor, validateSprite } from '../../src/render/sprite';
 import type { Sprite } from '../../src/render/sprite';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
-import { KITCHEN_LAYOUT, KITCHEN_SIZES, STAGE_SIZE } from '../../src/ui/constants';
+import { DISH_SIZES, KITCHEN_LAYOUT, KITCHEN_SIZES, STAGE_SIZE } from '../../src/ui/constants';
 
 // The kitchen's sprites (milestone 12): their sizes, which the layout relies on, and the pet's poses.
 
@@ -32,12 +32,13 @@ describe('the sprites of the kitchen', () => {
       ['basil', ['basil']],
       ['oil', ['oil']],
       ['leaf', ['leaf.1', 'leaf.2', 'leaf.3']],
-      ['plate', ['plate.empty', 'plate.pasta', 'plate.sauce', 'shine', 'shine.top']],
       ['bar', ['bar']],
       ['clock', ['clock']],
       ['eat', ['eat.1', 'eat.2', 'eat.3']],
     ];
     for (const [key, sprites] of ids) for (const id of sprites) expect(size(id), id).toEqual([...KITCHEN_SIZES[key]]);
+    for (const id of ['plate.empty', 'plate.pasta', 'plate.sauce', 'shine', 'shine.top'])
+      expect(size(id), id).toEqual([...DISH_SIZES.spaghetti]);
   });
 
   it('the stove, the pot, the pan and the plate have a picture for each state', () => {

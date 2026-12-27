@@ -1,10 +1,10 @@
 import { randomInt } from '../../sim';
-import type { CookedStep, PlateOffer, RngHolder } from '../../sim';
+import type { CookedStep, PlateOffer, Recipe, RngHolder } from '../../sim';
 import { COOK, STAGE_BLINK_MS } from '../constants';
 import type { Hold, Rub, SlideBack } from './gestures';
 import { backKey, isEnter } from './keyboard';
 import type { KeyboardPlace } from './keyboard';
-import { SPAGHETTI } from './recipes';
+import { RECIPE_STEPS } from './recipes';
 import type { CookWord, KitchenItem, Task } from './recipes';
 
 // Cooking (spec 5.3, 9.8): where the player is in the recipe, what each gesture does, the
@@ -13,6 +13,9 @@ import type { CookWord, KitchenItem, Task } from './recipes';
 
 /** The keyboard at a plate: `cursor` 1 is Eat, anything else the next item. */
 export interface CookPlay extends KeyboardPlace {
+  recipe: Recipe;
+  /** It is the dish the pet craves. */
+  craved: boolean;
   /** What each plate gives and costs: read once, at the start, since nothing else can change them meanwhile. */
   offers: readonly PlateOffer[];
   /** `own`: the recipe's own surprise comes. `bite`: the plate the pet takes a bite from. */
@@ -66,13 +69,21 @@ export interface CookView {
   keyboard: 'item' | 'eat' | 'back';
 }
 
-export function startCooking(seed: number, realNow: number, offers: readonly PlateOffer[]): CookPlay {
+export function startCooking(
+  seed: number,
+  realNow: number,
+  offers: readonly PlateOffer[],
+  recipe: Recipe,
+  craved = false,
+): CookPlay {
   // Always three draws, in this order, so that one surprise never changes the other.
   const h: RngHolder = { rng: seed >>> 0 };
   const own = randomInt(h, 0, 99) < COOK.surpriseChance;
   const bites = randomInt(h, 0, 99) < COOK.surpriseChance;
   const plate = randomInt(h, 1, 3) as CookedStep;
   return {
+    recipe,
+    craved,
     offers,
     surprises: { own, bite: bites ? plate : null },
     phase: 'cook',
@@ -89,12 +100,12 @@ export function startCooking(seed: number, realNow: number, offers: readonly Pla
   };
 }
 
-export const tasksOf = (step: CookedStep): readonly Task[] => SPAGHETTI.steps[step - 1]!;
+export const tasksOf = (recipe: Recipe, step: CookedStep): readonly Task[] => RECIPE_STEPS[recipe][step - 1]!;
 
 /** The task the player is at; at a plate, the first of the next step (null: there is nothing to go on with). */
 export function taskNow(play: CookPlay): Task | null {
-  if (play.phase === 'cook') return tasksOf(play.step)[play.task]!;
-  return play.phase === 'plate' && canGoOn(play) ? tasksOf((play.step + 1) as CookedStep)[0]! : null;
+  if (play.phase === 'cook') return tasksOf(play.recipe, play.step)[play.task]!;
+  return play.phase === 'plate' && canGoOn(play) ? tasksOf(play.recipe, (play.step + 1) as CookedStep)[0]! : null;
 }
 
 function canGoOn({ offers, step }: CookPlay): boolean {
@@ -106,14 +117,14 @@ const isSkipped = (p: CookPlay, task: Task | undefined) => task?.surprise === tr
 
 /** This task of the step is over. Always, once the step is. */
 export function isDone(p: CookPlay, id: string): boolean {
-  const at = tasksOf(p.step).findIndex((task) => task.id === id);
+  const at = tasksOf(p.recipe, p.step).findIndex((task) => task.id === id);
   if (at < 0) throw new Error(`No task ${id} in step ${p.step}`);
   return p.phase !== 'cook' || p.task > at;
 }
 
 /** The task played before the one the player is at. */
 function lastTask(p: CookPlay): Task | undefined {
-  const tasks = tasksOf(p.step);
+  const tasks = tasksOf(p.recipe, p.step);
   let at = (p.phase === 'cook' ? p.task : tasks.length) - 1;
   while (isSkipped(p, tasks[at])) at--;
   return tasks[at];
@@ -121,7 +132,7 @@ function lastTask(p: CookPlay): Task | undefined {
 
 /** The task is over at `since`: the next one, or the end of the step. */
 function goOn(p: CookPlay, since: number): CookPlay {
-  const tasks = tasksOf(p.step);
+  const tasks = tasksOf(p.recipe, p.step);
   let task = p.task + 1;
   while (isSkipped(p, tasks[task])) task++;
   if (task < tasks.length) return { ...p, task, count: 0, since };

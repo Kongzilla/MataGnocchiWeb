@@ -25,5 +25,5 @@ export function startGame(game: BoardGame, seed: number, realNow: number): Stage
 /** The minigame the pet is in: its board game, or the kitchen, whose plates depend on the pet's age and money (5.3). */
 export function startRunning(s: GameState, { game, seed }: RunningMinigame, realNow: number): StageGame {
   if (game !== null) return startGame(game, seed, realNow);
-  return stageGame(COOKING_RULES, startCooking(seed, realNow, plateOffers(s)));
+  return stageGame(COOKING_RULES, startCooking(seed, realNow, plateOffers(s), 'spaghetti'));
 }

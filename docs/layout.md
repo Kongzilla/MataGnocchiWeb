@@ -68,7 +68,9 @@ The main UI (spec 9). Pure modules (no DOM, no clock), type-checked by `tsconfig
   - `recipes.ts`: the recipes as data: the gestures of each step
   - `cooking.ts`: cooking's rules: `startCooking`, `cookView` (what shows at a real time), `act`, `stroke`, `cookKey`, the two surprises, `plateBar`
   - `kitchenHands.ts`: what the pointer hits, takes, drops and rubs in the kitchen
-  - `kitchenScene.ts`: `kitchenCommands` (the whole kitchen, back to front), `COOKING_RULES`
+  - `kitchenScene.ts`: `kitchenCommands` (the whole kitchen, back to front: the room, the pet, the recipe's picture, the bar, Eat, the word), `COOKING_RULES`
+  - `kitchenBench.ts`: `bench`: what the recipes' pictures share (shadows, what blinks, the hand, pouring, the stove); `RecipeScene`
+  - `spaghettiScene.ts`: the picture of the spaghetti, step by step, and its plate
   - `game.ts`: what every minigame is: its pure rules (`GameRules`) and a game being played (`StageGame`), all the session and the controller know
   - `games.ts`: `startGame`: which rules each board game has; `startRunning`: the running minigame, the kitchen included
   - `stageScene.ts`: what every game's scene shares: the room and the pet behind, the discs, the word and the Back button in front, `hitsBack`

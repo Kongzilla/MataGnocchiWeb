@@ -1,0 +1,159 @@
+import { FRAME_MS } from '../../render/constants';
+import type { Recolor } from '../../render/palette';
+import { haloOf } from '../../render/sprite';
+import type { Point } from '../../render/sprite';
+import { KITCHEN_LAYOUT } from '../constants';
+import type { DishPlaces, Orientation } from '../constants';
+import type { ScreenCommand } from '../scene';
+import type { CookPlay, CookView } from './cooking';
+import { isDone, taskNow } from './cooking';
+import type { StageDraw } from './game';
+import { slideAt } from './gestures';
+import type { Hold } from './gestures';
+import { inHandAt } from './kitchenHands';
+import type { KitchenItem } from './recipes';
+import { placer, stageSprite } from './stageScene';
+
+// What the pictures of the three recipes share (milestone 12): placing things on the worktop with their shadows, what
+// blinks, what is in the hand or slides back, what pours, the stove. Pure, like the whole kitchen.
+
+/** What waits for the player blinks, like in the board games: a yellow line around it, under it. */
+export const halo = ({ sprite, x, y }: ScreenCommand): ScreenCommand => ({
+  sprite: haloOf(sprite),
+  x: x - 1,
+  y: y - 1,
+  recolor: null,
+});
+/** The shadow of each thing that leaves its place, from its corner, and how much further it falls once in the hand. */
+const SHADOWS: Readonly<Partial<Record<KitchenItem, readonly [string, Point]>>> = {
+  jug: ['standing', [2, 26]],
+  pasta: ['pasta', [3, 3]],
+  pot: ['pot', [7, 31]],
+  pan: ['pot', [7, 18]],
+  can: ['standing', [2, 32]],
+  grater: ['standing', [1, 32]],
+  parmesan: ['small', [5, 13]],
+  oil: ['small', [1, 33]],
+};
+/** Where each stream starts, from the corner of what is tipped. */
+const STREAM_FROM: Readonly<Record<string, Point>> = {
+  'stream.water': [-1, 14],
+  'stream.sauce': [2, 18],
+  'stream.oil': [1, 24],
+};
+const IN_HAND: Point = [3, 5];
+/** How far to the side the jug and the can stand while they pour. */
+const ASIDE = 13;
+/** What is on the stove stands on it, with no shadow of its own. */
+const ON_STOVE: readonly string[] = ['pot', 'pan'];
+
+/** The worktop at one moment of one play. What it gives is back to front. */
+export interface Bench {
+  p: CookPlay;
+  view: CookView;
+  orientation: Orientation;
+  place: (typeof KITCHEN_LAYOUT)[Orientation];
+  /** Where this recipe's dish stands. */
+  dishes: DishPlaces;
+  frame: 1 | 2;
+  /** The task `id` of the step is over. */
+  done(id: string): boolean;
+  /** The player is about to fill the dish: it shows where. */
+  serves: boolean;
+  /** What is in the hand, drawn over everything else: `item` fills it. */
+  inHand: ScreenCommand[];
+  put(id: string, at: Point, recolor?: Recolor | null): ScreenCommand;
+  /** Something that can wait for the player: lit from behind when it blinks. */
+  thing(item: CookView['waits'], ...commands: ScreenCommand[]): ScreenCommand[];
+  /** An item where it is now: in the hand (over everything), sliding back, or where it lies. */
+  item(name: KitchenItem, id?: string, home?: Point): ScreenCommand[];
+  /** Where an item is on its way back to its place; null once it is home, though the play still holds its slide. */
+  slidTo(name: KitchenItem, home: Point): Point | null;
+  /** Turned over a target, its middle on the target's far edge, or `aside` of it, or `above` it. */
+  over(id: string, onto: Point, width: number, aside?: number, above?: number): ScreenCommand;
+  /** Tipped on the right of a target, so what falls from its left end goes in the middle. */
+  pours(id: string, stream: string, onto: Point, width: number, above?: number): ScreenCommand[];
+  /** The stove, its burner and its knob. */
+  hob(on: boolean): ScreenCommand[];
+  /** The bubbles over what cooks, `over` from the corner of the pot or the pan: only while it stands on the stove. */
+  bubbles(cooker: 'pot' | 'pan', id: string, over: Point): ScreenCommand[];
+}
+
+/** `hold`: what is in the hand, null when the phone has turned since. */
+export function bench(p: CookPlay, view: CookView, draw: StageDraw, hold: Hold | null): Bench {
+  const { layout, realNow, assets } = draw;
+  const { orientation } = layout;
+  const place = KITCHEN_LAYOUT[orientation];
+  const at = placer(assets);
+  const frame = Math.floor(realNow / FRAME_MS) % 2 === 0 ? 1 : 2;
+  const inHand: ScreenCommand[] = [];
+
+  const put: Bench['put'] = (id, [x, y], recolor = null) => at(`cooking.${id}`, x, y, recolor);
+  const thing: Bench['thing'] = (item, ...commands) =>
+    view.waits === item && view.lit ? [...commands.map(halo), ...commands] : commands;
+  const shadowOf = (name: KitchenItem, [x, y]: Point, [dx, dy]: Point = [0, 0]): ScreenCommand[] => {
+    const shadow = SHADOWS[name];
+    if (!shadow) return [];
+    const [id, [left, top]] = shadow;
+    return [put(`shadow.${id}`, [x + left + dx, y + top + dy])];
+  };
+  const over: Bench['over'] = (id, [x, y], width, aside = 0, above) => {
+    const s = stageSprite(`cooking.${id}`, assets);
+    const left = x + Math.floor((width - s.width) / 2) + aside;
+    return put(id, [left, above ? y - above : Math.max(place.top + 2, y - Math.floor(s.height / 2))]);
+  };
+  const slidTo: Bench['slidTo'] = (name, home) => (p.slide?.item === name ? slideAt(p.slide, home, realNow) : null);
+  const waitsFor = p.phase === 'cook' ? taskNow(p) : null;
+
+  return {
+    p,
+    view,
+    orientation,
+    place,
+    dishes: place.dishes[p.recipe],
+    frame,
+    done: (id) => isDone(p, id),
+    serves: view.result === null && waitsFor?.kind === 'drag' && waitsFor.onto === 'serve',
+    inHand,
+    put,
+    thing,
+    slidTo,
+    over,
+    item(name, id = name, home = place.items[name]) {
+      if (hold?.item === name) {
+        const held = inHandAt(hold);
+        inHand.push(...shadowOf(name, held, IN_HAND), put(id, held));
+        return [];
+      }
+      const slid = slidTo(name, home);
+      return [...(ON_STOVE.includes(name) ? [] : shadowOf(name, slid ?? home)), ...thing(name, put(id, slid ?? home))];
+    },
+    pours(id, stream, onto, width, above) {
+      const tipped = over(id, onto, width, ASIDE, above);
+      const [dx, dy] = STREAM_FROM[stream]!;
+      return [put(stream, [tipped.x + dx, tipped.y + dy]), tipped];
+    },
+    hob: (on) => [
+      put(`shadow.hob.${orientation}`, [place.hob[0] + 4, place.hob[1] + 4]),
+      put(`hob.${orientation}`, place.hob),
+      put(on ? `burner.on.${frame}` : 'burner.off', place.burner),
+      // The knob turns as soon as it is tapped.
+      ...thing('knob', put(on ? 'knob.on' : 'knob', place.items.knob)),
+    ],
+    bubbles(cooker, id, [dx, dy]) {
+      const [x, y] = place.items[cooker];
+      const onStove = view.result !== cooker && hold?.item !== cooker && !slidTo(cooker, [x, y]);
+      return onStove && !view.surprise ? [put(`${id}.${frame}`, [x + dx, y + dy])] : [];
+    },
+  };
+}
+
+/** The picture of one recipe. */
+export interface RecipeScene {
+  /** What is on the worktop while a step is cooked, and while its last result shows. */
+  cook(b: Bench): ScreenCommand[];
+  /** The dish as far as it is cooked, at a plate and while the pet bites. */
+  dish(b: Bench, at: Point): ScreenCommand[];
+  /** The recipe's own surprise, for the debug panel. */
+  surprise: string;
+}

@@ -1,5 +1,5 @@
 import type { Point } from '../../render/sprite';
-import { KITCHEN_LAYOUT, KITCHEN_SIZES, RECIPE, TOOL_REACH } from '../constants';
+import { DISH_SIZES, KITCHEN_LAYOUT, KITCHEN_SIZES, RECIPE, TOOL_REACH } from '../constants';
 import { act, cookView, isDone, settle, stroke, taskNow } from './cooking';
 import type { CookPlay } from './cooking';
 import type { HoldEvent } from './game';
@@ -32,13 +32,14 @@ export function kitchenHit(
   if (hitsBack(layout, x, y)) return 'back';
   const { waits, phase, canGoOn } = cookView(play, realNow);
   const place = KITCHEN_LAYOUT[layout.orientation];
+  const { eat, eatAlone, petEats } = place.dishes[play.recipe];
   if (phase === 'plate' && waits !== null) {
-    if (within(x, y, touchBox(box(canGoOn ? place.eat : place.eatAlone, KITCHEN_SIZES.eat), layout))) return 'eat';
+    if (within(x, y, touchBox(box(canGoOn ? eat : eatAlone, KITCHEN_SIZES.eat), layout))) return 'eat';
     if (waits === 'eat') return null;
   }
   if (waits === 'pet') {
     const [w, h] = KITCHEN_SIZES.petEating;
-    const [petX, petY] = place.petEats;
+    const [petX, petY] = petEats;
     return within(x, y, touchBox([petX - w / 2, petY + 4 - h, w, h], layout)) ? 'pet' : null;
   }
   if (waits === null || waits === 'eat') return null;
@@ -77,15 +78,14 @@ export function kitchenTap(
 
 /** The leaves of basil still to pick. */
 export function leavesLeft(p: CookPlay): number {
-  if (p.step !== 3 || isDone(p, 'basil')) return 0;
+  if (p.recipe !== 'spaghetti' || p.step !== 3 || isDone(p, 'basil')) return 0;
   return RECIPE.leaves - (isDone(p, 'parmesan') ? p.count : 0);
 }
 
 /** Where a drag onto this ends. */
-function targetBox(onto: Target, orientation: StageLayout['orientation']): Box {
+function targetBox({ recipe }: CookPlay, onto: Target, orientation: StageLayout['orientation']): Box {
   const place = KITCHEN_LAYOUT[orientation];
-  if (onto === 'serve') return box(place.serve, KITCHEN_SIZES.plate);
-  if (onto === 'dish') return box(place.plate, KITCHEN_SIZES.plate);
+  if (onto === 'serve' || onto === 'dish') return box(place.dishes[recipe][onto], DISH_SIZES[recipe]);
   return box(place.items[onto], KITCHEN_SIZES[onto]);
 }
 
@@ -121,7 +121,7 @@ export function kitchenHold(play: CookPlay, layout: StageLayout, e: HoldEvent, r
     const task = taskNow(settle(play, realNow));
     const onto = task?.kind === 'drag' ? task.onto : null;
     const size = item === 'basil' ? KITCHEN_SIZES.leaf : KITCHEN_SIZES[item];
-    if (!onto || !droppedOn(moved, size, targetBox(onto, layout.orientation))) return letGo(play, moved, realNow);
+    if (!onto || !droppedOn(moved, size, targetBox(play, onto, layout.orientation))) return letGo(play, moved, realNow);
     const dropped = act(play, item, realNow);
     if (dropped === play) return letGo(play, moved, realNow);
     // These two stay over the pan or the plate: they glide to its middle.

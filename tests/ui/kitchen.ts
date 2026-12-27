@@ -1,5 +1,5 @@
 import type { CookedStep, PlateOffer } from '../../src/sim';
-import { KITCHEN_LAYOUT, KITCHEN_SIZES } from '../../src/ui/constants';
+import { DISH_SIZES, KITCHEN_LAYOUT, KITCHEN_SIZES } from '../../src/ui/constants';
 import { cookView, settle, startCooking, taskNow, tasksOf } from '../../src/ui/minigame/cooking';
 import type { CookPlay } from '../../src/ui/minigame/cooking';
 import { kitchenHold, kitchenTap } from '../../src/ui/minigame/kitchenHands';
@@ -22,7 +22,7 @@ export const UP = layoutOf('upright');
 /** A seed whose surprises are these. */
 export function seedWith(own: boolean, bite: CookedStep | null): number {
   for (let seed = 1; seed < 5000; seed++) {
-    const { surprises } = startCooking(seed, 0, YOUNG);
+    const { surprises } = startCooking(seed, 0, YOUNG, 'spaghetti');
     if (surprises.own === own && surprises.bite === bite) return seed;
   }
   throw new Error('no such seed');
@@ -48,9 +48,9 @@ export const target = (onto: Target, o = UP): At => {
   const place = KITCHEN_LAYOUT[o.orientation];
   const [[x, y], [w, h]] =
     onto === 'serve'
-      ? [place.serve, KITCHEN_SIZES.plate]
+      ? [place.dishes.spaghetti.serve, DISH_SIZES.spaghetti]
       : onto === 'dish'
-        ? [place.plate, KITCHEN_SIZES.plate]
+        ? [place.dishes.spaghetti.dish, DISH_SIZES.spaghetti]
         : [place.items[onto], KITCHEN_SIZES[onto]];
   return [x + w / 2, y + h / 2];
 };
@@ -96,10 +96,11 @@ export function ready(play: CookPlay, t: number): number {
 export function gesture(play: CookPlay, t: number, o = UP): CookPlay {
   const { waits, step, task, phase } = cookView(play, t);
   if (waits === null) throw new Error('nothing waits');
-  const place = KITCHEN_LAYOUT[o.orientation];
+  const place = KITCHEN_LAYOUT[o.orientation].dishes[play.recipe];
   if (waits === 'eat') return tap(play, [place.eatAlone[0] + 5, place.eatAlone[1] + 5], t, o);
   if (waits === 'pet') return tap(play, [place.petEats[0], place.petEats[1] - 15], t, o);
-  const now = phase === 'plate' ? tasksOf((step + 1) as CookedStep)[0]! : tasksOf(step)[task]!;
+  const now =
+    phase === 'plate' ? tasksOf(play.recipe, (step + 1) as CookedStep)[0]! : tasksOf(play.recipe, step)[task]!;
   if (now.kind === 'drag') {
     return drag(play, middle(waits, o), target(now.onto, o), t, o);
   }

@@ -12,7 +12,7 @@ The art of milestone 12, from the drafts the user approved on 2026-12-26. It is 
 - `sprites/cookingArt.ts`: the drawings, as rows and colors, one entry per thing with its states. They were made with a drawing script that isn't in the repository, like the rest of the art. States that share rows reuse them.
 - `sprites/cooking.ts`: their names, the shadows, the bar, the star, the words and the pet's poses. `boldLetters.ts`: the letters of the words and of Eat.
 - `kitchen.ts`: the room, the only art drawn by code, since its size follows the window. `kitchenRoom` gives the wall and the worktop as two sprites, so the pet stands between them, and keeps the last few sizes.
-- The sizes are `KITCHEN_SIZES` and the places `KITCHEN_LAYOUT` (`src/ui/constants.ts`): the art fills them, it never changes them (tested).
+- The sizes are `KITCHEN_SIZES` and `DISH_SIZES`, and the places `KITCHEN_LAYOUT` (`src/ui/constants.ts`): the art fills them, it never changes them (tested).
 
 ## The things
 - **The room:** cream tiles, darker away from the light, and planks that run to a point behind the pet, each its own shade. Two shelves: oil, tomato and herbs; pasta, tomato and wine. Upright they are on both sides of the pet, sideways both on its right.

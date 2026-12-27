@@ -15,6 +15,7 @@ import {
   FAME_VIRAL_1,
   FAME_VIRAL_2,
 } from '../render/sprites/influencer';
+import type { Recipe } from '../sim';
 import type { KitchenItem } from './minigame/recipes';
 
 // Every number of the main UI (spec 9 and the layout agreed for milestone 4). Sprite and pet
@@ -405,12 +406,24 @@ export const KITCHEN_SIZES = {
   basil: [30, 34],
   leaf: [12, 9],
   oil: [14, 38],
-  plate: [90, 47],
   bar: [76, 16],
   eat: [52, 16],
   clock: [17, 17],
   petEating: [32, 44],
 } as const satisfies Record<string, Point>;
+/** The dish of each recipe with its plate, as big as it gets, in stage pixels. */
+export const DISH_SIZES: Readonly<Record<Recipe, Point>> = { spaghetti: [90, 47] };
+/** Where a recipe's dish stands, and what goes around it, as top left corners in stage pixels. */
+export interface DishPlaces {
+  /** The dish while it is being filled, and the one to eat or to finish. */
+  serve: Point;
+  dish: Point;
+  bar: Point;
+  eat: Point;
+  eatAlone: Point;
+  /** The pet's origin on the worktop, behind the dish it eats from. */
+  petEats: Point;
+}
 /**
  * The kitchen, per orientation, in stage pixels: the worktop's far edge, the pet's origin behind it, the word's top
  * middle, and top left corners. Upright it is a column: the pet, the hob or the plate, then what to use. Sideways,
@@ -425,8 +438,6 @@ export const KITCHEN_LAYOUT: Readonly<
       /** On the wall: the shelf with the oil, and the one with the wine. */
       shelves: readonly [Point, Point];
       pet: Point;
-      /** The pet's origin on the worktop, behind the plate it eats from. */
-      petEats: Point;
       word: Point;
       hob: Point;
       /** Under the pot and the pan. */
@@ -438,12 +449,7 @@ export const KITCHEN_LAYOUT: Readonly<
       overPlate: Point;
       /** The leaves to pick, from the corner of the basil's plant. */
       leaves: readonly [Point, Point, Point];
-      /** The plate that waits for the pot or the pan, and the one to eat or to finish. */
-      serve: Point;
-      plate: Point;
-      bar: Point;
-      eat: Point;
-      eatAlone: Point;
+      dishes: Readonly<Record<Recipe, DishPlaces>>;
     }
   >
 > = {
@@ -454,7 +460,6 @@ export const KITCHEN_LAYOUT: Readonly<
       [81, 30],
     ],
     pet: [60, 90],
-    petEats: [60, 102],
     word: [60, 20],
     hob: [22, 86],
     burner: [33, 103],
@@ -478,11 +483,16 @@ export const KITCHEN_LAYOUT: Readonly<
     ],
     overPan: [48, 82],
     overPlate: [49, 69],
-    serve: [15, 155],
-    plate: [15, 92],
-    bar: [22, 143],
-    eat: [10, 176],
-    eatAlone: [34, 176],
+    dishes: {
+      spaghetti: {
+        serve: [15, 155],
+        dish: [15, 92],
+        bar: [22, 143],
+        eat: [10, 176],
+        eatAlone: [34, 176],
+        petEats: [60, 102],
+      },
+    },
   },
   sideways: {
     top: 50,
@@ -491,7 +501,6 @@ export const KITCHEN_LAYOUT: Readonly<
       [167, 16],
     ],
     pet: [104, 60],
-    petEats: [55, 77],
     word: [49, 17],
     hob: [8, 54],
     burner: [21, 71],
@@ -515,10 +524,15 @@ export const KITCHEN_LAYOUT: Readonly<
     ],
     overPan: [36, 52],
     overPlate: [44, 44],
-    serve: [106, 67],
-    plate: [10, 67],
-    bar: [112, 56],
-    eat: [110, 90],
-    eatAlone: [124, 90],
+    dishes: {
+      spaghetti: {
+        serve: [106, 67],
+        dish: [10, 67],
+        bar: [112, 56],
+        eat: [110, 90],
+        eatAlone: [124, 90],
+        petEats: [55, 77],
+      },
+    },
   },
 };

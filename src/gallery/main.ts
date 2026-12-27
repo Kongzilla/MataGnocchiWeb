@@ -977,7 +977,8 @@ function boardGamesSection(): HTMLElement {
     mentalMath: { name: 'mental math', start: gameStarter(MATH_RULES), keys: 'the arrows' },
     cooking: {
       name: 'cooking spaghetti',
-      start: (seed: number, now: number) => stageGame(COOKING_RULES, startCooking(seed, now, settingsOffers())),
+      start: (seed: number, now: number) =>
+        stageGame(COOKING_RULES, startCooking(seed, now, settingsOffers(), 'spaghetti')),
       keys: 'Enter, left and right',
     },
   };

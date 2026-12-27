@@ -12,7 +12,7 @@ import {
 } from '../../src/ui/minigame/cooking';
 import type { CookPlay } from '../../src/ui/minigame/cooking';
 import { kitchenHit, kitchenHold, leavesLeft } from '../../src/ui/minigame/kitchenHands';
-import { SPAGHETTI } from '../../src/ui/minigame/recipes';
+import { RECIPE_STEPS } from '../../src/ui/minigame/recipes';
 import type { KitchenItem } from '../../src/ui/minigame/recipes';
 import {
   ADULT,
@@ -45,9 +45,9 @@ const progress = ({ phase, step, task, count, flakes, eaten }: CookPlay) =>
 
 describe('the recipe', () => {
   it("is the design's: 15 gestures in 3 steps", () => {
-    const kinds = SPAGHETTI.steps.map((step) => step.map((t) => t.kind).join(' '));
+    const kinds = RECIPE_STEPS.spaghetti.map((step) => step.map((t) => t.kind).join(' '));
     expect(kinds).toEqual(['drag tap drag wait tap wait drag', 'drag tap tap rub wait drag', 'drag rub drag drag']);
-    const words = SPAGHETTI.steps.flatMap((step) => step.flatMap((t) => (t.kind === 'wait' ? [] : [t.word])));
+    const words = RECIPE_STEPS.spaghetti.flatMap((step) => step.flatMap((t) => (t.kind === 'wait' ? [] : [t.word])));
     expect(words).toEqual([
       'pour',
       'heat',
@@ -64,30 +64,31 @@ describe('the recipe', () => {
       'add',
       'pour',
     ]);
-    const gestures = SPAGHETTI.steps
+    const gestures = RECIPE_STEPS.spaghetti
       .flat()
       .map((t) => (t.kind === 'wait' || t.surprise ? 0 : t.kind === 'rub' ? 1 : t.times));
     expect(gestures.reduce((a, b) => a + b, 0)).toBe(15);
   });
 
   it.each(ORIENTATIONS)('is cooked and eaten in 15 gestures and Eat, %s', (o) => {
-    const { p, t, gestures } = cookUntil(startCooking(CALM, 0, YOUNG), atPlate(3), layoutOf(o));
+    const { p, t, gestures } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), atPlate(3), layoutOf(o));
     expect(gestures).toBe(15);
     expect(cookView(p, t).waits).toBe('eat');
     expect(gesture(p, t, layoutOf(o)).eaten).toBe(3);
   });
 
   it('every task has a name of its own in its step', () => {
-    for (const step of SPAGHETTI.steps) expect(new Set(step.map((t) => t.id)).size).toBe(step.length);
+    for (const step of RECIPE_STEPS.spaghetti) expect(new Set(step.map((t) => t.id)).size).toBe(step.length);
   });
 
   it('each gesture plays only its own item, on its own target', () => {
-    let p = startCooking(CALM, 0, YOUNG);
+    let p = startCooking(CALM, 0, YOUNG, 'spaghetti');
     let t = 0;
     for (let i = 0; i < 14; i++) {
       t = ready(p, t);
       const { waits, step, task, phase } = cookView(p, t);
-      const now = phase === 'plate' ? tasksOf((step + 1) as CookedStep)[0]! : tasksOf(step)[task]!;
+      const now =
+        phase === 'plate' ? tasksOf('spaghetti', (step + 1) as CookedStep)[0]! : tasksOf('spaghetti', step)[task]!;
       const wrong: [string, CookPlay][] = [];
       p = settle(p, t);
       const before = progress(p);
@@ -115,7 +116,7 @@ describe('the recipe', () => {
   });
 
   it('nothing plays while the result of a gesture shows', () => {
-    const p = startCooking(CALM, 0, YOUNG);
+    const p = startCooking(CALM, 0, YOUNG, 'spaghetti');
     const poured = drag(p, middle('jug'), target('pot'), 100);
     expect(cookView(poured, 100)).toMatchObject({ waits: null, result: 'jug', word: null });
     expect(tap(poured, middle('knob'), 1099)).toBe(poured);
@@ -123,7 +124,7 @@ describe('the recipe', () => {
   });
 
   it('the can is dragged over the pan, then a tap opens it', () => {
-    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), atPlate(1));
+    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), atPlate(1));
     expect(cookView(tap(p, middle('can'), t), t)).toMatchObject({ phase: 'plate', step: 1, canGoOn: true });
     const put = drag(p, middle('can'), target('pan'), t);
     // It glides from the finger to its place.
@@ -135,7 +136,7 @@ describe('the recipe', () => {
   });
 
   it('the grater is dragged over the plate, then the parmesan is rubbed on it', () => {
-    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), atPlate(2));
+    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), atPlate(2));
     expect(cookView(p, t).waits).toBe('grater');
     const put = drag(p, middle('grater'), target('dish'), t);
     expect(put).toMatchObject({ phase: 'cook', step: 3, task: 1, slide: { item: 'grater', startedAt: t } });
@@ -143,7 +144,7 @@ describe('the recipe', () => {
   });
 
   it.each([1, 2] as const)('the stove takes 1 s to heat, step %i', (step) => {
-    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), (q, at) => {
+    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), (q, at) => {
       const v = cookView(q, at);
       return v.step === step && v.waits === 'knob';
     });
@@ -154,7 +155,7 @@ describe('the recipe', () => {
 });
 
 describe('dragging', () => {
-  const start = () => startCooking(CALM, 0, YOUNG);
+  const start = () => startCooking(CALM, 0, YOUNG, 'spaghetti');
   const pours = (p: CookPlay, t: number) => progress(drag(p, middle('jug'), target('pot'), t)) !== progress(start());
 
   it('a wrong drop slides back and can be tried again', () => {
@@ -191,7 +192,8 @@ describe('dragging', () => {
 });
 
 describe('rubbing', () => {
-  const stirring = () => cookUntil(startCooking(CALM, 0, YOUNG), (p, t) => cookView(p, t).waits === 'spoon');
+  const stirring = () =>
+    cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), (p, t) => cookView(p, t).waits === 'spoon');
 
   it('stirring takes 6 strokes, in one go or several', () => {
     const { p, t } = stirring();
@@ -201,7 +203,8 @@ describe('rubbing', () => {
     expect(cookView(rub(p, middle('spoon'), 6, t), t)).toMatchObject({ waits: null, result: 'spoon' });
   });
 
-  const grating = () => cookUntil(startCooking(CALM, 0, YOUNG), (p, t) => cookView(p, t).waits === 'parmesan');
+  const grating = () =>
+    cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), (p, t) => cookView(p, t).waits === 'parmesan');
 
   it('the parmesan goes on for as long as it is held, and keeps its flakes', () => {
     const { p, t } = grating();
@@ -267,7 +270,7 @@ describe('rubbing', () => {
   });
 
   it('a leaf of basil is picked anywhere on the plant, and comes under the finger', () => {
-    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), (q, at) => cookView(q, at).waits === 'basil');
+    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), (q, at) => cookView(q, at).waits === 'basil');
     const [x, y] = KITCHEN_LAYOUT.upright.items.basil;
     const [w, h] = KITCHEN_SIZES.basil;
     for (const at of [
@@ -285,12 +288,12 @@ describe('rubbing', () => {
 
 describe('the dash of oil', () => {
   it('ends the recipe, once the three leaves are on the plate', () => {
-    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), (q, at) => cookView(q, at).waits === 'oil');
+    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), (q, at) => cookView(q, at).waits === 'oil');
     expect(cookView(p, t)).toMatchObject({ step: 3, phase: 'cook', word: 'pour' });
-    expect(tasksOf(3).at(-1)).toMatchObject({ kind: 'drag', item: 'oil', onto: 'dish', times: 1 });
+    expect(tasksOf('spaghetti', 3).at(-1)).toMatchObject({ kind: 'drag', item: 'oil', onto: 'dish', times: 1 });
     // No leaf left on the plant, nor before that one missing.
     expect(leavesLeft(p)).toBe(0);
-    const before = cookUntil(startCooking(CALM, 0, YOUNG), (q, at) => cookView(q, at).waits === 'basil');
+    const before = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), (q, at) => cookView(q, at).waits === 'basil');
     expect(leavesLeft(before.p)).toBe(3);
     const poured = gesture(p, t);
     expect(cookView(poured, t + 100).result).toBe('oil');
@@ -301,7 +304,7 @@ describe('the dash of oil', () => {
 
 describe('the surprises', () => {
   it('both come 36 to 44% of the time, the bite before each plate as often', () => {
-    const all = Array.from({ length: 4000 }, (_, i) => startCooking(i * 7919, 0, YOUNG).surprises);
+    const all = Array.from({ length: 4000 }, (_, i) => startCooking(i * 7919, 0, YOUNG, 'spaghetti').surprises);
     const share = (f: (s: CookPlay['surprises']) => boolean) => (100 * all.filter(f).length) / all.length;
     expect(share((s) => s.own)).toBeGreaterThan(36);
     expect(share((s) => s.own)).toBeLessThan(44);
@@ -314,12 +317,14 @@ describe('the surprises', () => {
       expect(share((s) => s.bite === step)).toBeGreaterThan(11);
       expect(share((s) => s.bite === step)).toBeLessThan(16);
     }
-    expect(startCooking(5, 0, YOUNG).surprises).toEqual(startCooking(5, 9999, ADULT).surprises);
+    expect(startCooking(5, 0, YOUNG, 'spaghetti').surprises).toEqual(
+      startCooking(5, 9999, ADULT, 'spaghetti').surprises,
+    );
   });
 
   it('the pot boils over 1 s into the wait, waits for its tap, then the last second plays', () => {
     const { p, t } = cookUntil(
-      startCooking(seedWith(true, null), 0, YOUNG),
+      startCooking(seedWith(true, null), 0, YOUNG, 'spaghetti'),
       (q, at) => cookView(q, at).waits === 'pasta',
     );
     const pasta = gesture(p, t);
@@ -338,7 +343,7 @@ describe('the surprises', () => {
   });
 
   it('a calm pot ends its wait by itself after 2 s', () => {
-    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), (q, at) => cookView(q, at).waits === 'pasta');
+    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), (q, at) => cookView(q, at).waits === 'pasta');
     const pasta = gesture(p, t);
     expect(cookView(pasta, t + 2499).waits).toBeNull();
     expect(cookView(pasta, t + 2500).waits).toBe('pot');
@@ -346,7 +351,7 @@ describe('the surprises', () => {
 
   it.each([1, 2, 3] as const)('the pet takes its bite just before plate %i, until it is tapped', (step) => {
     const { p, t, gestures } = cookUntil(
-      startCooking(seedWith(false, step), 0, YOUNG),
+      startCooking(seedWith(false, step), 0, YOUNG, 'spaghetti'),
       (q, at) => cookView(q, at).waits === 'pet',
     );
     expect(gestures).toBe([4, 9, 15][step - 1]);
@@ -359,7 +364,7 @@ describe('the clock of a wait', () => {
   const clock = (p: CookPlay, at: number) => cookView(p, at).clock;
 
   it.each([1, 2] as const)('shows while the stove heats, step %i', (step) => {
-    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), (q, at) => {
+    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), (q, at) => {
       const v = cookView(q, at);
       return v.step === step && v.waits === 'knob';
     });
@@ -370,7 +375,7 @@ describe('the clock of a wait', () => {
 
   it('shows while the pasta cooks, but not while the pot boils over', () => {
     const { p, t } = cookUntil(
-      startCooking(seedWith(true, null), 0, YOUNG),
+      startCooking(seedWith(true, null), 0, YOUNG, 'spaghetti'),
       (q, at) => cookView(q, at).waits === 'pasta',
     );
     const pasta = gesture(p, t);
@@ -381,32 +386,32 @@ describe('the clock of a wait', () => {
   });
 
   it('shows while the sauce cooks, and never for a gesture', () => {
-    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), (q, at) => cookView(q, at).waits === 'spoon');
+    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), (q, at) => cookView(q, at).waits === 'spoon');
     const stirred = gesture(p, t);
     expect([0, 500, 2499, 2500].map((ms) => clock(stirred, t + ms))).toEqual([false, true, true, false]);
-    const poured = drag(startCooking(CALM, 0, YOUNG), middle('jug'), target('pot'), 0);
+    const poured = drag(startCooking(CALM, 0, YOUNG, 'spaghetti'), middle('jug'), target('pot'), 0);
     expect(clock(poured, 500)).toBe(false);
   });
 });
 
 describe('a plate', () => {
   it('the next item goes on, and Eat ends the game with that dish', () => {
-    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), atPlate(1));
+    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), atPlate(1));
     expect(cookView(p, t)).toMatchObject({ waits: 'can', canGoOn: true, word: null, offer: YOUNG[0] });
-    const [x, y] = KITCHEN_LAYOUT.upright.eat;
+    const [x, y] = KITCHEN_LAYOUT.upright.dishes.spaghetti.eat;
     expect(tap(p, [x + 5, y + 5], t).eaten).toBe(1);
     expect(gesture(p, t)).toMatchObject({ phase: 'cook', step: 2, eaten: null });
   });
 
   it("one the pet can't pay for next shows only Eat, and it blinks", () => {
-    const { p, t } = cookUntil(startCooking(CALM, 0, offers(1, 1)), atPlate(2));
+    const { p, t } = cookUntil(startCooking(CALM, 0, offers(1, 1), 'spaghetti'), atPlate(2));
     expect(cookView(p, t)).toMatchObject({ waits: 'eat', canGoOn: false });
     expect(drag(p, middle('grater'), target('dish'), t)).toBe(p);
     expect(gesture(p, t).eaten).toBe(2);
   });
 
   it('what waits blinks, unlit first', () => {
-    const p = startCooking(CALM, 1000, YOUNG);
+    const p = startCooking(CALM, 1000, YOUNG, 'spaghetti');
     expect([0, 499, 500, 999, 1000].map((ms) => cookView(p, 1000 + ms).lit)).toEqual([false, false, true, true, false]);
   });
 
@@ -435,7 +440,7 @@ describe('the keyboard', () => {
   }
 
   it('cooks the whole recipe, surprises included, with Enter, left and right', () => {
-    let p = startCooking(seedWith(true, 2), 0, YOUNG);
+    let p = startCooking(seedWith(true, 2), 0, YOUNG, 'spaghetti');
     let t = 0;
     const seen = new Set<string>();
     for (let i = 0; i < 30 && p.eaten === null; i++) {
@@ -462,7 +467,7 @@ describe('the keyboard', () => {
   });
 
   it('holding one arrow never rubs', () => {
-    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), (q, at) => cookView(q, at).waits === 'spoon');
+    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), (q, at) => cookView(q, at).waits === 'spoon');
     let q = p;
     for (let i = 0; i < 20; i++) q = key(q, 'ArrowLeft', t);
     expect(q.count).toBe(1);
@@ -470,7 +475,7 @@ describe('the keyboard', () => {
   });
 
   it('Eat from the keyboard at a plate, and back to the item', () => {
-    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), atPlate(1));
+    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), atPlate(1));
     expect(cookView(p, t).keyboard).toBe('item');
     const onEat = key(p, 'ArrowLeft', t);
     expect(cookView(onEat, t).keyboard).toBe('eat');
@@ -479,7 +484,10 @@ describe('the keyboard', () => {
   });
 
   it('the parmesan goes on with left and right until Enter takes the basil', () => {
-    const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), (q, at) => cookView(q, at).waits === 'parmesan');
+    const { p, t } = cookUntil(
+      startCooking(CALM, 0, YOUNG, 'spaghetti'),
+      (q, at) => cookView(q, at).waits === 'parmesan',
+    );
     let q = p;
     for (let i = 0; i < 10; i++) q = key(q, i % 2 ? 'ArrowRight' : 'ArrowLeft', t);
     expect(q.flakes).toBe(10);
@@ -489,7 +497,7 @@ describe('the keyboard', () => {
   });
 
   it('up, then Enter, is the Back button at any step', () => {
-    const p = startCooking(CALM, 0, YOUNG);
+    const p = startCooking(CALM, 0, YOUNG, 'spaghetti');
     const onBack = key(p, 'ArrowUp', 0);
     expect(cookView(onBack, 0).keyboard).toBe('back');
     expect(cookKey(onBack, 'Enter', 0)).toBe('cancel');
@@ -497,14 +505,14 @@ describe('the keyboard', () => {
   });
 
   it('an item held by the pointer is let go when a key plays it', () => {
-    const held = move(down(startCooking(CALM, 0, YOUNG), middle('jug'), 0), [60, 100], 0);
+    const held = move(down(startCooking(CALM, 0, YOUNG, 'spaghetti'), middle('jug'), 0), [60, 100], 0);
     expect(key(held, 'Enter', 0)).toMatchObject({ hold: null, task: 1 });
   });
 });
 
 it('the picture is the same drawn once at the end or all along', () => {
   // The view reads the play and the time only: nothing is counted between two draws.
-  const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG), (q, at) => cookView(q, at).waits === 'pasta');
+  const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), (q, at) => cookView(q, at).waits === 'pasta');
   const pasta = gesture(p, t);
   for (let at = t; at < t + 5000; at += 100) cookView(pasta, at);
   expect(tap(pasta, middle('jug'), t + 5000)).toBe(pasta);

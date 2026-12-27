@@ -29,32 +29,34 @@ export type Task = { id: string; surprise?: true } & (
 
 const { pourMs: POUR_MS, heatMs: HEAT_MS, doneMs: DONE_MS, cookMs: COOK_MS, strokes: STROKES } = RECIPE;
 
-export const SPAGHETTI: { id: Recipe; steps: readonly [readonly Task[], readonly Task[], readonly Task[]] } = {
-  id: 'spaghetti',
-  steps: [
-    [
-      { id: 'water', kind: 'drag', item: 'jug', onto: 'pot', word: 'pour', times: 1, doneMs: POUR_MS },
-      { id: 'heat', kind: 'tap', item: 'knob', word: 'heat', times: 1, doneMs: HEAT_MS },
-      { id: 'pasta', kind: 'drag', item: 'pasta', onto: 'pot', word: 'add', times: 1, doneMs: DONE_MS },
-      { id: 'boil', kind: 'wait', ms: COOK_MS / 2 },
-      { id: 'boilOver', surprise: true, kind: 'tap', item: 'knob', word: 'save', times: 1, doneMs: 0 },
-      { id: 'boilOn', kind: 'wait', ms: COOK_MS / 2 },
-      { id: 'serve', kind: 'drag', item: 'pot', onto: 'serve', word: 'serve', times: 1, doneMs: POUR_MS },
-    ],
-    [
-      { id: 'can', kind: 'drag', item: 'can', onto: 'pan', word: 'add', times: 1, doneMs: 0 },
-      { id: 'open', kind: 'tap', item: 'can', from: 'overPan', word: 'open', times: 1, doneMs: POUR_MS },
-      { id: 'heat', kind: 'tap', item: 'knob', word: 'heat', times: 1, doneMs: HEAT_MS },
-      { id: 'stir', kind: 'rub', item: 'spoon', word: 'stir', strokes: STROKES, doneMs: DONE_MS },
-      { id: 'simmer', kind: 'wait', ms: COOK_MS },
-      { id: 'pour', kind: 'drag', item: 'pan', onto: 'serve', word: 'pour', times: 1, doneMs: POUR_MS },
-    ],
-    [
-      { id: 'grater', kind: 'drag', item: 'grater', onto: 'dish', word: 'grate', times: 1, doneMs: 0 },
-      // The basil can be used at once: the parmesan goes on for as long as the player holds it.
-      { id: 'parmesan', kind: 'rub', item: 'parmesan', word: 'grate', strokes: STROKES, doneMs: 0 },
-      { id: 'basil', kind: 'drag', item: 'basil', onto: 'dish', word: 'add', times: RECIPE.leaves, doneMs: DONE_MS },
-      { id: 'oil', kind: 'drag', item: 'oil', onto: 'dish', word: 'pour', times: 1, doneMs: POUR_MS },
-    ],
+/** The tasks of the three steps, in order. */
+export type RecipeSteps = readonly [readonly Task[], readonly Task[], readonly Task[]];
+
+const SPAGHETTI: RecipeSteps = [
+  [
+    { id: 'water', kind: 'drag', item: 'jug', onto: 'pot', word: 'pour', times: 1, doneMs: POUR_MS },
+    { id: 'heat', kind: 'tap', item: 'knob', word: 'heat', times: 1, doneMs: HEAT_MS },
+    { id: 'pasta', kind: 'drag', item: 'pasta', onto: 'pot', word: 'add', times: 1, doneMs: DONE_MS },
+    { id: 'boil', kind: 'wait', ms: COOK_MS / 2 },
+    { id: 'boilOver', surprise: true, kind: 'tap', item: 'knob', word: 'save', times: 1, doneMs: 0 },
+    { id: 'boilOn', kind: 'wait', ms: COOK_MS / 2 },
+    { id: 'serve', kind: 'drag', item: 'pot', onto: 'serve', word: 'serve', times: 1, doneMs: POUR_MS },
   ],
-};
+  [
+    { id: 'can', kind: 'drag', item: 'can', onto: 'pan', word: 'add', times: 1, doneMs: 0 },
+    { id: 'open', kind: 'tap', item: 'can', from: 'overPan', word: 'open', times: 1, doneMs: POUR_MS },
+    { id: 'heat', kind: 'tap', item: 'knob', word: 'heat', times: 1, doneMs: HEAT_MS },
+    { id: 'stir', kind: 'rub', item: 'spoon', word: 'stir', strokes: STROKES, doneMs: DONE_MS },
+    { id: 'simmer', kind: 'wait', ms: COOK_MS },
+    { id: 'pour', kind: 'drag', item: 'pan', onto: 'serve', word: 'pour', times: 1, doneMs: POUR_MS },
+  ],
+  [
+    { id: 'grater', kind: 'drag', item: 'grater', onto: 'dish', word: 'grate', times: 1, doneMs: 0 },
+    // The basil can be used at once: the parmesan goes on for as long as the player holds it.
+    { id: 'parmesan', kind: 'rub', item: 'parmesan', word: 'grate', strokes: STROKES, doneMs: 0 },
+    { id: 'basil', kind: 'drag', item: 'basil', onto: 'dish', word: 'add', times: RECIPE.leaves, doneMs: DONE_MS },
+    { id: 'oil', kind: 'drag', item: 'oil', onto: 'dish', word: 'pour', times: 1, doneMs: POUR_MS },
+  ],
+];
+
+export const RECIPE_STEPS: Readonly<Record<Recipe, RecipeSteps>> = { spaghetti: SPAGHETTI };
