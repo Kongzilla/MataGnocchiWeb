@@ -288,6 +288,21 @@ describe('rubbing', () => {
   const grating = () =>
     cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), (p, t) => cookView(p, t).waits === 'parmesan');
 
+  it.each(ORIENTATIONS)('the spoon is taken anywhere on the saucepan too, %s', (o) => {
+    const l = layoutOf(o);
+    const { p, t } = cookUntil(cook('spaghetti'), (q, now) => cookView(q, now).waits === 'spoon', l);
+    const [x, y] = KITCHEN_LAYOUT[o].items.pan;
+    const [width, height] = KITCHEN_SIZES.pan;
+    for (const at of [
+      [x + 2, y + height / 2],
+      [x + width - 3, y + height / 2],
+      [x + width / 2, y + height - 2],
+    ] as const) {
+      expect(kitchenHit(p, l, at[0], at[1], t)).toBe('spoon');
+      expect(cookView(rub(p, at, 6, t, l), t).now).toBe('simmer');
+    }
+  });
+
   it('the parmesan goes on for as long as it is held, and keeps its flakes', () => {
     const { p, t } = grating();
     const [x, y] = KITCHEN_LAYOUT.upright.overPlate;

@@ -73,6 +73,20 @@ export function rollFrame(p: CookPlay, orientation: Orientation, realNow: number
   return Math.floor(far * ROLL.turns[orientation] * ROLL.frames) % ROLL.frames;
 }
 
+/** What the thin tools stir in: a press anywhere on it takes them too. */
+const STIRRED_IN: Readonly<Partial<Record<KitchenItem, 'pan' | 'wok'>>> = { spoon: 'pan', spatula: 'wok' };
+
+/** Where a press takes an item. */
+function pressBox(play: CookPlay, item: KitchenItem, orientation: Orientation, realNow: number): Box {
+  const at = itemAt(play, item, orientation, realNow);
+  const under = STIRRED_IN[item];
+  if (!under) return box(at, KITCHEN_SIZES[item]);
+  const [left, top] = KITCHEN_LAYOUT[orientation].items[under];
+  const [width, height] = KITCHEN_SIZES[under];
+  const from = Math.min(top, at[1]);
+  return [left, from, width, top + height - from];
+}
+
 /** What a press at stage pixel (x, y) hits: the Back button, something that can be used now, or nothing. */
 export function kitchenHit(
   play: CookPlay,
@@ -95,8 +109,7 @@ export function kitchenHit(
     return within(x, y, touchBox([petX - w / 2, petY + 4 - h, w, h], layout)) ? 'pet' : null;
   }
   if (waits === null || waits === 'eat') return null;
-  const at = itemAt(play, waits, layout.orientation, realNow);
-  return within(x, y, touchBox(box(at, KITCHEN_SIZES[waits]), layout)) ? waits : null;
+  return within(x, y, touchBox(pressBox(play, waits, layout.orientation, realNow), layout)) ? waits : null;
 }
 
 /** A press: it plays what is tapped, and takes what is dragged or rubbed. */

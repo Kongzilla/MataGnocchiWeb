@@ -19,6 +19,7 @@ import {
   gesture,
   move,
   ready,
+  rub,
   seedWith,
   shake,
   tap,
@@ -513,6 +514,25 @@ describe('its picture', () => {
       for (let y = -9; y <= 9; y++)
         if ((x / 28) ** 2 + (y / 9) ** 2 <= 1)
           expect(covered.has(`${wok.x + 37 + x},${wok.y + 13 + y}`), `${x},${y}`).toBe(true);
+  });
+
+  it.each(ORIENTATIONS)('the spatula is taken anywhere on the wok, and does not jump there, %s', (o) => {
+    const l = layoutOf(o);
+    const { p, t } = at('stirEggs', 2, l);
+    const [x, y] = KITCHEN_LAYOUT[o].items.wok;
+    const [homeX, homeY] = KITCHEN_LAYOUT[o].items.spatula;
+    const spatula = (q: CookPlay) => draw(q, t, l).find(named('cooking.spatula'))!;
+    for (const [dx, dy] of [
+      [2, 12],
+      [73, 12],
+      [38, 34],
+      [38, 0],
+    ] as const) {
+      const q = down(p, [x + dx, y + dy], t, l);
+      expect(q.hold?.item).toBe('spatula');
+      expect([spatula(q).x, spatula(q).y]).toEqual([homeX, homeY]);
+      expect(isDone(rub(p, [x + dx, y + dy], 6, t, l), 'stirEggs')).toBe(true);
+    }
   });
 
   it('the soy sauce goes in the wok, and the first toss turns the rice golden', () => {
