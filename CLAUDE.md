@@ -70,4 +70,5 @@ When adding to these docs, put each entry under its topic's heading (a new headi
 - `docs/mobile-app.md`: the phone layout, the installed app, the offline copy, updates, the off switch, and which copy of the game plays. Read before touching the page layout, the service worker, the tab lock or leaving and returning.
 - `docs/layout.md`: what every file holds, test files included. Read when looking for where something lives or which test covers it.
 - `docs/history.md`: what each milestone and balance update added. Read when you need to know when something came in.
+- `docs/adjustments.md`: the agreed design of the adjustments after milestone 12, in three parts, not built yet. Read before building any of them.
 - `docs/new-features.md`: the agreed design and roadmap of what isn't in the game yet: milestone 13 (notifications). Read before planning it.
