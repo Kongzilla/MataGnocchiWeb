@@ -18,10 +18,14 @@ export const STATS: Nav = { screen: 'stats' };
 const MINIGAME: Nav = { screen: 'minigame' };
 
 /**
- * The big button next to the chart: Actions, or Cancel while a young pet is busy (5.1). `question`: what Cancel asks
- * before it stops a dish the player has cooked (9.1), once pressed.
+ * The big button next to the chart: Actions, Cancel while a young pet is busy (5.1), or Say goodbye. `question`:
+ * what Cancel asks before it stops a dish the player has cooked (9.1), once pressed.
  */
-export type PrimaryButton = { kind: 'actions'; enabled: boolean } | { kind: 'cancel'; question: string | null };
+export type PrimaryButton =
+  | { kind: 'actions'; enabled: boolean }
+  | { kind: 'cancel'; question: string | null }
+  /** Under a grave (8.3): sends the ghost to heaven. Greyed out while it rises. */
+  | { kind: 'goodbye'; enabled: boolean };
 
 export interface MainButtons {
   /** The chart button (9.1). Hidden during the egg phase (8.1: no information shown). */
@@ -42,10 +46,11 @@ export function cancelAsks(s: GameState): boolean {
 
 /**
  * `birthday`: a birthday cake is playing (8.5), which greys out Actions. So does a minigame, under its stage.
- * `asking`: Cancel has been pressed once.
+ * `asking`: Cancel has been pressed once. `rising`: the ghost is on its way to heaven (8.3).
  */
-export function mainButtons(s: GameState, birthday = false, asking = false): MainButtons {
+export function mainButtons(s: GameState, birthday = false, asking = false, rising = false): MainButtons {
   if (s.phase === 'egg') return { chart: false, primary: null };
+  if (s.phase === 'dead') return { chart: true, primary: { kind: 'goodbye', enabled: !rising } };
   if (menuBlocked(s))
     return { chart: true, primary: { kind: 'cancel', question: asking && cancelAsks(s) ? CANCEL_QUESTION : null } };
   const enabled = s.phase === 'alive' && !birthday && s.minigame === null;

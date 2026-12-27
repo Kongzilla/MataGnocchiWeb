@@ -3,6 +3,7 @@ import type { Recolor } from '../../render/palette';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../../render/constants';
 import {
   AUTOSAVE_MS,
+  GOODBYE_LABEL,
   HTML_ICON_SCALE,
   HTML_ICON_SCALE_SMALL,
   INSTALL_ICON_SCALE,
@@ -146,6 +147,9 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
       out.push(
         button(['Actions'], press({ kind: 'actions' }), { disabled: !primary.enabled, pressed: view.open === 'menu' }),
       );
+    }
+    if (primary?.kind === 'goodbye') {
+      out.push(button([GOODBYE_LABEL], press({ kind: 'goodbye' }), { disabled: !primary.enabled }));
     }
     if (primary?.kind === 'cancel') {
       const text = primary.question ?? (view.busy ? `Cancel ${view.busy.label}` : 'Cancel');

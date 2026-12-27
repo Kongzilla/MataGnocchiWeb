@@ -14,6 +14,7 @@
 - The Health bar, alone: Energy and the other stats are on the stats screen (9.2).
 - A **chart** button that opens the stats screen.
 - An **Actions** button that opens the actions menu. While a young pet is busy, it is replaced by **Cancel** (5.1, `5-actions.md`). From the adult cake (8.5, `8-lifecycle.md`) it stays, and Cancel is on the queue frame.
+- Under a grave (8.3, `8-lifecycle.md`), **Say goodbye** takes the place of Actions, for a young pet and an adult alike. It does nothing for the first 0.5 s after the death, in real time, so a tap meant for Actions or Cancel doesn't send the ghost away.
 - **The queue frame**, from the adult cake: a row of flat places under the two buttons, with a small gap between them. Under Stats, the running action; under Actions, one place for each action that can wait (5.1, `5-actions.md`): one, or two from Intelligence 4.
   - Each action shows only its icon, with a small × in its corner. The running one is light blue. While the pet sleeps in bed, it is the bed.
   - **A tap on the running action** only asks: its place turns pink with **Cancel?** (**Wake up?** for the bed). A second tap within 3 s does it, by the usual rules (4.5, `4-passive.md`). The question goes away after the 3 s, with any other button, and when the action ends. The young pet's Cancel button asks the same way for a dish the player has cooked (5.3, `5-actions.md`), and for nothing else.
@@ -33,7 +34,7 @@ What the main screen shows in each phase:
 | Playing a minigame (5.1, `5-actions.md`) | The minigame's stage, over the whole page (9.8) | The stage's own Back button |
 | Birthday (8.5, `8-lifecycle.md`) | The pet blows out the candles of its birthday cake (about 5.5 s), and the Health bar. Its new look shows after it | Chart, Actions greyed out |
 | Departed (8.2, `8-lifecycle.md`) | The farewell (17.5 s), then the next egg. No bars | Chart, Actions greyed out |
-| Dead (8.3, `8-lifecycle.md`) | The grave and the ghost, no bars. Clicking or tapping the ghost makes it float up off the screen (3 s), then sends it to heaven. A rising ghost can't be clicked again | Chart (frozen stats), Actions greyed out |
+| Dead (8.3, `8-lifecycle.md`) | The grave and the ghost, no bars. Clicking or tapping the ghost, or **Say goodbye**, makes it float up off the screen (3 s), then sends it to heaven. A rising ghost can't be clicked again | Chart (frozen stats), **Say goodbye** instead of Actions, greyed out while the ghost rises |
 
 - **Tapping the pet** pets it (4.3, `4-passive.md`): it reacts to each click or tap on it, within 2 px (7.1, `7-visuals.md`). Three taps, each less than 1.5 s after the one before, give the Happiness, or nothing during the hidden wait. While it is awake and free, or asleep in bed; not while hatching, blowing out its candles or shaking its head. Nothing tells the player: no text, and no pointer over the pet, unlike the egg and the ghost.
 - A birthday cake (8.5, `8-lifecycle.md`) that comes due meanwhile waits until 1.5 s after the last tap.

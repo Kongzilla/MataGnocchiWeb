@@ -25,10 +25,14 @@ describe('main buttons (9.1)', () => {
     expect(mainButtons(s).primary).toEqual({ kind: 'actions', enabled: true });
   });
 
-  it('dead and departed: the chart still works, Actions is greyed out', () => {
-    for (const s of [deadPet(), departedPet()]) {
-      expect(mainButtons(s)).toEqual({ chart: true, primary: { kind: 'actions', enabled: false } });
-    }
+  it('departed: the chart still works, Actions is greyed out', () => {
+    expect(mainButtons(departedPet())).toEqual({ chart: true, primary: { kind: 'actions', enabled: false } });
+  });
+
+  it('a grave: Say goodbye instead of Actions, greyed out while the ghost rises', () => {
+    const goodbye = (enabled: boolean) => ({ chart: true, primary: { kind: 'goodbye', enabled } });
+    expect(mainButtons(deadPet())).toEqual(goodbye(true));
+    expect(mainButtons(deadPet(), false, false, true)).toEqual(goodbye(false));
   });
 });
 

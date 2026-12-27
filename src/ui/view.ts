@@ -174,6 +174,8 @@ function panelView(s: GameState, nav: Nav, now: number): PanelView {
 export interface ControlsOptions {
   /** A birthday cake is playing (8.5): Actions is greyed out. */
   birthday?: boolean;
+  /** The ghost is rising (8.3): Say goodbye is greyed out. */
+  rising?: boolean;
   /** This browser needs the install card (9.7, `needsInstallCard`). */
   installCard?: boolean;
   /** What the taps on the queue frame, or on the young pet's Cancel, have set going (9.1). */
@@ -182,7 +184,7 @@ export interface ControlsOptions {
 
 export function controlsView(s: GameState, nav: Nav, now: number, opts: ControlsOptions = {}): ControlsView {
   const a = s.action;
-  const buttons = mainButtons(s, opts.birthday ?? false, opts.queue?.asking ?? false);
+  const buttons = mainButtons(s, opts.birthday, opts.queue?.asking, opts.rising);
   const canAdd = buttons.primary?.kind === 'actions' && buttons.primary.enabled;
   return {
     buttons,

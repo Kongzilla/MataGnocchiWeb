@@ -108,6 +108,14 @@ export const BIRTHDAY_MS = playedOnce(BIRTHDAY_POSE);
 export const GHOST_RISE_OFFSETS = [-3, -9, -19, -34, -56, -90] as const;
 export const GHOST_RISE_MS = GHOST_RISE_OFFSETS.length * FRAME_MS;
 
+/** The button under a grave (9.1): it starts the same rise. */
+export const GOODBYE_LABEL = 'Say goodbye';
+/**
+ * It does nothing for this long after the death, in real time: it comes where Actions or Cancel was, and a tap on its
+ * way to them would send away a ghost the player hasn't seen.
+ */
+export const GOODBYE_BLOCK_MS = 500;
+
 /** The ghost (8.3) can be clicked this many pixels around its drawn pixels. */
 export const GHOST_HIT_MARGIN = 2;
 
