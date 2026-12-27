@@ -77,6 +77,50 @@ describe('pageLayout (9.0)', () => {
       }
   });
 
+  it.each([
+    [412, 830, 2.625, 3],
+    [412, 915, 2.625, 3],
+    [430, 932, 3, 3],
+    [768, 1024, 2, 3],
+    [1280, 900, 1, 3],
+    [1366, 650, 1, 3],
+    [320, 460, 2, 4],
+    [360, 700, 3, 4],
+    [375, 647, 2, 4],
+    [390, 664, 3, 4],
+    [390, 763, 3, 4],
+    [430, 850, 3, 4],
+    [568, 320, 2, 4],
+    [780, 360, 3, 4],
+  ])('%i×%i at %f: %i categories per row (9.3)', (w, h, dpr, columns) => {
+    expect(pageLayout(w, h, dpr).categoryColumns).toBe(columns);
+  });
+
+  it('as many categories per row for every pet; where there are 3, three rows of tiles fit without scrolling', () => {
+    const counts = { 3: 0, 4: 0 };
+    for (const dpr of [1, 2, 2.625, 3])
+      for (let w = 320; w <= 1000; w += 7)
+        for (let h = 300; h <= 1000; h += 13) {
+          const columns = pageLayout(w, h, dpr).categoryColumns;
+          counts[columns] += 1;
+          for (const frame of [false, true]) {
+            const l = pageLayout(w, h, dpr, frame);
+            if (l.categoryColumns !== columns) expect.fail(`${w}x${h} at ${dpr}: the pet changes the columns`);
+            if (columns === 4) continue;
+            const screen = l.beside ? 0 : 144 * l.scale + 2 * SCREEN_BORDER + PAGE_GAP;
+            const around = 2 * PAGE_PADDING + screen + MAIN_BUTTONS + PAGE_GAP + (frame ? QUEUE_FRAME + PAGE_GAP : 0);
+            const menu = PANEL_CHROME + BUTTON_ROW + PANEL_GAP + 3 * l.tileHeight + 2 * TILE_GAP;
+            if (around + menu > h) expect.fail(`${w}x${h} at ${dpr}: the third row scrolls`);
+          }
+        }
+    expect(Math.min(counts[3], counts[4])).toBeGreaterThan(0);
+  });
+
+  it('tiles as tall as three rows allow, where the categories take three', () => {
+    expect(pageLayout(412, 830, 2.625, true).tileHeight).toBe(83);
+    expect(pageLayout(412, 830, 2.625).tileHeight).toBe(TILE_HEIGHT_MAX);
+  });
+
   // The queue frame (9.1), from the adult cake.
   it.each(CASES)('%i×%i at %f: the frame leaves the screen its size, and room for one row of tiles', (w, h, dpr) => {
     const without = pageLayout(w, h, dpr);

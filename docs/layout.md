@@ -58,7 +58,7 @@ The main UI (spec 9). Pure modules (no DOM, no clock), type-checked by `tsconfig
 - `queue.ts`: the queue frame: `queueView`, its places, and `queueMoved`, which holds its taps back
 - `installCard.ts`: which browsers need the install card, and its text
 - `view.ts`: `controlsView`: buttons, the open panel and the install card as plain data; `itemsPanel`: a category's items, and the money in its title when one has a price
-- `layout.ts`: `pageLayout`: where the controls go and the screen's scale, from the window's size and the display's pixel ratio
+- `layout.ts`: `pageLayout`: where the controls go, the screen's scale, the tiles' height and the categories' columns, from the window's size and the display's pixel ratio; `statsHeight`: what the stats screen needs at its usual size
 - `effects.ts`: head shake, the taps on the egg (`tapEgg`, `isEggSquashed`) and on the pet (`tapPet`, `heartRise`, the held trip: `holdTrip`, `tripElapsed`), hatching, the birthday cake (`birthdayFrame`), the ghost's rise, the action clock, the idle clock, all on real time
 - `scene.ts`: `sceneCommands`: everything drawn in the 160×144 screen; `textCommands` (the pixel font), `isIdleTrip`, `isSneezing`, `hitEgg`, `hitGhost`, `hitPet`
 - `minigame/`: the minigames' full-screen stage (milestone 11), pure:

@@ -96,6 +96,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppHand
     screen.setScale(page.scale, ratio);
     compactStats = page.compactStats;
     game.style.setProperty('--tile-height', `${page.tileHeight}px`);
+    game.style.setProperty('--category-columns', String(page.categoryColumns));
     minigame.layout();
   }
 

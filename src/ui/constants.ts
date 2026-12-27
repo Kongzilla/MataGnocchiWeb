@@ -235,9 +235,14 @@ export const PANEL_CHROME = 22;
 export const PANEL_GAP = 8;
 /** The smallest tiles: the room kept for the menu counts these. */
 export const TILE_HEIGHT = 76;
-/** The tiles grow up to this where two rows of them fit, the screen's size being settled first. */
+/** The tiles grow up to this where their rows fit (two, or three of categories), the screen's size being settled first. */
 export const TILE_HEIGHT_MAX = 88;
 export const TILE_GAP = 6;
+/**
+ * The categories per row (9.3): three like the items, so an adult's seven take three rows; or four where three rows of
+ * the smallest tiles don't fit under the queue frame.
+ */
+export const CATEGORY_COLUMNS = { usual: 3, small: 4 } as const;
 /** The controls column beside the screen. */
 export const COLUMN_MIN = 288;
 export const COLUMN_MAX = 360;
