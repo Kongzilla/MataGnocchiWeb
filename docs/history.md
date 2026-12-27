@@ -127,5 +127,12 @@ Milestone 9, part 2 (the outings) is done on branch `milestone-9-outings`: from 
 - The doctor and the hospital also give +0.5 Happiness, Hunger, Hygiene and Energy. The hospital takes 1 h (was 40 min), and the pet can't die there: an old one whose time comes leaves when the visit ends.
 - The debug panel has a bar of shortcuts that stays in view, with buttons for the vitals at 3 or 5 and for the cooldowns, its other tools in cards, and a slider for the age.
 
+## Petting and perfume
+- Petting and perfume are done on branch `petting-perfume`, the second of the three parts of the adjustments asked after milestone 12 (save v36).
+- Petting, a secret: a tap on the pet, awake and free or asleep in bed, screws its eyes shut and bends its knees. The third tap gives +0.5 Happiness and a red heart, then nothing for a hidden wait of 2 to 6 h, which "Reset cooldowns" in the debug panel ends.
+- The perfume, in Bathing from the adult cake: 1 coin, 5 s, then 3 h without Hygiene loss, 5 h of cooldown.
+- The stats screen shows four more icons beside the bars: the 6 h without illness after a cure, the perfume, a coffee's half-time actions, and a burger waiting for the next workout.
+- The work poses have their own notes, `docs/sprites/work.md`.
+
 ## Next
-Next: part 2 of the adjustments, petting and perfume (`adjustments.md`), then part 3, looks, then milestone 13, notifications (`new-features.md`).
+Next: part 3 of the adjustments, looks (`adjustments.md`), then milestone 13, notifications (`new-features.md`).

@@ -1,6 +1,6 @@
 # Adjustments after milestone 12: agreed design
 
-Asked by the user on 2026-12-27, answered on a questions page the same day. Part 1 is built; parts 2 and 3 are not. When a part is built, its rules move into the spec, with the code and the tests, and its section here is deleted.
+Asked by the user on 2026-12-27, answered on a questions page the same day. Parts 1 and 2 are built; part 3 is not. When a part is built, its rules move into the spec, with the code and the tests, and its section here is deleted.
 
 **Why:** paid care must be worth its price, the pet must feel closer to the player, and testing must go faster.
 
@@ -18,36 +18,8 @@ Asked by the user on 2026-12-27, answered on a questions page the same day. Part
 | Part | Branch | Contents | Save |
 |---|---|---|---|
 | 1 (done) | `balance-13` | Debug tools, cake, therapy, outing prices, doctor, hospital | Unchanged |
-| 2 | `petting-perfume` | Petting, perfume, the icons beside the bars | New version (36), old pets carry on |
+| 2 (done) | `petting-perfume` | Petting, perfume, the icons beside the bars | New version (36), old pets carry on |
 | 3 | `looks-13` | Lines between the stats, the goodbye button, the side smile, the menu's columns, the happy animation of "YAY!", the link preview | Unchanged |
-
-## Part 2: petting, perfume and icons
-
-### Petting (hidden: no text in the game mentions it)
-- **A tap on the pet:** for 0.5 s, its eyes are screwed shut ("> <") and its knees bend like in the idle animation. It faces the player where it is. A wandering pet stops, waits 1.5 s after the last tap, then goes on with its trip from there (call).
-- **Three taps,** each within 1.5 s of the one before (call): +0.5 Happiness, and a small red heart rises from its head for 1.5 s (call).
-- **Then a hidden wait** of 2 h to 6 h, drawn in whole minutes with the game's own random numbers. Meanwhile the pet still reacts to each tap, with no heart.
-- **Reset cooldowns,** in the debug panel, clears this wait too.
-- **When:** from birth, awake and free, or asleep in bed. Not during an action (the power nap is one), a minigame, a birthday cake, the hatching or a head shake.
-- **In bed** it sleeps on: its eyes stay closed, it sinks 1 px and smiles, and the third tap brings the same heart and Happiness. An ill pet doesn't smile (7.2) (call).
-- A sad, dirty, ill or sneezing pet can be petted too. The caps on Happiness hold. At the cap, the heart still comes and the wait still starts (call).
-
-### Perfume
-- In **Bathing**, from the adult cake. 1 coin, 5 s, all-or-nothing like the vitamins (call).
-- **For 3 h, no Hygiene is lost:** the decay is paused and keeps its progress, and the meals (30 min later too), the workouts, the jobs and the outings cost none. What falls in the 3 h is gone, not delayed (call). Only an illness striking Hygiene still takes it (call).
-- **Cooldown 5 h,** from the same moment as the 3 h: at best 3 h in 5 are covered.
-- It doesn't clean. The bath and washing hands work as usual during it. Never refused, at Hygiene 0 too (call).
-- **Look:** the pet sprays itself from a small bottle, a cloud, then sparkles. To show the user before the commit.
-
-### Icons beside the bars (9.2)
-| Bar | Icon | While |
-|---|---|---|
-| Health | Skull, pill (both there today), then a shield | The shield: the 6 h without illness after a cure |
-| Hygiene | Perfume bottle | Its 3 h |
-| Energy | Coffee cup | Actions take half the time (1.5 h after a coffee) |
-| Fitness | Burger | A burger waits to shorten the next workout, not once it is used (call) |
-
-Never on a dead pet. The 12 extra years stay out, since the game never mentions them, and so do the penalties.
 
 ## Part 3: looks
 
@@ -66,4 +38,4 @@ Never on a dead pet. The 12 extra years stay out, since the game never mentions 
 - Messaging apps keep an old preview for some days.
 
 ## Left to the builder
-The sprites within the looks above, the exact wording of the icons' names, and how the paused trip is coded.
+The sprites within the looks above.
