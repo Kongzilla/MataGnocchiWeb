@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   HOUR_MS,
   MINUTE_MS,
+  actionOffered,
+  actionStatus,
   advanceTo,
+  cancelAction,
   createGame,
   debugFallIll,
+  debugResetCooldowns,
   debugSneeze,
   deserialize,
   goToBed,
@@ -16,7 +20,7 @@ import {
   timerInfo,
 } from '../../src/sim';
 import type { GameState } from '../../src/sim';
-import { T0, adult, at, begin, completedChanges, perform, pet, runTo, setStats } from '../helpers';
+import { T0, adult, at, begin, completedChanges, perform, pet, petWithCakes, runTo, setStats } from '../helpers';
 
 // Petting (4.3) and the perfume's hours without a Hygiene loss (4.4).
 
@@ -109,6 +113,60 @@ describe('petting (4.3)', () => {
     const { rng, stats } = structuredClone(s);
     expect(petThePet(s, s.lastSeenAt)).toMatchObject({ ok: false, reason, headShake: false });
     expect(s).toMatchObject({ rng, stats, pettingReadyAt: null });
+  });
+});
+
+describe('perfume (5.5)', () => {
+  it('costs 1 coin after 5 s, then 3 h without Hygiene loss and 5 h of cooldown, from the same moment', () => {
+    const s = adult('regular', { money: 3, hygiene: 2 });
+    const start = s.lastSeenAt;
+    const end = begin(s, start, 'perfume');
+    expect(end - start).toBe(5000);
+    expect([s.stats.money, s.perfumedUntil]).toEqual([3, null]); // nothing before the end
+    advanceTo(s, end);
+    expect(s.stats).toMatchObject({ money: 2, hygiene: 2 }); // it doesn't clean
+    expect(s.perfumedUntil).toBe(end + 3 * HOUR_MS);
+    expect(s.cooldownUntil.perfume).toBe(end + 5 * HOUR_MS);
+  });
+
+  it('cancelled: no charge, no perfume, no cooldown', () => {
+    const s = adult('regular', { money: 3 });
+    begin(s, s.lastSeenAt, 'perfume');
+    cancelAction(s, s.lastSeenAt + 4000);
+    expect(s.stats.money).toBe(3);
+    expect(s.perfumedUntil).toBeNull();
+    expect(s.cooldownUntil.perfume).toBeUndefined();
+  });
+
+  it('comes with the adult cake, needs 1 coin, and is never refused, at any Hygiene', () => {
+    const young = petWithCakes('regular', 0, { age: 25, money: 5 });
+    expect(actionOffered(young, 'perfume')).toBe(false);
+    expect(startAction(young, young.lastSeenAt, 'perfume')).toMatchObject({ reason: 'too-young', headShake: false });
+    for (const hygiene of [0, 5]) {
+      const s = adult('regular', { money: 1, hygiene, happiness: 0, energy: 1 });
+      expect(actionStatus(s, s.lastSeenAt, 'perfume')).toEqual({ kind: 'available' });
+      setStats(s, { money: 0 });
+      expect(actionStatus(s, s.lastSeenAt, 'perfume')).toEqual({ kind: 'unaffordable', cost: 1 });
+    }
+  });
+
+  it('waits in the queue, but not behind another perfume', () => {
+    const s = adult('regular', { money: 5, intelligence: 4, hunger: 4, happiness: 3 });
+    begin(s, s.lastSeenAt, 'reading');
+    expect(startAction(s, s.lastSeenAt, 'perfume').ok).toBe(true);
+    expect(startAction(s, s.lastSeenAt, 'perfume')).toMatchObject({ ok: false, reason: 'already-queued' });
+    advanceTo(s, s.action!.endsAt);
+    advanceTo(s, s.action!.endsAt);
+    expect(isPerfumed(s)).toBe(true);
+  });
+
+  it('used again after Reset cooldowns: 3 h from the new one, not 6', () => {
+    const s = adult('regular', { money: 5 });
+    perform(s, s.lastSeenAt, 'perfume');
+    debugResetCooldowns(s, s.lastSeenAt + HOUR_MS);
+    const end = begin(s, s.lastSeenAt, 'perfume');
+    advanceTo(s, end);
+    expect(s.perfumedUntil).toBe(end + 3 * HOUR_MS);
   });
 });
 

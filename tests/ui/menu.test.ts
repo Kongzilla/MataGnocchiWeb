@@ -88,6 +88,16 @@ describe('adult food in the menu (5.3, 9.3)', () => {
   });
 });
 
+describe('bathing in the menu (5.5, 9.3)', () => {
+  it('the perfume comes last, from the adult cake, with its price', () => {
+    const young = petWithCakes('regular', 0, { age: 25 });
+    expect(itemViews(young, young.lastSeenAt, 'bathing').map((i) => i.id)).toEqual(['bath', 'washHands']);
+    const adult = petWithCakes('regular', 1, { age: 25 });
+    expect(itemViews(adult, adult.lastSeenAt, 'bathing').map((i) => i.id)).toEqual(['bath', 'washHands', 'perfume']);
+    expect(itemView(adult, adult.lastSeenAt, 'perfume')).toMatchObject({ label: 'Perfume', price: '1' });
+  });
+});
+
 describe('healing in the menu (5.7, 9.3)', () => {
   it('vitamins and the hospital come last, from the adult cake, with their price', () => {
     const young = petWithCakes('regular', 0, { age: 25 });

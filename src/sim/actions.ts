@@ -46,6 +46,7 @@ import {
   NERD_WALK_BAD,
   OFFERED_FROM_STEP,
   OVEREAT,
+  PERFUME,
   RESTAURANT,
   POWER_NAP,
   READING,
@@ -196,6 +197,8 @@ function baseDurationMs(s: GameState, id: ActionId): number {
       return BATH.durationMs;
     case 'washHands':
       return WASH_HANDS.durationMs;
+    case 'perfume':
+      return PERFUME.durationMs;
     case 'reading':
       return READING.durationMs;
     case 'videoGames':
@@ -252,6 +255,8 @@ export function actionCooldownMs(s: GameState, id: ActionId): number {
       return 0;
     case 'washHands':
       return WASH_HANDS.cooldownMs;
+    case 'perfume':
+      return PERFUME.cooldownMs;
     case 'reading':
       return READING.cooldownMs;
     case 'videoGames':
@@ -309,6 +314,7 @@ export function actionCost(s: GameState, id: ChoiceId): number {
   if (isFood(id)) return FOOD[id].costByAgeStep[s.birthdaysCelebrated]!;
   // The cheapest plate: with less, there is nothing to eat (5.3).
   if (id === 'cooking') return cookedPlate(s, 1).cost;
+  if (id === 'perfume') return PERFUME.cost;
   if (id === 'doctor') return DOCTOR.costByAgeStep[s.birthdaysCelebrated]!;
   if (id === 'therapy') return THERAPY.cost;
   if (id === 'vitamins') return VITAMINS.cost;
@@ -1236,6 +1242,10 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, events: S
       return; // applied step by step
     case 'washHands':
       changeStat(s, 'hygiene', WASH_HANDS.hygiene);
+      return;
+    case 'perfume':
+      pay(s, -actionCost(s, 'perfume'));
+      s.perfumedUntil = at + PERFUME.protectionMs;
       return;
     case 'reading':
       changeStat(s, 'intelligence', READING.intelligence);

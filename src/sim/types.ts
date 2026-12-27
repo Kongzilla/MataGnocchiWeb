@@ -122,6 +122,7 @@ export const ACTION_IDS = [
   'powerNap',
   'bath',
   'washHands',
+  'perfume',
   'reading',
   'videoGames',
   'workout',

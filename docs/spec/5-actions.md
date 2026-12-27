@@ -12,7 +12,7 @@
 - Refusal conditions (and money) are checked when the action starts. Money is charged when it completes.
 - If the pet dies (Health 0 or the natural death moment) during an action, the action is interrupted: no effect, no cost, no cooldown. A bath keeps the Hygiene already earned. At the hospital, it can't die (5.7).
 - **Coffee haste:** an action started less than 1.5 h after a coffee completed (any coffee, 5.3) takes half its time. A later coffee restarts the 1.5 h; exactly 1.5 h after the last coffee, it is over.
-  - Every action but work (desk job, manual labor, busking, influencer): food (coffee included), activities (working out included), healing, outings, the power nap, the bath and washing hands.
+  - Every action but work (desk job, manual labor, busking, influencer): food (coffee included), activities (working out included), healing, outings, the power nap, the bath, washing hands and the perfume.
   - It is measured when the action starts (an action running past the 1.5 h stays halved), and applied last, after the type durations and the Happiness pace (5.6), to the exact millisecond (no rounding: a 23-min reading takes 11 min 30 s). Cooldowns and effects don't change (a halved bath still gives +5 Hygiene, in steps of 2.5 s, 5.5).
   - The animation fits: a pose as long as its action (the meals, the drinks, ketchup, washing hands) plays twice as fast by showing every other frame, still one frame per 500 ms (7.1, `7-visuals.md`), so the food is still finished and the crumbs still fall. The other poses loop as usual. The busy clock follows the halved time (9.4, `9-interface.md`).
 
@@ -143,9 +143,17 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 - 3 seconds, +1 Hygiene at the end, 15 min cooldown. All-or-nothing: cancelling has no effect.
 - Allowed at full Hygiene, but has no effect (the cooldown still starts). No cost.
 
+**Perfume**
+- Only from the adult birthday cake (8.5, `8-lifecycle.md`): before it, the menu doesn't show it.
+- 5 seconds, 1 coin, 5 h cooldown. All-or-nothing: cancelling has no effect and charges nothing.
+- For 3 h from its completion, the pet loses no Hygiene (4.4, `4-passive.md`). The cooldown starts at the same moment, so at best 3 h in 5 are covered. Used again before the end (the debug panel can end the cooldown), the 3 h start over; they don't add up.
+- It doesn't clean: the Hygiene doesn't change. The bath and washing hands work as usual during it.
+- Never refused, at any Hygiene, 0 included.
+
 **What they look like:**
 - **Bath:** a grey pasta pot with big loop handles, on short legs over a small fire. The pet sits in the water up to its chest, eyes closed, hands resting on the rim, a small white towel folded on top of its head, over its hair (the béret is put aside; the glasses and the eyebrow ring stay; the sulking lines stay on top). One 4 s loop for the whole bath: the fire flickers, bubbles pop on the water, steam rises at both ends of the pot. The pot and the fire stay still in the head shake.
 - **Wash hands:** a low white washbasin in front of the pet, with a gooseneck tap coming from the right. The hands rub together under the running water, soap bubbles appear, a rinse, then the pet shakes the water off its hands.
+- **Perfume:** the pet raises a pink bottle with a squeeze bulb in its left hand and sprays twice over its head, eyes closed. Violet and light-blue droplets spread above it, then fall around it. It hops, with the vitamins' sparkles (5.7). An old pet keeps its cane. The bottle and the droplets move with it in the head shake.
 
 ### 5.6 Activities
 All-or-nothing: cancelling has no effect.

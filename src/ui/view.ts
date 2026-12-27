@@ -1,4 +1,13 @@
-import { ageYears, birthdayProgress, inCoffeeHaste, isImmune, isProtected, statShown, workoutCutState } from '../sim';
+import {
+  ageYears,
+  birthdayProgress,
+  inCoffeeHaste,
+  isImmune,
+  isPerfumed,
+  isProtected,
+  statShown,
+  workoutCutState,
+} from '../sim';
 import type { BarStat, GameState } from '../sim';
 import { STAT_ROWS, barCaps, barSegments } from './bars';
 import type { Segment } from './bars';
@@ -110,8 +119,8 @@ export function statsView(s: GameState, now: number): StatsView {
 
 /**
  * What protects or helps a living pet, beside the bar it is about (9.2). By Health: the skull while it is ill (4.10),
- * the pill while the vitamins protect it (4.1), the shield while a cure keeps illness away (5.7). By Energy, the
- * coffee's haste (5.1). By Fitness, a burger waiting for the next workout (5.3).
+ * the pill while the vitamins protect it (4.1), the shield while a cure keeps illness away (5.7). By Hygiene, the
+ * perfume (4.4). By Energy, the coffee's haste (5.1). By Fitness, a burger waiting for the next workout (5.3).
  */
 function statBadges(s: GameState, stat: BarStat, now: number): StatBadge[] {
   if (s.phase !== 'alive') return [];
@@ -121,6 +130,9 @@ function statBadges(s: GameState, stat: BarStat, now: number): StatBadge[] {
       if (s.ill !== null) badges.push(ILL_BADGE);
       if (isProtected(s)) badges.push({ icon: 'icon.protected', label: 'Protected by the vitamins' });
       if (isImmune(s)) badges.push({ icon: 'icon.immune', label: "Just cured: can't fall ill for now" });
+      break;
+    case 'hygiene':
+      if (isPerfumed(s)) badges.push({ icon: 'icon.perfumed', label: 'Perfumed: no Hygiene lost for now' });
       break;
     case 'energy':
       if (inCoffeeHaste(s, now)) badges.push({ icon: 'icon.item.coffee', label: 'Coffee: actions take half the time' });

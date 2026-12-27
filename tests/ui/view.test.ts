@@ -113,7 +113,7 @@ describe('the skull by the Health bar (4.10, 9.2)', () => {
   });
 });
 
-describe('the shield, the coffee and the burger beside the bars (9.2)', () => {
+describe('the shield, the perfume, the coffee and the burger beside the bars (9.2)', () => {
   /** The icons shown at `now`, by stat. */
   const shown = (s: GameState, now = s.lastSeenAt) =>
     Object.fromEntries(
@@ -134,6 +134,17 @@ describe('the shield, the coffee and the burger beside the bars (9.2)', () => {
     expect(shown(s).health).toEqual(['icon.protected', 'icon.immune']);
     advanceTo(s, until + MINUTE_MS);
     expect(shown(s).health).toEqual(['icon.protected']);
+  });
+
+  it('the bottle shows by the Hygiene bar for the 3 h of the perfume', () => {
+    const s = adult('regular', { money: 5 });
+    perform(s, s.lastSeenAt, 'perfume');
+    const until = s.perfumedUntil!;
+    expect(shown(s)).toEqual({ hygiene: ['icon.perfumed'] });
+    advanceTo(s, until - MINUTE_MS);
+    expect(shown(s)).toEqual({ hygiene: ['icon.perfumed'] });
+    advanceTo(s, until + MINUTE_MS);
+    expect(shown(s)).toEqual({});
   });
 
   it('the coffee cup shows by the Energy bar while actions take half the time, to the millisecond', () => {
@@ -165,10 +176,12 @@ describe('the shield, the coffee and the burger beside the bars (9.2)', () => {
   it('each has a name', () => {
     const s = eater();
     s.immuneUntil = s.lastTickAt + HOUR_MS;
+    s.perfumedUntil = s.lastTickAt + HOUR_MS;
     s.coffeeLog = [s.lastSeenAt];
     s.workoutCutStored = true;
     expect(statsView(s, s.lastSeenAt).rows.flatMap((r) => r.badges.map((b) => b.label))).toEqual([
       "Just cured: can't fall ill for now",
+      'Perfumed: no Hygiene lost for now',
       'Coffee: actions take half the time',
       'Burger: a shorter wait after the next workout',
     ]);
@@ -180,6 +193,7 @@ describe('the shield, the coffee and the burger beside the bars (9.2)', () => {
   ] as const)('none on a pet that is %s', (_, make) => {
     const s = make();
     s.immuneUntil = s.lastTickAt + HOUR_MS;
+    s.perfumedUntil = s.lastTickAt + HOUR_MS;
     s.coffeeLog = [s.lastSeenAt];
     s.workoutCutStored = true;
     expect(shown(s)).toEqual({});
@@ -234,12 +248,13 @@ describe('money in the title of a menu with priced items (9.3)', () => {
     return view.panel.balance;
   };
 
-  it('shown on the food, healing and outings menus, hidden on the menus without a price', () => {
+  it('shown on the food, bathing, healing and outings menus, hidden on the menus without a price', () => {
     const s = adult('regular', { money: 12 });
     expect(balance(s, 'food')).toBe(12);
+    expect(balance(s, 'bathing')).toBe(12); // the perfume
     expect(balance(s, 'healing')).toBe(12);
     expect(balance(s, 'outings')).toBe(12);
-    for (const id of ['sleeping', 'bathing', 'activities', 'work'] as const) expect(balance(s, id), id).toBeNull();
+    for (const id of ['sleeping', 'activities', 'work'] as const) expect(balance(s, id), id).toBeNull();
   });
 
   it('decided by the prices: every menu with a priced item shows it, every other one does not', () => {

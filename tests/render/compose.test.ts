@@ -554,6 +554,7 @@ describe('statuses and traits combine (6, 7.2, 7.3)', () => {
     'water',
     'bath',
     'washHands',
+    'perfume',
     'reading',
     'videoGames',
     'workout',

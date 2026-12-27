@@ -8,7 +8,7 @@ import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
 import { BATH_POSE, TOWEL, WASH_HANDS_POSE } from '../../src/render/sprites/bathing';
 import { ARMS_OVERHEAD, ARMS_SIP, KETCHUP_POSE } from '../../src/render/sprites/food';
 import { ARMS } from '../../src/render/sprites/gnocchi';
-import { COOKING, FOOD, WASH_HANDS } from '../../src/sim/constants';
+import { COOKING, FOOD, PERFUME, WASH_HANDS } from '../../src/sim/constants';
 import { HAIR_STYLES, PET_TYPES, RECIPES } from '../../src/sim/types';
 import type { GameState } from '../../src/sim/types';
 import { noEffects } from '../../src/ui/effects';
@@ -66,6 +66,7 @@ const FOOD_POSES = ['burger', 'cake', 'salad', 'potato', 'coffee', 'water', 'ket
 const DISH_POSES = RECIPES.flatMap((recipe) => [1, 2, 3].map((step) => `cookedMeal.${recipe}.${step}`));
 /** What the food of each dish is called. */
 const DISH_PROPS = { spaghetti: 'spaghetti', burger: 'cookedBurger', friedRice: 'friedRice' } as const;
+const PERFUME_FRAMES = () => pose('perfume').frames;
 const POSES_5D = [...FOOD_POSES, 'bath', 'washHands'] as const;
 const armsOf = (f: PoseFrame) => f.body.find((b) => b.id.startsWith('gnocchi.arms'))!.id;
 /** The screen pixels a command paints, as "x,y". */
@@ -127,7 +128,7 @@ describe('food and bathing poses (5.3, 5.5)', () => {
   it('exactly the poses as long as their action are timed to it (and fit a shorter action)', () => {
     const timed = [...ANIMATIONS.values()].filter((a) => a.timedToAction).map((a) => a.name);
     expect(timed.sort()).toEqual(
-      [...FOOD_POSES, 'washHands', 'vitamins', ...DISH_POSES].map((a) => `pose.${a}`).sort(),
+      [...FOOD_POSES, 'washHands', 'perfume', 'vitamins', ...DISH_POSES].map((a) => `pose.${a}`).sort(),
     );
   });
 
@@ -256,6 +257,53 @@ describe('food and bathing poses (5.3, 5.5)', () => {
           }
         }
       }
+    }
+  });
+});
+
+describe('perfume (5.5)', () => {
+  const shows = (part: string) => PERFUME_FRAMES().map((f) => (f.props ?? []).some((p) => p.id.startsWith(part)));
+
+  it('lasts exactly the action, and the cane stays in the other hand', () => {
+    expect(PERFUME_FRAMES().length * FRAME_MS).toBe(PERFUME.durationMs);
+    const old = look({ cane: true, ageStage: 'old', action: 'perfume' });
+    for (const f of PERFUME_FRAMES()) expect(draw(old, f).some((c) => c.sprite.name === 'trait.cane')).toBe(true);
+  });
+
+  it('the bottle, two sprays with the eyes closed, droplets that fall around the pet, then the sparkles', () => {
+    const on = (from: number, to: number) => PERFUME_FRAMES().map((_, i) => i >= from && i <= to);
+    expect(shows('prop.perfume.bottle')).toEqual(on(0, 5));
+    expect(shows('prop.perfume.mist')).toEqual(on(2, 6));
+    expect(PERFUME_FRAMES().map((f) => f.eyes === 'closed')).toEqual(on(2, 6));
+    expect(shows('prop.vitamins.sparkles')).toEqual(on(7, 9));
+  });
+
+  it('half as long after a coffee (every other frame), it still shows all of it', () => {
+    const half = (part: string) => shows(part).filter((_, i) => i % 2 === 0);
+    for (const part of ['prop.perfume.bottle', 'prop.perfume.mist', 'prop.vitamins.sparkles'])
+      expect(half(part), part).toContain(true);
+  });
+
+  it('the droplets fall around the pet, and nothing covers its eyes or mouth, for every type and haircut', () => {
+    for (const petType of PET_TYPES) {
+      for (const hair of HAIR_STYLES) {
+        for (const [i, f] of PERFUME_FRAMES().entries()) {
+          const cmds = draw(look({ petType, hair, action: 'perfume' }), f);
+          const of = (name: RegExp) => cmds.filter((c) => name.test(c.sprite.name)).flatMap(pixels);
+          const covered = (over: string[], under: string[]) => over.filter((p) => under.includes(p));
+          const at = `${petType} ${hair} ${i}`;
+          expect(of(/^gnocchi\.trunk/).length, at).toBeGreaterThan(0);
+          expect(covered(of(/^prop\.perfume\.mist/), of(/^gnocchi\.trunk/)), at).toEqual([]);
+          expect(covered(of(/^prop\.perfume/), of(/^(eyes|mouth)/)), at).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it('the bottle and the droplets move with the pet in the head shake', () => {
+    for (const f of PERFUME_FRAMES()) {
+      const [still, shaken] = [draw(look(), f), draw(look(), f, [1, 0])];
+      for (const [i, c] of still.entries()) expect(shaken[i]!.x, c.sprite.name).toBe(c.x + 1);
     }
   });
 });

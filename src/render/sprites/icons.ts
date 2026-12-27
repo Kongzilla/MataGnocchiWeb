@@ -229,6 +229,17 @@ export const ICON_IMMUNE = icon('icon.immune', [
   '...kkk...',
 ]);
 
+/** Perfumed (4.4), beside the Hygiene bar (9.2): a small version of the menu's bottle, as high as the pill. */
+export const ICON_PERFUMED = icon('icon.perfumed', [
+  '.k.kkkk..',
+  'kRkttttk.',
+  'kRtttkk..',
+  '.k.kttk..',
+  '..kpwppRk',
+  '..kppppRk',
+  '...kkkkk.',
+]);
+
 /** Money, and the Work category (9.3): coin. */
 export const ICON_COIN = icon('icon.coin', [
   '............',
@@ -351,6 +362,7 @@ export const ICON_SPRITES: readonly Sprite[] = [
   ICON_PROTECTED,
   ICON_ILL,
   ICON_IMMUNE,
+  ICON_PERFUMED,
   ICON_COIN,
   ICON_CHART,
   ICON_BACK,

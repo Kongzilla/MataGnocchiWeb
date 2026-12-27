@@ -193,6 +193,7 @@ const MAY_TOUCH: Record<string, RegExp> = {
   'pose.meditation': /^prop\.meditation\.halo/,
   'pose.spa': /^prop\.spa\.snow$/,
   'pose.vitamins': /^prop\.vitamins\.sparkles/,
+  'pose.perfume': /^prop\.(perfume\.mist|vitamins\.sparkles)/,
   'pose.busking': PASSING_BY,
   'pose.busking.art3': PASSING_BY,
   'pose.busking.art5': PASSING_BY,

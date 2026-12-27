@@ -284,6 +284,22 @@ export const ITEM_BATH = icon('icon.item.bath', [
 ]);
 
 /** Wash hands: a hand and water drops. */
+/** The perfume's pink bottle, spraying (5.5). The neck is gold: a black one, as in the pose, vanishes on the dark tiles. */
+export const ITEM_PERFUME = icon('icon.item.perfume', [
+  '.........c.v',
+  '.kk..kkk..c.',
+  'kpRkktttkv.c',
+  'kRRttttk....',
+  '.kk.kttk..v.',
+  '...kkttkkk..',
+  '..kpwppppRk.',
+  '..kpwpppRRk.',
+  '..kppppRRRk.',
+  '..kpppRRRRk.',
+  '...kkkkkkk..',
+  '............',
+]);
+
 export const ITEM_WASH_HANDS = icon('icon.item.washHands', [
   '..c.....c...',
   '.ccc...ccc..',
@@ -644,6 +660,7 @@ export const MENU_ICON_SPRITES: readonly Sprite[] = [
   ITEM_POWER_NAP,
   ITEM_BATH,
   ITEM_WASH_HANDS,
+  ITEM_PERFUME,
   ITEM_READING,
   ITEM_VIDEO_GAMES,
   ITEM_BOARD_GAMES,
