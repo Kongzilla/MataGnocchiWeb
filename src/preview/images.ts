@@ -1,4 +1,5 @@
 import { appearanceFromState } from '../render/appearance';
+import type { Appearance } from '../render/appearance';
 import { composeAppearance } from '../render/compose';
 import { PET_SCREEN_ORIGIN, SCREEN_HEIGHT, SCREEN_WIDTH } from '../render/constants';
 import { ANIMATIONS, LIBRARY } from '../render/sprites';
@@ -10,7 +11,6 @@ import {
   createGame,
   debugSetField,
   debugSetLook,
-  goToBed,
   startAction,
 } from '../sim';
 import type { ActionId, DebugField, GameState, HairStyle, PetType } from '../sim';
@@ -18,6 +18,7 @@ import { noEffects } from '../ui/effects';
 import { sceneLayers } from '../ui/scene';
 import { type Deflate, encodePng, encodeSvg } from './encode';
 import { type Box, Raster } from './raster';
+import { kitchenRaster, lostRoundRaster } from './stages';
 
 // The link preview image (Open Graph, 1200×630) and the icons (favicon, app icon), drawn
 // from the game's own sprites and scene code with made-up pets. Never imported by the game: only
@@ -61,58 +62,81 @@ export interface PreviewPet {
   /** 3 and up: blush; 4 and up: the smile (7.2). */
   happiness: number;
   art?: number;
-  /**
-   * What it is doing, and how far into its pose (real time, ms): an action, or sleeping in bed
-   * (`bed`: the night filter and the moon, 5.4).
-   */
-  action?: { id: ActionId | 'bed'; atMs: number };
+  /** When its egg came (game time): what a picture shows can follow from it. */
+  bornAt?: number;
+  /** What it is doing, and how far into its pose (real time, ms). */
+  action?: { id: ActionId; atMs: number };
 }
 
 /** The middle pet: the plain regular gnocchi (young, no haircut, no type trait), blushing and smiling. */
 export const MIDDLE_PET: PreviewPet = { type: 'regular', hair: null, mustache: false, happiness: 4 };
 
-/** The four screens, left column top to bottom, then the right one. All blushing. */
-export const SCREENS: readonly PreviewPet[] = [
+/** A screen of the preview: its pet, and how it is drawn. */
+export interface PreviewScreen {
+  pet: PreviewPet;
+  draw(pet: PreviewPet): Raster;
+}
+
+/** A minigame's screen: the pet as the game outside shows it, on the stage. */
+const onStage = (raster: (look: Appearance) => Raster) => (pet: PreviewPet) =>
+  raster(appearanceFromState(previewState(pet).state));
+
+/** The four screens, left column top to bottom, then the right one. The minigames are on a diagonal. */
+export const SCREENS: readonly PreviewScreen[] = [
+  {
+    pet: { type: 'hyperphagic', hair: 'sidePartFlower', mustache: false, happiness: 5 },
+    draw: onStage(kitchenRaster),
+  },
   // Busking at Art 5: the pink and gold notes and the butterflies (5.8).
   {
-    type: 'artistic',
-    hair: 'sideSweep',
-    mustache: true,
-    happiness: 3.5,
-    art: 5,
-    action: { id: 'busking', atMs: 6_500 },
+    pet: {
+      type: 'artistic',
+      hair: 'sideSweep',
+      mustache: true,
+      happiness: 3.5,
+      art: 5,
+      action: { id: 'busking', atMs: 6_500 },
+    },
+    draw: screenRaster,
   },
-  // Reading in the armchair, thinking of the spaceship and the ringed planet (the second topic, 5.6).
-  { type: 'nerd', hair: 'sidePonytail', mustache: false, happiness: 3.5, action: { id: 'reading', atMs: 8_500 } },
-  // Video games, smiling.
+  // Drinks at night. The evening follows from its time (5.9): two friends of different types, three different drinks.
   {
-    type: 'hyperphagic',
-    hair: 'sidePartFlower',
-    mustache: false,
-    happiness: 4,
-    action: { id: 'videoGames', atMs: 1_000 },
+    pet: {
+      type: 'regular',
+      hair: 'kissCurl',
+      mustache: false,
+      happiness: 4,
+      bornAt: Date.UTC(2026, 0, 1, 0, 52),
+      action: { id: 'drinks', atMs: 8_250 },
+    },
+    draw: screenRaster,
   },
-  // Asleep in bed, at night (5.4).
-  { type: 'regular', hair: 'kissCurl', mustache: false, happiness: 3.5, action: { id: 'bed', atMs: 3_000 } },
+  {
+    pet: { type: 'active', hair: 'springCurl', mustache: false, happiness: 4 },
+    draw: onStage(lostRoundRaster),
+  },
 ];
 
 const T0 = Date.UTC(2026, 0, 1);
 
 /** A newborn turned into `pet`, its action started; returns the state and the game time to draw at. */
 export function previewState(pet: PreviewPet): { state: GameState; now: number } {
-  const s = createGame(1, T0, pet.type);
-  let now = T0 + EGG_DURATION_MS;
+  const bornAt = pet.bornAt ?? T0;
+  const s = createGame(1, bornAt, pet.type);
+  let now = bornAt + EGG_DURATION_MS;
   advanceTo(s, now);
   const stats: Partial<Record<DebugField, number>> = {
     age: pet.hair ? ADULT_FROM_AGE + 5 : 0,
     health: 5,
     hunger: 4,
     hygiene: 5,
-    // Below the bed's limit (5.4) and not tired (7.2).
+    // Not tired (7.2).
     energy: 2,
     fitness: 0,
     happiness: pet.happiness,
     art: pet.art ?? 0,
+    // Enough for the drinks (5.9).
+    money: 50,
   };
   for (const [field, value] of Object.entries(stats)) debugSetField(s, now, field as DebugField, value);
   if (pet.hair) {
@@ -121,7 +145,7 @@ export function previewState(pet: PreviewPet): { state: GameState; now: number }
     celebrateBirthday(s, now);
   }
   if (pet.action) {
-    const result = pet.action.id === 'bed' ? goToBed(s, now) : startAction(s, now, pet.action.id);
+    const result = startAction(s, now, pet.action.id);
     if (!result.ok) throw new Error(`${pet.type} refused ${pet.action.id}: ${result.reason}`);
     now += pet.action.atMs;
     advanceTo(s, now);
@@ -130,8 +154,8 @@ export function previewState(pet: PreviewPet): { state: GameState; now: number }
 }
 
 /**
- * The game screen (160×144) of this pet, as the game draws it: scenery, pet, the night filter in
- * bed (over the background and the world only), then the Health bar, moon or busy clock on top.
+ * The game screen (160×144) of this pet, as the game draws it: scenery, pet, a filter if the scene has one
+ * (over the background and the world only), then the Health bar and the busy clock on top.
  */
 export function screenRaster(pet: PreviewPet): Raster {
   const { state, now } = previewState(pet);
@@ -175,9 +199,9 @@ export function previewRaster(): Raster {
   const pet = petRaster(MIDDLE_PET);
   const layout = previewLayout(pet);
   const out = new Raster(PREVIEW.width, PREVIEW.height).fill(background);
-  SCREENS.forEach((p, i) => {
+  SCREENS.forEach(({ pet: p, draw }, i) => {
     const box = layout.screens[i]!;
-    out.rect(box, border.color).blit(screenRaster(p).scaled(screenScale), box.x + border.width, box.y + border.width);
+    out.rect(box, border.color).blit(draw(p).scaled(screenScale), box.x + border.width, box.y + border.width);
   });
   return out.blit(pet.scaled(petScale), layout.pet.x, layout.pet.y);
 }

@@ -96,7 +96,11 @@ What the main screen shows in each phase:
 - Sharing the game's address (WhatsApp, messages, social networks) shows a preview card: the title "MataGnocchi", the description "A tiny virtual gnocchi that lives in your browser. Feed it, wash it, send it to work and keep it happy.", and a 1200×630 image (Open Graph and X/Twitter card tags, pointing to the production site).
 - The image is drawn from the game's own sprites and screens, at whole-number scales so the pixels stay square, on the page's cream background:
   - In the middle, big: the plain young regular gnocchi (no haircut, no type trait), blushing and smiling, so a square crop of the middle still shows it.
-  - Two game screens on each side, as the game draws them (Health bar, busy clock or moon included), each with a dark border, all four pets blushing: left, the artistic type with the side sweep and the mustache busking at Art 5, then the nerd with the side ponytail reading, thinking of space; right, the hyperphagic type with the side part and flower playing video games, smiling, then a regular gnocchi with the kiss curl asleep in bed, at night.
+  - Two game screens on each side, as the game draws them (Health bar and busy clock included), each with a dark border. The two minigames are on a diagonal.
+    - Top left: cooking. The finished spaghetti in the upright kitchen, the dish the pet craved (the thought with its heart), and behind it the hyperphagic type with the side part and flower, smiling and blushing: its face once its happy animation is over.
+    - Bottom left: the artistic type with the side sweep and the mustache busking at Art 5.
+    - Top right: drinks at night (5.9, `5-actions.md`). A regular gnocchi with the kiss curl, two friends of different types, three different drinks.
+    - Bottom right: rock paper scissors, a round the pet has just lost: the player's card beats its own, and the active type with the spring curl is sad, a tear on its cheek.
 - **Icon:** the browser tab shows the same plain regular gnocchi as the image's middle, drawn from the same pixels (a sharp SVG, transparent around the pet).
 - **App icon** (home screen, 9.7): the same whole pet, centered on a plain tomato red (`#c8423a`), with enough margin that nothing is cut when a phone crops it round. The same picture on iPhone (180×180) and Android (192×192 and 512×512). Also drawn from the sprites by `npm run images`.
 

@@ -18,12 +18,12 @@ import {
   previewLayout,
   previewRaster,
   previewState,
-  screenRaster,
 } from '../../src/preview/images';
 import { Raster, hexToRgb } from '../../src/preview/raster';
-import { noEffects } from '../../src/ui/effects';
-import { sceneLayers } from '../../src/ui/scene';
-import { MAIN_BARS } from '../../src/ui/constants';
+import { kitchenStage, lostRoundStage } from '../../src/preview/stages';
+import { drinksParty } from '../../src/render/friends';
+import { beats } from '../../src/ui/minigame/rockPaperScissors';
+import type { Sign } from '../../src/ui/minigame/rockPaperScissors';
 
 const deflate = (data: Uint8Array) => new Uint8Array(deflateSync(data));
 
@@ -143,51 +143,62 @@ describe('the link preview image', () => {
     expect(a.statuses).toMatchObject({ blush: true, happy: true, depressed: false, dirty: false, tired: false });
   });
 
-  it('the four screens: who does what, all blushing, as the user chose', () => {
-    const looks = SCREENS.map((p) => {
-      const a = appearanceFromState(previewState(p).state);
-      return [
-        a.petType,
-        a.hair,
-        a.mustache,
-        a.action ?? (a.inBed && 'bed'),
-        a.statuses.blush,
-        a.statuses.happy,
-        a.cane,
-      ];
+  it('the four screens: who is on them, all smiling or blushing, as the user chose', () => {
+    const looks = SCREENS.map(({ pet }) => {
+      const a = appearanceFromState(previewState(pet).state);
+      return [a.petType, a.hair, a.mustache, a.action, a.statuses.blush, a.statuses.happy, a.cane];
     });
     expect(looks).toEqual([
+      ['hyperphagic', 'sidePartFlower', false, null, true, true, false],
       ['artistic', 'sideSweep', true, 'busking', true, false, false],
-      ['nerd', 'sidePonytail', false, 'reading', true, false, false],
-      ['hyperphagic', 'sidePartFlower', false, 'videoGames', true, true, false],
-      ['regular', 'kissCurl', false, 'bed', true, false, false],
+      ['regular', 'kissCurl', false, 'drinks', true, true, false],
+      ['active', 'springCurl', false, null, true, true, false],
     ]);
     // Busking at Art 5: the butterflies' pose.
-    expect(previewState(SCREENS[0]!).state.stats.art).toBe(5);
-  });
-
-  it('each screen is a game screen with the pet busy in it, or asleep in bed at night', () => {
-    for (const pet of SCREENS) {
-      const r = screenRaster(pet);
+    expect(previewState(SCREENS[1]!.pet).state.stats.art).toBe(5);
+    for (const { pet, draw } of SCREENS) {
+      const r = draw(pet);
       expect([r.width, r.height]).toEqual([SCREEN_WIDTH, SCREEN_HEIGHT]);
-      const { state } = previewState(pet);
-      if (pet.action!.id === 'bed') expect([state.inBed, state.action]).toEqual([true, null]);
-      else expect(state.action?.id).toBe(pet.action!.id);
     }
-    // At night the corner is the night background through the filter, the Health bar keeps its colors.
-    const bar = MAIN_BARS[0];
-    const night = screenRaster(SCREENS[3]!);
-    const day = screenRaster(SCREENS[2]!);
-    expect(night.pixel(80, 2)).not.toEqual(day.pixel(80, 2));
-    expect(night.pixel(bar.x + 6, bar.y + 3)).toEqual(day.pixel(bar.x + 6, bar.y + 3));
   });
 
-  it('reading thinks of space: the second topic is in the bubble', () => {
-    const { state, now } = previewState(SCREENS[1]!);
-    const ids = sceneLayers({ state, gameNow: now, realNow: now, effects: noEffects() }).world.map(
-      (c) => c.sprite.name,
-    );
-    expect(ids.some((id) => id.startsWith('prop.reading.thought.space.'))).toBe(true);
+  const names = (commands: readonly { sprite: { name: string } }[]) => commands.map((c) => c.sprite.name);
+  const lookOf = (i: number) => appearanceFromState(previewState(SCREENS[i]!.pet).state);
+
+  it('the kitchen: the finished spaghetti it craved, the pet smiling and blushing behind it', () => {
+    const ids = names(kitchenStage(lookOf(0)));
+    expect(ids).toEqual(expect.arrayContaining(['mouth.smile', 'cooking.heart', 'cooking.eat.2']));
+    expect(ids.some((id) => id.startsWith('cheeks.round'))).toBe(true);
+    expect(ids).not.toContain('eyes.squint');
+  });
+
+  it('the drinks: at night, with two friends of different types, three different drinks', () => {
+    const { state } = previewState(SCREENS[2]!.pet);
+    const { terrace, pet, friends } = drinksParty(state.action!.startedAt, 'regular', 'kissCurl');
+    expect(terrace).toBe('night');
+    expect(new Set(friends.map((f) => f.look.petType)).size).toBe(2);
+    expect(new Set([pet, ...friends.map((f) => f.drink)]).size).toBe(3);
+  });
+
+  it('rock paper scissors: the player has just won the round, so the pet cries', () => {
+    const cards = names(lostRoundStage(lookOf(3))).flatMap((id) => /^boardGames\.card\.(\w+)$/.exec(id)?.[1] ?? []);
+    const commands = lostRoundStage(lookOf(3));
+    expect(names(commands).some((id) => id.startsWith('prop.boardGames.tear.'))).toBe(true);
+    // The player's three cards, then the pet's. The chosen one is raised.
+    const [petSign] = cards.slice(-1) as Sign[];
+    const own = commands.filter((c) => c.sprite.name.startsWith('boardGames.card.')).slice(0, 3);
+    const chosen = own
+      .reduce((a, c) => (c.y < a.y ? c : a))
+      .sprite.name.split('.')
+      .at(-1) as Sign;
+    expect(beats(chosen, petSign!)).toBe(true);
+  });
+
+  it('the text of the picture says what is on it, on the page and in the README', () => {
+    const alt =
+      'A pixel-art gnocchi, smiling, between four game screens: a plate of spaghetti in the kitchen, busking, drinks with friends at night and rock paper scissors.';
+    for (const file of ['index.html', 'README.md'])
+      expect(readFileSync(join(__dirname, '../..', file), 'utf8'), file).toContain(alt);
   });
 
   it('the committed public/og-image.png is a 1200×630 PNG (`npm run images` writes it)', () => {
