@@ -74,6 +74,8 @@
         color: var(--fg);
         font: bold 15px/1.3 ui-monospace, Consolas, monospace;
       }
+      /* No grey flash where the game itself is tapped: petting is a secret (spec 9.1). The buttons keep theirs. */
+      canvas, .minigame .stage { -webkit-tap-highlight-color: transparent; }
       canvas { image-rendering: pixelated; touch-action: manipulation; }
 
       /* ----- game: fills the window (spec 9.0), clear of the notch and the home bar. The sizes are those of
