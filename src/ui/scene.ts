@@ -13,6 +13,7 @@ import type { Scenery } from '../render/scenery';
 import type { Point, Sprite, SpriteLibrary } from '../render/sprite';
 import { ANIMATIONS, LIBRARY, SCENERIES } from '../render/sprites';
 import { idleTripFrame } from '../render/sprites/idleTrip';
+import { petted, pettedInBed, standing, withHeart } from '../render/sprites/petting';
 import { busyInfo, isBusy } from '../sim';
 import type { BarStat, GameState } from '../sim';
 import { SEGMENT_SPRITES, barCaps, barRecolor, barSegments } from './bars';
@@ -29,6 +30,7 @@ import {
   MOON_POSITION,
   NIGHT_BG,
   NIGHT_FILTER,
+  PET_TAPS,
   PIE_POSITION,
   SCREEN_BG,
 } from './constants';
@@ -39,9 +41,13 @@ import {
   ghostRiseOffset,
   hatchPopFrame,
   headShakeOffset,
+  heartRise,
   idleClock,
   isEggSquashed,
   isHeadShaking,
+  isPetHeld,
+  isPetReacting,
+  tripElapsed,
 } from './effects';
 import type { Effects } from './effects';
 import { minutesLeft } from './format';
@@ -134,7 +140,10 @@ function petMoment(a: Appearance, input: SceneInput, animations: ReadonlyMap<str
   const { effects, realNow } = input;
   if (isIdleTrip(animation)) {
     const start = idleClock(effects.idleClock, true, realNow)!;
-    return { animation, frame: idleTripFrame(start, realNow - start, a.sneezing), elapsedMs: realNow - start };
+    const elapsedMs = tripElapsed(start, effects.tripHold, realNow);
+    const frame = idleTripFrame(start, elapsedMs, a.sneezing);
+    // Petted (4.3), it waits where it is, facing the player.
+    return { animation, frame: isPetHeld(effects.petTappedAt, realNow) ? standing(frame) : frame, elapsedMs };
   }
   if (isSneezing(animation)) {
     const start = idleClock(effects.sneezeClock, true, realNow)!;
@@ -261,7 +270,8 @@ function drawnLayers(input: SceneInput): DrawnLayers {
   // Just back home (5.9), free and not shaking its head, the pet shows how it went: stars or a swirl.
   const free = s.phase === 'alive' && !isBusy(s) && !s.inBed && !birthday && !a.shaking;
   const around = free ? backHomeSprite(effects.backHome, realNow) : null;
-  const drawnPet = draw(around === null ? frame : withAround(frame, around), [shake, 0]);
+  const petFrame = birthday || a.shaking ? frame : pettingFrame(frame, input);
+  const drawnPet = draw(around === null ? petFrame : withAround(petFrame, around), [shake, 0]);
   const world: ScreenCommand[] = [
     ...(scenery ? sceneryCommands(scenery, 'back', elapsedMs, library) : []),
     ...drawnPet,
@@ -295,6 +305,18 @@ function drawnLayers(input: SceneInput): DrawnLayers {
   return { world, light, glow, overlay };
 }
 
+/**
+ * The frame of a pet being petted (4.3, 7.1): its reaction to the last tap, and the heart of the third. Only free or
+ * asleep in bed: the controller drops the petting's effects as soon as another pose starts.
+ */
+function pettingFrame(frame: PoseFrame, { state: s, effects, realNow }: SceneInput): PoseFrame {
+  if (s.phase !== 'alive' || isBusy(s)) return frame;
+  const reacting = isPetReacting(effects.petTappedAt, realNow);
+  const shown = !reacting ? frame : s.inBed ? pettedInBed(frame, s.ill !== null) : petted(frame);
+  const rise = heartRise(effects.heartAt, realNow);
+  return rise === null ? shown : withHeart(shown, s.inBed, rise);
+}
+
 /** The frame with a sprite around the head of the pet just back home (5.9). */
 function withAround(frame: PoseFrame, id: string): PoseFrame {
   const around: PropPart = { layer: 'propFront', id, anchor: 'headTop', offset: [0, -7] };
@@ -316,6 +338,12 @@ export function hitEgg(commands: readonly ScreenCommand[], x: number, y: number)
   return hitSprite(commands, (name) => name === 'egg' || name.startsWith('egg.'), x, y, EGG_TAPS.hitMargin);
 }
 
+/** True when (x, y) (screen pixels) is on the pet, its body or what it wears, or close to it. */
+export function hitPet(commands: readonly ScreenCommand[], x: number, y: number): boolean {
+  const isPet = (name: string) => name.startsWith('gnocchi.') || name.startsWith('trait.');
+  return hitSprite(commands, isPet, x, y, PET_TAPS.hitMargin);
+}
+
 /** True when (x, y) is within `margin` pixels of a drawn pixel of a sprite `isTarget` picks. */
 function hitSprite(
   commands: readonly ScreenCommand[],
@@ -324,14 +352,14 @@ function hitSprite(
   y: number,
   margin: number,
 ): boolean {
-  const target = commands.find((c) => isTarget(c.sprite.name));
-  if (!target) return false;
-  for (let dy = -margin; dy <= margin; dy++) {
-    for (let dx = -margin; dx <= margin; dx++) {
-      const row = target.sprite.rows[y + dy - target.y];
-      const c = row?.[x + dx - target.x];
-      if (c !== undefined && c !== TRANSPARENT) return true;
+  return commands.some((c) => {
+    if (!isTarget(c.sprite.name)) return false;
+    for (let dy = -margin; dy <= margin; dy++) {
+      for (let dx = -margin; dx <= margin; dx++) {
+        const pixel = c.sprite.rows[y + dy - c.y]?.[x + dx - c.x];
+        if (pixel !== undefined && pixel !== TRANSPARENT) return true;
+      }
     }
-  }
-  return false;
+    return false;
+  });
 }

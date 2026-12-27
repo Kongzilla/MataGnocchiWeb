@@ -7,6 +7,8 @@ import {
   HATCH_POP_MS,
   HEAD_SHAKE_MS,
   HEAD_SHAKE_OFFSETS,
+  HEART_RISE,
+  PET_TAPS,
 } from './constants';
 
 // Cosmetic animations of the UI, action poses included. They run on real elapsed time (not game
@@ -28,6 +30,14 @@ export interface Effects {
   backHome: BackHome | null;
   /** The recent taps on the waiting bag (8.1), oldest first: the last one squashes it for a frame. */
   eggTaps: number[];
+  /** The taps on the pet that count toward petting it (4.3), oldest first. */
+  petTaps: number[];
+  /** The last tap on the pet, which it reacts to (7.1). */
+  petTappedAt: number | null;
+  /** When the heart of a petted pet started to rise (7.1). */
+  heartAt: number | null;
+  /** The side trip waiting for the end of the petting (7.1), or null when it never had to. */
+  tripHold: TripHold | null;
   /** When the running action's pose started, in real time (9.5). */
   actionClock: ActionClock | null;
   /** When the idle pose with side trips started, in real time (7.1, 9.5). */
@@ -45,6 +55,10 @@ export function noEffects(): Effects {
     birthdayStartedAt: null,
     backHome: null,
     eggTaps: [],
+    petTaps: [],
+    petTappedAt: null,
+    heartAt: null,
+    tripHold: null,
     actionClock: null,
     idleClock: null,
     sneezeClock: null,
@@ -55,6 +69,16 @@ export function noEffects(): Effects {
 export interface BackHome {
   look: keyof typeof BACK_HOME;
   at: number;
+}
+
+/**
+ * How long the side trip has waited (7.1): `heldMs` before, then from `since` to `until`. The trip's clock itself never
+ * moves: its start is also what draws the trips (`tripCycle`), so moving it would send the pet somewhere else.
+ */
+export interface TripHold {
+  heldMs: number;
+  since: number;
+  until: number;
 }
 
 /** The real-time start of an action's pose, for the action that started at `actionStartedAt`. */
@@ -161,4 +185,50 @@ export function isEggSquashed(taps: readonly number[], realNow: number): boolean
   if (last === undefined) return false;
   const elapsed = realNow - last;
   return elapsed >= 0 && elapsed < EGG_TAPS.squashMs;
+}
+
+/**
+ * A tap on the pet at `realNow` (4.3, 9.1): the taps that count so far (each less than `PET_TAPS.windowMs` after the one
+ * before), and whether it is the third, which pets the pet (the count then starts over).
+ */
+export function tapPet(taps: readonly number[], realNow: number): { taps: number[]; third: boolean } {
+  const last = taps[taps.length - 1];
+  const kept = last !== undefined && realNow - last < PET_TAPS.windowMs ? [...taps, realNow] : [realNow];
+  const third = kept.length >= PET_TAPS.count;
+  return { taps: third ? [] : kept, third };
+}
+
+/** True while the pet reacts to the last tap on it (`PET_TAPS.reactMs`, one frame). */
+export function isPetReacting(tappedAt: number | null, realNow: number): boolean {
+  return effectFrame(tappedAt, realNow, PET_TAPS.reactMs) !== null;
+}
+
+/** True until `PET_TAPS.holdMs` after the last tap on the pet: its side trip and its birthday cake wait. */
+export function isPetHeld(tappedAt: number | null, realNow: number): boolean {
+  return effectFrame(tappedAt, realNow, PET_TAPS.holdMs) !== null;
+}
+
+/** How far the heart has risen (px), or null when there is none. */
+export function heartRise(startedAt: number | null, realNow: number): number | null {
+  const i = effectFrame(startedAt, realNow, HEART_RISE.length * FRAME_MS);
+  return i === null ? null : HEART_RISE[i]!;
+}
+
+/** The side trip's wait after a tap at `realNow`: a tap while it waits makes the wait longer. */
+export function holdTrip(hold: TripHold | null, realNow: number): TripHold {
+  const until = realNow + PET_TAPS.holdMs;
+  if (hold && realNow < hold.until) return { ...hold, until };
+  return { heldMs: hold ? hold.heldMs + hold.until - hold.since : 0, since: realNow, until };
+}
+
+/** The side trip's wait, over at `realNow` at the latest: something else than the petting replaces it (7.1). */
+export function releaseTrip(hold: TripHold, realNow: number): TripHold {
+  return { ...hold, until: Math.min(hold.until, realNow) };
+}
+
+/** How far into its trips the pet is, `startedAt` being their clock: the time spent waiting doesn't count. */
+export function tripElapsed(startedAt: number, hold: TripHold | null, realNow: number): number {
+  if (!hold) return realNow - startedAt;
+  const waiting = Math.min(Math.max(realNow, hold.since), hold.until) - hold.since;
+  return realNow - startedAt - hold.heldMs - waiting;
 }

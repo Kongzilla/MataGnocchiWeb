@@ -3,6 +3,10 @@
 ## Base gnocchi
 - **Base gnocchi** (agreed with the user, spec 7.1): original pillow shape, three ridges per side at rows 13, 17, 21 (outline notch + 2-px groove + 2-px highlight), no ridges on the front, highlight spot at (9, 10) and (8, 11), original hands and feet.
 
+## Petted
+- **Frames** (`sprites/petting.ts`, spec 7.1, approved by the user): made from the frame the pet's own pose shows, not a pose of their own. Awake: the idle bob's low frame with `eyes.squint`, at the trip's place. In bed: the frame's blanket and Zzz, 1 px lower, `mouth: 'smile'`.
+- **Heart:** `prop.heart`, from the head top, clear of every haircut and of the Zzz (tested).
+
 ## Statuses and traits
 - **Statuses and traits** (agreed with the user, spec 6, 7.2, 7.3; `sprites/traits.ts`): in the trunk's cell the eyes are columns 11 and 20 (rows 15-16), the mouth 15-16 (row 18).
   - Sulk: two sprites in one slot (`sulk`). `status.sulk.lines`: Japanese-style lines floating at the upper left (columns 5-11, starting in the air above the head), blue fading to light blue, the last of the `status` layer but the head shake's cross: over every accessory and body part, under the props in front (tested); one sprite for every view, padded so its origin is the head top. `status.sulk.brows` (`.side` in side view): small sad eyebrows "/ \" (rows 12-13), on the `status` layer, so a prop in front of the face covers them like the other skin statuses. Together they draw exactly the 5b sprite (tested).

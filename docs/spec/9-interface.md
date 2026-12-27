@@ -35,6 +35,8 @@ What the main screen shows in each phase:
 | Departed (8.2, `8-lifecycle.md`) | The farewell (17.5 s), then the next egg. No bars | Chart, Actions greyed out |
 | Dead (8.3, `8-lifecycle.md`) | The grave and the ghost, no bars. Clicking or tapping the ghost makes it float up off the screen (3 s), then sends it to heaven. A rising ghost can't be clicked again | Chart (frozen stats), Actions greyed out |
 
+- **Tapping the pet** pets it (4.3, `4-passive.md`): it reacts to each click or tap on it, within 2 px (7.1, `7-visuals.md`). Three taps, each less than 1.5 s after the one before, give the Happiness, or nothing during the hidden wait. While it is awake and free, or asleep in bed; not while hatching, blowing out its candles or shaking its head. Nothing tells the player: no text, and no pointer over the pet, unlike the egg and the ghost.
+- A birthday cake (8.5, `8-lifecycle.md`) that comes due meanwhile waits until 1.5 s after the last tap.
 - While a young pet sleeps in bed, the actions menu still opens, but only **Wake up** can be selected.
 - While an adult is busy or in bed, the actions menu opens as usual, every category included. The actions that can't wait are greyed out (5.1 and 5.2, `5-actions.md`), all of them once the queue is full.
 
@@ -76,7 +78,7 @@ What the main screen shows in each phase:
 
 ### 9.5 Animation clocks
 - Countdowns and the busy clock follow game time, so the debug time multiplier speeds them up too.
-- Purely visual animations (idle, sleeping, every action's animation and its scenery, the head shake, the egg's wobble, the hatching, the birthday cake, the farewell, the ghost's bob and rise) follow real time, so they keep their speed at any debug multiplier. The idle animation with side trips (7.1, `7-visuals.md`) starts when the pet becomes idle. An action's animation starts with the action and plays from there in real time; when the game is reloaded mid-action, it picks up as far in as the action has run. At a high multiplier the action may end before its animation has played through. Both come from elapsed time, never from counting frames (3.1, `1-3-core.md`).
+- Purely visual animations (idle, sleeping, every action's animation and its scenery, the head shake, the egg's wobble, the hatching, the birthday cake, the farewell, the ghost's bob and rise) follow real time, so they keep their speed at any debug multiplier. The idle animation with side trips (7.1, `7-visuals.md`) starts when the pet becomes idle, and stands still while the player pets it. The taps on the pet are counted in real time too. An action's animation starts with the action and plays from there in real time; when the game is reloaded mid-action, it picks up as far in as the action has run. At a high multiplier the action may end before its animation has played through. Both come from elapsed time, never from counting frames (3.1, `1-3-core.md`).
 
 ### 9.6 Link preview and icon
 - Sharing the game's address (WhatsApp, messages, social networks) shows a preview card: the title "MataGnocchi", the description "A tiny virtual gnocchi that lives in your browser. Feed it, wash it, send it to work and keep it happy.", and a 1200×630 image (Open Graph and X/Twitter card tags, pointing to the production site).

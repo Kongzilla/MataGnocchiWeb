@@ -76,9 +76,10 @@ export interface PoseFrame {
   eyes: 'open' | 'closed' | 'squint';
   /**
    * Overrides the mouth (`mouth.open` while biting or sipping, `mouth.blow` blowing out the
-   * birthday candles). Without it, the pet's own mouth: the smile when happy, else neutral.
+   * birthday candles, `mouth.smile` petted in bed). Without it, the pet's own mouth: the smile when happy, else
+   * neutral.
    */
-  mouth?: 'open' | 'blow';
+  mouth?: 'open' | 'blow' | 'smile';
   /** `sad`: the sad eyebrows, whatever the statuses (the board games' sad reaction), without the sulk lines. */
   brows?: 'sad';
   /** Moves the whole pet (for example walking across the screen). Furniture stays. */
