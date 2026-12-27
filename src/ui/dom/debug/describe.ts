@@ -7,10 +7,9 @@ import {
   BAR_STATS,
   BED_ENERGY_LIMIT,
   BURGER_WORKOUT_CUT_MS,
-  CAKE_HAPPINESS_BONUS,
+  CAKE_BONUS,
   COFFEE_OVERDOSE,
   ENERGY_DECAY_CUT,
-  FOOD_BONUS_WINDOW_MS,
   FOOD_REFUSAL_SAD,
   H5_EXHAUSTED_LOSS,
   HATCH_ANIMATION_WINDOW_MS,
@@ -18,7 +17,7 @@ import {
   MINIGAME_IDS,
   MINUTE_MS,
   POWER_NAP,
-  SALAD_HEALTH_BONUS,
+  SALAD_BONUS,
   STAT_MAX,
   STAT_STEP,
   WAKE_MIN_ENERGY,
@@ -287,13 +286,13 @@ export function describeState(
     L.push(
       `  cooldowns: ${cooling.length ? cooling.map((id) => `${id} ${fmtMs(s.cooldownUntil[id]! - now)}`).join(', ') : 'none'}`,
     );
-    const bonus = (lastAt: number | null, windowMs: number = FOOD_BONUS_WINDOW_MS) => {
+    const bonus = (lastAt: number | null, windowMs: number) => {
       const ready = bonusReadyAt(lastAt, windowMs);
       return ready === null || now >= ready ? 'available' : `in ${fmtMs(ready - now)}`;
     };
     L.push(
-      `  cake bonus (+${CAKE_HAPPINESS_BONUS} Happiness) ${bonus(s.cakeBonusAt)}   ` +
-        `salad bonus (+${SALAD_HEALTH_BONUS} Health) ${bonus(s.saladBonusAt)}`,
+      `  cake bonus (+${CAKE_BONUS.happiness} Happiness) ${bonus(s.cakeBonusAt, CAKE_BONUS.windowMs)}   ` +
+        `salad bonus (+${SALAD_BONUS.health} Health) ${bonus(s.saladBonusAt, SALAD_BONUS.windowMs)}`,
     );
     const cut = { stored: 'waiting for the next workout', used: 'used on the running cooldown', none: 'none' };
     L.push(`  burger cut (−${BURGER_WORKOUT_CUT_MS / HOUR_MS} h workout cooldown): ${cut[workoutCutState(s, now)]}`);

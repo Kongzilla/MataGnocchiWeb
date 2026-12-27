@@ -11,7 +11,7 @@ import {
   BUSKING_FAME,
   BUSKING_PAY,
   BURGER_WORKOUT_CUT_MS,
-  CAKE_HAPPINESS_BONUS,
+  CAKE_BONUS,
   CAKE_OVERINDULGENCE,
   CINEMA,
   COOKING,
@@ -26,7 +26,6 @@ import {
   DOCTOR,
   DRINKS,
   FOOD,
-  FOOD_BONUS_WINDOW_MS,
   FOOD_REFUSAL_SAD,
   GARDENING,
   HAPPINESS_OVERDRAFT_INTELLIGENCE,
@@ -50,7 +49,7 @@ import {
   RESTAURANT,
   POWER_NAP,
   READING,
-  SALAD_HEALTH_BONUS,
+  SALAD_BONUS,
   STAT_MAX,
   STAT_STEP,
   SPA,
@@ -963,15 +962,15 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
         drinkCoffee(s, at);
         break;
       case 'cake':
-        if (bonusAvailable(s.cakeBonusAt, at, FOOD_BONUS_WINDOW_MS)) {
-          gainHappiness(s, CAKE_HAPPINESS_BONUS);
+        if (bonusAvailable(s.cakeBonusAt, at, CAKE_BONUS.windowMs)) {
+          gainHappiness(s, CAKE_BONUS.happiness);
           s.cakeBonusAt = at;
         }
         eatCake(s, at);
         break;
       case 'salad':
-        if (bonusAvailable(s.saladBonusAt, at, FOOD_BONUS_WINDOW_MS)) {
-          changeStat(s, 'health', SALAD_HEALTH_BONUS);
+        if (bonusAvailable(s.saladBonusAt, at, SALAD_BONUS.windowMs)) {
+          changeStat(s, 'health', SALAD_BONUS.health);
           s.saladBonusAt = at;
         }
         break;
