@@ -4,7 +4,8 @@ import { hexToRgba } from '../../src/render/palette';
 import { spriteColor, validateSprite } from '../../src/render/sprite';
 import type { Sprite } from '../../src/render/sprite';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
-import { DISH_SIZES, KITCHEN_LAYOUT, KITCHEN_SIZES, SERVE_SIZES, STAGE_SIZE } from '../../src/ui/constants';
+import { RECIPES } from '../../src/sim';
+import { DISH_SIZES, KITCHEN_LAYOUT, KITCHEN_SIZES, PAGE_SIZES, SERVE_SIZES, STAGE_SIZE } from '../../src/ui/constants';
 
 // The kitchen's sprites (milestone 12): their sizes, which the layout relies on, and the pet's poses.
 
@@ -71,6 +72,9 @@ describe('the sprites of the kitchen', () => {
       expect(size(id), id).toEqual([...SERVE_SIZES.burger]);
     for (const id of ['bowl.empty', 'bowl.1', 'bowl.2', 'bowl.3', 'bowl.golden', 'bowl.scallions'])
       expect(size(id), id).toEqual([...DISH_SIZES.friedRice]);
+    for (const row of ['back', 'front'] as const)
+      for (const recipe of RECIPES)
+        expect(size(`page.${row}.${recipe}`), `${row} ${recipe}`).toEqual([...PAGE_SIZES[row][recipe]]);
     for (const o of ['upright', 'sideways'] as const)
       expect(size(`board.${o}`), o).toEqual([...KITCHEN_LAYOUT[o].boardSize]);
   });

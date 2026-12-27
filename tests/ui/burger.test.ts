@@ -3,7 +3,7 @@ import { DRAG, KITCHEN_LAYOUT, KITCHEN_SIZES, KNIFE, RECIPE, ROLL, SAUCE, STAGE_
 import { ZIGZAGS, cookKey, cookView, drawSauce } from '../../src/ui/minigame/cooking';
 import type { CookPlay } from '../../src/ui/minigame/cooking';
 import { itemAt, kitchenHit, kitchenHold, kitchenHover } from '../../src/ui/minigame/kitchenHands';
-import { COOKING_RULES } from '../../src/ui/minigame/kitchenScene';
+import { RECIPE_RULES } from '../../src/ui/minigame/kitchenScene';
 import { RECIPE_STEPS } from '../../src/ui/minigame/recipes';
 import type { KitchenItem } from '../../src/ui/minigame/recipes';
 import type { ScreenCommand } from '../../src/ui/scene';
@@ -41,7 +41,7 @@ const until = (waits: KitchenItem, step: number, seed = CALM, o = UP) =>
     o,
   );
 const draw = (p: CookPlay, t: number, o = UP): ScreenCommand[] =>
-  COOKING_RULES.commands(p, { layout: o, pet: WIDEST_PET, realNow: t, hunger: { value: 1, max: 5 } });
+  RECIPE_RULES.commands(p, { layout: o, pet: WIDEST_PET, realNow: t, hunger: { value: 1, max: 5 } });
 const names = (p: CookPlay, t: number, o = UP) => draw(p, t, o).map((c) => c.sprite.name);
 
 it("is the design's: 19 gestures in 3 steps", () => {
@@ -398,6 +398,6 @@ describe('its picture', () => {
   });
 
   it('the surprise has its name for the debug panel', () => {
-    expect(COOKING_RULES.solution(cook('burger', ROLLS), 0)).toBe('the tomato rolls away');
+    expect(RECIPE_RULES.solution(cook('burger', ROLLS), 0)).toBe('the tomato rolls away');
   });
 });

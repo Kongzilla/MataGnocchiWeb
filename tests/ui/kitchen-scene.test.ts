@@ -11,7 +11,7 @@ import { cookView, startCooking, tasksOf } from '../../src/ui/minigame/cooking';
 import type { CookPlay } from '../../src/ui/minigame/cooking';
 import { stageGame } from '../../src/ui/minigame/game';
 import { kitchenHit } from '../../src/ui/minigame/kitchenHands';
-import { COOKING_RULES } from '../../src/ui/minigame/kitchenScene';
+import { RECIPE_RULES } from '../../src/ui/minigame/kitchenScene';
 import type { ScreenCommand } from '../../src/ui/scene';
 import {
   CALM,
@@ -37,7 +37,7 @@ import { ORIENTATIONS, WIDEST_PET, backAt, isPet, layoutOf, named, painted } fro
 // The kitchen's stage (milestone 12): what is drawn where, and what a press hits.
 
 const draw = (p: CookPlay, t: number, o: Orientation, pet: Appearance = WIDEST_PET) =>
-  COOKING_RULES.commands(p, { layout: layoutOf(o), pet, realNow: t, hunger: { value: 1, max: 5 } });
+  RECIPE_RULES.commands(p, { layout: layoutOf(o), pet, realNow: t, hunger: { value: 1, max: 5 } });
 const names = (c: readonly ScreenCommand[]) => new Set(c.map((x) => x.sprite.name));
 const isRoom = named('cooking.wall', 'cooking.worktop');
 /** What must always be readable. */
@@ -167,7 +167,7 @@ describe('the kitchen', () => {
   it('the Back button answers at every step', () => {
     for (const { name, o, p, t } of ALL) {
       const [x, y] = backAt(o);
-      expect(COOKING_RULES.tap(p, layoutOf(o), x, y, t), name).toBe('cancel');
+      expect(RECIPE_RULES.tap(p, layoutOf(o), x, y, t), name).toBe('cancel');
       expect(names(draw(p, t, o)), name).toContain('boardGames.button.back');
     }
   });
@@ -307,7 +307,7 @@ it('a clock that stands still takes the place of the word, only during a wait', 
 it.each([1, 4])('the star is empty until the recipe is finished, with Hunger at %d', (hunger) => {
   const star = (step: 1 | 2 | 3) => {
     const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), atPlate(step));
-    const commands = COOKING_RULES.commands(p, {
+    const commands = RECIPE_RULES.commands(p, {
       layout: layoutOf('upright'),
       pet: WIDEST_PET,
       realNow: t,
@@ -644,10 +644,10 @@ describe('an item in the hand', () => {
 
 it('the rules make a game that ends on the dish the player eats', () => {
   const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), atPlate(3));
-  expect(stageGame(COOKING_RULES, p).over(t)).toBeNull();
+  expect(stageGame(RECIPE_RULES, p).over(t)).toBeNull();
   const dish: CookedDish = { recipe: 'spaghetti', step: 3 };
-  expect(stageGame(COOKING_RULES, gesture(p, t)).over(t)).toEqual(dish);
-  expect(COOKING_RULES.solution(startCooking(seedWith(true, 2), 0, YOUNG, 'spaghetti'), 0)).toBe(
+  expect(stageGame(RECIPE_RULES, gesture(p, t)).over(t)).toEqual(dish);
+  expect(RECIPE_RULES.solution(startCooking(seedWith(true, 2), 0, YOUNG, 'spaghetti'), 0)).toBe(
     'the pot boils over, a bite at plate 2',
   );
 });

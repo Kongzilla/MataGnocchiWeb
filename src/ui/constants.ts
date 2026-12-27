@@ -501,6 +501,40 @@ export interface DishPlaces {
   /** CATCH! then, as a top middle: when its hat is in the word's usual place. */
   biteWord?: Point;
 }
+/** The recipe page: how long the dish just chosen leaves nothing else to press, so that a double tap chooses only. */
+export const PAGE = { pickMs: 300 } as const;
+/** The dishes to choose from, on their page: the two at the back look smaller than the one at the front. */
+export const PAGE_SIZES: Readonly<Record<'back' | 'front', Readonly<Record<Recipe, Point>>>> = {
+  back: { spaghetti: [54, 28], burger: [46, 34], friedRice: [42, 32] },
+  front: { spaghetti: [70, 37], burger: [66, 49], friedRice: [56, 43] },
+};
+/**
+ * The page's places, in stage pixels: the middle of the bottom of each dish, from left to right (the second is at the
+ * front), and the top left corner of the pet's thought, there and at the finished plate of the dish it craves. The
+ * thought takes the place of one of the shelves (0 is the one with the oil).
+ */
+export const PAGE_LAYOUT: Readonly<
+  Record<Orientation, { dishes: readonly [Point, Point, Point]; thought: Point; shelf: 0 | 1 }>
+> = {
+  upright: {
+    dishes: [
+      [37, 125],
+      [60, 187],
+      [89, 125],
+    ],
+    thought: [84, 28],
+    shelf: 1,
+  },
+  sideways: {
+    dishes: [
+      [35, 103],
+      [105, 111],
+      [173, 104],
+    ],
+    thought: [118, 4],
+    shelf: 0,
+  },
+};
 /**
  * The kitchen, per orientation, in stage pixels: the worktop's far edge, the pet's origin behind it, the word's top
  * middle, and top left corners. Upright it is a column: the pet, the hob or the plate, then what to use. Sideways,

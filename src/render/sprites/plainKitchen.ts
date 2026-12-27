@@ -185,4 +185,50 @@ const RICE: readonly Sprite[] = [
   plain('bowl.scallions', [74, 56], ...bits(12, [36, 9], [13, 5], [3, 2], 0, 'L')),
 ];
 
-export const PLAIN_KITCHEN: readonly Sprite[] = [...BURGER, ...RICE];
+// ---------- the recipe page ----------
+
+/** A dish of the page, at its size at the back and at the front. */
+const pageDish = (recipe: string, back: Point, front: Point, shapes: (size: Point) => Shape[]): Sprite[] => [
+  plain(`page.back.${recipe}`, back, ...shapes(back)),
+  plain(`page.front.${recipe}`, front, ...shapes(front)),
+];
+/** An oval from parts (0 to 1) of the dish's size. */
+const part = ([w, h]: Point, x: number, y: number, width: number, height: number, depth: number, color: PaletteKey): Shape => [
+  'oval',
+  Math.round(x * w),
+  Math.round(y * h),
+  Math.round(width * w),
+  Math.round(height * h),
+  Math.floor(depth * h),
+  color,
+];
+
+const SMALL: readonly Sprite[] = [
+  ...pageDish('spaghetti', [54, 28], [70, 37], (s) => [
+    part(s, 0, 0.14, 1, 0.86, 0, 'w'),
+    part(s, 0.17, 0, 0.66, 0.65, 0, 'y'),
+    part(s, 0.3, 0.07, 0.4, 0.35, 0, 'r'),
+  ]),
+  ...pageDish('burger', [46, 34], [66, 49], (s) => [
+    part(s, 0, 0.53, 1, 0.47, 0, 'w'),
+    part(s, 0.2, 0.57, 0.6, 0.24, 0.1, 'o'),
+    part(s, 0.18, 0.47, 0.64, 0.24, 0.08, 'n'),
+    part(s, 0.18, 0.39, 0.64, 0.24, 0.06, 'l'),
+    part(s, 0.2, 0, 0.6, 0.51, 0.04, 'o'),
+  ]),
+  ...pageDish('friedRice', [42, 32], [56, 43], (s) => [
+    part(s, 0, 0, 1, 0.53, 0.44, 'u'),
+    part(s, 0.07, 0.06, 0.86, 0.41, 0, 'w'),
+    ...bits(12, [s[0] / 2 - 1, s[1] * 0.22], [s[0] / 3, s[1] / 8], [2, 2], 0, 'o'),
+  ]),
+  plain('craving.spaghetti', [22, 16], ['oval', 0, 4, 22, 12, 0, 'w'], ['oval', 3, 0, 16, 11, 0, 'y'], ['oval', 6, 1, 10, 6, 0, 'r']),
+  plain('craving.burger', [18, 17], ['oval', 1, 9, 16, 5, 3, 'o'], ['oval', 0, 6, 18, 5, 2, 'n'], ['oval', 1, 0, 16, 9, 0, 'o']),
+  plain('craving.friedRice', [18, 15], ['oval', 0, 0, 18, 8, 6, 'u'], ['oval', 2, 1, 14, 6, 0, 'w']),
+];
+const HEART = defineSprite({
+  name: 'cooking.heart',
+  origin: [0, 0],
+  rows: ['.kk.kk.', 'krrkrrk', 'krrrrrk', 'krrrrrk', '.krrrk.', '..krk..', '...k...'],
+});
+
+export const PLAIN_KITCHEN: readonly Sprite[] = [...BURGER, ...RICE, ...SMALL, HEART];

@@ -76,6 +76,7 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 **Adult food:** coffee and the potato are offered only from the adult birthday cake (8.5, `8-lifecycle.md`): before it, they are not in the menu at all, not even greyed out. A pet that is 20 but whose cake is still waiting doesn't have them yet. It is checked at the start only: one already running still completes.
 
 **Cooking:** from birth, the player cooks a recipe in 3 steps, in a minigame (5.1, 9.8, `9-interface.md`), then the pet eats it. Three recipes, equal in everything below: spaghetti al pomodoro, a burger and fried rice.
+- The kitchen opens on a page of the three recipes, and the player picks one. Leaving it is always leaving the kitchen: there is no way back to the page.
 - After each step the food is on a plate, with **Eat** and its price: the player eats it, or goes on with the next step. After step 3, only Eat is left. The plate chosen gives and costs, in all and not on top of the ones before:
 
 | Eaten after | Hunger, young | Coins, young | Hunger, from the adult cake | Coins, from the adult cake | Eating takes |

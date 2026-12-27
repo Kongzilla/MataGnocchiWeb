@@ -1,11 +1,10 @@
-import { plateOffers } from '../../sim';
+import { cravedRecipe, plateOffers } from '../../sim';
 import type { BoardGame, GameState, RunningMinigame } from '../../sim';
-import { startCooking } from './cooking';
 import { gameStarter, stageGame } from './game';
 import type { GameStarter, StageGame } from './game';
 import { GUESS_RULES } from './guessScene';
-import { COOKING_RULES } from './kitchenScene';
 import { MATH_RULES } from './mathScene';
+import { COOKING_RULES, startKitchen } from './recipePage';
 import { RPS_RULES } from './rpsScene';
 import { TTT_RULES } from './tttScene';
 
@@ -25,5 +24,5 @@ export function startGame(game: BoardGame, seed: number, realNow: number): Stage
 /** The minigame the pet is in: its board game, or the kitchen, whose plates depend on the pet's age and money (5.3). */
 export function startRunning(s: GameState, { game, seed }: RunningMinigame, realNow: number): StageGame {
   if (game !== null) return startGame(game, seed, realNow);
-  return stageGame(COOKING_RULES, startCooking(seed, realNow, plateOffers(s), 'spaghetti'));
+  return stageGame(COOKING_RULES, startKitchen(seed, realNow, plateOffers(s), cravedRecipe(s)));
 }

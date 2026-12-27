@@ -36,7 +36,7 @@ Each milestone, or part of one, gets its own branch, its own plan and its own pu
 Agreed with the user on 2026-12-26, its open points on 2026-12-27. Part 1 is in the spec (5.3, 9.8), with its art in `sprites/cooking.md` and its code in `ui.md` (Minigames): what holds for the spaghetti holds for every recipe, and isn't repeated here.
 
 ### Decided: the rules
-- **The recipe page:** Cooking opens on it, and the player picks one of three recipes. On a keyboard, the arrows choose. Hidden, it waits 3 min like the rest of the kitchen, and shows the same craving on return.
+- **The recipe page:** Cooking opens on it, and the player picks one of three recipes. The dish the pet craves is the one at the front (the burger without a craving). On a keyboard, the arrows choose. Hidden, it waits 3 min like the rest of the kitchen, and shows the same craving on return.
 - **Back,** Escape and the phone's back gesture leave the kitchen at any moment: they never return to the recipe page.
 - **The three recipes are equal:** the same plates, prices, Hunger, eating times and finished-recipe effects (spec 5.3).
 - **The craving:** a thought bubble on the recipe page shows the dish the pet wants, drawn at random when the kitchen opens. It stays until the pet has finished eating that dish, cooked to step 3: leaving, cancelling the meal, another recipe or a reload don't change it.

@@ -4,7 +4,7 @@ import { DRAG, KITCHEN_LAYOUT, KNIFE, RECIPE, TOSS } from '../../src/ui/constant
 import { cookKey, cookView, isDone, settle, tossOf } from '../../src/ui/minigame/cooking';
 import type { CookPlay, Lift } from '../../src/ui/minigame/cooking';
 import { kitchenHover } from '../../src/ui/minigame/kitchenHands';
-import { COOKING_RULES } from '../../src/ui/minigame/kitchenScene';
+import { RECIPE_RULES } from '../../src/ui/minigame/kitchenScene';
 import { RECIPE_STEPS } from '../../src/ui/minigame/recipes';
 import type { KitchenItem } from '../../src/ui/minigame/recipes';
 import type { ScreenCommand } from '../../src/ui/scene';
@@ -53,7 +53,7 @@ const until = (waits: KitchenItem, step: CookedStep, seed = CALM, o = UP) =>
     o,
   );
 const draw = (p: CookPlay, t: number, o = UP): ScreenCommand[] =>
-  COOKING_RULES.commands(p, { layout: o, pet: WIDEST_PET, realNow: t, hunger: { value: 1, max: 5 } });
+  RECIPE_RULES.commands(p, { layout: o, pet: WIDEST_PET, realNow: t, hunger: { value: 1, max: 5 } });
 const names = (p: CookPlay, t: number, o = UP) => draw(p, t, o).map((c) => c.sprite.name);
 const progress = ({ phase, step, task, count, eaten }: CookPlay) => ({ phase, step, task, count, eaten });
 
@@ -350,6 +350,6 @@ describe('its picture', () => {
   });
 
   it('the surprise has its name for the debug panel', () => {
-    expect(COOKING_RULES.solution(cook('friedRice', FLAMES), 0)).toBe('the wok flames up');
+    expect(RECIPE_RULES.solution(cook('friedRice', FLAMES), 0)).toBe('the wok flames up');
   });
 });

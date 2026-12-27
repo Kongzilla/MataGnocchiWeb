@@ -3,8 +3,9 @@ import type { Appearance } from '../../render/appearance';
 import { composeAppearance } from '../../render/compose';
 import { kitchenRoom } from '../../render/kitchen';
 import { shineOf } from '../../render/sprite';
+import type { Point } from '../../render/sprite';
 import type { CookedStep, Recipe } from '../../sim';
-import { COOK, KITCHEN_LAYOUT, KITCHEN_SIZES, STAGE_LAYOUT, STAR_SHINE } from '../constants';
+import { COOK, KITCHEN_LAYOUT, KITCHEN_SIZES, PAGE_LAYOUT, STAGE_LAYOUT, STAR_SHINE } from '../constants';
 import { GAME_ASSETS } from '../scene';
 import type { ScreenCommand } from '../scene';
 import { BURGER_SCENE } from './burgerScene';
@@ -30,9 +31,9 @@ const SCENES: Readonly<Record<Recipe, RecipeScene>> = {
 /** The bar: its icon, its first point, and from one point to the next. */
 const BAR = { icon: [3, 2], points: [17, 3], step: 11, half: 5 } as const;
 
-/** The pet as it looks outside, awake and free, in the pose of the moment. */
-function petCommands(p: CookPlay, view: CookView, draw: StageDraw): ScreenCommand[] {
-  const { layout, pet, realNow, assets = GAME_ASSETS } = draw;
+/** The pet as it looks outside, awake and free, in one of its poses of the kitchen, `ms` after the pose started. */
+export function petCommands(name: string, ms: number, origin: Point, draw: StageDraw): ScreenCommand[] {
+  const { pet, realNow, assets = GAME_ASSETS } = draw;
   const look: Appearance = {
     ...pet,
     asleep: false,
@@ -43,14 +44,55 @@ function petCommands(p: CookPlay, view: CookView, draw: StageDraw): ScreenComman
     shaking: false,
     sneezing: false,
   };
-  const happy = view.plateMs !== null && view.plateMs < COOK.petReactMs;
-  const name = view.surprise ? 'surprised' : view.waits === 'pet' ? SCENES[p.recipe].bite : happy ? 'happy' : 'watch';
   const anim = assets.animations.get(`pose.cooking.${name}`);
   if (!anim) throw new Error(`Missing pose.cooking.${name}`);
-  const pose = poseFrameAt(anim, happy ? realNow - view.plateMs! : 0, realNow);
-  const place = KITCHEN_LAYOUT[layout.orientation];
-  const origin = view.waits === 'pet' ? place.dishes[p.recipe].petEats : place.pet;
+  const pose = poseFrameAt(anim, ms, realNow);
   return composeAppearance(look, pose, assets.library, origin).map(({ layer, ...c }) => c);
+}
+
+/**
+ * The wall and its shelves, the pet behind the worktop (or not yet: `pet` null), the worktop over its feet. What the
+ * pet thinks of, if anything, takes the place of a shelf.
+ */
+export function backdrop(draw: StageDraw, pet: ScreenCommand[] | null, thought: Thought | null): ScreenCommand[] {
+  const { layout, assets } = draw;
+  const place = KITCHEN_LAYOUT[layout.orientation];
+  const at = placer(assets);
+  const { wall, worktop } = kitchenRoom({ ...layout, top: place.top }, draw.around ?? NOTHING_AROUND);
+  const room = (sprite: typeof wall, y: number): ScreenCommand => ({
+    sprite,
+    x: 0 - sprite.origin[0],
+    y: y - sprite.origin[1],
+    recolor: null,
+  });
+  const page = PAGE_LAYOUT[layout.orientation];
+  const shelves = (['oil', 'wine'] as const).flatMap((id, i) =>
+    thought && page.shelf === i ? [] : [at(`cooking.shelf.${id}`, ...place.shelves[i as 0 | 1])],
+  );
+  const bubble = thought ? thoughtCommands(thought, draw) : [];
+  return [room(wall, 0), ...shelves, ...(pet ?? []), ...bubble, room(worktop, place.top)];
+}
+
+/** The dish the pet craves, with a heart once it gets it. */
+export interface Thought {
+  recipe: Recipe;
+  heart: boolean;
+}
+/** The white of the bubble, from its sprite's corner: its small bubble hangs off on the left. */
+const BUBBLE = { left: 4, width: 28, height: 24 } as const;
+const HEART: Point = [21, 1];
+
+function thoughtCommands({ recipe, heart }: Thought, { layout, assets }: StageDraw): ScreenCommand[] {
+  const at = placer(assets);
+  const [x, y] = PAGE_LAYOUT[layout.orientation].thought;
+  const dish = stageSprite(`cooking.craving.${recipe}`, assets);
+  const left = x + BUBBLE.left + Math.floor((BUBBLE.width - dish.width) / 2);
+  const top = y + Math.floor((BUBBLE.height - dish.height) / 2);
+  return [
+    at('numberGuessing.thought', x, y),
+    at(dish.name, left, top),
+    ...(heart ? [at('cooking.heart', x + HEART[0], y + HEART[1])] : []),
+  ];
 }
 
 /** The first item of the next step, in the hand at a plate, already shows that step: where it goes. */
@@ -76,19 +118,13 @@ export function kitchenCommands(play: CookPlay, draw: StageDraw): ScreenCommand[
   const { put } = b;
   const scene = SCENES[p.recipe];
 
-  const pet = petCommands(p, view, draw);
   const eats = view.waits === 'pet';
-  const { wall, worktop } = kitchenRoom({ ...layout, top: place.top }, draw.around ?? NOTHING_AROUND);
-  const room = (sprite: typeof wall, y: number): ScreenCommand => ({
-    sprite,
-    x: 0 - sprite.origin[0],
-    y: y - sprite.origin[1],
-    recolor: null,
-  });
-  const [oil, wine] = place.shelves;
-  const out = [room(wall, 0), put('shelf.oil', oil), put('shelf.wine', wine)];
-  if (!eats) out.push(...pet);
-  out.push(room(worktop, place.top));
+  const happy = view.plateMs !== null && view.plateMs < COOK.petReactMs;
+  const pose = view.surprise ? 'surprised' : eats ? scene.bite : happy ? 'happy' : 'watch';
+  const pet = petCommands(pose, happy ? realNow - view.plateMs! : 0, eats ? dishes.petEats : place.pet, draw);
+  // The dish it craves, finished.
+  const gets = p.craved && view.offer?.step === 3;
+  const out = backdrop(draw, eats ? null : pet, gets ? { recipe: p.recipe, heart: true } : null);
   const [petX, petY] = eats ? dishes.petEats : place.pet;
   out.push(put('shadow.pet', [petX - 15, eats ? petY - 3 : place.top + 1]));
   // Up on the worktop, behind the plate: its light first, so it stays around the whole pet.
@@ -157,8 +193,8 @@ function starShine(star: ScreenCommand, plateMs: number): ScreenCommand[] {
   return [{ ...star, sprite: shineOf(sprite, at, width) }];
 }
 
-/** The rules of a dish being cooked. Its play starts with what the plates give, so it has no `start` from a seed alone. */
-export const COOKING_RULES: Omit<GameRules<CookPlay>, 'start'> = {
+/** The rules of a dish being cooked, once its recipe is chosen (`recipePage.ts`). */
+export const RECIPE_RULES: Omit<GameRules<CookPlay>, 'start'> = {
   over: ({ recipe, eaten }) => (eaten === null ? null : { recipe, step: eaten }),
   key: cookKey,
   tap: kitchenTap,

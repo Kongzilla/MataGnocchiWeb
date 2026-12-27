@@ -68,7 +68,8 @@ The main UI (spec 9). Pure modules (no DOM, no clock), type-checked by `tsconfig
   - `recipes.ts`: the recipes as data: the gestures of each step
   - `cooking.ts`: cooking's rules: `startCooking`, `cookView` (what shows at a real time), `act`, `stroke`, `cookKey`, the two surprises, `plateBar`
   - `kitchenHands.ts`: what the pointer hits, takes, drops, rubs and tosses in the kitchen, and the knife that follows it
-  - `kitchenScene.ts`: `kitchenCommands` (the whole kitchen, back to front: the room, the pet, the recipe's picture, the bar, Eat, the word), `COOKING_RULES`
+  - `kitchenScene.ts`: `kitchenCommands` (the whole kitchen, back to front: the room, the pet, the recipe's picture, the bar, Eat, the word), `RECIPE_RULES`; `backdrop` and the pet's thought, shared with the page
+  - `recipePage.ts`: the page of the recipes, and `COOKING_RULES`: the whole kitchen, from the page to the dish eaten
   - `kitchenBench.ts`: `bench`: what the recipes' pictures share (shadows, what blinks, the hand, pouring, the stove); `RecipeScene`
   - `spaghettiScene.ts`: the picture of the spaghetti, step by step, and its plate
   - `burgerScene.ts`: the same for the burger: the pan and the flip, the board, the lines of sauce
@@ -213,7 +214,7 @@ Vitest.
   - `minigame-game.test.ts`: what every board game must do, whichever runs
   - `minigame-gestures.test.ts`, `minigame-pointer.test.ts`: dragging, rubbing, and which pointer plays
   - `minigame-away.test.ts`: a board game whose page is hidden
-  - `cooking.test.ts`: what holds for every recipe, then the spaghetti's gestures, surprises, plates and keys; `burger.test.ts`: the burger's flip, knife, chops, rolling tomato, sauces and picture; `fried-rice.test.ts`: the fried rice's cooker, flames, tosses and picture; `kitchen-scene.test.ts`: what the kitchen shows; `cooking-game.test.ts`: cooking in the menu, the session and the main screen; `kitchen.ts`: a player in the kitchen, for these tests
+  - `cooking.test.ts`: what holds for every recipe, then the spaghetti's gestures, surprises, plates and keys; `burger.test.ts`: the burger's flip, knife, chops, rolling tomato, sauces and picture; `fried-rice.test.ts`: the fried rice's cooker, flames, tosses and picture; `recipe-page.test.ts`: choosing a recipe, and the craving's thought; `kitchen-scene.test.ts`: what the kitchen shows; `cooking-game.test.ts`: cooking in the menu, the session and the main screen; `kitchen.ts`: a player in the kitchen, for these tests
   - `tic-tac-toe.test.ts`, `number-guessing.test.ts`, `mental-math.test.ts`: each game's rules, timeline and keys; `ttt-scene.test.ts`, `guess-scene.test.ts`, `math-scene.test.ts`: its scene and hits; `stage.ts`: what the scene tests share
 - `tests/preview/preview.test.ts` covers the raster, the PNG encoding (CRC, chunks, pixels decoded back with `node:zlib`), the preview's layout and pets, the committed `public/og-image.png`'s size, the SVG encoding and the icons (the app icon's safe circle, the committed files equal to what the script writes), the manifest, and that the game never imports `src/preview/`, which stays pure
 
