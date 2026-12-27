@@ -109,11 +109,11 @@ describe('5.9 Outings: what they share', () => {
 });
 
 describe('5.9 Restaurant', () => {
-  it('6 coins, +1 Happiness, Hunger filled, −0.5 Energy, a meal’s Hygiene, 3 h of cooldown from the completion', () => {
+  it('5 coins, +1 Happiness, Hunger filled, −0.5 Energy, a meal’s Hygiene, 3 h of cooldown from the completion', () => {
     const s = guest();
     const start = s.lastSeenAt;
     expect(completedChanges(perform(s, start, 'restaurant'))).toEqual({
-      money: -6,
+      money: -5,
       happiness: 1,
       hunger: 3,
       energy: -0.5,
@@ -193,11 +193,11 @@ describe('5.9 Restaurant', () => {
 });
 
 describe('5.9 Cinema', () => {
-  it('5 coins, +1.5 Happiness, +1 Hunger, −0.5 Energy, −1 Hygiene, 6 h of cooldown from the completion', () => {
+  it('4 coins, +1.5 Happiness, +1 Hunger, −0.5 Energy, −1 Hygiene, 6 h of cooldown from the completion', () => {
     const s = guest();
     const start = s.lastSeenAt;
     expect(completedChanges(performWithRoll(s, start, 'cinema', MIDDLE))).toEqual({
-      money: -5,
+      money: -4,
       happiness: 1.5,
       hunger: 1,
       energy: -0.5,
@@ -238,11 +238,11 @@ describe('5.9 Cinema', () => {
     const s = guest('hyperphagic', { hunger: 4.5, happiness: 4 });
     const events = perform(s, s.lastSeenAt, 'cinema');
     // Hunger stops at 5; the overflow's +0.5 Happiness (past the cap) doesn't come.
-    expect(completedChanges(events)).toEqual({ money: -5, hunger: 0.5, energy: -0.5, hygiene: -1 });
+    expect(completedChanges(events)).toEqual({ money: -4, hunger: 0.5, energy: -0.5, hygiene: -1 });
     expect(s.mealHygieneDue).toEqual([]);
     const full = guest('regular', { hunger: 5, fitness: 3 });
     const twice = performWithRoll(full, full.lastSeenAt, 'cinema', MIDDLE);
-    expect(completedChanges(twice)).toEqual({ money: -5, happiness: 1.5, energy: -0.5, hygiene: -1 });
+    expect(completedChanges(twice)).toEqual({ money: -4, happiness: 1.5, energy: -0.5, hygiene: -1 });
     expect(twice.some((e) => e.type === 'overate')).toBe(false);
     expect(full.unpairedOvereatAt).toBeNull();
   });
@@ -253,7 +253,7 @@ describe('5.9 Cinema', () => {
     expect(s.stats).toMatchObject({ happiness: 3.5, hunger: 3 });
     const capped = guest('anorexic', { happiness: 0, hunger: 2 });
     expect(completedChanges(performWithRoll(capped, capped.lastSeenAt, 'cinema', MIDDLE))).toEqual({
-      money: -5,
+      money: -4,
       happiness: 1.5,
       energy: -0.5,
       hygiene: -1,
@@ -321,9 +321,9 @@ describe('5.9 Drinks with friends', () => {
   });
 
   it.each([
-    ['quiet', { coins: [5, 6], happiness: [1.5, 2], energy: [0, 0.5, 1], hunger: [-1, -0.5, 0] }],
-    ['good', { coins: [7, 8], happiness: [2, 2.5], energy: [-1, -0.5, 0], hunger: [0, 0.5, 1] }],
-    ['wild', { coins: [9, 10], happiness: [2.5, 3], energy: [-2, -1.5, -1], hunger: [1, 1.5, 2] }],
+    ['quiet', { coins: [4, 5], happiness: [1.5, 2], energy: [0, 0.5, 1], hunger: [-1, -0.5, 0] }],
+    ['good', { coins: [5, 6], happiness: [2, 2.5], energy: [-1, -0.5, 0], hunger: [0, 0.5, 1] }],
+    ['wild', { coins: [7, 8], happiness: [2.5, 3], energy: [-2, -1.5, -1], hunger: [1, 1.5, 2] }],
   ] as const)('a %s evening: each of its values comes up, and no other, about as often', (mood, values) => {
     const evenings = Array.from({ length: 20_000 }, (_, i) => rollDrinks({ rng: i * 7919 })).filter(
       (e) => e.mood === mood,
@@ -387,23 +387,23 @@ describe('5.9 Drinks with friends', () => {
     expect(done).not.toHaveProperty('evening');
   });
 
-  it('needs 10 coins to go, and is priced 5 to 10', () => {
+  it('needs 8 coins to go, and is priced 4 to 8', () => {
     const s = guest();
-    expect(actionCost(s, 'drinks')).toBe(10);
-    expect(actionPriceRange(s, 'drinks')).toEqual([5, 10]);
+    expect(actionCost(s, 'drinks')).toBe(8);
+    expect(actionPriceRange(s, 'drinks')).toEqual([4, 8]);
     const prices = DRINKS.evenings.flatMap((e) => e.cost);
-    expect([Math.min(...prices), Math.max(...prices)]).toEqual([5, 10]);
-    expect(actionPriceRange(s, 'cinema')).toEqual([5, 5]);
+    expect([Math.min(...prices), Math.max(...prices)]).toEqual([4, 8]);
+    expect(actionPriceRange(s, 'cinema')).toEqual([4, 4]);
     expect(actionPriceRange(s, 'walk')).toEqual([0, 0]);
   });
 
-  it('in the queue: greyed out with 9 coins, unless a job comes first', () => {
+  it('in the queue: greyed out with 7 coins, unless a job comes first', () => {
     const behind = (id: 'walk' | 'deskJob') => {
-      const s = guest('regular', { money: 9 });
+      const s = guest('regular', { money: 7 });
       begin(s, s.lastSeenAt, id);
       return actionStatus(s, s.lastSeenAt, 'drinks');
     };
-    expect(behind('walk')).toEqual({ kind: 'unaffordable', cost: 10 });
+    expect(behind('walk')).toEqual({ kind: 'unaffordable', cost: 8 });
     expect(behind('deskJob')).toEqual({ kind: 'available' });
   });
 
@@ -595,10 +595,10 @@ describe('5.9 Barber', () => {
 });
 
 describe('5.9 Spa', () => {
-  it('10 coins, +1.5 Happiness, +2.5 Energy and +1 Health, 12 h of cooldown from the completion', () => {
+  it('9 coins, +1.5 Happiness, +2.5 Energy and +1 Health, 12 h of cooldown from the completion', () => {
     const s = guest('regular', { happiness: 2, energy: 2, health: 3 });
     const start = s.lastSeenAt;
-    expect(completedChanges(perform(s, start, 'spa'))).toEqual({ money: -10, happiness: 1.5, energy: 2.5, health: 1 });
+    expect(completedChanges(perform(s, start, 'spa'))).toEqual({ money: -9, happiness: 1.5, energy: 2.5, health: 1 });
     expect(s.cooldownUntil).toEqual({ spa: start + 20 * MINUTE_MS + 12 * HOUR_MS });
   });
 
@@ -620,7 +620,7 @@ describe('5.9 Spa', () => {
   it('goes past neither Happiness cap, but still gives its Energy and its Health', () => {
     const depressive = guest('depressive', { happiness: 3, energy: 2, health: 3 });
     expect(completedChanges(perform(depressive, depressive.lastSeenAt, 'spa'))).toEqual({
-      money: -10,
+      money: -9,
       energy: 2.5,
       health: 1,
     });

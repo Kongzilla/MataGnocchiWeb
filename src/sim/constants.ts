@@ -493,7 +493,7 @@ export const HOSPITAL = { durationMs: 40 * MINUTE_MS, cooldownMs: 9 * HOUR_MS, h
  */
 export const RESTAURANT = {
   durationMs: 8 * MINUTE_MS,
-  cost: 6,
+  cost: 5,
   cooldownMs: 3 * HOUR_MS,
   happiness: 1,
   energy: -0.5,
@@ -501,7 +501,7 @@ export const RESTAURANT = {
 /** The cinema's popcorn is not a meal: none of the meal rules apply to its Hunger. */
 export const CINEMA = {
   durationMs: 10 * MINUTE_MS,
-  cost: 5,
+  cost: 4,
   cooldownMs: 6 * HOUR_MS,
   happiness: [1, 2],
   hunger: 1,
@@ -516,20 +516,20 @@ export const CINEMA = {
 export const DRINKS = {
   durationMs: 16 * MINUTE_MS,
   cooldownMs: 15 * HOUR_MS,
-  cost: [5, 10],
+  cost: [4, 8],
   health: -0.5,
   hygiene: -1.5,
   evenings: [
-    { mood: 'quiet', chance: 40, cost: [5, 6], happiness: [1.5, 2], energy: [0, 1], hunger: [-1, 0] },
-    { mood: 'good', chance: 35, cost: [7, 8], happiness: [2, 2.5], energy: [-1, 0], hunger: [0, 1] },
-    { mood: 'wild', chance: 25, cost: [9, 10], happiness: [2.5, 3], energy: [-2, -1], hunger: [1, 2] },
+    { mood: 'quiet', chance: 40, cost: [4, 5], happiness: [1.5, 2], energy: [0, 1], hunger: [-1, 0] },
+    { mood: 'good', chance: 35, cost: [5, 6], happiness: [2, 2.5], energy: [-1, 0], hunger: [0, 1] },
+    { mood: 'wild', chance: 25, cost: [7, 8], happiness: [2.5, 3], energy: [-2, -1], hunger: [1, 2] },
   ],
 } as const;
 /** A new random haircut, never the current one (`rollNewHaircut`). */
 export const BARBER = { durationMs: 10 * MINUTE_MS, cost: 12, cooldownMs: 24 * HOUR_MS, happiness: 1 } as const;
 export const SPA = {
   durationMs: 20 * MINUTE_MS,
-  cost: 10,
+  cost: 9,
   cooldownMs: 12 * HOUR_MS,
   happiness: 1.5,
   energy: 2.5,

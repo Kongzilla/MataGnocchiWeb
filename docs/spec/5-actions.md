@@ -342,11 +342,11 @@ Paid treats, only from the adult birthday cake (8.5, `8-lifecycle.md`): before i
 
 | Outing | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|
-| Restaurant | 8 min | 6 | 3 h | +1 Happiness, then Hunger filled to 0.5 over its maximum, −0.5 Energy, the meal's Hygiene cost (−1, then −0.5 30 min later) |
-| Cinema | 10 min | 5 | 6 h | +1, +1.5 or +2 Happiness (one roll at completion, a third each), then +1 Hunger, −0.5 Energy, −1 Hygiene |
-| Drinks with friends | 16 min | 5 to 10 | 15 h | Random, from the evening (below): Happiness, then Hunger and Energy. Always −0.5 Health, −1.5 Hygiene |
+| Restaurant | 8 min | 5 | 3 h | +1 Happiness, then Hunger filled to 0.5 over its maximum, −0.5 Energy, the meal's Hygiene cost (−1, then −0.5 30 min later) |
+| Cinema | 10 min | 4 | 6 h | +1, +1.5 or +2 Happiness (one roll at completion, a third each), then +1 Hunger, −0.5 Energy, −1 Hygiene |
+| Drinks with friends | 16 min | 4 to 8 | 15 h | Random, from the evening (below): Happiness, then Hunger and Energy. Always −0.5 Health, −1.5 Hygiene |
 | Barber | 10 min | 12 | 24 h | A new random haircut, +1 Happiness |
-| Spa | 20 min | 10 | 12 h | +1.5 Happiness, then +2.5 Energy, +1 Health |
+| Spa | 20 min | 9 | 12 h | +1.5 Happiness, then +2.5 Energy, +1 Health |
 
 - **An outing is not an activity** (5.6): the Happiness pace, the nerd's 5 extra minutes and the type rolls don't apply, and no type refuses one (the active type goes out at any Energy). The coffee haste (5.1) does apply.
 - **Refused** at Hygiene 0 (4.4, `4-passive.md`), by every type, the artistic one included. The restaurant is also refused like a meal (below). Otherwise allowed at full stats.
@@ -360,11 +360,11 @@ Paid treats, only from the adult birthday cake (8.5, `8-lifecycle.md`): before i
 
 | Evening | Chance | Price | Happiness | Energy | Hunger |
 |---|---|---|---|---|---|
-| Quiet | 40% | 5 or 6 | +1.5 or +2 | 0, +0.5 or +1 | −1, −0.5 or 0 |
-| Good | 35% | 7 or 8 | +2 or +2.5 | −1, −0.5 or 0 | 0, +0.5 or +1 |
-| Wild | 25% | 9 or 10 | +2.5 or +3 | −2, −1.5 or −1 | +1, +1.5 or +2 |
+| Quiet | 40% | 4 or 5 | +1.5 or +2 | 0, +0.5 or +1 | −1, −0.5 or 0 |
+| Good | 35% | 5 or 6 | +2 or +2.5 | −1, −0.5 or 0 | 0, +0.5 or +1 |
+| Wild | 25% | 7 or 8 | +2.5 or +3 | −2, −1.5 or −1 | +1, +1.5 or +2 |
 
-  - **The pet needs 10 coins to go,** the most it can cost: with less, the outing is greyed out (5.2). The menu shows "5-10" (9.3, `9-interface.md`).
+  - **The pet needs 8 coins to go,** the most it can cost: with less, the outing is greyed out (5.2). The menu shows "4-8" (9.3, `9-interface.md`).
   - **Effects, in this order:** the price, Happiness (it raises the anorexic Hunger cap and a sad pet's Energy cap), Hunger, Energy, −0.5 Health, −1.5 Hygiene. Losses overflow as usual (4.0, `4-passive.md`).
   - **At Health 0.5 the pet can go, and dies of it,** like the 5th coffee (5.3).
   - **Not a meal,** like the popcorn: a full or sad pet can go, with no later Hygiene loss, no overeating and no hunger overflow. The anorexic hard cap still holds. A coffee drunk there is only a picture: no haste, and it doesn't count toward too much coffee (5.3).
