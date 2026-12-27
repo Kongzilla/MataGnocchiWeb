@@ -33,31 +33,42 @@ Each milestone, or part of one, gets its own branch, its own plan and its own pu
 
 ## Milestone 12, part 2: cooking, the other recipes
 
-Agreed with the user on 2026-12-26. Part 1 is in the spec (5.3, 9.8), with its art in `sprites/cooking.md` and its code in `ui.md` (Minigames): what holds for the spaghetti holds for every recipe, and isn't repeated here.
+Agreed with the user on 2026-12-26, its open points on 2026-12-27. Part 1 is in the spec (5.3, 9.8), with its art in `sprites/cooking.md` and its code in `ui.md` (Minigames): what holds for the spaghetti holds for every recipe, and isn't repeated here.
 
 ### Decided: the rules
-- **The recipe page:** Cooking opens on it, and the player picks one of three recipes. On a keyboard, the arrows choose.
+- **The recipe page:** Cooking opens on it, and the player picks one of three recipes. On a keyboard, the arrows choose. Hidden, it waits 3 min like the rest of the kitchen, and shows the same craving on return.
+- **Back,** Escape and the phone's back gesture leave the kitchen at any moment: they never return to the recipe page.
 - **The three recipes are equal:** the same plates, prices, Hunger, eating times and finished-recipe effects (spec 5.3).
-- **The craving:** a thought bubble on the recipe page shows the dish the pet wants, drawn at random. Finishing that recipe gives +0.5 Happiness (a normal gain: the types' caps apply). The next craving comes 6 h later.
+- **The craving:** a thought bubble on the recipe page shows the dish the pet wants, drawn at random when the kitchen opens. It stays until the pet has finished eating that dish, cooked to step 3: leaving, cancelling the meal, another recipe or a reload don't change it.
+- **A craving met** gives +0.5 Happiness (a normal gain: the types' caps apply) at the end of that meal. The bubble comes back with a heart at the finished plate, for that dish only.
+- **The next craving** comes 6 h after the end of that meal, even if Happiness was already at its limit. It is one of the other two dishes. Until then there is no bubble. A new pet has a craving from its first visit.
+- **The save** goes to version 35: the dish wanted, and when the last craving was met. An old save gets a craving at its next visit.
 
 ### Decided: the recipes
-T: tap, D: drag onto a target, R: rub back and forth. **×2** and **×3** are that many gestures. The spaghetti has 15.
+T: tap, D: drag onto a target, R: rub back and forth, always 6 strokes. **×2** and **×3** are that many gestures. The spaghetti has 15.
 
-| Step | Burger (15) | Fried rice (14) |
+| Step | Burger (16) | Fried rice (15) |
 |---|---|---|
-| 1 | Stove (T), steak in the pan (D), 2 s, sauce on the bun (D), steak on the bun (D) | Water in the rice cooker (D), rice (D), button (T), 2 s |
+| 1 | Stove (T), steak in the pan (D), 2 s, ketchup on the bun (D), steak on the bun (D) | Water in the rice cooker (D), rice (D), button (T), 2 s |
 | 2 | Tomato on the board (D), chop (T ×2), cheese (D), tomato (D) | Stove under the wok (T), oil (D), eggs (D), stir (R), the rice in the wok (D), stir (R) |
-| 3 | Lettuce on the board (D), chop (T ×3), lettuce (D), sauce (D) | Carrots and peas (D), stir (R), chop the scallions (T ×2), serve (D) |
+| 3 | Lettuce on the board (D), chop (T ×3), lettuce (D), mustard (D), the top bun (D) | Carrots and peas (D), stir (R), chop the scallions (T ×2), serve (D), the scallions on top (D) |
 
-- **A free moment in each recipe,** only for the look and never saved, like the parmesan: the burger's sauce line drawn with a finger, the wok tossed.
-- **Surprises,** 40% each: the recipe's own (the tomato rolls away: tap it; the wok flames up: drag the lid on), and the pet's bite, as in the spaghetti.
+- **The burger's top bun:** on plates 1 and 2 it comes by itself, and lifts off when the player goes on. At the end the player puts it on, so the line of mustard stays in view until then.
+- **The rice's bowl** fills by itself after steps 1 and 2. Picking up the carrots and peas brings the wok back with the rice in it.
+- **A free moment in each recipe,** only for the look and never saved, like the parmesan:
+  - The mustard draws wherever the finger goes on the lettuce, until it is let go. On a keyboard, Enter draws a zigzag.
+  - While the wok is held before serving, each quick move up tosses the rice. Letting it go away from the bowl tosses it too, as the wok slides back. On a keyboard, left and right do it.
+- **Surprises,** 40% each: the recipe's own, and the pet's bite, as in the spaghetti.
+  - The tomato rolls slowly off the board before the first chop and stops at the front of the worktop (CATCH!): tap it, while it rolls too.
+  - The wok flames up once the rice is in it, before the last stir of step 2 (SAVE!): drag the lid on. The lid appears only then.
 - One more command word: CHOP!.
 
 ### Decided: the look
-- **The burger's** draft is approved, on a plate.
+- **The burger** keeps the size and the place of its draft, on a plate, but not its drawing: the user finds that its layers lack detail, texture and volume (2026-12-27). It is drawn again, and shown before the rest of the burger's art.
 - **The fried rice** has carrot cubes, peas and omelette flakes spread up to the edge and a small, uneven handful of scallions on top, in a white bowl with a blue traditional Chinese pattern.
 - **The knife** is a chef's knife, lying on the board with its handle towards us, its point away and its cutting edge on the left.
-- Everything else follows the kitchen of part 1. The dishes the pet eats on the normal screen keep the style of the other meals.
+- **The board** keeps its draft's size when the stage is upright, and the plate comes below it after the chopping. Sideways it is a little less deep.
+- Everything else follows the kitchen of part 1. The dishes the pet eats on the normal screen keep the style of the other meals: the burger in both hands, like the bought one, and the rice from its blue bowl with chopsticks.
 
 ---
 
