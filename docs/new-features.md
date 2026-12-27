@@ -27,7 +27,7 @@ Agreed with the user on 2026-12-18, after a full review against the spec as of b
 | 12, part 2 (done) | The burger, the fried rice, the recipe page and the craving (spec 5.3, 9.8) | The most new art |
 | Before 13, part 1 (done) | Adjustments: debug tools, cake, therapy, outing prices, doctor, hospital (spec 5.3, 5.7, 5.9, 6, 8.2) | Asked after milestone 12. The debug tools make the rest faster to test |
 | Before 13, part 2 (done) | Adjustments: petting, perfume, the icons beside the bars (spec 4.3, 4.4, 5.5, 7.1, 9.1, 9.2, 9.3) | Asked after milestone 12 |
-| Before 13, part 3 | Adjustments: looks (`adjustments.md`) | Asked after milestone 12 |
+| Before 13, part 3 (done) | Adjustments: looks (spec 5.6, 7.1, 8.3, 9.1, 9.2, 9.3, 9.6) | Asked after milestone 12 |
 | 13 | Notifications | Needs the installed app (6) and a small server. Independent of 7 to 12, so it can move earlier |
 
 Each milestone, or part of one, gets its own branch, its own plan and its own pull request.
