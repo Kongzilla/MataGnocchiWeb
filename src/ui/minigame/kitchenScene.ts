@@ -7,12 +7,13 @@ import type { CookedStep } from '../../sim';
 import { COOK, KITCHEN_LAYOUT, KITCHEN_SIZES, STAGE_LAYOUT, STAR_SHINE } from '../constants';
 import { GAME_ASSETS } from '../scene';
 import type { ScreenCommand } from '../scene';
+import { BURGER_SCENE } from './burgerScene';
 import { cookKey, cookView, plateBar, settle, taskNow } from './cooking';
 import type { CookPlay, CookView } from './cooking';
 import type { GameRules, StageDraw } from './game';
 import { bench, halo } from './kitchenBench';
 import type { RecipeScene } from './kitchenBench';
-import { kitchenHit, kitchenHold, kitchenTap } from './kitchenHands';
+import { kitchenHit, kitchenHold, kitchenHover, kitchenTap } from './kitchenHands';
 import type { KitchenRecipe } from './recipes';
 import { SPAGHETTI_SCENE } from './spaghettiScene';
 import { NOTHING_AROUND } from './stage';
@@ -21,7 +22,7 @@ import { FOCUSED, placer, stageSprite } from './stageScene';
 // The kitchen's stage (milestone 12), as a list of sprites in stage pixels, back to front: the wall, the pet, the
 // worktop over its feet, what cooks and what to use (each recipe's own picture), the word or the plate's bar, Back. Pure: the DOM draws the list.
 
-const SCENES: Readonly<Record<KitchenRecipe, RecipeScene>> = { spaghetti: SPAGHETTI_SCENE };
+const SCENES: Readonly<Record<KitchenRecipe, RecipeScene>> = { spaghetti: SPAGHETTI_SCENE, burger: BURGER_SCENE };
 /** The bar: its icon, its first point, and from one point to the next. */
 const BAR = { icon: [3, 2], points: [17, 3], step: 11, half: 5 } as const;
 
@@ -39,7 +40,7 @@ function petCommands(p: CookPlay, view: CookView, draw: StageDraw): ScreenComman
     sneezing: false,
   };
   const happy = view.plateMs !== null && view.plateMs < COOK.petReactMs;
-  const name = view.surprise ? 'surprised' : view.waits === 'pet' ? 'bite' : happy ? 'happy' : 'watch';
+  const name = view.surprise ? 'surprised' : view.waits === 'pet' ? SCENES[p.recipe].bite : happy ? 'happy' : 'watch';
   const anim = assets.animations.get(`pose.cooking.${name}`);
   if (!anim) throw new Error(`Missing pose.cooking.${name}`);
   const pose = poseFrameAt(anim, happy ? realNow - view.plateMs! : 0, realNow);
@@ -107,7 +108,8 @@ export function kitchenCommands(play: CookPlay, draw: StageDraw): ScreenCommand[
   }
   if (view.word) {
     const id = `word.${view.word}`;
-    out.push(put(id, [place.word[0] - Math.floor(stageSprite(`cooking.${id}`, assets).width / 2), place.word[1]]));
+    const [middle, top] = (eats ? dishes.biteWord : undefined) ?? place.word;
+    out.push(put(id, [middle - Math.floor(stageSprite(`cooking.${id}`, assets).width / 2), top]));
   }
   if (view.clock) out.push(put('clock', [place.word[0] - (KITCHEN_SIZES.clock[0] - 1) / 2, place.word[1]]));
   out.push(...b.inHand);
@@ -157,6 +159,7 @@ export const COOKING_RULES: Omit<GameRules<CookPlay>, 'start'> = {
   key: cookKey,
   tap: kitchenTap,
   hold: kitchenHold,
+  hover: kitchenHover,
   isTarget: (play, layout, x, y, realNow) => kitchenHit(play, layout, x, y, realNow) !== null,
   commands: kitchenCommands,
   solution: ({ recipe, surprises: { own, bite } }) =>

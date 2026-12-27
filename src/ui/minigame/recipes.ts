@@ -5,26 +5,61 @@ import { RECIPE } from '../constants';
 // kitchen's rules knows one recipe from another.
 
 /** The recipes the kitchen can cook so far. */
-export type KitchenRecipe = Extract<Recipe, 'spaghetti'>;
+export type KitchenRecipe = Extract<Recipe, 'spaghetti' | 'burger'>;
 /** What the player can press in the kitchen. */
 export type KitchenItem =
-  'jug' | 'pasta' | 'pot' | 'knob' | 'can' | 'spoon' | 'pan' | 'grater' | 'parmesan' | 'basil' | 'oil';
+  | 'jug'
+  | 'pasta'
+  | 'pot'
+  | 'knob'
+  | 'can'
+  | 'spoon'
+  | 'pan'
+  | 'grater'
+  | 'parmesan'
+  | 'basil'
+  | 'oil'
+  // The burger's. `patty` is the steak once it is in the pan; `slices` and `cut` are the tomato and the lettuce chopped.
+  | 'steak'
+  | 'ketchup'
+  | 'patty'
+  | 'tomato'
+  | 'cheese'
+  | 'slices'
+  | 'lettuce'
+  | 'cut'
+  | 'mustard'
+  | 'topBun';
 /** The command words, which stay until the gesture is done. */
-export type CookWord = 'pour' | 'heat' | 'add' | 'stir' | 'grate' | 'serve' | 'open' | 'save' | 'catch';
+export type CookWord =
+  'pour' | 'heat' | 'add' | 'stir' | 'grate' | 'serve' | 'open' | 'save' | 'catch' | 'chop' | 'flip';
 
 /** Where a drag ends: `serve` is the dish while it is being filled, `dish` where it is eaten. */
-export type Target = 'pot' | 'pan' | 'serve' | 'dish';
-/** Where a gesture puts an item that then waits for another one. */
-export type Place = 'overPan' | 'overPlate';
+export type Target = 'pot' | 'pan' | 'bun' | 'board' | 'serve' | 'dish';
+/**
+ * Where an item waits when it isn't at home: put there by the gesture before, `rolling` away from the board, or the
+ * ketchup's second place, `besideMustard`.
+ */
+export type Place = 'overPan' | 'overPlate' | 'onBoard' | 'rolling' | 'besideMustard';
 
 /**
  * `id`: its name in its step. `surprise`: the recipe's own, skipped when it wasn't drawn. `from`: where the item is,
- * when not at home. `doneMs`: how long the result of each gesture shows before anything else can be done.
+ * when not at home. `doneMs`: how long the result of each gesture shows before anything else can be done; `betweenMs`:
+ * the same between two gestures of the task, when it is shorter.
  */
 export type Task = { id: string; surprise?: true } & (
-  | { kind: 'tap'; item: KitchenItem; from?: Place; word: CookWord; times: number; doneMs: number }
+  | {
+      kind: 'tap';
+      item: KitchenItem;
+      from?: Place;
+      word: CookWord;
+      times: number;
+      doneMs: number;
+      betweenMs?: number;
+    }
   | { kind: 'drag'; item: KitchenItem; from?: Place; onto: Target; word: CookWord; times: number; doneMs: number }
   | { kind: 'rub'; item: KitchenItem; word: CookWord; strokes: number; doneMs: number }
+  /** Held, and moved up quickly: each time counts, in one hold or several. */
   /** Ends by itself. */
   | { kind: 'wait'; ms: number }
 );
@@ -61,4 +96,53 @@ const SPAGHETTI: RecipeSteps = [
   ],
 ];
 
-export const RECIPE_STEPS: Readonly<Record<KitchenRecipe, RecipeSteps>> = { spaghetti: SPAGHETTI };
+const CHOP = { kind: 'tap', word: 'chop', times: RECIPE.chops, betweenMs: RECIPE.chopMs, doneMs: DONE_MS } as const;
+const CHOP_ON_BOARD = { from: 'onBoard', ...CHOP } as const;
+
+const BURGER: RecipeSteps = [
+  [
+    { id: 'heat', kind: 'tap', item: 'knob', word: 'heat', times: 1, doneMs: HEAT_MS },
+    { id: 'steak', kind: 'drag', item: 'steak', onto: 'pan', word: 'add', times: 1, doneMs: DONE_MS },
+    { id: 'fry', kind: 'wait', ms: COOK_MS },
+    { id: 'flip', kind: 'tap', item: 'patty', word: 'flip', times: 1, doneMs: DONE_MS },
+    { id: 'fryOver', kind: 'wait', ms: COOK_MS },
+    // A sauce is drawn for as long as the player holds it: done when it is let go.
+    { id: 'ketchup', kind: 'drag', item: 'ketchup', onto: 'bun', word: 'pour', times: 1, doneMs: DONE_MS },
+    { id: 'patty', kind: 'drag', item: 'patty', onto: 'bun', word: 'add', times: 1, doneMs: DONE_MS },
+  ],
+  [
+    { id: 'tomato', kind: 'drag', item: 'tomato', onto: 'board', word: 'add', times: 1, doneMs: DONE_MS },
+    {
+      id: 'catch',
+      surprise: true,
+      kind: 'tap',
+      item: 'tomato',
+      from: 'rolling',
+      word: 'catch',
+      times: 1,
+      doneMs: DONE_MS,
+    },
+    { id: 'chop', item: 'tomato', ...CHOP_ON_BOARD },
+    { id: 'cheese', kind: 'drag', item: 'cheese', onto: 'serve', word: 'add', times: 1, doneMs: DONE_MS },
+    { id: 'slices', kind: 'drag', item: 'slices', onto: 'serve', word: 'add', times: 1, doneMs: DONE_MS },
+  ],
+  [
+    { id: 'lettuce', kind: 'drag', item: 'lettuce', onto: 'board', word: 'add', times: 1, doneMs: DONE_MS },
+    { id: 'chop', item: 'lettuce', ...CHOP_ON_BOARD },
+    { id: 'cut', kind: 'drag', item: 'cut', onto: 'serve', word: 'add', times: 1, doneMs: DONE_MS },
+    {
+      id: 'ketchup',
+      kind: 'drag',
+      item: 'ketchup',
+      from: 'besideMustard',
+      onto: 'dish',
+      word: 'pour',
+      times: 1,
+      doneMs: DONE_MS,
+    },
+    { id: 'mustard', kind: 'drag', item: 'mustard', onto: 'dish', word: 'pour', times: 1, doneMs: DONE_MS },
+    { id: 'topBun', kind: 'drag', item: 'topBun', onto: 'dish', word: 'add', times: 1, doneMs: DONE_MS },
+  ],
+];
+
+export const RECIPE_STEPS: Readonly<Record<KitchenRecipe, RecipeSteps>> = { spaghetti: SPAGHETTI, burger: BURGER };

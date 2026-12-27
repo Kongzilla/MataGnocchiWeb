@@ -1,5 +1,6 @@
 import type { CookedDish } from '../../sim';
 import type { Appearance } from '../../render/appearance';
+import type { Point } from '../../render/sprite';
 import type { SceneAssets, ScreenCommand } from '../scene';
 import type { Sides, StageLayout } from './stage';
 
@@ -36,6 +37,8 @@ export interface GameRules<P> {
   tap(play: P, layout: StageLayout, x: number, y: number, realNow: number): P | 'cancel';
   /** The pointer moves or is let go after a tap: for the games with something to drag or rub. */
   hold?(play: P, layout: StageLayout, e: HoldEvent, realNow: number): P;
+  /** The pointer is at this stage pixel, pressed or not; null: a mouse has left the stage. For the look only. */
+  hover?(play: P, layout: StageLayout, at: Point | null, realNow: number): P;
   /** A tap at stage pixel (x, y) would do something. */
   isTarget(play: P, layout: StageLayout, x: number, y: number, realNow: number): boolean;
   /** Everything on the stage, back to front. */
@@ -50,6 +53,7 @@ export interface StageGame {
   key(key: string, realNow: number): StageGame | 'cancel';
   tap(layout: StageLayout, x: number, y: number, realNow: number): StageGame | 'cancel';
   hold(layout: StageLayout, e: HoldEvent, realNow: number): StageGame;
+  hover(layout: StageLayout, at: Point | null, realNow: number): StageGame;
   isTarget(layout: StageLayout, x: number, y: number, realNow: number): boolean;
   commands(draw: StageDraw): ScreenCommand[];
   solution(realNow: number): string;
@@ -61,6 +65,7 @@ export function stageGame<P>(rules: Omit<GameRules<P>, 'start'>, play: P): Stage
     key: (key, realNow) => after(rules.key(play, key, realNow)),
     tap: (layout, x, y, realNow) => after(rules.tap(play, layout, x, y, realNow)),
     hold: (layout, e, realNow) => (rules.hold ? played(rules.hold(play, layout, e, realNow)) : game),
+    hover: (layout, at, realNow) => (rules.hover ? played(rules.hover(play, layout, at, realNow)) : game),
     isTarget: (layout, x, y, realNow) => rules.isTarget(play, layout, x, y, realNow),
     commands: (draw) => rules.commands(play, draw),
     solution: (realNow) => rules.solution(play, realNow),

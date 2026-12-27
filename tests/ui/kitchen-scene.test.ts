@@ -12,11 +12,14 @@ import type { CookPlay } from '../../src/ui/minigame/cooking';
 import { stageGame } from '../../src/ui/minigame/game';
 import { kitchenHit } from '../../src/ui/minigame/kitchenHands';
 import { COOKING_RULES } from '../../src/ui/minigame/kitchenScene';
+import type { KitchenRecipe } from '../../src/ui/minigame/recipes';
 import type { ScreenCommand } from '../../src/ui/scene';
 import {
   CALM,
+  COOKABLE,
   YOUNG,
   atPlate,
+  cook,
   cookUntil,
   down,
   drag,
@@ -56,9 +59,9 @@ const boxesMeet = (a: ScreenCommand, b: ScreenCommand) =>
   b.y < a.y + a.sprite.height;
 
 /** Every moment of a whole recipe: what waits, then the middle of each gesture's result. */
-function moments(seed: number, o: Orientation): [string, CookPlay, number][] {
+function moments(recipe: KitchenRecipe, seed: number, o: Orientation): [string, CookPlay, number][] {
   const out: [string, CookPlay, number][] = [];
-  let p = startCooking(seed, 0, YOUNG, 'spaghetti');
+  let p = cook(recipe, seed);
   let t = 0;
   while (p.eaten === null) {
     t = ready(p, t);
@@ -69,9 +72,11 @@ function moments(seed: number, o: Orientation): [string, CookPlay, number][] {
   }
   return out;
 }
-const ALL = ORIENTATIONS.flatMap((o) =>
-  [seedWith(true, 1), seedWith(false, 2), seedWith(true, 3)].flatMap((seed) =>
-    moments(seed, o).map(([name, p, t]) => ({ name: `${o} ${name}`, o, p, t })),
+const ALL = COOKABLE.flatMap((recipe) =>
+  ORIENTATIONS.flatMap((o) =>
+    [seedWith(true, 1), seedWith(false, 2), seedWith(true, 3)].flatMap((seed) =>
+      moments(recipe, seed, o).map(([name, p, t]) => ({ name: `${recipe} ${o} ${name}`, recipe, o, p, t })),
+    ),
   ),
 );
 
@@ -111,15 +116,15 @@ describe('the kitchen', () => {
   it('whatever starts a drag, and Eat, is at least 10 px from the sides', () => {
     for (const o of ORIENTATIONS) {
       const place = KITCHEN_LAYOUT[o];
-      const drags = ([1, 2, 3] as const)
-        .flatMap((s) => tasksOf('spaghetti', s))
-        .flatMap((t) => (t.kind === 'drag' ? [t.item] : []));
+      const drags = COOKABLE.flatMap((recipe) => ([1, 2, 3] as const).flatMap((s) => tasksOf(recipe, s))).flatMap(
+        (t) => (t.kind === 'drag' ? [t.item] : []),
+      );
       for (const item of [...drags, 'parmesan'] as const) {
         const x = place.items[item][0];
         expect(x, `${o} ${item}`).toBeGreaterThanOrEqual(10);
         expect(x + KITCHEN_SIZES[item][0], `${o} ${item}`).toBeLessThanOrEqual(STAGE_SIZE[o][0] - 10);
       }
-      for (const [x] of [place.dishes.spaghetti.eat, place.dishes.spaghetti.eatAlone]) {
+      for (const [x] of COOKABLE.flatMap((recipe) => [place.dishes[recipe].eat, place.dishes[recipe].eatAlone])) {
         expect(x).toBeGreaterThanOrEqual(10);
         expect(x + KITCHEN_SIZES.eat[0]).toBeLessThanOrEqual(STAGE_SIZE[o][0] - 10);
       }
@@ -403,23 +408,26 @@ describe('the pet behind the worktop', () => {
 
   it.each(ORIENTATIONS)('takes its bite behind the plate, its face clear above the food, %s', (o) => {
     const bites = ALL.filter((s) => s.o === o && cookView(s.p, s.t).waits === 'pet');
-    expect(bites).toHaveLength(3);
-    for (const { p, t, name } of bites) {
+    expect(bites).toHaveLength(3 * COOKABLE.length);
+    const isDish = named('cooking.plate', 'cooking.burger', 'cooking.topBun');
+    for (const { p, t, name, recipe } of bites) {
       // Listed once: the plate is the same for every look, and it is big.
-      const food = painted(draw(p, t, o).filter(named('cooking.plate')));
+      const food = painted(draw(p, t, o).filter(isDish));
       for (const pet of looks) {
         for (const at of [t, t + 500]) {
           const commands = draw(p, at, o, pet);
           const index = (...of: string[]) => commands.findIndex(named(...of));
-          const plate = index('cooking.plate');
+          const plate = commands.findIndex(isDish);
           expect(index('gnocchi.legs'), name).toBeGreaterThan(index('cooking.worktop'));
           for (const part of ['gnocchi.legs', 'gnocchi.trunk', 'gnocchi.arms']) {
             expect(plate, `${name} ${part}`).toBeGreaterThan(index(part));
           }
-          // It slurps from the food: the strand, over it, ends in it.
+          // It slurps the pasta: the strand, over the food, ends in it.
           const strand = [...painted(commands.filter(named('prop.cooking.strand')))];
-          expect(index('prop.cooking.strand'), name).toBeGreaterThan(plate);
-          expect(strand.filter((px) => food.has(px)).length, name).toBeGreaterThan(3);
+          if (recipe === 'spaghetti') {
+            expect(index('prop.cooking.strand'), name).toBeGreaterThan(plate);
+            expect(strand.filter((px) => food.has(px)).length, name).toBeGreaterThan(3);
+          } else expect(strand, name).toEqual([]);
           // Its face stays clear: only the strand crosses its mouth.
           const face = commands.filter(named('eyes', 'mouth'));
           expect(face.length, name).toBeGreaterThan(0);

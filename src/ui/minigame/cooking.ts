@@ -1,6 +1,8 @@
 import { randomInt } from '../../sim';
 import type { CookedStep, PlateOffer, RngHolder } from '../../sim';
-import { COOK, STAGE_BLINK_MS } from '../constants';
+import type { Point } from '../../render/sprite';
+import { COOK, SAUCE, STAGE_BLINK_MS } from '../constants';
+import type { Orientation } from '../constants';
 import type { Hold, Rub, SlideBack } from './gestures';
 import { backKey, isEnter } from './keyboard';
 import type { KeyboardPlace } from './keyboard';
@@ -37,8 +39,22 @@ export interface CookPlay extends KeyboardPlace {
   lastRubKey: RubKey | null;
   /** The strokes of parmesan, for the look only. */
   flakes: number;
+  /** The lines of sauce, from the corner of the bottom bun or of the finished dish: for the look only. */
+  sauces: Readonly<Record<SauceLine, readonly Point[]>>;
+  /** The knife that follows the pointer over the board, and its way back once the pointer has left: for the look only. */
+  knife: Knife;
   /** The plate the player chose to eat: the game is over. */
   eaten: CookedStep | null;
+}
+
+/** The ketchup on the bottom bun, then the two lines on the lettuce. */
+export type SauceLine = 'bun' | 'ketchup' | 'mustard';
+
+export interface Knife {
+  /** The pointer over the board, in stage pixels of this orientation; null when it is anywhere else. */
+  at: Point | null;
+  orientation: Orientation;
+  slide: SlideBack | null;
 }
 
 type RubKey = 'ArrowLeft' | 'ArrowRight';
@@ -96,6 +112,8 @@ export function startCooking(
     slide: null,
     lastRubKey: null,
     flakes: 0,
+    sauces: { bun: [], ketchup: [], mustard: [] },
+    knife: { at: null, orientation: 'upright', slide: null },
     eaten: null,
   };
 }
@@ -223,8 +241,11 @@ function done(p: CookPlay, realNow: number): CookPlay {
   const rubs = task.kind === 'rub';
   if (rubs && count < task.strokes) return { ...p, count };
   const free = { ...p, hold: null, rub: null, slide: null, lastRubKey: null, onBack: false };
+  if (!rubs && count < task.times) {
+    const waitMs = task.kind === 'tap' ? (task.betweenMs ?? task.doneMs) : task.doneMs;
+    return { ...free, count, since: realNow + waitMs };
+  }
   const since = realNow + task.doneMs;
-  if (!rubs && count < task.times) return { ...free, count, since };
   // The parmesan stays in the hand: the grating goes on.
   return goOn(task.item === 'parmesan' ? { ...p, slide: null } : free, since);
 }
@@ -240,9 +261,52 @@ export function act(play: CookPlay, what: KitchenItem | 'pet' | 'eat', realNow: 
   if (waits !== what) return play;
   if (what === 'pet') return { ...p, phase: 'plate', since: realNow, onBack: false };
   const q = p.phase === 'plate' ? nextStep(p, realNow) : p;
+  const { kind } = taskNow(p)!;
   // A tool only takes strokes.
-  return taskNow(p)!.kind === 'rub' ? play : done(q, realNow);
+  if (kind === 'rub') return play;
+  // The keyboard draws the line by itself.
+  const line = sauceNow(q);
+  const sauces = line && !isLine(q.sauces[line]) ? { ...q.sauces, [line]: ZIGZAGS[line] } : q.sauces;
+  return done({ ...q, sauces }, realNow);
 }
+
+/** The line of sauce the player is at. */
+export function sauceNow(p: CookPlay): SauceLine | null {
+  const task = p.phase === 'cook' ? taskNow(p) : null;
+  if (task?.kind !== 'drag') return null;
+  if (task.item === 'mustard') return 'mustard';
+  return task.item === 'ketchup' ? (task.onto === 'bun' ? 'bun' : 'ketchup') : null;
+}
+
+/** Enough sauce: more than a dab. */
+export const isLine = (sauce: readonly Point[]): boolean => sauce.length >= SAUCE.enough;
+
+/** Where each line can be drawn. */
+const ovalOf = (which: SauceLine) => SAUCE.ovals[which === 'bun' ? 'bun' : 'lettuce'];
+
+/** The line of sauce with this point: the same one off the bun or the lettuce, too close to its last point, or full. */
+export function drawSauce(which: SauceLine, line: readonly Point[], at: Point): readonly Point[] {
+  const { middle, radii } = ovalOf(which);
+  const far = Math.hypot((at[0] - middle[0]) / radii[0], (at[1] - middle[1]) / radii[1]);
+  const last = line.at(-1);
+  const near = last !== undefined && Math.hypot(at[0] - last[0], at[1] - last[1]) < SAUCE.apartPx;
+  return far > 1 || near || line.length >= SAUCE.points ? line : [...line, at];
+}
+
+/** The keyboard's line: up and down, from left to right. The mustard crosses the ketchup. */
+function zigzag(which: SauceLine): readonly Point[] {
+  const { middle, radii } = ovalOf(which);
+  const first = which === 'mustard' ? 1 : -1;
+  return Array.from({ length: 9 }, (_, i) => [
+    Math.round(middle[0] + ((i - 4) * radii[0]) / 5),
+    Math.round(middle[1] + (i % 2 === 0 ? first : -first) * radii[1] * 0.45),
+  ]);
+}
+export const ZIGZAGS: Readonly<Record<SauceLine, readonly Point[]>> = {
+  bun: zigzag('bun'),
+  ketchup: zigzag('ketchup'),
+  mustard: zigzag('mustard'),
+};
 
 /** One stroke of a tool. The same play when it isn't its turn. */
 export function stroke(play: CookPlay, tool: KitchenItem, realNow: number): CookPlay {

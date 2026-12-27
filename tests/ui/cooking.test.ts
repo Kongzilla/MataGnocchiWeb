@@ -8,18 +8,22 @@ import {
   plateBar,
   settle,
   startCooking,
+  taskNow,
   tasksOf,
 } from '../../src/ui/minigame/cooking';
 import type { CookPlay } from '../../src/ui/minigame/cooking';
 import { kitchenHit, kitchenHold, leavesLeft } from '../../src/ui/minigame/kitchenHands';
 import { RECIPE_STEPS } from '../../src/ui/minigame/recipes';
-import type { KitchenItem } from '../../src/ui/minigame/recipes';
+import type { KitchenItem, KitchenRecipe, Task } from '../../src/ui/minigame/recipes';
+import type { StageLayout } from '../../src/ui/minigame/stage';
 import {
   ADULT,
   CALM,
+  COOKABLE,
   UP,
   YOUNG,
   atPlate,
+  cook,
   cookUntil,
   down,
   drag,
@@ -33,15 +37,135 @@ import {
   seedWith,
   tap,
   target,
+  targetBox,
   up,
   waiting,
 } from './kitchen';
+import type { At } from './kitchen';
 import { ORIENTATIONS, layoutOf } from './stage';
 
-// Cooking spaghetti (milestone 12): the recipe, its gestures, the two surprises, the plates and the keyboard.
+// Cooking (milestone 12): what holds for every recipe, then the spaghetti: the recipe, its gestures, the two surprises, the plates and the keyboard.
 
 const progress = ({ phase, step, task, count, flakes, eaten }: CookPlay) =>
   JSON.stringify({ phase, step, task, count, flakes, eaten });
+
+/** Every moment of a recipe when something waits for the player. */
+function turns(recipe: KitchenRecipe, seed: number, o: StageLayout) {
+  const out: { p: CookPlay; t: number; now: Task; step: CookedStep; phase: CookPlay['phase'] }[] = [];
+  let p = cook(recipe, seed);
+  let t = 0;
+  while (p.eaten === null) {
+    t = ready(p, t);
+    p = settle(p, t);
+    const now = taskNow(p);
+    if (now && p.phase !== 'bite') out.push({ p, t, now, step: p.step, phase: p.phase });
+    p = gesture(p, t, o);
+  }
+  return out;
+}
+
+describe.each(COOKABLE)('every recipe: %s', (recipe) => {
+  const COUNT: Record<KitchenRecipe, number> = { spaghetti: 15, burger: 19 };
+
+  it.each(ORIENTATIONS)('is cooked and eaten in its gestures and Eat, %s', (o) => {
+    const { p, t, gestures } = cookUntil(cook(recipe), atPlate(3), layoutOf(o));
+    expect(gestures).toBe(COUNT[recipe]);
+    expect(cookView(p, t).waits).toBe('eat');
+    expect(gesture(p, t, layoutOf(o)).eaten).toBe(3);
+  });
+
+  it('every task has a name of its own in its step', () => {
+    for (const step of RECIPE_STEPS[recipe]) expect(new Set(step.map((t) => t.id)).size).toBe(step.length);
+  });
+
+  it('each gesture plays only its own item, on its own target', () => {
+    const targets = new Set(RECIPE_STEPS[recipe].flat().flatMap((t) => (t.kind === 'drag' ? [t.onto] : [])));
+    for (const { p, t, now, step } of turns(recipe, seedWith(true, null), UP)) {
+      const { waits } = cookView(p, t);
+      const before = progress(p);
+      const wrong: [string, CookPlay][] = [];
+      const right = now.kind === 'drag' ? targetBox(now.onto, UP, recipe) : null;
+      /** Let go there, it falls on the right target too: two places can share the same spot. */
+      const falls = ([x, y]: At) => {
+        if (!right) return false;
+        const [[left, top], [w, h]] = right;
+        const far = DRAG.dropMargin + 1;
+        return x >= left - far && y >= top - far && x <= left + w + far && y <= top + h + far;
+      };
+      for (const item of Object.keys(KITCHEN_LAYOUT.upright.items) as KitchenItem[]) {
+        const at = middle(item, UP);
+        const same = kitchenHit(p, UP, ...at, t) === waits;
+        // Pressing what waits for a tap is the tap, whatever the finger does next.
+        if (same && now.kind === 'tap') continue;
+        wrong.push([`tap ${item}`, tap(p, at, t)]);
+        if (same && now.kind === 'rub') continue;
+        wrong.push([`rub ${item}`, rub(p, at, 6, t)]);
+        for (const onto of targets) {
+          const to = target(onto, UP, recipe);
+          if (!same || !falls(to)) wrong.push([`${item} onto ${onto}`, drag(p, at, to, t)]);
+        }
+      }
+      // Eat is at a plate only.
+      const played = wrong.filter(([, q]) => q.eaten === null && progress(q) !== before).map(([name]) => name);
+      expect(played, `${waits} at step ${step}`).toEqual([]);
+    }
+  });
+
+  it.each(ORIENTATIONS)(
+    'a wrong drop, a lost drag and a turned phone send any item home, to be tried again, %s',
+    (o) => {
+      const l = layoutOf(o);
+      const other = layoutOf(o === 'upright' ? 'sideways' : 'upright');
+      const drags = turns(recipe, seedWith(true, null), l).filter(({ now }) => now.kind === 'drag');
+      expect(drags.length).toBeGreaterThan(6);
+      for (const { p, t, now } of drags) {
+        const item = now.kind === 'drag' ? now.item : null;
+        const held = move(down(p, waiting(p, t, l), t, l), [3, 3], t, l);
+        expect(held.hold?.item).toBe(item);
+        for (const [home, slides] of [
+          [up(held, [3, 3], t, l), true],
+          [kitchenHold(held, l, { kind: 'cancel' }, t), true],
+          [move(held, target('dish', other, recipe), t, other), false],
+        ] as const) {
+          expect(progress(home), item!).toBe(progress(p));
+          expect(home.hold).toBeNull();
+          expect(home.slide?.item ?? null).toBe(slides ? item : null);
+          expect(progress(gesture(home, t, l)), item!).not.toBe(progress(p));
+        }
+      }
+    },
+  );
+
+  it('the picture is the same looked at once or every 100 ms', () => {
+    for (const { p, t } of turns(recipe, seedWith(true, 2), UP)) {
+      const next = gesture(p, t);
+      let often = next;
+      for (let at = t; at < t + 4000; at += 100) often = settle(often, at);
+      expect(cookView(often, t + 4000)).toEqual(cookView(next, t + 4000));
+    }
+  });
+
+  it('is cooked from the keyboard, both surprises included, with Enter, left and right', () => {
+    const items = RECIPE_STEPS[recipe].flat().flatMap((t) => (t.kind === 'wait' ? [] : [t.item]));
+    let p = cook(recipe, seedWith(true, 2));
+    let t = 0;
+    const seen = new Set<string>();
+    for (let i = 0; i < 40 && p.eaten === null; i++) {
+      t = ready(p, t);
+      seen.add(cookView(p, t).waits!);
+      const kind = p.phase === 'cook' ? taskNow(settle(p, t))?.kind : null;
+      const keys =
+        kind === 'rub' ? ['ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight'] : ['Enter'];
+      for (const key of keys) {
+        const next = cookKey(p, key, t);
+        if (next === 'cancel') throw new Error('cancelled');
+        p = next;
+      }
+    }
+    expect(p.eaten).toBe(3);
+    expect([...seen].sort()).toEqual([...new Set([...items, 'pet', 'eat'])].sort());
+  });
+});
 
 describe('the recipe', () => {
   it("is the design's: 15 gestures in 3 steps", () => {
@@ -68,51 +192,6 @@ describe('the recipe', () => {
       .flat()
       .map((t) => (t.kind === 'wait' || t.surprise ? 0 : t.kind === 'rub' ? 1 : t.times));
     expect(gestures.reduce((a, b) => a + b, 0)).toBe(15);
-  });
-
-  it.each(ORIENTATIONS)('is cooked and eaten in 15 gestures and Eat, %s', (o) => {
-    const { p, t, gestures } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), atPlate(3), layoutOf(o));
-    expect(gestures).toBe(15);
-    expect(cookView(p, t).waits).toBe('eat');
-    expect(gesture(p, t, layoutOf(o)).eaten).toBe(3);
-  });
-
-  it('every task has a name of its own in its step', () => {
-    for (const step of RECIPE_STEPS.spaghetti) expect(new Set(step.map((t) => t.id)).size).toBe(step.length);
-  });
-
-  it('each gesture plays only its own item, on its own target', () => {
-    let p = startCooking(CALM, 0, YOUNG, 'spaghetti');
-    let t = 0;
-    for (let i = 0; i < 14; i++) {
-      t = ready(p, t);
-      const { waits, step, task, phase } = cookView(p, t);
-      const now =
-        phase === 'plate' ? tasksOf('spaghetti', (step + 1) as CookedStep)[0]! : tasksOf('spaghetti', step)[task]!;
-      const wrong: [string, CookPlay][] = [];
-      p = settle(p, t);
-      const before = progress(p);
-      for (const item of Object.keys(KITCHEN_LAYOUT.upright.items) as KitchenItem[]) {
-        const [x, y] = middle(item);
-        const hit = kitchenHit(p, UP, x, y, t);
-        const same = hit === waits;
-        // Pressing what waits for a tap is the tap, whatever the finger does next.
-        if (same && now.kind === 'tap') continue;
-        wrong.push([`tap ${item}`, tap(p, [x, y], t)]);
-        if (same && now.kind === 'rub') continue;
-        wrong.push([`rub ${item}`, rub(p, [x, y], 6, t)]);
-        for (const onto of ['pot', step === 3 ? 'dish' : 'serve'] as const) {
-          if (same && now.kind === 'drag' && now.onto === onto) continue;
-          // The pan is in the pot's place, then the plate.
-          if (onto === 'pot' && (step > 1 || phase === 'plate')) continue;
-          wrong.push([`${item} onto ${onto}`, drag(p, [x, y], target(onto), t)]);
-        }
-      }
-      // Eat is at a plate only, and the pet only waits when it takes a bite.
-      const calm = wrong.filter(([, q]) => q.eaten === null && progress(q) !== before).map(([name]) => name);
-      expect(calm, `${waits} at step ${step}`).toEqual([]);
-      p = gesture(p, t);
-    }
   });
 
   it('nothing plays while the result of a gesture shows', () => {
@@ -432,40 +511,6 @@ describe('the keyboard', () => {
     if (next === 'cancel') throw new Error('cancelled');
     return next;
   };
-  /** Only Enter, left and right, as what blinks asks. */
-  function byKeys(p: CookPlay, t: number): CookPlay {
-    const { waits } = cookView(p, t);
-    if (waits !== 'spoon' && waits !== 'parmesan') return key(p, 'Enter', t);
-    return Array.from({ length: 6 }, (_, i) => (i % 2 ? 'ArrowRight' : 'ArrowLeft')).reduce((q, k) => key(q, k, t), p);
-  }
-
-  it('cooks the whole recipe, surprises included, with Enter, left and right', () => {
-    let p = startCooking(seedWith(true, 2), 0, YOUNG, 'spaghetti');
-    let t = 0;
-    const seen = new Set<string>();
-    for (let i = 0; i < 30 && p.eaten === null; i++) {
-      t = ready(p, t);
-      seen.add(cookView(p, t).waits!);
-      p = byKeys(p, t);
-    }
-    expect(p.eaten).toBe(3);
-    expect([...seen]).toEqual([
-      'jug',
-      'knob',
-      'pasta',
-      'pot',
-      'can',
-      'spoon',
-      'pan',
-      'pet',
-      'grater',
-      'parmesan',
-      'basil',
-      'oil',
-      'eat',
-    ]);
-  });
-
   it('holding one arrow never rubs', () => {
     const { p, t } = cookUntil(startCooking(CALM, 0, YOUNG, 'spaghetti'), (q, at) => cookView(q, at).waits === 'spoon');
     let q = p;

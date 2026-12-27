@@ -114,5 +114,6 @@ function dish(b: Bench, [x, y]: Point): ScreenCommand[] {
 export const SPAGHETTI_SCENE: RecipeScene = {
   cook: (b) => [pasta, sauce, finish][b.p.step - 1]!(b),
   dish,
+  bite: 'bite',
   surprise: 'the pot boils over',
 };

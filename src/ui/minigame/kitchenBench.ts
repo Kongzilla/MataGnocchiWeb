@@ -2,7 +2,7 @@ import { FRAME_MS } from '../../render/constants';
 import type { Recolor } from '../../render/palette';
 import { haloOf } from '../../render/sprite';
 import type { Point } from '../../render/sprite';
-import { KITCHEN_LAYOUT } from '../constants';
+import { KITCHEN_LAYOUT, KNIFE } from '../constants';
 import type { DishPlaces, Orientation } from '../constants';
 import type { ScreenCommand } from '../scene';
 import type { CookPlay, CookView } from './cooking';
@@ -10,7 +10,7 @@ import { isDone, taskNow } from './cooking';
 import type { StageDraw } from './game';
 import { slideAt } from './gestures';
 import type { Hold } from './gestures';
-import { inHandAt } from './kitchenHands';
+import { inHandAt, itemAt, knifeAt } from './kitchenHands';
 import type { KitchenItem } from './recipes';
 import { placer, stageSprite } from './stageScene';
 
@@ -34,6 +34,16 @@ const SHADOWS: Readonly<Partial<Record<KitchenItem, readonly [string, Point]>>> 
   grater: ['standing', [1, 32]],
   parmesan: ['small', [5, 13]],
   oil: ['small', [1, 33]],
+  steak: ['wide', [-2, 9]],
+  patty: ['wide', [-2, 9]],
+  ketchup: ['small', [1, 33]],
+  tomato: ['wide', [2, 20]],
+  slices: ['wide', [4, 13]],
+  cheese: ['standing', [4, 15]],
+  lettuce: ['wide', [2, 20]],
+  cut: ['wide', [4, 13]],
+  mustard: ['small', [1, 33]],
+  topBun: ['pot', [4, 18]],
 };
 /** Where each stream starts, from the corner of what is tipped. */
 const STREAM_FROM: Readonly<Record<string, Point>> = {
@@ -45,7 +55,7 @@ const IN_HAND: Point = [3, 5];
 /** How far to the side the jug and the can stand while they pour. */
 const ASIDE = 13;
 /** What is on the stove stands on it, with no shadow of its own. */
-const ON_STOVE: readonly string[] = ['pot', 'pan'];
+const ON_STOVE: readonly string[] = ['pot', 'pan', 'patty'];
 
 /** The worktop at one moment of one play. What it gives is back to front. */
 export interface Bench {
@@ -56,6 +66,7 @@ export interface Bench {
   /** Where this recipe's dish stands. */
   dishes: DishPlaces;
   frame: 1 | 2;
+  realNow: number;
   /** The task `id` of the step is over. */
   done(id: string): boolean;
   /** The player is about to fill the dish: it shows where. */
@@ -65,8 +76,15 @@ export interface Bench {
   put(id: string, at: Point, recolor?: Recolor | null): ScreenCommand;
   /** Something that can wait for the player: lit from behind when it blinks. */
   thing(item: CookView['waits'], ...commands: ScreenCommand[]): ScreenCommand[];
-  /** An item where it is now: in the hand (over everything), sliding back, or where it lies. */
+  /** An item where it is now: in the hand (over everything), sliding, or where it lies or rolls. */
   item(name: KitchenItem, id?: string, home?: Point): ScreenCommand[];
+  /** Where an item is now, wherever that is. */
+  whereIs(name: KitchenItem): Point;
+  /**
+   * The knife of a board, over what lies there: it follows the pointer, a little higher between two chops. Away from it,
+   * it lies at `home`, and comes down `over` the food for each chop.
+   */
+  knife(id: string, home: Point, over: Point, chops: boolean): ScreenCommand;
   /** Where an item is on its way back to its place; null once it is home, though the play still holds its slide. */
   slidTo(name: KitchenItem, home: Point): Point | null;
   /** Turned over a target, its middle on the target's far edge, or `aside` of it, or `above` it. */
@@ -103,6 +121,20 @@ export function bench(p: CookPlay, view: CookView, draw: StageDraw, hold: Hold |
     return put(id, [left, above ? y - above : Math.max(place.top + 2, y - Math.floor(s.height / 2))]);
   };
   const slidTo: Bench['slidTo'] = (name, home) => (p.slide?.item === name ? slideAt(p.slide, home, realNow) : null);
+  const whereIs: Bench['whereIs'] = (name) => {
+    if (hold?.item === name) return inHandAt(hold);
+    const home = itemAt(p, name, orientation, realNow);
+    return slidTo(name, home) ?? home;
+  };
+  const item: Bench['item'] = (name, id = name, home = itemAt(p, name, orientation, realNow)) => {
+    if (hold?.item === name) {
+      const held = inHandAt(hold);
+      inHand.push(...shadowOf(name, held, IN_HAND), put(id, held));
+      return [];
+    }
+    const slid = slidTo(name, home);
+    return [...(ON_STOVE.includes(name) ? [] : shadowOf(name, slid ?? home)), ...thing(name, put(id, slid ?? home))];
+  };
   const waitsFor = p.phase === 'cook' ? taskNow(p) : null;
 
   return {
@@ -112,6 +144,7 @@ export function bench(p: CookPlay, view: CookView, draw: StageDraw, hold: Hold |
     place,
     dishes: place.dishes[p.recipe],
     frame,
+    realNow,
     done: (id) => isDone(p, id),
     serves: view.result === null && waitsFor?.kind === 'drag' && waitsFor.onto === 'serve',
     inHand,
@@ -119,14 +152,14 @@ export function bench(p: CookPlay, view: CookView, draw: StageDraw, hold: Hold |
     thing,
     slidTo,
     over,
-    item(name, id = name, home = place.items[name]) {
-      if (hold?.item === name) {
-        const held = inHandAt(hold);
-        inHand.push(...shadowOf(name, held, IN_HAND), put(id, held));
-        return [];
-      }
-      const slid = slidTo(name, home);
-      return [...(ON_STOVE.includes(name) ? [] : shadowOf(name, slid ?? home)), ...thing(name, put(id, slid ?? home))];
+    item,
+    whereIs,
+    knife(id, home, chop, chops) {
+      // Nobody chops a tomato that rolls away.
+      const held = view.surprise ? null : knifeAt(p, orientation);
+      if (held) return put(id, [held[0], Math.max(place.top + 2, held[1] - (chops ? 0 : KNIFE.upPx))]);
+      if (chops) return put(id, [chop[0], Math.max(place.top + 2, chop[1])]);
+      return put(id, (p.knife.slide && slideAt(p.knife.slide, home, realNow)) ?? home);
     },
     pours(id, stream, onto, width, above) {
       const tipped = over(id, onto, width, ASIDE, above);
@@ -154,6 +187,8 @@ export interface RecipeScene {
   cook(b: Bench): ScreenCommand[];
   /** The dish as far as it is cooked, at a plate and while the pet bites. */
   dish(b: Bench, at: Point): ScreenCommand[];
+  /** The pose of the pet that takes a bite. */
+  bite: 'bite' | 'munch';
   /** The recipe's own surprise, for the debug panel. */
   surprise: string;
 }

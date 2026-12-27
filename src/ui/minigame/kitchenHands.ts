@@ -1,6 +1,17 @@
 import type { Point } from '../../render/sprite';
-import { DISH_SIZES, KITCHEN_LAYOUT, KITCHEN_SIZES, RECIPE, TOOL_REACH } from '../constants';
-import { act, cookView, isDone, settle, stroke, taskNow } from './cooking';
+import {
+  DISH_SIZES,
+  KITCHEN_LAYOUT,
+  KITCHEN_SIZES,
+  KNIFE,
+  RECIPE,
+  ROLL,
+  SERVE_SIZES,
+  STAGE_SIZE,
+  TOOL_REACH,
+} from '../constants';
+import type { Orientation } from '../constants';
+import { act, cookView, drawSauce, isDone, isLine, sauceNow, settle, stroke, taskNow, tasksOf } from './cooking';
 import type { CookPlay } from './cooking';
 import type { HoldEvent } from './game';
 import { droppedOn, heldAt, rubTo, touchBox } from './gestures';
@@ -15,10 +26,23 @@ const box = ([x, y]: Point, [width, height]: Point): Box => [x, y, width, height
 const within = (x: number, y: number, [left, top, width, height]: Box) => inBox(x, y, [left, top], width, height);
 
 /** Where each leaf to pick is on the plant: the last one goes first, so what is left stays put. */
-export function leafAt(orientation: StageLayout['orientation'], leaf: number): Point {
+export function leafAt(orientation: Orientation, leaf: number): Point {
   const [x, y] = KITCHEN_LAYOUT[orientation].items.basil;
   const [dx, dy] = KITCHEN_LAYOUT[orientation].leaves[leaf]!;
   return [x + dx, y + dy];
+}
+
+/** Where an item is now, when nobody holds it: at home, put somewhere by its task, or rolling. */
+export function itemAt(play: CookPlay, item: KitchenItem, orientation: Orientation, realNow: number): Point {
+  const place = KITCHEN_LAYOUT[orientation];
+  const p = settle(play, realNow);
+  const task = taskNow(p);
+  const from = task && (task.kind === 'tap' || task.kind === 'drag') && task.item === item ? task.from : undefined;
+  if (!from) return place.items[item];
+  if (from !== 'rolling') return place[from];
+  const far = Math.max(0, Math.min(1, (realNow - p.since) / ROLL.ms));
+  const along = (i: 0 | 1) => Math.round(place.onBoard[i] + (place.rolling[i] - place.onBoard[i]) * far);
+  return [along(0), along(1)];
 }
 
 /** What a press at stage pixel (x, y) hits: the Back button, something that can be used now, or nothing. */
@@ -43,8 +67,7 @@ export function kitchenHit(
     return within(x, y, touchBox([petX - w / 2, petY + 4 - h, w, h], layout)) ? 'pet' : null;
   }
   if (waits === null || waits === 'eat') return null;
-  const task = taskNow(settle(play, realNow));
-  const at = (task?.kind === 'tap' || task?.kind === 'drag') && task.from ? place[task.from] : place.items[waits];
+  const at = itemAt(play, waits, layout.orientation, realNow);
   return within(x, y, touchBox(box(at, KITCHEN_SIZES[waits]), layout)) ? waits : null;
 }
 
@@ -63,15 +86,19 @@ export function kitchenTap(
   const task = taskNow(p);
   const rubs = task?.kind === 'rub' && task.item === hit;
   const { orientation } = layout;
-  const { items } = KITCHEN_LAYOUT[orientation];
   if (hit === 'eat' || hit === 'pet' || (!rubs && task?.kind !== 'drag')) {
     return act(play, hit, realNow);
   }
 
-  // A leaf comes under the finger, wherever it picks the plant.
+  // A leaf comes under the finger, wherever it picks the plant; so does the tip of a sauce, turned over.
   const [leafWidth, leafHeight] = KITCHEN_SIZES.leaf;
-  const leaf: Point = [Math.round(x - leafWidth / 2), Math.round(y - leafHeight / 2)];
-  const home = hit === 'basil' ? leaf : items[hit];
+  const [bottleWidth, bottleHeight] = KITCHEN_SIZES[hit];
+  const home: Point =
+    hit === 'basil'
+      ? [Math.round(x - leafWidth / 2), Math.round(y - leafHeight / 2)]
+      : sauceNow(p)
+        ? [Math.round(x - bottleWidth / 2), Math.round(y - bottleHeight)]
+        : itemAt(p, hit, orientation, realNow);
   const hold: Hold = { item: hit, orientation, home, start: [x, y], at: [x, y] };
   return { ...p, hold, rub: rubs ? { from: [x, y], dir: null, strokes: 0 } : null, slide: null, onBack: false };
 }
@@ -83,10 +110,20 @@ export function leavesLeft(p: CookPlay): number {
 }
 
 /** Where a drag onto this ends. */
-function targetBox({ recipe }: CookPlay, onto: Target, orientation: StageLayout['orientation']): Box {
+function targetBox({ recipe }: CookPlay, onto: Target, orientation: Orientation): Box {
   const place = KITCHEN_LAYOUT[orientation];
-  if (onto === 'serve' || onto === 'dish') return box(place.dishes[recipe][onto], DISH_SIZES[recipe]);
-  return box(place.items[onto], KITCHEN_SIZES[onto]);
+  switch (onto) {
+    case 'serve':
+      return box(place.dishes[recipe].serve, SERVE_SIZES[recipe]);
+    case 'dish':
+      return box(place.dishes[recipe].dish, DISH_SIZES[recipe]);
+    case 'board':
+      return box(place.board, place.boardSize);
+    case 'bun':
+      return box(place.bun, KITCHEN_SIZES.bun);
+    default:
+      return box(place.items[onto], KITCHEN_SIZES[onto]);
+  }
 }
 
 /** What is in the hand, now: under the finger, but the spoon stays in the pan. */
@@ -116,6 +153,15 @@ export function kitchenHold(play: CookPlay, layout: StageLayout, e: HoldEvent, r
 
   if (e.kind === 'cancel') return letGo(play, hold, realNow);
   const moved: Hold = { ...hold, at: [e.x, e.y] };
+  const line = sauceNow(play);
+  if (line) {
+    const place = KITCHEN_LAYOUT[layout.orientation];
+    const [left, top] = line === 'bun' ? place.bun : place.dishes[play.recipe].dish;
+    const sauce = drawSauce(line, play.sauces[line], [e.x - left, e.y - top]);
+    const drawn = { ...play, hold: moved, sauces: { ...play.sauces, [line]: sauce } };
+    if (e.kind === 'move') return drawn;
+    return isLine(sauce) ? act(drawn, item, realNow) : letGo(drawn, moved, realNow);
+  }
   if (!rub) {
     if (e.kind === 'move') return { ...play, hold: moved };
     const task = taskNow(settle(play, realNow));
@@ -124,8 +170,8 @@ export function kitchenHold(play: CookPlay, layout: StageLayout, e: HoldEvent, r
     if (!onto || !droppedOn(moved, size, targetBox(play, onto, layout.orientation))) return letGo(play, moved, realNow);
     const dropped = act(play, item, realNow);
     if (dropped === play) return letGo(play, moved, realNow);
-    // These two stay over the pan or the plate: they glide to its middle.
-    const stays = item === 'can' || item === 'grater';
+    // These stay where they are put, over the pan or the plate, or on the board: they glide to its middle.
+    const stays = item === 'can' || item === 'grater' || item === 'tomato' || item === 'lettuce';
     return stays ? { ...dropped, slide: { item, from: heldAt(moved), startedAt: realNow } } : dropped;
   }
 
@@ -142,4 +188,45 @@ export function kitchenHold(play: CookPlay, layout: StageLayout, e: HoldEvent, r
 function letGo(play: CookPlay, hold: Hold, realNow: number): CookPlay {
   const slide = { item: hold.item, from: inHandAt(hold), startedAt: realNow };
   return { ...play, hold: null, rub: null, slide, lastRubKey: null };
+}
+
+/** The board something is still to be chopped on in this step, or null. */
+function choppingBoard(p: CookPlay, orientation: Orientation): Box | null {
+  const chop = p.phase === 'cook' ? tasksOf(p.recipe, p.step).find((t) => t.id === 'chop') : undefined;
+  if (chop?.kind !== 'tap' || isDone(p, 'chop')) return null;
+  const place = KITCHEN_LAYOUT[orientation];
+  return chop.from ? box(place.board, place.boardSize) : box(place.items[chop.item], KITCHEN_SIZES[chop.item]);
+}
+
+/** Where the knife is while it follows the pointer: its edge under it, whole on the stage. */
+export function knifeAt(p: CookPlay, orientation: Orientation): Point | null {
+  const { at, orientation: turned } = p.knife;
+  if (!at || turned !== orientation) return null;
+  const [width, height] = KNIFE.size[orientation];
+  const [stageWidth, stageHeight] = STAGE_SIZE[orientation];
+  const keep = (v: number, least: number, most: number) => Math.round(Math.max(least, Math.min(most, v)));
+  const { top } = KITCHEN_LAYOUT[orientation];
+  return [
+    keep(at[0] - KNIFE.edge, 0, stageWidth - width),
+    keep(at[1] - height * KNIFE.along, top + 2, stageHeight - height),
+  ];
+}
+
+/** The pointer is here, pressed or not, or has left the stage: the knife comes to it over the board, and goes home after. */
+export function kitchenHover(play: CookPlay, layout: StageLayout, at: Point | null, realNow: number): CookPlay {
+  const { orientation } = layout;
+  const board = at && choppingBoard(settle(play, realNow), orientation);
+  const margin = KNIFE.beside;
+  if (at && board) {
+    const [x, y, width, height] = board;
+    if (within(at[0], at[1], [x - margin, y - margin, width + 2 * margin, height + 2 * margin])) {
+      return { ...play, knife: { at, orientation, slide: null } };
+    }
+  }
+  if (!play.knife.at) return play;
+  const from = knifeAt(play, orientation);
+  return {
+    ...play,
+    knife: { at: null, orientation, slide: from && { item: 'knife', from, startedAt: realNow } },
+  };
 }

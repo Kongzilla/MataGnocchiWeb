@@ -379,9 +379,50 @@ export const MATH_LAYOUT: Readonly<
 export const COOK = { surpriseChance: 40, flakesMax: 24, petReactMs: 2000 } as const;
 /**
  * What the gestures of the recipes ask for and take (5.3): how long the result of a pour, of the stove heating up
- * and of anything else shows, how long the food cooks by itself, the strokes of the spoon and of the parmesan, and the leaves of basil.
+ * and of anything else shows, and how soon after a chop the next one can come; how long the food cooks by itself, the
+ * strokes of the spoon and of the parmesan, the leaves of basil, and the chops of anything on a board.
  */
-export const RECIPE = { pourMs: 1000, heatMs: 1000, doneMs: 500, cookMs: 2000, strokes: 6, leaves: 3 } as const;
+export const RECIPE = {
+  pourMs: 1000,
+  heatMs: 1000,
+  doneMs: 500,
+  chopMs: 120,
+  cookMs: 2000,
+  strokes: 6,
+  leaves: 3,
+  chops: 3,
+} as const;
+/** The burger's surprise: how long the tomato rolls, from the board to where it stops. */
+export const ROLL = { ms: 2500 } as const;
+/**
+ * A line of sauce, in points: the most it can have, how far apart they are, how far two can be and still be joined, and
+ * how many make a line. It is drawn inside an oval only: on the bottom bun, from its corner, or on the lettuce, from the
+ * corner of the finished dish.
+ */
+export const SAUCE = {
+  points: 60,
+  apartPx: 2,
+  joinPx: 16,
+  enough: 4,
+  ovals: {
+    bun: { middle: [23, 7], radii: [17, 5] },
+    lettuce: { middle: [45, 27], radii: [25, 7] },
+  },
+} as const;
+/** The steak turned over in the pan: how high it jumps. */
+export const FLIP = { upPx: 16 } as const;
+/**
+ * The knife under the pointer (9.8): how far around the board it still follows it, where the pointer holds it (its
+ * cutting edge from its left side, and how far down it), how much higher it is between two chops, and its size on the
+ * big board.
+ */
+export const KNIFE = {
+  beside: 6,
+  edge: 2,
+  along: 0.45,
+  upPx: 6,
+  size: { upright: [18, 62], sideways: [18, 54] },
+} as const;
 /**
  * The white shine on the star once the recipe is finished (9.8): how long after the plate it starts, how long it
  * takes to cross, from one start to the next, and its width in stage pixels.
@@ -405,13 +446,29 @@ export const KITCHEN_SIZES = {
   basil: [30, 34],
   leaf: [12, 9],
   oil: [14, 38],
+  steak: [34, 18],
+  bun: [46, 22],
+  ketchup: [14, 38],
+  patty: [34, 18],
+  tomato: [40, 32],
+  cheese: [30, 20],
+  slices: [42, 22],
+  lettuce: [40, 32],
+  cut: [44, 22],
+  mustard: [14, 38],
+  topBun: [52, 30],
   bar: [76, 16],
   eat: [52, 16],
   clock: [17, 17],
   petEating: [32, 44],
 } as const satisfies Record<string, Point>;
 /** The dish of each recipe with its plate, as big as it gets, in stage pixels. */
-export const DISH_SIZES: Readonly<Record<KitchenRecipe, Point>> = { spaghetti: [90, 47] };
+export const DISH_SIZES: Readonly<Record<KitchenRecipe, Point>> = {
+  spaghetti: [90, 47],
+  burger: [90, 66],
+};
+/** The dish while it is being filled: the burger has no top bun yet. */
+export const SERVE_SIZES: Readonly<Record<KitchenRecipe, Point>> = { ...DISH_SIZES, burger: [90, 48] };
 /** Where a recipe's dish stands, and what goes around it, as top left corners in stage pixels. */
 export interface DishPlaces {
   /** The dish while it is being filled, and the one to eat or to finish. */
@@ -422,6 +479,8 @@ export interface DishPlaces {
   eatAlone: Point;
   /** The pet's origin on the worktop, behind the dish it eats from. */
   petEats: Point;
+  /** CATCH! then, as a top middle: when its hat is in the word's usual place. */
+  biteWord?: Point;
 }
 /**
  * The kitchen, per orientation, in stage pixels: the worktop's far edge, the pet's origin behind it, the word's top
@@ -446,6 +505,15 @@ export const KITCHEN_LAYOUT: Readonly<
       /** The can and the grater once they have been dragged there, in the middle of the pan and of the plate. */
       overPan: Point;
       overPlate: Point;
+      /** The burger's: the bottom bun, the board with its size, the knife, what is chopped, and where the tomato stops. */
+      bun: Point;
+      board: Point;
+      boardSize: Point;
+      knife: Point;
+      onBoard: Point;
+      rolling: Point;
+      /** The ketchup at the end. */
+      besideMustard: Point;
       /** The leaves to pick, from the corner of the basil's plant. */
       leaves: readonly [Point, Point, Point];
       dishes: Readonly<Record<KitchenRecipe, DishPlaces>>;
@@ -474,6 +542,16 @@ export const KITCHEN_LAYOUT: Readonly<
       parmesan: [84, 170],
       basil: [22, 158],
       oil: [61, 154],
+      steak: [60, 178],
+      ketchup: [96, 160],
+      patty: [43, 101],
+      tomato: [70, 174],
+      cheese: [76, 112],
+      slices: [26, 104],
+      lettuce: [70, 174],
+      cut: [26, 104],
+      mustard: [18, 160],
+      topBun: [56, 164],
     },
     leaves: [
       [1, 3],
@@ -482,6 +560,13 @@ export const KITCHEN_LAYOUT: Readonly<
     ],
     overPan: [48, 82],
     overPlate: [49, 69],
+    bun: [11, 176],
+    board: [8, 83],
+    boardSize: [103, 74],
+    knife: [84, 90],
+    onBoard: [26, 104],
+    rolling: [40, 168],
+    besideMustard: [37, 160],
     dishes: {
       spaghetti: {
         serve: [15, 155],
@@ -490,6 +575,14 @@ export const KITCHEN_LAYOUT: Readonly<
         eat: [10, 176],
         eatAlone: [34, 176],
         petEats: [60, 102],
+      },
+      burger: {
+        serve: [15, 158],
+        dish: [15, 89],
+        bar: [22, 158],
+        eat: [10, 181],
+        eatAlone: [34, 181],
+        petEats: [60, 96],
       },
     },
   },
@@ -515,6 +608,16 @@ export const KITCHEN_LAYOUT: Readonly<
       parmesan: [170, 82],
       basil: [106, 64],
       oil: [146, 62],
+      steak: [146, 94],
+      ketchup: [184, 74],
+      patty: [31, 69],
+      tomato: [156, 78],
+      cheese: [74, 74],
+      slices: [22, 68],
+      lettuce: [156, 76],
+      cut: [22, 68],
+      mustard: [120, 74],
+      topBun: [142, 80],
     },
     leaves: [
       [1, 3],
@@ -523,6 +626,13 @@ export const KITCHEN_LAYOUT: Readonly<
     ],
     overPan: [36, 52],
     overPlate: [44, 44],
+    bun: [96, 92],
+    board: [4, 53],
+    boardSize: [103, 62],
+    knife: [82, 56],
+    onBoard: [22, 68],
+    rolling: [130, 82],
+    besideMustard: [103, 74],
     dishes: {
       spaghetti: {
         serve: [106, 67],
@@ -531,6 +641,15 @@ export const KITCHEN_LAYOUT: Readonly<
         eat: [110, 90],
         eatAlone: [124, 90],
         petEats: [55, 77],
+      },
+      burger: {
+        serve: [112, 68],
+        dish: [10, 52],
+        bar: [112, 56],
+        eat: [103, 94],
+        eatAlone: [124, 90],
+        petEats: [55, 57],
+        biteWord: [106, 1],
       },
     },
   },

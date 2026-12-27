@@ -7,6 +7,7 @@ import { boldWord, eatButton } from './boldLetters';
 import * as ART from './cookingArt';
 import type { Drawing } from './cookingArt';
 import { IDLE, LEGS, TRUNK } from './gnocchi';
+import { PLAIN_KITCHEN } from './plainKitchen';
 
 // The kitchen (milestone 12): what its shaded drawings (cookingArt.ts) are called and where they hang from, the
 // shadows, the bar, the words, and the pet's poses. The room is render/kitchen.ts.
@@ -78,6 +79,9 @@ const SHADOWS = [
   shadow('pot', [48, 16]),
   shadow('standing', [26, 8]),
   shadow('small', [20, 6]),
+  shadow('wide', [38, 12]),
+  flatShadow('board.upright', [103, 74]),
+  flatShadow('board.sideways', [103, 62]),
   ...Object.entries(ART.HOB.rows).map(([orientation, rows]) => silhouette(`hob.${orientation}`, rows)),
   flatShadow('pasta', [12, 42]),
 ];
@@ -150,6 +154,8 @@ const WORDS = Object.entries({
   open: 'OPEN!',
   save: 'SAVE!',
   catch: 'CATCH!',
+  chop: 'CHOP!',
+  flip: 'FLIP!',
 }).map(([id, text]) => boldWord(`cooking.word.${id}`, text));
 
 /** The wait is normal: a clock that stands still, where the word goes. */
@@ -203,6 +209,7 @@ const ARMS_GRAB = defineSprite({
 const STRANDS = drawn('prop.cooking.strand', ART.STRAND, [2, 0]);
 
 export const COOKING_SPRITES: readonly Sprite[] = [
+  ...PLAIN_KITCHEN,
   ...THINGS,
   ...SHADOWS,
   BAR,
@@ -229,13 +236,15 @@ const chef = (frame: PoseFrame): PoseFrame => ({
 const STILL = IDLE.frames[0]!;
 const hop = (up: boolean): PoseFrame => chef({ ...STILL, eyes: 'squint', mouth: 'open', ...(up ? { offset: [0, -2] } : {}) });
 
-/** `sunk`: the body goes down a pixel, the hands stay. */
-const slurp = (sunk: 0 | 1): PoseFrame => {
-  const frame = chef({
+/** Behind the dish it eats from. `sunk`: the body goes down a pixel, the hands stay. */
+const munch = (sunk: 0 | 1): PoseFrame =>
+  chef({
     ...STILL,
     mouth: 'open',
     body: [{ id: LEGS.name }, { id: TRUNK.name, offset: [0, sunk] }, { id: ARMS_GRAB.name }],
   });
+const slurp = (sunk: 0 | 1): PoseFrame => {
+  const frame = munch(sunk);
   const strand: PropPart = { layer: 'front', id: STRANDS[sunk]!.name, anchor: 'mouth', offset: [0, 1] };
   return { ...frame, props: [...frame.props!, strand] };
 };
@@ -247,6 +256,7 @@ export const COOKING_ANIMATIONS: readonly Animation[] = [
   { name: 'pose.cooking.happy', frames: [hop(true), hop(false), hop(true), hop(false)] },
   /** The pot boils over: it jumps, its mouth open. */
   { name: 'pose.cooking.surprised', frames: [chef({ ...STILL, mouth: 'open', offset: [0, -2] }), chef({ ...STILL, mouth: 'open' })] },
-  /** On the worktop, eating from the plate. */
+  /** On the worktop, eating from the plate: its pasta, or anything else. */
   { name: 'pose.cooking.bite', frames: [slurp(0), slurp(1)] },
+  { name: 'pose.cooking.munch', frames: [munch(0), munch(1)] },
 ];
