@@ -97,7 +97,7 @@ The main UI (spec 9). Pure modules (no DOM, no clock), type-checked by `tsconfig
   - `theme.ts`: the page's light or dark theme: `currentTheme`, and `forceTheme` for the debug panel
   - `notice.ts`: the one-line notice shown instead of the game
   - `debug/describe.ts`: the debug panel's texts: the events of its log, the refusals, the state
-  - `debug/panel.ts`: the debug tools: speed, skip hours, set stat/money/age, type, new egg, an illness, the running minigame, the player away, the theme, wipe, state dump, event and stat log, gallery link
+  - `debug/panel.ts`: the debug tools: speed, skip hours, the vitals to 3 or 5, reset the cooldowns, set stat/money/age (a slider for the age too), type, new egg, an illness, the running minigame, the player away, the theme, wipe, state dump, event and stat log, gallery link
 
 ## `src/render/`
 Sprites and drawing (spec 7). Reads sim state, never imported by `src/sim/`.

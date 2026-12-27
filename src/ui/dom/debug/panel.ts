@@ -7,6 +7,7 @@ import {
   MINUTE_MS,
   PET_TYPES,
   RECIPES,
+  ageYears,
   cravedRecipe,
   createGame,
   debugCure,
@@ -15,9 +16,11 @@ import {
   debugFallIll,
   debugSneeze,
   debugNewEgg,
+  debugResetCooldowns,
   debugSetField,
   debugSetLook,
   debugSetPetType,
+  debugSetVitals,
 } from '../../../sim';
 import type {
   BoardGame,
@@ -52,6 +55,8 @@ const MULTIPLIERS: [number, string][] = [
   [86400, '86400× (1 s = 1 day)'],
 ];
 
+/** The age slider's end, in years: past the longest life (60 years and its three bonuses, 4.8). */
+const AGE_SLIDER_MAX = 100;
 const LOG_SIZE = 200;
 const REFRESH_MS = 200;
 
@@ -89,6 +94,8 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
   const statusLine = el('div', { className: 'status' });
   const statePre = el('pre', { className: 'state' });
   const logPre = el('pre', { className: 'log' });
+  const rawPre = el('pre', { className: 'state' });
+  const rawDetails = el('details', {}, [el('summary', { textContent: 'Raw state' }), rawPre]);
 
   function note(text: string, at = clock.now()): void {
     log.unshift(`[${fmtTime(at)}] ${text}`);
@@ -146,8 +153,10 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     MULTIPLIERS.map(([m, label]) => el('option', { value: String(m), textContent: label })),
   );
   speedSelect.value = String(clock.multiplier);
+  speedSelect.setAttribute('aria-label', 'Speed');
 
   const skipInput = el('input', { type: 'number', value: '1', min: '0', step: '0.25', size: 5 });
+  skipInput.setAttribute('aria-label', 'Hours to skip');
   const skipButton = button('Skip hours', () => {
     const hours = Number(skipInput.value);
     if (!Number.isFinite(hours) || hours <= 0) {
@@ -159,6 +168,12 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     clock.skip(hours * 60 * MINUTE_MS);
     refresh();
   });
+
+  // What most tests of a rule start with: a pet in the middle, or full, and nothing to wait for.
+  const vitalButtons = [3, 5].map((v) =>
+    button(`Vitals to ${v}`, () => debugChange(`vitals to ${v}`, (s, now) => debugSetVitals(s, now, v))),
+  );
+  const resetButton = button('Reset cooldowns', () => debugChange('cooldowns reset', debugResetCooldowns));
 
   const fieldSelect = el(
     'select',
@@ -178,16 +193,44 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     );
   });
 
+  // The age, set when the slider is released: every year passed on the way would play its rules. Until it is
+  // held, it follows the pet.
+  const ageSlider = el('input', { type: 'range', min: '0', max: String(AGE_SLIDER_MAX), step: '1' });
+  const ageText = el('span', { className: 'age' });
+  let ageHeld = false;
+  const showAge = () => {
+    if (!ageHeld) ageSlider.value = String(ageYears(controller.state));
+    ageSlider.disabled = controller.state.phase !== 'alive';
+    ageText.textContent = `${ageSlider.value} years`;
+  };
+  ageSlider.addEventListener('input', () => {
+    ageHeld = true;
+    showAge();
+  });
+  ageSlider.addEventListener('change', () => {
+    ageHeld = false;
+    const age = Number(ageSlider.value);
+    debugChange(`set age to ${age} years`, (s, now) => debugSetField(s, now, 'age', age));
+    showAge();
+  });
+  // Put back where it was, it changes nothing and says nothing: let it follow the pet again.
+  for (const end of ['pointerup', 'pointercancel', 'blur']) {
+    ageSlider.addEventListener(end, () => {
+      ageHeld = false;
+    });
+  }
+  showAge();
+
   const typeSelect = el(
     'select',
     {},
     PET_TYPES.map((t) => el('option', { value: t, textContent: t })),
   );
-  const setTypeButton = button("Set current pet's type", () => {
+  const setTypeButton = button('Set type', () => {
     const t = typeSelect.value as PetType;
     debugChange(`pet type set to ${t}`, (s, now) => debugSetPetType(s, now, t));
   });
-  const newEggButton = button('New egg with this type', () => {
+  const newEggButton = button('New egg of this type', () => {
     const t = typeSelect.value as PetType;
     debugChange(`new egg (${t})`, (s, now) => debugNewEgg(s, now, t));
   });
@@ -198,7 +241,7 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     HAIR_STYLES.map((h) => el('option', { value: h, textContent: h })),
   );
   const mustacheInput = el('input', { type: 'checkbox' });
-  const setLookButton = button("Set current pet's look", () => {
+  const setLookButton = button('Set look', () => {
     const hair = hairSelect.value as HairStyle;
     const mustache = mustacheInput.checked;
     debugChange(`look set to ${hair}${mustache ? ' + mustache' : ''}`, (s, now) =>
@@ -309,25 +352,47 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     refresh();
   });
 
-  const row = (label: string, ...items: Node[]) =>
-    el('div', { className: 'row' }, [el('span', { className: 'label', textContent: label }), ...items]);
+  // ----- layout: the shortcuts, always in view, the other tools in cards, then the state and the log -----
+  const row = (...items: Node[]) => el('div', { className: 'row' }, items);
+  const field = (label: string, control: Node) => el('label', {}, [label, control]);
+  const card = (title: string, ...rows: Node[]) =>
+    el('section', { className: 'debug-card' }, [el('h2', { textContent: title }), ...rows]);
 
   const body = el('div', { className: 'debug-body' }, [
-    row('Time', speedSelect, skipInput, skipButton),
-    row('Set stat', fieldSelect, fieldInput, setFieldButton),
-    row('Pet type', typeSelect, setTypeButton, newEggButton),
-    row(`Look (${AGE_STEP_YEARS[0]}+)`, hairSelect, el('label', {}, [mustacheInput, 'mustache']), setLookButton),
-    row('Illness', illnessSelect, fallIllButton, sneezeButton, healthyButton),
-    row('Minigame', el('label', {}, ['Next game ', nextGameSelect]), ...endButtons),
-    row('Cooking', el('label', {}, ['Craves ', cravingSelect]), recipeSelect, ...eatButtons),
-    row('', el('label', {}, [solutionInput, 'Show the solution']), solutionText),
-    row('Player', awayButton),
-    row('Theme', themeSelect),
-    row('Save', wipeButton),
-    row('Pages', el('a', { href: './gallery.html', textContent: 'Sprite gallery →' })),
-    statusLine,
+    el('div', { className: 'debug-bar' }, [
+      row(speedSelect, skipInput, skipButton, ...vitalButtons, resetButton),
+      statusLine,
+    ]),
+    el('div', { className: 'debug-cards' }, [
+      card(
+        'Pet',
+        row(field('Type', typeSelect), setTypeButton, newEggButton),
+        row(field('Hair', hairSelect), el('label', {}, [mustacheInput, 'mustache']), setLookButton),
+        el('p', { textContent: `The look shows from the ${AGE_STEP_YEARS[0]} years cake.` }),
+      ),
+      card(
+        'Stats',
+        row(field('Set', fieldSelect), field('to', fieldInput), setFieldButton),
+        el('div', { className: 'row slider' }, [field('Age', ageSlider), ageText]),
+      ),
+      card('Illness', row(field('On', illnessSelect), fallIllButton), row(sneezeButton, healthyButton)),
+      card(
+        'Minigames',
+        row(field('Next game', nextGameSelect)),
+        row(...endButtons),
+        row(field('Craves', cravingSelect), field('Dish', recipeSelect)),
+        row(...eatButtons),
+        row(el('label', {}, [solutionInput, 'Show the solution']), solutionText),
+      ),
+      card(
+        'Page',
+        row(awayButton),
+        row(field('Theme', themeSelect), wipeButton),
+        row(el('a', { href: './gallery.html', textContent: 'Sprite gallery →' })),
+      ),
+    ]),
     el('div', { className: 'columns' }, [
-      el('section', {}, [el('h2', { textContent: 'State' }), statePre]),
+      el('section', {}, [el('h2', { textContent: 'State' }), statePre, rawDetails]),
       el('section', {}, [el('h2', { textContent: 'Event log (newest first)' }), logPre]),
     ]),
   ]);
@@ -341,7 +406,9 @@ export function mountDebugPanel(root: HTMLElement, opts: DebugPanelOptions): voi
     if (!details.open) return;
     statePre.textContent = describeState(controller.state, clock, Date.now(), clock.now(), controller.lastInputAt());
     showMinigame();
+    showAge();
     awayButton.textContent = awayLabel();
     logPre.textContent = log.join('\n');
+    if (rawDetails.open) rawPre.textContent = JSON.stringify(controller.state, null, 2);
   }, REFRESH_MS);
 }

@@ -342,8 +342,5 @@ export function describeState(
     }
   }
 
-  L.push('');
-  L.push('RAW STATE');
-  L.push(JSON.stringify(s, null, 2));
   return L.join('\n');
 }
