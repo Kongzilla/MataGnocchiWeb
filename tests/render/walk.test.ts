@@ -122,35 +122,41 @@ describe('the side view (7.1)', () => {
   });
 });
 
-describe('the side smile (7.1)', () => {
+describe('the side mouths (7.1)', () => {
   const last = (row: string) => row.lastIndexOf('k');
 
-  it('its end joins the front edge, in every pose seen from the side', () => {
-    let seen = 0;
+  /** From the mouth's front end to the trunk's front edge (px), in every pose seen from the side. */
+  function gaps(happy: boolean): number[] {
+    const id = happy ? 'mouth.smile.side' : 'mouth.neutral.side';
+    const out: number[] = [];
     for (const { frames } of ALL_ANIMATIONS)
       for (const frame of frames) {
         if (frame.view !== 'side') continue;
         // The trunk and the mouth as they are drawn, before the pose turns (bench press) or flips (walking left).
-        const cmds = draw(look({ statuses: { ...look().statuses, happy: true } }), {
+        const cmds = draw(look({ statuses: { ...look().statuses, happy } }), {
           ...frame,
           turn: undefined,
           flip: false,
         });
-        const smile = cmds.find((c) => c.sprite.name === 'mouth.smile.side');
+        const mouth = cmds.find((c) => c.sprite.name === id);
         const trunk = cmds.find((c) => c.sprite.name.startsWith('gnocchi.side.trunk'));
-        if (!smile || !trunk) continue;
-        seen += 1;
-        const edge = trunk.x + last(trunk.sprite.rows[smile.y - trunk.y]!);
-        expect(smile.x + last(smile.sprite.rows[0]!)).toBe(edge);
+        if (!mouth || !trunk) continue;
+        const edge = trunk.x + last(trunk.sprite.rows[mouth.y - trunk.y]!);
+        out.push(edge - (mouth.x + last(mouth.sprite.rows[0]!)));
       }
-    expect(seen).toBeGreaterThan(10);
+    return out;
+  }
+
+  it("the smile's end joins the front edge, in every pose seen from the side", () => {
+    const all = gaps(true);
+    expect(all.length).toBeGreaterThan(10);
+    expect(new Set(all)).toEqual(new Set([0]));
   });
 
-  it('the plain mouth stays 2 px from it', () => {
-    const cmds = draw(look(), WALK_POSE.frames[1]!);
-    const trunk = cmds.find((c) => c.sprite.name === 'gnocchi.side.trunk')!;
-    const mouth = cmds.find((c) => c.sprite.name === 'mouth.neutral.side')!;
-    expect(trunk.x + last(trunk.sprite.rows[mouth.y - trunk.y]!) - (mouth.x + 1)).toBe(2);
+  it('the normal mouth is whole, right beside the front edge, in every pose seen from the side', () => {
+    const all = gaps(false);
+    expect(all.length).toBeGreaterThan(10);
+    expect(new Set(all)).toEqual(new Set([1]));
   });
 });
 

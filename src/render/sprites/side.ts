@@ -2,7 +2,7 @@ import { defineSprite } from '../sprite';
 
 // The side view (spec 7.1, agreed with the user for 5e): the walk, the treadmill and the bench
 // press. The pet faces right; nothing is mirrored. The ridges are only on the back (left), with
-// one eye, the mouth near the front edge (the smile's end joins it) and one cheek. Only the near arm
+// one eye, the mouth right beside the front edge (the smile's end joins it) and one cheek. Only the near arm
 // shows, a short line with the hand on the belly: it is `handR` (the pet's left, the same hand
 // as on the right of the screen in front view). The far hand, `handL`, is hidden behind the trunk.
 //
@@ -16,7 +16,7 @@ import { defineSprite } from '../sprite';
 
 // ---------- body ----------
 
-/** The trunk from the side, facing right: the ridges only on the back (left), one eye, the mouth near the front edge. */
+/** The trunk from the side, facing right: the ridges only on the back (left), one eye, the mouth beside the front edge. */
 export const SIDE_TRUNK = defineSprite({
   name: 'gnocchi.side.trunk',
   origin: [16, 31],
@@ -622,10 +622,10 @@ export const EYES_CLOSED_SIDE = defineSprite({
   ],
 });
 
-/** The mouth near the front edge. */
+/** The normal mouth, whole, right beside the front edge. */
 export const MOUTH_NEUTRAL_SIDE = defineSprite({
   name: 'mouth.neutral.side',
-  origin: [1, 0],
+  origin: [0, 0],
   rows: [
     'kk',
   ],

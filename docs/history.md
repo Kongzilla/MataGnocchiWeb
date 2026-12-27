@@ -140,7 +140,7 @@ Milestone 9, part 2 (the outings) is done on branch `milestone-9-outings`: from 
 - Under a grave, "Say goodbye" takes the place of Actions and does what a tap on the ghost does. It is greyed while the ghost rises.
 - The menu's categories go to 3 columns, like the items, and keep 4 on a phone too small for their third row.
 - The pet hops with joy under "YAY!" in the four board games, where it stood still.
-- Seen from the side, the smile joins the front edge.
+- Seen from the side, the smile joins the front edge and the normal mouth sits right beside it.
 - The link preview shows the kitchen, drinks with friends, busking and a lost round of rock paper scissors around the big pet.
 - A tap on the game screen no longer flashes grey on a phone.
 
