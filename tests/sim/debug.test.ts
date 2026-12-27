@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { HOUR_MS, advanceTo, debugFallIll, debugResetCooldowns, debugSetVitals } from '../../src/sim';
+import {
+  HOUR_MS,
+  MINUTE_MS,
+  advanceTo,
+  debugFallIll,
+  debugResetCooldowns,
+  debugSetField,
+  debugSetVitals,
+} from '../../src/sim';
 import { adult, begin, perform, setStats } from '../helpers';
 
 // The debug tools' shortcuts (spec 1). The older setters are tested with the rules they touch.
@@ -67,5 +75,24 @@ describe('debugResetCooldowns', () => {
     });
     debugResetCooldowns(s, s.lastSeenAt);
     expect(s).toMatchObject(kept);
+  });
+});
+
+describe('debugSetField, the age', () => {
+  it.each([
+    [100, 62],
+    [62, 100],
+  ])('draws the natural death again, from %d to %d years', (before, after) => {
+    const s = adult('regular', { happiness: 3, intelligence: 0, fitness: 0 });
+    debugSetField(s, s.lastSeenAt, 'age', before);
+    advanceTo(s, s.lastSeenAt + MINUTE_MS);
+    expect(s.naturalDeathAtMinute).not.toBeNull();
+    debugSetField(s, s.lastSeenAt, 'age', after);
+    const from = s.minutesAlive;
+    advanceTo(s, s.lastSeenAt + MINUTE_MS);
+    expect(s.phase).toBe('alive');
+    // Within the 24 h that follow the new age (4.8), not at the moment drawn for the old one.
+    expect(s.naturalDeathAtMinute).toBeGreaterThan(from);
+    expect(s.naturalDeathAtMinute).toBeLessThanOrEqual(from + 1 + 24 * 60);
   });
 });

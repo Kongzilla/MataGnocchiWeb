@@ -15,7 +15,7 @@ export type DebugField = BarStat | 'money' | 'age';
 /**
  * Set a stat, the money, or the age in years. Rule side effects (collapse, timers, bonuses) follow.
  * A younger age takes back the birthdays of the steps it is now below (8.5); an older one leaves
- * the new steps' cakes waiting, so they play.
+ * the new steps' cakes waiting, so they play. A natural death planned at the old age is drawn again (4.8).
  */
 export function debugSetField(s: GameState, now: number, field: DebugField, value: number): SimEvent[] {
   const events = advanceTo(s, now);
@@ -23,6 +23,7 @@ export function debugSetField(s: GameState, now: number, field: DebugField, valu
   else if (field === 'age') {
     s.minutesAlive = Math.max(0, Math.floor(value)) * MINUTES_PER_YEAR;
     s.birthdaysCelebrated = Math.min(s.birthdaysCelebrated, ageStepsReached(s));
+    s.naturalDeathAtMinute = null;
   } else setStat(s, field, value);
   updateFitnessBonus(s);
   trimQueue(s, now, events);
