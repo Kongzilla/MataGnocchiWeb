@@ -65,6 +65,7 @@ export {
   currentPeriod,
   inCoffeeRush,
   isProtected,
+  isImmune,
   isPerfumed,
   bedEnergyLimit,
   napEnergyLimit,

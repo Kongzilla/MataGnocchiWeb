@@ -121,7 +121,7 @@ The art.
 
 - `gnocchi.ts`: trunk, arms and fit arms, legs, eyes (open, closed, squint), mouth (neutral, open), cheeks (the blush), idle animation
 - `traits.ts`: smile, sulk, the head shake's cross, the ill pet's skull, dust, dark circles, puffed (with and without blush) and hollow cheeks, glasses, headband, béret, eyebrow ring, the 13 haircuts, mustache, cane
-- `icons.ts`: bar segments (and the capped bars' half-wide end and grey segments), stat icons (Age included), the vitamins' pill and the skull of an ill pet (`icon.ill`), coin, chart, the menu's Back and Close, moon
+- `icons.ts`: bar segments (and the capped bars' half-wide end and grey segments), stat icons (Age included), the vitamins' pill and the skull of an ill pet (`icon.ill`), the shield of a cured one (`icon.immune`), coin, chart, the menu's Back and Close, moon
 - `menuIcons.ts`: category and item icons
 - `font.ts`: the 3×5 pixel font (`font.<char>`: digits and `m`)
 - `lifecycle.ts`: the egg (and its squash and stretch), the pop, the grave, the ghost, `pose.egg`, `pose.hatch`, `pose.ghost`

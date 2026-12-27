@@ -218,6 +218,17 @@ export const ICON_ILL = icon('icon.ill', [
   '..kkkkk..',
 ]);
 
+/** Just cured (4.10), beside the Health bar (9.2): a shield with a white cross, as high as the pill and the skull. */
+export const ICON_IMMUNE = icon('icon.immune', [
+  'kkkkkkkkk',
+  'kcuuwuuuk',
+  'kcuwwwuuk',
+  'kuuuwuuuk',
+  '.kuuuuuk.',
+  '..kuuuk..',
+  '...kkk...',
+]);
+
 /** Money, and the Work category (9.3): coin. */
 export const ICON_COIN = icon('icon.coin', [
   '............',
@@ -339,6 +350,7 @@ export const ICON_SPRITES: readonly Sprite[] = [
   ICON_AGE,
   ICON_PROTECTED,
   ICON_ILL,
+  ICON_IMMUNE,
   ICON_COIN,
   ICON_CHART,
   ICON_BACK,
