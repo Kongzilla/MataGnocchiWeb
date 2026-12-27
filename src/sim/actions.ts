@@ -11,7 +11,7 @@ import {
   BUSKING_FAME,
   BUSKING_PAY,
   BURGER_WORKOUT_CUT_MS,
-  CAKE_HAPPINESS_BONUS,
+  CAKE_BONUS,
   CAKE_OVERINDULGENCE,
   CINEMA,
   COOKING,
@@ -26,7 +26,6 @@ import {
   DOCTOR,
   DRINKS,
   FOOD,
-  FOOD_BONUS_WINDOW_MS,
   FOOD_REFUSAL_SAD,
   GARDENING,
   HAPPINESS_OVERDRAFT_INTELLIGENCE,
@@ -50,7 +49,7 @@ import {
   RESTAURANT,
   POWER_NAP,
   READING,
-  SALAD_HEALTH_BONUS,
+  SALAD_BONUS,
   STAT_MAX,
   STAT_STEP,
   SPA,
@@ -66,7 +65,14 @@ import {
   WORKOUT_ACTIVE,
 } from './constants';
 import type { BuskingPayRow, JobId } from './constants';
-import { birthdayPending, checkHealthDeath, rollNewHaircut, updateFitnessBonus } from './lifecycle';
+import {
+  birthdayPending,
+  checkHealthDeath,
+  checkNaturalDeath,
+  naturalDeathDue,
+  rollNewHaircut,
+  updateFitnessBonus,
+} from './lifecycle';
 import { FAME_CHANGE, buskingFameChance, streamResult } from './fame';
 import { cureIllness, stopSneezing } from './illness';
 import { queueSlots, trimQueue } from './queue';
@@ -730,6 +736,12 @@ export function afterActionEnds(s: GameState, at: number, events: SimEvent[]): v
   checkCollapse(s, at, events);
   checkAwayBedtime(s, at, events);
   if (checkHealthDeath(s, at, events)) return;
+  // A natural death that waited for the end of the hospital's visit (5.7): the pet leaves before anything else starts,
+  // unless the visit's Happiness has brought back enough years.
+  if (naturalDeathDue(s)) {
+    checkNaturalDeath(s, at, events);
+    if (s.phase !== 'alive') return;
+  }
   updateFitnessBonus(s);
   trimQueue(s, at, events);
   syncConditionalTimers(s);
@@ -963,15 +975,15 @@ function eat(s: GameState, id: FoodId, at: number, events: SimEvent[], c: Comple
         drinkCoffee(s, at);
         break;
       case 'cake':
-        if (bonusAvailable(s.cakeBonusAt, at, FOOD_BONUS_WINDOW_MS)) {
-          gainHappiness(s, CAKE_HAPPINESS_BONUS);
+        if (bonusAvailable(s.cakeBonusAt, at, CAKE_BONUS.windowMs)) {
+          gainHappiness(s, CAKE_BONUS.happiness);
           s.cakeBonusAt = at;
         }
         eatCake(s, at);
         break;
       case 'salad':
-        if (bonusAvailable(s.saladBonusAt, at, FOOD_BONUS_WINDOW_MS)) {
-          changeStat(s, 'health', SALAD_HEALTH_BONUS);
+        if (bonusAvailable(s.saladBonusAt, at, SALAD_BONUS.windowMs)) {
+          changeStat(s, 'health', SALAD_BONUS.health);
           s.saladBonusAt = at;
         }
         break;
@@ -1140,13 +1152,17 @@ function drinkCoffee(s: GameState, at: number): void {
 }
 
 /**
- * Cake overindulgence (5.3): with 2+ cakes completed in the previous 12 h, this one costs Fitness.
- * Every completed cake is logged, the costly ones too. Stacks with the overeating penalty.
+ * Cake overindulgence (5.3): with 2+ cakes completed in the previous 6 h, this one costs Fitness, or Health when
+ * no Fitness is left (it can kill, like too much coffee). Every completed cake is logged, the costly ones too.
+ * Stacks with the overeating penalty, which has already been taken.
  */
 function eatCake(s: GameState, at: number): void {
   const since = at - CAKE_OVERINDULGENCE.windowMs;
   s.cakeLog = s.cakeLog.filter((t) => t > since);
-  if (s.cakeLog.length >= CAKE_OVERINDULGENCE.freeCount) changeStat(s, 'fitness', CAKE_OVERINDULGENCE.fitness);
+  if (s.cakeLog.length >= CAKE_OVERINDULGENCE.freeCount) {
+    if (s.stats.fitness > 0) changeStat(s, 'fitness', CAKE_OVERINDULGENCE.fitness);
+    else changeStat(s, 'health', CAKE_OVERINDULGENCE.healthAtNoFitness);
+  }
   s.cakeLog.push(at);
 }
 
@@ -1191,6 +1207,16 @@ function applyEffects(s: GameState, a: ActiveAction, at: number, events: SimEven
   applyActionEffects(s, a, at, events, c);
   if (isActivity(a.id)) activityTypeRoll(s);
   return c;
+}
+
+/**
+ * What a visit to the doctor or the hospital gives (5.7), after its cure, which frees the capped stat. The Happiness
+ * first: it lifts the Energy cap and the anorexic Hunger's. Ordinary gains: every cap holds, and the Hunger isn't a meal.
+ */
+function careForAll(s: GameState, care: { health: number; others: number }): void {
+  gainHappiness(s, care.others);
+  for (const stat of ['hunger', 'hygiene', 'energy'] as const) changeStat(s, stat, care.others);
+  changeStat(s, 'health', care.health);
 }
 
 function applyActionEffects(s: GameState, a: ActiveAction, at: number, events: SimEvent[], c: Completion): void {
@@ -1262,7 +1288,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, events: S
     case 'doctor':
       pay(s, -actionCost(s, 'doctor')); // the cakes played (5.7), the same as at the start
       cureIllness(s, 'doctor', at, events);
-      changeStat(s, 'health', DOCTOR.health);
+      careForAll(s, DOCTOR);
       return;
     case 'therapy':
       pay(s, -actionCost(s, 'therapy'));
@@ -1276,7 +1302,7 @@ function applyActionEffects(s: GameState, a: ActiveAction, at: number, events: S
       return;
     case 'hospital':
       cureIllness(s, 'hospital', at, events);
-      changeStat(s, 'health', HOSPITAL.health);
+      careForAll(s, HOSPITAL);
       return;
     case 'deskJob':
       // The pay comes first: it uses the Intelligence from before any overdraft.

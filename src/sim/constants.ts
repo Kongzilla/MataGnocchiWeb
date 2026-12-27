@@ -258,14 +258,18 @@ export const KETCHUP_HAPPINESS = -0.5;
  * once per cooldown.
  */
 export const BURGER_WORKOUT_CUT_MS = 2 * HOUR_MS;
-/** Cake overindulgence (5.3): a cake completed with this many already in the window costs `fitness`. */
-export const CAKE_OVERINDULGENCE = { freeCount: 2, windowMs: 12 * HOUR_MS, fitness: -0.5 } as const;
+/** Cake overindulgence (5.3): a cake completed with this many already in the window costs `fitness`, or Health when there is no Fitness left. */
+export const CAKE_OVERINDULGENCE = {
+  freeCount: 2,
+  windowMs: 6 * HOUR_MS,
+  fitness: -0.5,
+  healthAtNoFitness: -0.5,
+} as const;
 /** Too sad to eat (4.3): food is refused at Happiness <= maxHappiness, unless Hunger is below minHunger. */
 export const FOOD_REFUSAL_SAD = { maxHappiness: 1, minHunger: 1 } as const;
-export const CAKE_HAPPINESS_BONUS = 0.5;
-export const SALAD_HEALTH_BONUS = 0.5;
-/** Each of the two bonuses above is given at most once in this time, counted from the last one given (5.3). */
-export const FOOD_BONUS_WINDOW_MS = 6 * HOUR_MS;
+/** The bonuses of the cake and the salad (5.3), each given at most once per `windowMs`, counted from the last one given. */
+export const CAKE_BONUS = { happiness: 1, windowMs: 4 * HOUR_MS } as const;
+export const SALAD_BONUS = { health: 0.5, windowMs: 6 * HOUR_MS } as const;
 /**
  * Overeating (4.2): a meal pushing Hunger at least `margin` above a maximum of 5. Overeats come in
  * pairs: one completed less than `pairWindowMs` after the last free one that isn't paired yet costs
@@ -428,18 +432,20 @@ export const BOARD_GAME = {
  * Healing (5.7). Doctor and hospital are refused at Health 5, therapy at Happiness 5. The doctor's
  * price follows the birthday cakes that have played (8.5), not the age in years: `costByAgeStep` holds it before
  * the adult cake, from it, and from the old one. Checked at the start and charged at completion.
+ * `others`: what a completed visit also gives in each of the four other vitals, the hospital's too.
  */
 export const DOCTOR = {
   durationMs: 13 * MINUTE_MS,
   costByAgeStep: [6, 7, 9],
   cooldownMs: 4 * HOUR_MS,
   health: 2.5,
+  others: 0.5,
 } as const;
 /** The action queue (5.1): one action can wait from the adult cake, a second from this Intelligence. */
 export const QUEUE = { secondSlotIntelligence: 4 } as const;
 
-export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 7, cooldownMs: 4 * HOUR_MS, happiness: 2.5 } as const;
-export const THERAPY_DEPRESSIVE_HAPPINESS = 3;
+export const THERAPY = { durationMs: 8 * MINUTE_MS, cost: 6, cooldownMs: 4 * HOUR_MS, happiness: 3 } as const;
+export const THERAPY_DEPRESSIVE_HAPPINESS = 3.5;
 /**
  * Vitamins (5.7): never refused. For `protectionMs` from their completion, the passive Health losses
  * are paused (4.1).
@@ -475,8 +481,14 @@ export const ILLNESS = {
   capLoss: 2,
   immuneMs: 6 * HOUR_MS,
 } as const;
-/** Hospital (5.7): the free way to heal, slow. */
-export const HOSPITAL = { durationMs: 40 * MINUTE_MS, cooldownMs: 9 * HOUR_MS, health: 1 } as const;
+/** Hospital (5.7): the free way to heal, slow. `healthFloor`: the Health never goes below it during the visit. */
+export const HOSPITAL = {
+  durationMs: HOUR_MS,
+  cooldownMs: 9 * HOUR_MS,
+  health: 1,
+  others: 0.5,
+  healthFloor: 0.5,
+} as const;
 
 /*
  * Outings (5.9): paid treats, from the adult cake. A pair is a random range: the lowest and the highest
@@ -489,7 +501,7 @@ export const HOSPITAL = { durationMs: 40 * MINUTE_MS, cooldownMs: 9 * HOUR_MS, h
  */
 export const RESTAURANT = {
   durationMs: 8 * MINUTE_MS,
-  cost: 6,
+  cost: 5,
   cooldownMs: 3 * HOUR_MS,
   happiness: 1,
   energy: -0.5,
@@ -497,7 +509,7 @@ export const RESTAURANT = {
 /** The cinema's popcorn is not a meal: none of the meal rules apply to its Hunger. */
 export const CINEMA = {
   durationMs: 10 * MINUTE_MS,
-  cost: 5,
+  cost: 4,
   cooldownMs: 6 * HOUR_MS,
   happiness: [1, 2],
   hunger: 1,
@@ -512,20 +524,20 @@ export const CINEMA = {
 export const DRINKS = {
   durationMs: 16 * MINUTE_MS,
   cooldownMs: 15 * HOUR_MS,
-  cost: [5, 10],
+  cost: [4, 8],
   health: -0.5,
   hygiene: -1.5,
   evenings: [
-    { mood: 'quiet', chance: 40, cost: [5, 6], happiness: [1.5, 2], energy: [0, 1], hunger: [-1, 0] },
-    { mood: 'good', chance: 35, cost: [7, 8], happiness: [2, 2.5], energy: [-1, 0], hunger: [0, 1] },
-    { mood: 'wild', chance: 25, cost: [9, 10], happiness: [2.5, 3], energy: [-2, -1], hunger: [1, 2] },
+    { mood: 'quiet', chance: 40, cost: [4, 5], happiness: [1.5, 2], energy: [0, 1], hunger: [-1, 0] },
+    { mood: 'good', chance: 35, cost: [5, 6], happiness: [2, 2.5], energy: [-1, 0], hunger: [0, 1] },
+    { mood: 'wild', chance: 25, cost: [7, 8], happiness: [2.5, 3], energy: [-2, -1], hunger: [1, 2] },
   ],
 } as const;
 /** A new random haircut, never the current one (`rollNewHaircut`). */
 export const BARBER = { durationMs: 10 * MINUTE_MS, cost: 12, cooldownMs: 24 * HOUR_MS, happiness: 1 } as const;
 export const SPA = {
   durationMs: 20 * MINUTE_MS,
-  cost: 10,
+  cost: 9,
   cooldownMs: 12 * HOUR_MS,
   happiness: 1.5,
   energy: 2.5,

@@ -85,7 +85,7 @@ describe('lifecycle hooks (8.1–8.3)', () => {
   });
 
   describe('the player away: the hatching and the farewell wait for them (8.1, 8.2)', () => {
-    /** Updates while away, every 30 s for `ms`: the debug panel's Player row (a hidden page has none). */
+    /** Updates while away, every 30 s for `ms`: the debug panel's Leave button (a hidden page has none). */
     const hiddenTicks = (h: ReturnType<typeof harness>, ms: number) => {
       for (let t = 0; t < ms; t += AUTOSAVE_MS) {
         h.advance(AUTOSAVE_MS);

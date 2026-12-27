@@ -119,5 +119,13 @@ Milestone 9, part 2 (the outings) is done on branch `milestone-9-outings`: from 
 - The spaghetti goes from 15 to 18 gestures, too easy beside the others: the pasta is stirred, then drained, and the sauce is salted.
 - The spoon and the spatula are taken anywhere on what they stir in.
 
+## Balance update 13
+- Balance update 13 is done on branch `balance-13`, the first of the three parts of the adjustments asked after milestone 12. The save format didn't change.
+- The cake gives +1 Happiness once per 4 h (was +0.5 per 6 h), and the 3rd one within 6 h (was 12 h) costs 0.5 Fitness, or 0.5 Health with no Fitness left.
+- Therapy costs 6 coins (was 7) and gives +3 Happiness, +3.5 for the depressive type (was +2.5 and +3).
+- Lower prices for the outings: restaurant 5 coins, cinema 4, drinks with friends 4 to 8, spa 9 (were 6, 5, 5 to 10 and 10).
+- The doctor and the hospital also give +0.5 Happiness, Hunger, Hygiene and Energy. The hospital takes 1 h (was 40 min), and the pet can't die there: an old one whose time comes leaves when the visit ends.
+- The debug panel has a bar of shortcuts that stays in view, with buttons for the vitals at 3 or 5 and for the cooldowns, its other tools in cards, and a slider for the age.
+
 ## Next
-Next: milestone 13 (notifications) (`new-features.md`).
+Next: part 2 of the adjustments, petting and perfume (`adjustments.md`), then part 3, looks, then milestone 13, notifications (`new-features.md`).

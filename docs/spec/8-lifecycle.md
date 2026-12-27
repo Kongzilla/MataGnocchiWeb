@@ -11,14 +11,14 @@
 - The animation only plays while the player is there (not away, 4.5): one cut short by the player leaving plays again from the start when they return, within the same 10 minutes.
 
 ### 8.2 Natural death
-- Happens at the scheduled moment (see 4.8, `4-passive.md`).
+- Happens at the scheduled moment (see 4.8, `4-passive.md`), or at the end of the hospital's visit for a pet that is there and that the care doesn't save (5.7, `5-actions.md`).
 - Animation (the farewell, 17.5 s, in side view): the pet walks down a street of houses (3 s, the street scrolling past), buys a bag of gnocchi pasta at the supermarket (4 s: in the doorway, the sliding doors close over it, a coin pops up, the doors open on it holding the bag), then comes home (10.5 s: in from the left carrying the bag in front of it, puts it down on its own spot, blinks, and walks off to the right, behind the bag).
 - The pet looks as it does, its type traits, haircut, mustache and cane (if not fit) included (the look of the last birthday cake it had, 8.5), but shows no status (7.2, `7-visuals.md`) except the blush, like the ghost, and it is awake even if it left from its bed.
 - The farewell only plays while the player is there: if the pet leaves while the player is away (4.5), the farewell waits for them, however long they are away, and plays in full when they return. One cut short by the player leaving plays again from the start.
 - Then the game resets (8.4) and a new egg phase begins: the bag on the floor is the new egg, on the same spot. The new pet inherits the old one's trained stats (8.4).
 
 ### 8.3 Death from health
-- When Health reaches 0, the pet becomes a small grave, with a cute ghost MataGnocchi (ghost-shaped, no arms or legs) with a halo above it.
+- When Health reaches 0, the pet becomes a small grave, with a cute ghost MataGnocchi (ghost-shaped, no arms or legs) with a halo above it. Never at the hospital (5.7, `5-actions.md`).
 - **The grave:** a rounded grey headstone with a little gnocchi carved on it, on a mound of earth with grass and a flower. **The ghost:** the gnocchi's pillow shape in white with two ridges, a wavy hem instead of legs, the pet's own neutral face (eyes, mouth, blush) and a gold halo. It hovers over the headstone and bobs 1 px every 500 ms.
 - All stats and timers freeze.
 - Clicking or tapping the ghost sends it to heaven: it floats up off the screen, faster and faster (3 s), the grave staying behind. Then the game resets (8.4) and a new egg phase begins.

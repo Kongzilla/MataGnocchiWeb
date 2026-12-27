@@ -279,7 +279,7 @@ export interface GameState {
   queue: QueueItem[];
   /** Wall-clock ms at which each action's or minigame's cooldown ends. Missing = no cooldown. */
   cooldownUntil: Partial<Record<ChoiceId, number>>;
-  /** Wall-clock ms of the last cake that got the +0.5 Happiness bonus (once per 6 h). */
+  /** Wall-clock ms of the last cake that got the +1 Happiness bonus (once per 4 h). */
   cakeBonusAt: number | null;
   /** Wall-clock ms of the last salad that got the +0.5 Health bonus (once per 6 h). */
   saladBonusAt: number | null;
@@ -287,7 +287,7 @@ export interface GameState {
   walkConsolationAt: number | null;
   /** Wall-clock ms of each coffee completed in the last 24 h, oldest first (too much coffee, 5.3). */
   coffeeLog: number[];
-  /** Wall-clock ms of each cake completed in the last 12 h, oldest first (cake overindulgence, 5.3). */
+  /** Wall-clock ms of each cake completed in the last 6 h, oldest first (cake overindulgence, 5.3). */
   cakeLog: number[];
   /**
    * Wall-clock ms until which the energy decay is faster after too much coffee (4.5, 5.3), or null.

@@ -25,6 +25,8 @@ Agreed with the user on 2026-12-18, after a full review against the spec as of b
 | 11, part 2 (done) | Tic tac toe, number guessing, mental math (spec 5.6, 9.8) | The pet's choice then covers all four games |
 | 12, part 1 (done) | The kitchen, its gestures, the plates and spaghetti (spec 5.1, 5.3, 7.1, 9.3, 9.8) | It pays for the shared code and the style |
 | 12, part 2 (done) | The burger, the fried rice, the recipe page and the craving (spec 5.3, 9.8) | The most new art |
+| Before 13, part 1 (done) | Adjustments: debug tools, cake, therapy, outing prices, doctor, hospital (spec 5.3, 5.7, 5.9, 6, 8.2) | Asked after milestone 12. The debug tools make the rest faster to test |
+| Before 13, parts 2 and 3 | Adjustments: petting and perfume, then looks (`adjustments.md`) | Asked after milestone 12 |
 | 13 | Notifications | Needs the installed app (6) and a small server. Independent of 7 to 12, so it can move earlier |
 
 Each milestone, or part of one, gets its own branch, its own plan and its own pull request.

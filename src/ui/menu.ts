@@ -143,7 +143,7 @@ export interface MenuItemView {
   id: MenuItemId;
   label: string;
   icon: string;
-  /** Coins charged at completion, "5-10" when it varies (5.9), or null when free. */
+  /** Coins charged at completion, "4-8" when it varies (5.9), or null when free. */
   price: string | null;
   /** A job's level (5.8, display only), or null for everything else. */
   level: number | null;
@@ -187,7 +187,7 @@ export function itemView(s: GameState, now: number, id: MenuItemId): MenuItemVie
   };
 }
 
-/** A price on a tile (9.3): "4", "5-10" for a range, or null when free. */
+/** A price on a tile (9.3): "4", "4-8" for a range, or null when free. */
 function priceText([min, max]: readonly [number, number]): string | null {
   if (max === 0) return null;
   return min === max ? String(max) : `${min}-${max}`;

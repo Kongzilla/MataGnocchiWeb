@@ -26,6 +26,8 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 
 **Vitamins' protection:** for 6 h after the vitamins (5.7, `5-actions.md`), the timers of H3, H4, H6 and H7 are paused (3.2): they keep their progress and go on from it when the protection ends. One that starts during the protection starts from zero then, and one whose condition stops holding still resets. Nothing else changes: the collapse (H5), the overflow damage (4.0) the Health an action costs (5.3) and the illness (4.10) still count, and the regen goes on.
 
+**At the hospital** (5.7, `5-actions.md`): the Health never goes below 0.5, whatever the loss.
+
 ### 4.2 Hunger
 | Rule | Condition | Effect | Period |
 |---|---|---|---|
@@ -42,7 +44,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 - **The anorexic cap is a hard cap,** like the Energy cap (4.5): no meal or drink takes Hunger above it, and the excess is lost. When Happiness drops (the decay, ketchup, any cause), Hunger above the new cap is cut down to it at that moment, and lost; Hunger at or below it is untouched, and nothing comes back when Happiness rises. The cap is at least 2, so the cut never empties Hunger.
 - **Overeating:** a meal (never a drink) that would push Hunger at least 1 point above a maximum of 5 is an overeat (every type, hyperphagic included, and the anorexic type at Happiness 5, when its cap is 5). Hunger is then clamped to the maximum. While the anorexic cap is below 5, a meal that overshoots it is just cut to the cap, and is not an overeat.
 - **Overeating costs Fitness in pairs:** an overeat is free unless it happens less than 6 h after the last free overeat that isn't paired yet. Then it costs 0.5 Fitness and pairs with it; otherwise it is free and becomes the unpaired one. So 2 overeats within 6 h cost 0.5 Fitness, 4 cost 1, and one every 6 h costs nothing. An overeat exactly 6 h later counts as free. It is the meal's completion that counts (a cancelled meal is no overeat), and a reset clears the unpaired one (8.4, `8-lifecycle.md`).
-- For a meal, the anorexic maximum is its cap **before** the meal's own effects (a cake's +0.5 Happiness doesn't raise it), except at the restaurant, whose Happiness comes first (5.9, `5-actions.md`). The hard cap still applies afterwards: ketchup's −0.5 Happiness, and the overflow loss below, cut Hunger to the new cap.
+- For a meal, the anorexic maximum is its cap **before** the meal's own effects (a cake's +1 Happiness doesn't raise it), except at the restaurant, whose Happiness comes first (5.9, `5-actions.md`). The hard cap still applies afterwards: ketchup's −0.5 Happiness, and the overflow loss below, cut Hunger to the new cap.
 - **Hunger overflow (types):** when a **meal** would push Hunger above the maximum by any amount (more than 0), the hyperphagic type gains +0.5 Happiness (exempt from its Happiness cap), and the anorexic type loses 0.5 Happiness. Drinks never trigger it. This is applied after the meal's own effects (so a cake's capped +0.5 comes first), and it is measured against the maximum from before the meal. Then the anorexic hard cap applies to the result. The Fitness penalty above is separate (at least 1 point over a maximum of 5).
 
 ### 4.3 Happiness
@@ -166,7 +168,7 @@ Health rules apply both awake and asleep. Below Hunger 2.5 or at Happiness 0 the
 | +12 years | Happiness ≥ 4 | Active while Happiness ≥ 4 |
 
 - Maximum possible lifespan: 96 years (8 days).
-- When Age ≥ current lifespan, a natural death is scheduled at a random moment within the next 24 hours. If a bonus brings the lifespan back above the Age before that moment, the scheduled death is cancelled.
+- When Age ≥ current lifespan, a natural death is scheduled at a random moment within the next 24 hours. If a bonus brings the lifespan back above the Age before that moment, the scheduled death is cancelled. A pet at the hospital waits for the end of its visit, whose Happiness can still cancel it (5.7, `5-actions.md`).
 
 ### 4.9 Money
 - Whole coins. Earned through work (desk job, manual labor, busking, influencer), spent on food and healing.

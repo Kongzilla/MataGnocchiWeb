@@ -10,7 +10,7 @@
 - An action that drains Energy to 0 still completes, then the pet collapses (see 4.5, `4-passive.md`).
 - Negative effects can push a stat to 0, which then triggers that stat's 0 rules.
 - Refusal conditions (and money) are checked when the action starts. Money is charged when it completes.
-- If the pet dies (Health 0 or the natural death moment) during an action, the action is interrupted: no effect, no cost, no cooldown. A bath keeps the Hygiene already earned.
+- If the pet dies (Health 0 or the natural death moment) during an action, the action is interrupted: no effect, no cost, no cooldown. A bath keeps the Hygiene already earned. At the hospital, it can't die (5.7).
 - **Coffee haste:** an action started less than 1.5 h after a coffee completed (any coffee, 5.3) takes half its time. A later coffee restarts the 1.5 h; exactly 1.5 h after the last coffee, it is over.
   - Every action but work (desk job, manual labor, busking, influencer): food (coffee included), activities (working out included), healing, outings, the power nap, the bath and washing hands.
   - It is measured when the action starts (an action running past the 1.5 h stays halved), and applied last, after the type durations and the Happiness pace (5.6), to the exact millisecond (no rounding: a 23-min reading takes 11 min 30 s). Cooldowns and effects don't change (a halved bath still gives +5 Hygiene, in steps of 2.5 s, 5.5).
@@ -63,7 +63,7 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 | Item | Kind | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|---|
 | Burger | Meal | 30 s | 3 (from the adult cake: 4) | None | +3.5 Hunger. Takes 2 h off the workout cooldown (see below) |
-| Cake | Meal | 10 s | 2 (from the adult cake: 3) | None | +1.5 Hunger. +0.5 Happiness, at most once per 6 h (the cake itself stays available). The 6 h count starts at the cake that got the bonus, even if Happiness was already at its cap. −0.5 Fitness from the 3rd cake within 12 h (see below) |
+| Cake | Meal | 10 s | 2 (from the adult cake: 3) | None | +1.5 Hunger. +1 Happiness, at most once per 4 h (the cake itself stays available). The 4 h count starts at the cake that got the bonus, even if Happiness was already at its cap. −0.5 Fitness, or Health, from the 3rd cake within 6 h (see below) |
 | Salad bowl | Meal | 20 s | 1 (from the adult cake: 2) | None | +2.5 Hunger. +0.5 Health, at most once per 6 h (the salad itself stays available). The 6 h count starts at the salad that got the bonus, even if Health was already 5 |
 | Cooking | Meal | 10, 20 or 30 s to eat, once cooked | 1 to 2 (from the adult cake: 1 to 3) | 1 h | A minigame: the player cooks, then the pet eats. The effects depend on how far the recipe went (see **Cooking** below) |
 | Potato | Meal | 8 s | 1 | None | +1.5 Hunger. Only from the adult birthday cake (see below) |
@@ -109,7 +109,7 @@ All-or-nothing: cancelling has no effect. Meals cost −1 Hygiene, then −0.5 m
 - With 4 or more (at least the 5th), it also costs 0.5 Health. The Health loss can kill the pet (8.3, `8-lifecycle.md`).
 - Coffee is never refused for this.
 
-**Cake overindulgence:** a cake completed when 2 or more cakes were already completed in the previous 12 h also costs 0.5 Fitness. The window is rolling (a cake exactly 12 h old no longer counts), and the cakes that cost Fitness count in it too. A cancelled cake doesn't count. It stacks with the overeating penalty (4.2, `4-passive.md`: the second overeat of a pair), and cake is never refused for it.
+**Cake overindulgence:** a cake completed when 2 or more cakes were already completed in the previous 6 h also costs 0.5 Fitness. With no Fitness left, it costs 0.5 Health instead, and can kill, like the 5th coffee: a new pet starts at Fitness 0, so this counts from birth. The window is rolling (a cake exactly 6 h old no longer counts), and the cakes that cost something count in it too. A cancelled cake doesn't count. It stacks with the overeating penalty (4.2, `4-passive.md`: the second overeat of a pair), which comes first: if it takes the last 0.5 Fitness, the cake costs Health. Cake is never refused for it. One cake every 4 h always gives its Happiness and never costs anything.
 
 **What they look like** (front view, no table; the food never covers the eyes or the mouth):
 - **Meals** (burger, cake, salad, potato): the food is held in both hands. Every 2 s the pet raises it to just under its mouth and takes a bite with its mouth wide open (a chomp, flat on top), then lowers it and chews (its body bobs once). The food shrinks at a few bites (whole, then three eaten stages), and the last bite finishes it. For the last 2 s the hands are free and a few crumbs fall. The salad is a bowl in the left hand and a fork in the right, which brings a leaf up to the mouth. The potato is a plain boiled potato, small and round, brown with a few darker spots, nothing else; its bites show its yellow inside, and its 8 s make three bites, so it has two eaten stages. The cane is put aside while the hands are busy.
@@ -246,12 +246,14 @@ All-or-nothing: cancelling has no effect.
 
 | Action | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|
-| Doctor | 13 min | 6 (from the adult birthday cake: 7, from the old one: 9) | 4 h | Cures an illness and stops the sneezing, +2.5 Health. Refused at Health 5, unless ill or sneezing |
-| Therapy | 8 min | 7 | 4 h | +2.5 Happiness (depressive: +3). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
+| Doctor | 13 min | 6 (from the adult birthday cake: 7, from the old one: 9) | 4 h | Cures an illness and stops the sneezing, then +0.5 Happiness, Hunger, Hygiene and Energy, +2.5 Health. Refused at Health 5, unless ill or sneezing |
+| Therapy | 8 min | 6 | 4 h | +3 Happiness (depressive: +3.5). Exempt from the depressive and hyperphagic Happiness caps (6, `6-types.md`). Refused at Happiness 5 |
 | Vitamins | 5 s | 6 | 6 h | Only from the adult birthday cake (8.5, `8-lifecycle.md`): before it, the menu doesn't show them. +1 Health, then 6 h of protection (4.1, `4-passive.md`), and stops the sneezing. Never refused, at Health 5 too |
-| Hospital | 40 min | None | 9 h | Only from the adult birthday cake, like the vitamins. Cures an illness, +1 Health. Refused at Health 5, unless ill |
+| Hospital | 1 h | None | 9 h | Only from the adult birthday cake, like the vitamins. Cures an illness, then +0.5 Happiness, Hunger, Hygiene and Energy, +1 Health. Refused at Health 5, unless ill |
 
-- **The cure:** a completed visit to the doctor or the hospital heals an illness (4.10, `4-passive.md`), even one that struck during the visit. It frees the capped stat before the visit's Health, and gives 6 h of immunity. The doctor, not the hospital, also stops the sneezing before an illness, with the same immunity. A healthy patient gets no immunity. Nothing else cures an illness: not the vitamins, the salad nor the spa. The vitamins stop the sneezing, with no immunity of their own: their 6 h of protection already hold the count (4.10, `4-passive.md`).
+- **The cure:** a completed visit to the doctor or the hospital heals an illness (4.10, `4-passive.md`), even one that struck during the visit. It frees the capped stat before the visit's gains, and gives 6 h of immunity. The doctor, not the hospital, also stops the sneezing before an illness, with the same immunity. A healthy patient gets no immunity. Nothing else cures an illness: not the vitamins, the salad nor the spa. The vitamins stop the sneezing, with no immunity of their own: their 6 h of protection already hold the count (4.10, `4-passive.md`).
+- **The visit's gains** come in the order of the table: the Happiness first lifts the Energy cap (4.5, `4-passive.md`) and the anorexic Hunger's (4.2). They are ordinary gains: the types' Happiness caps hold (6, `6-types.md`), and the Hunger isn't a meal (no overeating, no overflow, no Hygiene cost).
+- **Safe at the hospital:** a pet can't die during the visit. Its Health never goes below 0.5, and the losses stopped there are forgotten, not kept for later. An old pet whose moment comes (4.8, `4-passive.md`) stays until the visit ends, then leaves at that very moment, before anything waiting in the queue. The care can still save it: if the visit's Happiness brings back enough years (4.8), the pet lives on. Cancelling the visit ends the protection at once, and the coffee haste halves it with the visit. A pet out of Energy still collapses at the end of the visit (H5, 4.1), and survives it if the visit was completed.
 - **The cure shows** when the pet is back home (real time, 9.5, `9-interface.md`): small plain green crosses around its head for 2 s when an illness is healed, the stars of a new haircut (5.9) for 1 s when only the sneezing is stopped (the doctor or the vitamins). Not for a healthy patient, nor after a cancelled visit, and not if another action, a birthday cake, the bed or a head shake comes first.
 - **The doctor's price** goes up with the birthday cakes (8.5, `8-lifecycle.md`), not the age in years: 6 coins, 7 from the adult cake (20 years), 9 from the old one (50 years) to the end of its life. A pet that is 20 but whose cake is still waiting pays 6. A cake only plays when the pet is free, so the price checked at the start is the price charged at completion, even if the pet turns 20 or 50 during the visit.
 - **Vitamins' protection:** for 6 h from their completion, the passive Health losses are paused (4.1, `4-passive.md`). It lasts as long as the cooldown, so a player who takes them on time, for 24 coins a day, keeps the pet protected.
@@ -342,11 +344,11 @@ Paid treats, only from the adult birthday cake (8.5, `8-lifecycle.md`): before i
 
 | Outing | Duration | Cost | Cooldown | Effects |
 |---|---|---|---|---|
-| Restaurant | 8 min | 6 | 3 h | +1 Happiness, then Hunger filled to 0.5 over its maximum, −0.5 Energy, the meal's Hygiene cost (−1, then −0.5 30 min later) |
-| Cinema | 10 min | 5 | 6 h | +1, +1.5 or +2 Happiness (one roll at completion, a third each), then +1 Hunger, −0.5 Energy, −1 Hygiene |
-| Drinks with friends | 16 min | 5 to 10 | 15 h | Random, from the evening (below): Happiness, then Hunger and Energy. Always −0.5 Health, −1.5 Hygiene |
+| Restaurant | 8 min | 5 | 3 h | +1 Happiness, then Hunger filled to 0.5 over its maximum, −0.5 Energy, the meal's Hygiene cost (−1, then −0.5 30 min later) |
+| Cinema | 10 min | 4 | 6 h | +1, +1.5 or +2 Happiness (one roll at completion, a third each), then +1 Hunger, −0.5 Energy, −1 Hygiene |
+| Drinks with friends | 16 min | 4 to 8 | 15 h | Random, from the evening (below): Happiness, then Hunger and Energy. Always −0.5 Health, −1.5 Hygiene |
 | Barber | 10 min | 12 | 24 h | A new random haircut, +1 Happiness |
-| Spa | 20 min | 10 | 12 h | +1.5 Happiness, then +2.5 Energy, +1 Health |
+| Spa | 20 min | 9 | 12 h | +1.5 Happiness, then +2.5 Energy, +1 Health |
 
 - **An outing is not an activity** (5.6): the Happiness pace, the nerd's 5 extra minutes and the type rolls don't apply, and no type refuses one (the active type goes out at any Energy). The coffee haste (5.1) does apply.
 - **Refused** at Hygiene 0 (4.4, `4-passive.md`), by every type, the artistic one included. The restaurant is also refused like a meal (below). Otherwise allowed at full stats.
@@ -360,11 +362,11 @@ Paid treats, only from the adult birthday cake (8.5, `8-lifecycle.md`): before i
 
 | Evening | Chance | Price | Happiness | Energy | Hunger |
 |---|---|---|---|---|---|
-| Quiet | 40% | 5 or 6 | +1.5 or +2 | 0, +0.5 or +1 | −1, −0.5 or 0 |
-| Good | 35% | 7 or 8 | +2 or +2.5 | −1, −0.5 or 0 | 0, +0.5 or +1 |
-| Wild | 25% | 9 or 10 | +2.5 or +3 | −2, −1.5 or −1 | +1, +1.5 or +2 |
+| Quiet | 40% | 4 or 5 | +1.5 or +2 | 0, +0.5 or +1 | −1, −0.5 or 0 |
+| Good | 35% | 5 or 6 | +2 or +2.5 | −1, −0.5 or 0 | 0, +0.5 or +1 |
+| Wild | 25% | 7 or 8 | +2.5 or +3 | −2, −1.5 or −1 | +1, +1.5 or +2 |
 
-  - **The pet needs 10 coins to go,** the most it can cost: with less, the outing is greyed out (5.2). The menu shows "5-10" (9.3, `9-interface.md`).
+  - **The pet needs 8 coins to go,** the most it can cost: with less, the outing is greyed out (5.2). The menu shows "4-8" (9.3, `9-interface.md`).
   - **Effects, in this order:** the price, Happiness (it raises the anorexic Hunger cap and a sad pet's Energy cap), Hunger, Energy, −0.5 Health, −1.5 Hygiene. Losses overflow as usual (4.0, `4-passive.md`).
   - **At Health 0.5 the pet can go, and dies of it,** like the 5th coffee (5.3).
   - **Not a meal,** like the popcorn: a full or sad pet can go, with no later Hygiene loss, no overeating and no hunger overflow. The anorexic hard cap still holds. A coffee drunk there is only a picture: no haste, and it doesn't count toward too much coffee (5.3).

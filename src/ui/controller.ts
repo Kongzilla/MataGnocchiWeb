@@ -242,7 +242,7 @@ export class GameController {
   /**
    * Hatching (8.1), natural death (8.2), the ghost's rise (8.3) and the birthdays (8.5): play the
    * animation on real time, then tell the sim. The hatching, the farewell and the birthday cake only
-   * play while the player is there: while away (the page hidden, or the debug panel's Player row), they
+   * play while the player is there: while away (the page hidden, or the debug panel's Leave button), they
    * wait, and one cut short by leaving starts over on return.
    */
   private runLifecycleEffects(): void {

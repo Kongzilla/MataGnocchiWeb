@@ -191,11 +191,11 @@ describe('outings in the menu (5.9, 9.3)', () => {
   it('holds the outings, with their prices', () => {
     const s = petWithCakes('regular', 1, { age: 25 });
     expect(itemViews(s, s.lastSeenAt, 'outings')).toMatchObject([
-      { id: 'restaurant', label: 'Restaurant', price: '6' },
-      { id: 'cinema', label: 'Cinema', price: '5' },
-      { id: 'drinks', label: 'Drinks with friends', price: '5-10' },
+      { id: 'restaurant', label: 'Restaurant', price: '5' },
+      { id: 'cinema', label: 'Cinema', price: '4' },
+      { id: 'drinks', label: 'Drinks with friends', price: '4-8' },
       { id: 'barber', label: 'Barber', price: '12' },
-      { id: 'spa', label: 'Spa', price: '10' },
+      { id: 'spa', label: 'Spa', price: '9' },
     ]);
   });
 });
@@ -233,10 +233,10 @@ describe('menu buttons follow actionStatus (5.2)', () => {
   });
 
   it('a price that varies: the range, greyed out below its highest (5.9)', () => {
-    const s = petWithCakes('regular', 1, { age: 25, money: 9 });
-    expect(itemView(s, s.lastSeenAt, 'drinks')).toMatchObject({ price: '5-10', state: { kind: 'unaffordable' } });
-    const rich = petWithCakes('regular', 1, { age: 25, money: 10 });
-    expect(itemView(rich, rich.lastSeenAt, 'drinks')).toMatchObject({ price: '5-10', state: { kind: 'enabled' } });
+    const s = petWithCakes('regular', 1, { age: 25, money: 7 });
+    expect(itemView(s, s.lastSeenAt, 'drinks')).toMatchObject({ price: '4-8', state: { kind: 'unaffordable' } });
+    const rich = petWithCakes('regular', 1, { age: 25, money: 8 });
+    expect(itemView(rich, rich.lastSeenAt, 'drinks')).toMatchObject({ price: '4-8', state: { kind: 'enabled' } });
   });
 
   it('refused: still enabled (selecting it plays the head shake)', () => {

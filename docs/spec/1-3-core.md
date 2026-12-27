@@ -15,7 +15,7 @@
 - The same simulation code runs both the live game and the offline catch-up.
 - All randomness goes through a **seeded RNG** stored in the save, so a reload replays the same random events.
 - Rendering and UI (`src/ui/`, `src/render/`) only read state and send player commands to the simulation.
-- A **debug mode** (development builds only) provides a time multiplier (for example 1 real minute = 1 game hour), a "skip time" button, a way to set stats, force a pet type and set the pet's look, and a log of events and stat changes. It is a collapsible panel under the game, working on the same game as the UI. It exists in development and in Netlify branch deploys and deploy previews, never in the production site, which uses the real clock.
+- A **debug mode** (development builds only) provides a time multiplier (for example 1 real minute = 1 game hour), a "skip time" button, a way to set stats (one, or the five vitals at once to 3 or 5), end every cooldown, force a pet type and set the pet's look, and a log of events and stat changes. It is a collapsible panel under the game, working on the same game as the UI. It exists in development and in Netlify branch deploys and deploy previews, never in the production site, which uses the real clock.
 
 ---
 

@@ -37,10 +37,10 @@ describe('5.3 Feeding: each item', () => {
     expect(events[0]).toMatchObject({ at: at(s, 1) + 30_000 });
   });
 
-  it('cake: 10 s, 2 coins, +1.5 Hunger, −1 Hygiene, +0.5 Happiness (first cake)', () => {
+  it('cake: 10 s, 2 coins, +1.5 Hunger, −1 Hygiene, +1 Happiness (first cake)', () => {
     const s = pet();
     const events = perform(s, at(s, 1), 'cake');
-    expect(completedChanges(events)).toEqual({ hunger: 1.5, hygiene: -1, happiness: 0.5, money: -2 });
+    expect(completedChanges(events)).toEqual({ hunger: 1.5, hygiene: -1, happiness: 1, money: -2 });
     expect(events[0]).toMatchObject({ at: at(s, 1) + 10_000 });
   });
 
@@ -398,7 +398,7 @@ describe('Anorexic and ketchup', () => {
   });
 });
 
-describe('5.3 Cake overindulgence: from the 3rd cake within 12 h, −0.5 Fitness each', () => {
+describe('5.3 Cake overindulgence: from the 3rd cake within 6 h, −0.5 Fitness each', () => {
   // Hunger 0 and +1.5 per cake: three cakes stay under 5, so no overeating penalty.
   const refill = { health: 4, hunger: 0, hygiene: 4, energy: 2, happiness: 3 };
 
@@ -435,21 +435,21 @@ describe('5.3 Cake overindulgence: from the 3rd cake within 12 h, −0.5 Fitness
     expect(s.stats.fitness).toBe(1.5);
   });
 
-  it('a cake leaves the window exactly 12 h after it completed', () => {
+  it('a cake leaves the window exactly 6 h after it completed', () => {
     const s = pet('regular', { hunger: 0, fitness: 3, money: 100 });
     const [first] = cakes(s, at(s, 1), 2);
-    surviveTo(s, 720, refill);
+    surviveTo(s, 360, refill);
     setStats(s, { fitness: 3 });
-    // Completes 1 ms before the first cake is 12 h old: it still counts.
-    perform(s, first! + 12 * HOUR_MS - 10_001, 'cake');
+    // Completes 1 ms before the first cake is 6 h old: it still counts.
+    perform(s, first! + 6 * HOUR_MS - 10_001, 'cake');
     expect(s.stats.fitness).toBe(2.5);
 
     const t = pet('regular', { hunger: 0, fitness: 3, money: 100 });
     const [first2] = cakes(t, at(t, 1), 2, 60_000);
-    surviveTo(t, 720, refill);
+    surviveTo(t, 360, refill);
     setStats(t, { fitness: 3 });
-    // Completes exactly 12 h after the first: only 1 left in the window, free.
-    perform(t, first2! + 12 * HOUR_MS - 10_000, 'cake');
+    // Completes exactly 6 h after the first: only 1 left in the window, free.
+    perform(t, first2! + 6 * HOUR_MS - 10_000, 'cake');
     expect(t.stats.fitness).toBe(3);
     expect(t.cakeLog).toHaveLength(2); // the first one was pruned
     // That makes 2 again: the next one costs.
@@ -464,6 +464,41 @@ describe('5.3 Cake overindulgence: from the 3rd cake within 12 h, −0.5 Fitness
     cancelAction(s, s.lastSeenAt + 1_000);
     expect(s.cakeLog).toHaveLength(3);
     expect(s.stats.money).toBe(94);
+  });
+
+  it('at Fitness 0 the 3rd cake costs 0.5 Health instead', () => {
+    const s = pet('regular', { hunger: 0, fitness: 0, health: 3, money: 100 });
+    cakes(s, at(s, 1), 2);
+    expect(s.stats.health).toBe(3);
+    const third = completedChanges(perform(s, s.lastSeenAt, 'cake'));
+    expect(third.health).toBe(-0.5);
+    expect(third).not.toHaveProperty('fitness');
+  });
+
+  it('which can kill, like the 5th coffee', () => {
+    const s = pet('regular', { hunger: 0, fitness: 0, health: 3, money: 100 });
+    cakes(s, at(s, 1), 2);
+    setStats(s, { health: 0.5 });
+    perform(s, s.lastSeenAt, 'cake');
+    expect(s.phase).toBe('dead');
+  });
+
+  it('an overeat that takes the last Fitness leaves the cake to cost Health', () => {
+    const s = pet('regular', { hunger: 4.5, fitness: 0.5, health: 3, money: 100 });
+    s.cakeLog = [s.lastSeenAt, s.lastSeenAt];
+    s.unpairedOvereatAt = s.lastSeenAt;
+    expect(completedChanges(perform(s, s.lastSeenAt, 'cake'))).toMatchObject({ fitness: -0.5, health: -0.5 });
+  });
+
+  it('one cake every 4 h never costs anything, and always gives its Happiness', () => {
+    const s = pet('regular', { fitness: 2, money: 100 });
+    for (let i = 0; i < 4; i++) {
+      surviveTo(s, 1 + i * 241);
+      setStats(s, { hunger: 2, happiness: 3, fitness: 2 });
+      const changes = completedChanges(perform(s, s.lastSeenAt, 'cake'));
+      expect(changes.happiness, `cake ${i + 1}`).toBe(1);
+      expect(changes, `cake ${i + 1}`).not.toHaveProperty('fitness');
+    }
   });
 
   it('a new pet starts with an empty log', () => {
@@ -697,7 +732,7 @@ describe('5.3 Too much coffee: from the 5th coffee within 24 h, −0.5 Health ea
   });
 });
 
-describe('5.3 Once-per-6 h bonuses', () => {
+describe('5.3 The bonuses of the cake, once per 4 h, and of the salad, once per 6 h', () => {
   const refill = { health: 4, hunger: 2, hygiene: 4, energy: 4, happiness: 3, money: 50 };
 
   it('bonusReadyAt: null (ready now) when never given, otherwise the last time plus the window', () => {
@@ -705,12 +740,12 @@ describe('5.3 Once-per-6 h bonuses', () => {
     expect(bonusReadyAt(1000, HOUR_MS)).toBe(1000 + HOUR_MS);
   });
 
-  it('cake: +0.5 Happiness at most once per 6 h, counted from the cake that got it', () => {
+  it('cake: +1 Happiness at most once per 4 h, counted from the cake that got it', () => {
     const s = pet('regular', { money: 50 });
     perform(s, at(s, 1), 'cake');
     const bonusAt = s.cakeBonusAt!;
     expect(bonusAt).toBe(at(s, 1) + 10_000);
-    expect(s.stats.happiness).toBe(2.5);
+    expect(s.stats.happiness).toBe(3);
 
     setStats(s, { hunger: 2 });
     const second = perform(s, s.lastSeenAt, 'cake');
@@ -718,25 +753,25 @@ describe('5.3 Once-per-6 h bonuses', () => {
     expect(s.cakeBonusAt).toBe(bonusAt);
     expect(actionStatus(s, s.lastSeenAt, 'cake').kind).toBe('available'); // the cake stays available
 
-    surviveTo(s, 6 * 60, refill);
-    // Completes 1 ms before the 6 h are up: no bonus.
-    perform(s, bonusAt + 6 * HOUR_MS - 10_001, 'cake');
+    surviveTo(s, 4 * 60, refill);
+    // Completes 1 ms before the 4 h are up: no bonus.
+    perform(s, bonusAt + 4 * HOUR_MS - 10_001, 'cake');
     expect(s.stats.happiness).toBe(3);
-    // Completes after the 6 h: bonus.
+    // Completes after the 4 h: bonus.
     setStats(s, { hunger: 2 });
     perform(s, s.lastSeenAt, 'cake');
-    expect(s.stats.happiness).toBe(3.5);
-    expect(s.cakeBonusAt).toBe(bonusAt + 6 * HOUR_MS + 9_999);
+    expect(s.stats.happiness).toBe(4);
+    expect(s.cakeBonusAt).toBe(bonusAt + 4 * HOUR_MS + 9_999);
   });
 
-  it('cake: exactly 6 h later gets the bonus again', () => {
+  it('cake: exactly 4 h later gets the bonus again', () => {
     const s = pet('regular', { money: 50 });
     perform(s, at(s, 1), 'cake');
     const bonusAt = s.cakeBonusAt!;
-    surviveTo(s, 6 * 60, refill);
-    perform(s, bonusAt + 6 * HOUR_MS - 10_000, 'cake');
-    expect(s.stats.happiness).toBe(3.5);
-    expect(s.cakeBonusAt).toBe(bonusAt + 6 * HOUR_MS);
+    surviveTo(s, 4 * 60, refill);
+    perform(s, bonusAt + 4 * HOUR_MS - 10_000, 'cake');
+    expect(s.stats.happiness).toBe(4);
+    expect(s.cakeBonusAt).toBe(bonusAt + 4 * HOUR_MS);
   });
 
   it('salad: +0.5 Health at most once per 6 h', () => {

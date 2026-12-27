@@ -23,7 +23,7 @@ Simulation core, pure TypeScript.
 - `minigames.ts`: the minigames: `beginMinigame` (the game the pet wants, the seed), `finishMinigame`, the board games' gains and cooldown
 - `simulate.ts`: `advanceTo`
 - `commands.ts`: player commands, incl. `startAction` / `cancelAction`, `setAway` and `celebrateBirthday`
-- `debug.ts`: debug-only setters
+- `debug.ts`: debug-only setters: one stat, all the vitals, the cooldowns, the type, the look, an illness, a new egg
 - `save.ts`: `serialize`, `readSave` / `deserialize`, the migrations
 - `index.ts`: public API
 
@@ -96,7 +96,8 @@ The main UI (spec 9). Pure modules (no DOM, no clock), type-checked by `tsconfig
   - `icons.ts`: icon, bar and birthday bar canvases
   - `theme.ts`: the page's light or dark theme: `currentTheme`, and `forceTheme` for the debug panel
   - `notice.ts`: the one-line notice shown instead of the game
-  - `debug/panel.ts`: the debug tools: speed, skip hours, set stat/money/age, type, new egg, an illness, the running minigame, the player away, the theme, wipe, state dump, event and stat log, gallery link
+  - `debug/describe.ts`: the debug panel's texts: the events of its log, the refusals, the state
+  - `debug/panel.ts`: the debug tools: speed, skip hours, the vitals to 3 or 5, reset the cooldowns, set stat/money/age (a slider for the age too), type, new egg, an illness, the running minigame, the player away, the theme, wipe, state dump, event and stat log, gallery link
 
 ## `src/render/`
 Sprites and drawing (spec 7). Reads sim state, never imported by `src/sim/`.
@@ -184,7 +185,7 @@ The art.
 Vitest.
 
 - `tests/helpers.ts` has shared helpers (`newborn`, `runTo`, `setStats`, `surviveTo`, `rigNextRoll` / `rigNextRolls` / `performWithRoll` to force the next one or two RNG rolls, and `rollsAtCompletion` / `drawsBetween` to count rolls drawn)
-- `tests/sim/*.test.ts` cover each spec section
+- `tests/sim/*.test.ts` cover each spec section; `debug.test.ts` the vitals and the cooldowns set by the debug panel
 - `tests/app/playing-copy.test.ts` covers `PlayingCopy`: several copies sharing a fake lock manager, store and timers
 - `tests/app/storage.test.ts` the closable store
 - `tests/app/updates.test.ts` the switch to a new version with a fake registration

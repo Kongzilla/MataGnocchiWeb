@@ -1,5 +1,5 @@
 import { startNextQueued } from './actions';
-import { MINUTES_PER_YEAR } from './constants';
+import { COOKING, MINUTES_PER_YEAR } from './constants';
 import { startSneezing, strike } from './illness';
 import { ageStepsReached, startNextGeneration, updateFitnessBonus } from './lifecycle';
 import { trimQueue } from './queue';
@@ -15,7 +15,7 @@ export type DebugField = BarStat | 'money' | 'age';
 /**
  * Set a stat, the money, or the age in years. Rule side effects (collapse, timers, bonuses) follow.
  * A younger age takes back the birthdays of the steps it is now below (8.5); an older one leaves
- * the new steps' cakes waiting, so they play.
+ * the new steps' cakes waiting, so they play. A natural death planned at the old age is drawn again (4.8).
  */
 export function debugSetField(s: GameState, now: number, field: DebugField, value: number): SimEvent[] {
   const events = advanceTo(s, now);
@@ -23,11 +23,41 @@ export function debugSetField(s: GameState, now: number, field: DebugField, valu
   else if (field === 'age') {
     s.minutesAlive = Math.max(0, Math.floor(value)) * MINUTES_PER_YEAR;
     s.birthdaysCelebrated = Math.min(s.birthdaysCelebrated, ageStepsReached(s));
+    s.naturalDeathAtMinute = null;
   } else setStat(s, field, value);
   updateFitnessBonus(s);
   trimQueue(s, now, events);
   if (s.phase === 'alive') syncConditionalTimers(s);
   startNextQueued(s, now, events); // a younger age can take back the cake that held it (8.5)
+  return events;
+}
+
+/** The five vitals, the Happiness first: it limits the Energy, and the anorexic Hunger (4.2, 4.5). */
+const VITALS = ['happiness', 'health', 'hunger', 'hygiene', 'energy'] as const satisfies readonly BarStat[];
+
+/** Set the five vitals at once, up or down. Every cap still holds. A collapse waiting for an action to end is dropped. */
+export function debugSetVitals(s: GameState, now: number, value: number): SimEvent[] {
+  const events = advanceTo(s, now);
+  for (const stat of VITALS) setStat(s, stat, value);
+  s.pendingCollapse = false;
+  updateFitnessBonus(s);
+  if (s.phase === 'alive') syncConditionalTimers(s);
+  return events;
+}
+
+/**
+ * End every cooldown and every hidden wait: the cake's, the salad's and the failed walk's bonuses, and the next
+ * craving. The penalties already counted (coffees, cakes, overeats, busks) and what is running stay.
+ */
+export function debugResetCooldowns(s: GameState, now: number): SimEvent[] {
+  const events = advanceTo(s, now);
+  s.cooldownUntil = {};
+  s.workoutCutCooldownEnd = null;
+  s.cakeBonusAt = null;
+  s.saladBonusAt = null;
+  s.walkConsolationAt = null;
+  // A met craving is due again rather than forgotten: the next dish is another one (5.3).
+  if (s.craving && s.craving.metAt !== null) s.craving.metAt = now - COOKING.craving.everyMs;
   return events;
 }
 

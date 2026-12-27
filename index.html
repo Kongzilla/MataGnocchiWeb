@@ -212,11 +212,33 @@
       .debug summary { cursor: pointer; font-weight: bold; color: var(--muted); }
       .debug-body { margin-top: 8px; }
       .debug h2 { font-size: 13px; margin: 0 0 6px; color: var(--muted); }
-      .debug .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
-      .debug .label { width: 80px; color: var(--muted); }
-      .debug button, .debug select, .debug input { font: inherit; }
+      .debug p { margin: 0; color: var(--muted); }
+      .debug .row, .debug label { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .debug label { flex-wrap: nowrap; min-width: 0; color: var(--muted); }
+      .debug button, .debug select, .debug input {
+        min-width: 0; min-height: 32px; padding: 2px 8px;
+        font: inherit; color: var(--fg); background: var(--button); border: 1px solid var(--muted);
+      }
+      .debug button { cursor: pointer; }
+      .debug button:hover:not(:disabled) { background: var(--button-on); }
+      .debug button:disabled { opacity: 0.5; cursor: default; }
+      .debug input[type='number'] { width: 60px; }
+      .debug input[type='checkbox'] { min-height: 0; width: 18px; height: 18px; margin: 0; }
+      .debug :focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+      .debug input[type='range'] { flex: 1; padding: 0; border: 0; background: none; accent-color: var(--fg); }
+      .debug .slider { flex-wrap: nowrap; }
+      .debug .slider label { flex: 1; }
+      .debug .age { width: 72px; }
       .debug a { color: inherit; }
-      .debug .status { min-height: 1.4em; margin: 8px 0; font-weight: bold; }
+      /* The shortcuts stay in view while the state or the log is read. */
+      .debug-bar { position: sticky; top: 0; z-index: 1; padding: 8px 0; background: var(--bg); border-bottom: 1px solid var(--muted); }
+      .debug-bar select { width: 150px; }
+      .debug .status { min-height: 1.4em; margin-top: 6px; font-weight: bold; }
+      /* Columns, not a grid: a short card leaves its room to the next one. */
+      .debug-cards { columns: 3 320px; column-gap: 12px; margin: 12px 0 0; }
+      .debug-card { display: inline-flex; flex-direction: column; gap: 8px; width: 100%; margin-bottom: 12px; padding: 10px; background: var(--panel); border: 1px solid var(--muted); }
+      .debug-card h2 { margin: 0; color: var(--fg); }
+      .debug section > details { margin-top: 8px; }
       .debug .columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; }
       @media (max-width: 900px) { .debug .columns { grid-template-columns: minmax(0, 1fr); } }
       .debug pre { margin: 0; padding: 10px; background: var(--panel); border: 1px solid var(--muted); overflow-x: auto; white-space: pre; }

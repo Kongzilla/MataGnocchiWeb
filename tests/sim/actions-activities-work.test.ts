@@ -604,8 +604,11 @@ describe('5.6 Go for a walk', () => {
 });
 
 describe('5.7 Healing', () => {
-  it('doctor: 13 min, 6 coins, 4 h cooldown, +2.5 Health', () => {
-    check(pet('regular', { money: 6 }), 'doctor', 13, 4, { health: 2.5, money: -6 });
+  /** What the doctor gives besides the Health. */
+  const OTHERS = { happiness: 0.5, hunger: 0.5, hygiene: 0.5, energy: 0.5 };
+
+  it('doctor: 13 min, 6 coins, 4 h cooldown, +2.5 Health and +0.5 in the four other vitals', () => {
+    check(pet('regular', { money: 6 }), 'doctor', 13, 4, { ...OTHERS, health: 2.5, money: -6 });
   });
 
   it('doctor: 6 coins, 7 from the adult birthday cake, 9 from the old one', () => {
@@ -620,6 +623,7 @@ describe('5.7 Healing', () => {
       const s = petWithCakes('regular', cakes, { money: 10, age });
       expect(actionCost(s, 'doctor'), `age ${age}, ${cakes} cakes`).toBe(cost);
       expect(completedChanges(perform(s, at(s, 1), 'doctor')), `age ${age}, ${cakes} cakes`).toEqual({
+        ...OTHERS,
         health: 2.5,
         money: -cost,
       });
@@ -650,8 +654,8 @@ describe('5.7 Healing', () => {
     expect(s.stats.money).toBe(4);
   });
 
-  it('therapy: 8 min, 7 coins, 4 h cooldown, +2.5 Happiness', () => {
-    check(pet('regular', { money: 7 }), 'therapy', 8, 4, { happiness: 2.5, money: -7 });
+  it('therapy: 8 min, 6 coins, 4 h cooldown, +3 Happiness', () => {
+    check(pet('regular', { money: 6 }), 'therapy', 8, 4, { happiness: 3, money: -6 });
   });
 
   it('doctor is refused at Health 5, therapy at Happiness 5 (head shake)', () => {
@@ -665,10 +669,9 @@ describe('5.7 Healing', () => {
   });
 
   it('not enough money: greyed out, no head shake', () => {
-    const s = pet('regular', { money: 6 });
-    expect(actionStatus(s, s.lastSeenAt, 'therapy')).toEqual({ kind: 'unaffordable', cost: 7 });
+    const s = pet('regular', { money: 5 });
+    expect(actionStatus(s, s.lastSeenAt, 'therapy')).toEqual({ kind: 'unaffordable', cost: 6 });
     expect(startAction(s, s.lastSeenAt, 'therapy')).toMatchObject({ reason: 'not-enough-money', headShake: false });
-    setStats(s, { money: 5 });
     expect(startAction(s, s.lastSeenAt, 'doctor')).toMatchObject({ reason: 'not-enough-money', headShake: false });
     expect(s.action).toBeNull();
   });
