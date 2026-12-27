@@ -14,7 +14,7 @@ import type { CookPlay, CookView } from './cooking';
 import type { GameRules, StageDraw } from './game';
 import { bench, halo } from './kitchenBench';
 import type { RecipeScene } from './kitchenBench';
-import { kitchenHit, kitchenHold, kitchenHover, kitchenTap } from './kitchenHands';
+import { kitchenHit, kitchenHold, kitchenHover, kitchenTap, petEatsAt } from './kitchenHands';
 import { RICE_SCENE } from './riceScene';
 import { SPAGHETTI_SCENE } from './spaghettiScene';
 import { NOTHING_AROUND } from './stage';
@@ -119,24 +119,31 @@ export function kitchenCommands(play: CookPlay, draw: StageDraw): ScreenCommand[
   const scene = SCENES[p.recipe];
 
   const eats = view.waits === 'pet';
+  const isOver = (c: ScreenCommand) =>
+    isStrand(c) || (scene.grabs === true && c.sprite.name.startsWith('gnocchi.arms'));
   const happy = view.plateMs !== null && view.plateMs < COOK.petReactMs;
   const pose = view.surprise ? 'surprised' : eats ? scene.bite : happy ? 'happy' : 'watch';
-  const pet = petCommands(pose, happy ? realNow - view.plateMs! : 0, eats ? dishes.petEats : place.pet, draw);
+  const pet = petCommands(
+    pose,
+    happy ? realNow - view.plateMs! : 0,
+    eats ? petEatsAt(p, orientation) : place.pet,
+    draw,
+  );
   // The dish it craves, finished.
   const gets = p.craved && view.offer?.step === 3;
   const out = backdrop(draw, eats ? null : pet, gets ? { recipe: p.recipe, heart: true } : null);
-  const [petX, petY] = eats ? dishes.petEats : place.pet;
+  const [petX, petY] = eats ? petEatsAt(p, orientation) : place.pet;
   out.push(put('shadow.pet', [petX - 15, eats ? petY - 3 : place.top + 1]));
   // Up on the worktop, behind the plate: its light first, so it stays around the whole pet.
   if (eats) {
     const body = pet.filter((c) => !isStrand(c));
-    out.push(...(view.lit ? body.map(halo) : []), ...body);
+    out.push(...(view.lit ? body.map(halo) : []), ...body.filter((c) => !isOver(c)));
   }
 
   // The step's last result still shows: its scene stays until the plate comes.
   const cooks = p.phase === 'cook' || view.result !== null;
   out.push(...(cooks ? scene.cook(b) : scene.dish(b, dishes.dish)));
-  if (eats) out.push(...pet.filter(isStrand));
+  if (eats) out.push(...pet.filter(isOver));
 
   if (view.offer) {
     const next = view.canGoOn ? taskNow(p) : null;

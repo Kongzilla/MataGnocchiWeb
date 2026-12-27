@@ -5,7 +5,15 @@ import { spriteColor, validateSprite } from '../../src/render/sprite';
 import type { Sprite } from '../../src/render/sprite';
 import { ANIMATIONS, LIBRARY } from '../../src/render/sprites';
 import { RECIPES } from '../../src/sim';
-import { DISH_SIZES, KITCHEN_LAYOUT, KITCHEN_SIZES, PAGE_SIZES, SERVE_SIZES, STAGE_SIZE } from '../../src/ui/constants';
+import {
+  DISH_SIZES,
+  KITCHEN_LAYOUT,
+  KITCHEN_SIZES,
+  KNIFE,
+  PAGE_SIZES,
+  SERVE_SIZES,
+  STAGE_SIZE,
+} from '../../src/ui/constants';
 
 // The kitchen's sprites (milestone 12): their sizes, which the layout relies on, and the pet's poses.
 
@@ -23,6 +31,7 @@ describe('the sprites of the kitchen', () => {
       ['burner', ['burner.off', 'burner.on.1', 'burner.on.2']],
       ['knob', ['knob', 'knob.on']],
       ['pot', ['pot.empty', 'pot.water', 'pot.pasta', 'pot.foam', 'pot.pour']],
+      ['fryingPan', ['fryingPan']],
       ['pan', ['pan.empty', 'pan.sauce', 'pan.pour']],
       ['spoon', ['spoon']],
       ['jug', ['jug']],
@@ -68,8 +77,9 @@ describe('the sprites of the kitchen', () => {
     for (const [key, sprites] of ids) for (const id of sprites) expect(size(id), id).toEqual([...KITCHEN_SIZES[key]]);
     for (const id of ['plate.empty', 'plate.pasta', 'plate.sauce', 'shine', 'shine.top'])
       expect(size(id), id).toEqual([...DISH_SIZES.spaghetti]);
+    // The open burger's leaves reach 8 px above its place.
     for (const id of ['burger.patty', 'burger.cheese', 'burger.tomato', 'burger.lettuce'])
-      expect(size(id), id).toEqual([...SERVE_SIZES.burger]);
+      expect(size(id), id).toEqual([SERVE_SIZES.burger[0], SERVE_SIZES.burger[1] + 8]);
     for (const id of ['bowl.empty', 'bowl.1', 'bowl.2', 'bowl.3', 'bowl.golden', 'bowl.scallions'])
       expect(size(id), id).toEqual([...DISH_SIZES.friedRice]);
     for (const row of ['back', 'front'] as const)
@@ -88,7 +98,8 @@ describe('the sprites of the kitchen', () => {
       ['plate.empty', 'plate.pasta', 'plate.sauce'],
       ['boil.1', 'boil.2'],
       ['simmer.1', 'simmer.2'],
-      ['sizzle.1', 'sizzle.2'],
+      ['sizzle.back.1', 'sizzle.back.2'],
+      ['sizzle.front.1', 'sizzle.front.2'],
       ['tomato', 'tomato.1', 'tomato.2'],
       ['lettuce', 'lettuce.1', 'lettuce.2'],
       ['patty', 'patty.raw', 'patty.side'],
@@ -109,6 +120,54 @@ describe('the sprites of the kitchen', () => {
         return s.rows.flatMap((row) => [...row].map((c) => (c === '.' ? '' : spriteColor(s, c, null)))).join();
       });
       expect(new Set(pictures).size, ids.join()).toBe(ids.length);
+    }
+  });
+
+  it.each(['upright', 'sideways'] as const)('the steak lies inside the rim of the frying pan, %s', (o) => {
+    const { pan, patty } = KITCHEN_LAYOUT[o].items;
+    const under = sprite('fryingPan');
+    const bright = (x: number, y: number) => {
+      const c = under.rows[y]?.[x] ?? '.';
+      return (
+        c !== '.' &&
+        hexToRgba(spriteColor(under, c, null))
+          .slice(0, 3)
+          .every((v) => v > 130)
+      );
+    };
+    for (const id of ['patty', 'patty.raw'])
+      sprite(id).rows.forEach((row, j) => {
+        [...row].forEach((c, i) => {
+          if (c === '.') return;
+          const [x, y] = [patty[0] + i - pan[0], patty[1] + j - pan[1]];
+          const rows = Array.from({ length: under.height }, (_, n) => n).filter((n) => bright(x, n));
+          expect(rows.some((n) => n < y) && rows.some((n) => n > y), `${id} ${i},${j}`).toBe(true);
+        });
+      });
+  });
+
+  it('the knife in the hand has the size it is held by', () => {
+    for (const o of ['upright', 'sideways'] as const) expect(size(`knife.${o}.held`)).toEqual([...KNIFE.size[o]]);
+    expect(size('smallKnife.held')).toEqual([...KNIFE.size.small]);
+  });
+
+  it.each(['upright', 'sideways'] as const)("the board's sides run to the same point as the planks, %s", (o) => {
+    const [width, height] = STAGE_SIZE[o];
+    const [toX, toY] = vanishingPoint({ width, height, top: KITCHEN_LAYOUT[o].top });
+    const [x, y] = KITCHEN_LAYOUT[o].board;
+    const { rows } = sprite(`board.${o}`);
+    const sides = (row: number) => [
+      rows[row]!.search(/[^.]/),
+      rows[row]!.length - 1 - [...rows[row]!].reverse().findIndex((c) => c !== '.'),
+    ];
+    // Its near edge is thicker, and its corners are round.
+    const near = rows.length - 8;
+    for (const side of [0, 1]) {
+      const from = x + sides(near)[side]!;
+      for (let row = 4; row < near; row++) {
+        const line = toX + ((from - toX) * (y + row - toY)) / (y + near - toY);
+        expect(Math.abs(x + sides(row)[side]! - line), `row ${row}`).toBeLessThanOrEqual(1.5);
+      }
     }
   });
 

@@ -62,7 +62,7 @@ T: tap, D: drag onto a target, L: draw a line of sauce, R: rub back and forth, a
 - **Surprises,** 40% each: the recipe's own, and the pet's bite, as in the spaghetti.
   - The tomato rolls slowly off the board before the first chop and stops at the front of the worktop (CATCH!): tap it, while it rolls too.
   - The wok flames up once the rice is in it, before the last stir of step 2 (SAVE!): drag the lid on. The lid appears only then.
-- **The knife** follows the pointer over the board once the food is on it, and goes back to its place when the pointer leaves.
+- **The knife** follows the pointer over the board once the food is on it, seen from above so that only the thin back of its blade shows, and goes back to its place when the pointer leaves.
 - **The soy sauce** is the rice's finishing touch, like the olive oil of the spaghetti: the rice turns golden. The rice is fried in a plain, yellow oil, not in olive oil.
 - Three more command words: CHOP!, FLIP! and TOSS!.
 

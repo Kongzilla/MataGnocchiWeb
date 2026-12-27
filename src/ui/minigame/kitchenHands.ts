@@ -59,6 +59,18 @@ export function itemAt(play: CookPlay, item: KitchenItem, orientation: Orientati
   return [along(0), along(1)];
 }
 
+/** The pet's origin while it takes its bite, behind the dish of this step. */
+export function petEatsAt({ recipe, step }: CookPlay, orientation: Orientation): Point {
+  const { petEats, petLower } = KITCHEN_LAYOUT[orientation].dishes[recipe];
+  return [petEats[0], petEats[1] + (petLower?.[step - 1] ?? 0)];
+}
+
+/** How far the tomato has turned at this moment, as one of its pictures. */
+export function rollFrame(p: CookPlay, orientation: Orientation, realNow: number): number {
+  const far = Math.max(0, Math.min(1, (realNow - p.since) / ROLL.ms));
+  return Math.floor(far * ROLL.turns[orientation] * ROLL.frames) % ROLL.frames;
+}
+
 /** What a press at stage pixel (x, y) hits: the Back button, something that can be used now, or nothing. */
 export function kitchenHit(
   play: CookPlay,
@@ -70,14 +82,14 @@ export function kitchenHit(
   if (hitsBack(layout, x, y)) return 'back';
   const { waits, phase, canGoOn } = cookView(play, realNow);
   const place = KITCHEN_LAYOUT[layout.orientation];
-  const { eat, eatAlone, petEats } = place.dishes[play.recipe];
+  const { eat, eatAlone } = place.dishes[play.recipe];
   if (phase === 'plate' && waits !== null) {
     if (within(x, y, touchBox(box(canGoOn ? eat : eatAlone, KITCHEN_SIZES.eat), layout))) return 'eat';
     if (waits === 'eat') return null;
   }
   if (waits === 'pet') {
     const [w, h] = KITCHEN_SIZES.petEating;
-    const [petX, petY] = petEats;
+    const [petX, petY] = petEatsAt(settle(play, realNow), layout.orientation);
     return within(x, y, touchBox([petX - w / 2, petY + 4 - h, w, h], layout)) ? 'pet' : null;
   }
   if (waits === null || waits === 'eat') return null;
@@ -232,21 +244,19 @@ function choppingBoard(p: CookPlay, orientation: Orientation): Box | null {
   return chop.from ? box(place.board, place.boardSize) : box(place.items[chop.item], KITCHEN_SIZES[chop.item]);
 }
 
-/** Where the knife is while it follows the pointer: its edge under it, whole on the stage. */
+/** Where the knife is while it follows the pointer: its blade under it, whole on the stage. */
 export function knifeAt(p: CookPlay, orientation: Orientation): Point | null {
   const { at, orientation: turned } = p.knife;
   if (!at || turned !== orientation) return null;
-  const [width, height] = knifeSize(p, orientation);
+  const [width, height] = KNIFE.size[p.recipe === 'friedRice' ? 'small' : orientation];
   const [stageWidth, stageHeight] = STAGE_SIZE[orientation];
   const keep = (v: number, least: number, most: number) => Math.round(Math.max(least, Math.min(most, v)));
   const { top } = KITCHEN_LAYOUT[orientation];
   return [
-    keep(at[0] - KNIFE.edge, 0, stageWidth - width),
+    keep(at[0] - width / 2, 0, stageWidth - width),
     keep(at[1] - height * KNIFE.along, top + 2, stageHeight - height),
   ];
 }
-const knifeSize = (p: CookPlay, orientation: Orientation): Point =>
-  p.recipe === 'friedRice' ? KITCHEN_SIZES.smallKnife : KNIFE.size[orientation];
 
 /** The pointer is here, pressed or not, or has left the stage: the knife comes to it over the board, and goes home after. */
 export function kitchenHover(play: CookPlay, layout: StageLayout, at: Point | null, realNow: number): CookPlay {

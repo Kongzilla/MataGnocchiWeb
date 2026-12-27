@@ -1,8 +1,8 @@
 import type { CookedStep, PlateOffer, Recipe } from '../../src/sim';
 import { DISH_SIZES, KITCHEN_LAYOUT, KITCHEN_SIZES, SAUCE, SERVE_SIZES } from '../../src/ui/constants';
-import { cookView, startCooking, tasksOf } from '../../src/ui/minigame/cooking';
+import { cookView, settle, startCooking, tasksOf } from '../../src/ui/minigame/cooking';
 import type { CookPlay } from '../../src/ui/minigame/cooking';
-import { itemAt, kitchenHold, kitchenTap } from '../../src/ui/minigame/kitchenHands';
+import { itemAt, kitchenHold, kitchenTap, petEatsAt } from '../../src/ui/minigame/kitchenHands';
 import { RECIPE_STEPS } from '../../src/ui/minigame/recipes';
 import type { KitchenItem, Target } from '../../src/ui/minigame/recipes';
 import { layoutOf } from './stage';
@@ -128,7 +128,10 @@ export function gesture(play: CookPlay, t: number, o = UP): CookPlay {
   if (waits === null) throw new Error('nothing waits');
   const place = KITCHEN_LAYOUT[o.orientation].dishes[play.recipe];
   if (waits === 'eat') return tap(play, [place.eatAlone[0] + 5, place.eatAlone[1] + 5], t, o);
-  if (waits === 'pet') return tap(play, [place.petEats[0], place.petEats[1] - 15], t, o);
+  if (waits === 'pet') {
+    const [x, y] = petEatsAt(settle(play, t), o.orientation);
+    return tap(play, [x, y - 15], t, o);
+  }
   const now =
     phase === 'plate' ? tasksOf(play.recipe, (step + 1) as CookedStep)[0]! : tasksOf(play.recipe, step)[task]!;
   if (waits === 'mustard' || waits === 'ketchup') return squeeze(play, 20, t, o);

@@ -129,6 +129,7 @@ The art.
 - `boardGames.ts`: the minigame stage (milestone 11): the rock paper scissors cards (with the back and the flip), the round pips, the words (LOSE!, GUESS!, SOLVE!, YAY!, AWW), the Back button, the keyboard cursor, the room (wall, floor, lamp, shelf, rug), the sparkles and the tear, `pose.boardGames.stand|happy|sad`
 - `cooking.ts`: the kitchen's sprites (milestone 12): the names of the drawings, the shadows, the bar and its star, the words, `pose.cooking.*`
 - `cookingArt.ts`: the kitchen's drawings, rows and their own shaded colors
+- `burgerArt.ts`: the same for the burger
 - `plainKitchen.ts`: the plain shapes of what isn't drawn yet
 - `cookedMeals.ts`: the plate the pet eats on the main screen, one pose per step
 - `boldLetters.ts`: the letters of the kitchen's words and of Eat

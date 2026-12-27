@@ -395,8 +395,11 @@ export const RECIPE = {
   chops: 3,
   tosses: 2,
 } as const;
-/** The burger's surprise: how long the tomato rolls, from the board to where it stops. */
-export const ROLL = { ms: 2500 } as const;
+/**
+ * The burger's surprise: how long the tomato rolls, from the board to where it stops, how many pictures one turn of it
+ * has, and how many turns it makes: as many as its size needs for that way, so it rolls and doesn't slide.
+ */
+export const ROLL = { ms: 2500, frames: 12, turns: { upright: 1.6, sideways: 1.2 } } as const;
 /**
  * A line of sauce, in points: the most it can have, how far apart they are, how far two can be and still be joined, and
  * how many make a line. It is drawn inside an oval only: on the bottom bun, from its corner, or on the lettuce, from the
@@ -408,23 +411,22 @@ export const SAUCE = {
   joinPx: 16,
   enough: 4,
   ovals: {
-    bun: { middle: [23, 7], radii: [17, 5] },
+    bun: { middle: [23, 10], radii: [17, 6] },
     lettuce: { middle: [45, 27], radii: [25, 7] },
   },
 } as const;
 /** The steak turned over in the pan: how high it jumps. */
 export const FLIP = { upPx: 16 } as const;
 /**
- * The knife under the pointer (9.8): how far around the board it still follows it, where the pointer holds it (its
- * cutting edge from its left side, and how far down it), how much higher it is between two chops, and its size on the
- * big board.
+ * The knife in the hand (9.8), seen from above: how far around the board it still follows the pointer, how far down it
+ * the pointer holds it, how much higher it is between two chops, and its size, on the big board and on the small one.
+ * The back of its blade is in its middle.
  */
 export const KNIFE = {
   beside: 6,
-  edge: 2,
-  along: 0.45,
+  along: 0.32,
   upPx: 6,
-  size: { upright: [18, 62], sideways: [18, 54] },
+  size: { upright: [10, 62], sideways: [10, 54], small: [8, 40] },
 } as const;
 /** The wok in the hand tosses the food when it goes up this far within this time; how long the food flies. */
 export const TOSS = { upPx: 8, withinMs: 150, ms: 500 } as const;
@@ -442,6 +444,7 @@ export const KITCHEN_SIZES = {
   knob: [14, 10],
   pot: [54, 44],
   pan: [54, 30],
+  fryingPan: [82, 30],
   spoon: [8, 34],
   jug: [24, 32],
   pasta: [14, 44],
@@ -451,10 +454,10 @@ export const KITCHEN_SIZES = {
   basil: [30, 34],
   leaf: [12, 9],
   oil: [14, 38],
-  steak: [34, 18],
-  bun: [46, 22],
+  steak: [36, 20],
+  bun: [46, 25],
   ketchup: [14, 38],
-  patty: [34, 18],
+  patty: [36, 20],
   tomato: [40, 32],
   cheese: [30, 20],
   slices: [42, 22],
@@ -496,8 +499,9 @@ export interface DishPlaces {
   bar: Point;
   eat: Point;
   eatAlone: Point;
-  /** The pet's origin on the worktop, behind the dish it eats from. */
+  /** The pet's origin on the worktop, behind the finished dish; how much lower at each plate, if that is not as tall. */
   petEats: Point;
+  petLower?: readonly [number, number, number];
   /** CATCH! then, as a top middle: when its hat is in the word's usual place. */
   biteWord?: Point;
 }
@@ -598,11 +602,11 @@ export const KITCHEN_LAYOUT: Readonly<
       parmesan: [84, 170],
       basil: [22, 158],
       oil: [61, 154],
-      steak: [60, 178],
+      steak: [57, 178],
       ketchup: [96, 160],
-      patty: [43, 101],
+      patty: [42, 99],
       tomato: [70, 174],
-      cheese: [76, 112],
+      cheese: [70, 112],
       slices: [26, 104],
       lettuce: [70, 174],
       cut: [26, 104],
@@ -627,10 +631,10 @@ export const KITCHEN_LAYOUT: Readonly<
     ],
     overPan: [48, 82],
     overPlate: [49, 69],
-    bun: [11, 176],
+    bun: [8, 176],
     board: [8, 83],
     boardSize: [103, 74],
-    knife: [84, 90],
+    knife: [77, 90],
     onBoard: [26, 104],
     rolling: [40, 168],
     besideMustard: [37, 160],
@@ -651,7 +655,8 @@ export const KITCHEN_LAYOUT: Readonly<
         bar: [22, 158],
         eat: [10, 181],
         eatAlone: [34, 181],
-        petEats: [60, 96],
+        petEats: [60, 104],
+        petLower: [10, 3, 0],
       },
       friedRice: {
         serve: [23, 150],
@@ -687,7 +692,7 @@ export const KITCHEN_LAYOUT: Readonly<
       oil: [146, 62],
       steak: [146, 94],
       ketchup: [184, 74],
-      patty: [31, 69],
+      patty: [30, 67],
       tomato: [156, 78],
       cheese: [74, 74],
       slices: [22, 68],
@@ -738,7 +743,8 @@ export const KITCHEN_LAYOUT: Readonly<
         bar: [112, 56],
         eat: [103, 94],
         eatAlone: [124, 90],
-        petEats: [55, 57],
+        petEats: [55, 67],
+        petLower: [10, 3, 0],
         biteWord: [106, 1],
       },
       friedRice: {

@@ -14,8 +14,9 @@ const FIRE: Point = [6, -20];
 const LID_ON: Point = [0, -6];
 /** The steam over the rice cooker, from its corner. */
 const STEAM: Point = [18, -4];
-/** The small knife over the scallions, from their board's corner, while a chop shows. */
-const CHOPS: Point = [21, -8];
+/** Where each chop cuts the scallions, from their board's corner; the tip of the blade is a little behind them. */
+const CUTS = [34, 21, 12];
+const BEHIND = 2;
 
 /** The bowl, from its corner: empty, as full as after this step, or full and golden with its soy sauce. */
 const bowl = ({ put }: Bench, food: 'empty' | 1 | 2 | 3 | 'golden', [x, y]: Point): ScreenCommand[] => [
@@ -103,7 +104,8 @@ function finish(b: Bench): ScreenCommand[] {
     out.push(...item('scallions', `scallions${cuts}`));
     const [x, y] = place.items.scallions;
     const chops = result === 'scallions';
-    out.push(b.knife('smallKnife', place.smallKnife, [x + CHOPS[0], y + CHOPS[1]], chops));
+    const cut: Point = [x + CUTS[(done('chop') ? CUTS.length : Math.max(1, p.count)) - 1]!, y - BEHIND];
+    out.push(...b.knife('smallKnife', place.smallKnife, cut, chops));
   }
   return out;
 }

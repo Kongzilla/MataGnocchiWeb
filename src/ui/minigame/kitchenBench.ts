@@ -95,9 +95,10 @@ export interface Bench {
   whereIs(name: KitchenItem): Point;
   /**
    * The knife of a board, over what lies there: it follows the pointer, a little higher between two chops. Away from it,
-   * it lies at `home`, and comes down `over` the food for each chop.
+   * it lies at `home`, and comes down on the food, its blade's tip at `cut`, for each chop. In the hand it is `<id>.held`,
+   * seen from above, with its shadow.
    */
-  knife(id: string, home: Point, over: Point, chops: boolean): ScreenCommand;
+  knife(id: string, home: Point, cut: Point, chops: boolean): ScreenCommand[];
   /** The spoon or the spatula in what it stirs: from the keyboard, it goes from side to side. */
   stirs(tool: 'spoon' | 'spatula'): ScreenCommand[];
   /** Where an item is on its way back to its place; null once it is home, though the play still holds its slide. */
@@ -169,12 +170,19 @@ export function bench(p: CookPlay, view: CookView, draw: StageDraw, hold: Hold |
     over,
     item,
     whereIs,
-    knife(id, home, chop, chops) {
+    knife(id, home, [cutX, cutY], chops) {
+      const middle = Math.floor(stageSprite(`cooking.${id}.held`, assets).width / 2);
+      const inTheHand = ([x, y]: Point, up = 0) => [
+        put(`shadow.${id}`, [x + 2, y + 2]),
+        put(`${id}.held`, [x, Math.max(place.top + 2, y - up)]),
+      ];
       // Nobody chops a tomato that rolls away.
       const held = view.surprise ? null : knifeAt(p, orientation);
-      if (held) return put(id, [held[0], Math.max(place.top + 2, held[1] - (chops ? 0 : KNIFE.upPx))]);
-      if (chops) return put(id, [chop[0], Math.max(place.top + 2, chop[1])]);
-      return put(id, (p.knife.slide && slideAt(p.knife.slide, home, realNow)) ?? home);
+      if (held) return inTheHand(held, chops ? 0 : KNIFE.upPx);
+      if (chops) return inTheHand([cutX - middle, cutY]);
+      const lying = Math.floor(stageSprite(`cooking.${id}`, assets).width / 2) - middle;
+      const slid = p.knife.slide && slideAt(p.knife.slide, [home[0] + lying, home[1]], realNow);
+      return slid ? inTheHand(slid) : [put(id, home)];
     },
     stirs(tool) {
       if (hold?.item === tool || !p.lastRubKey) return item(tool);
@@ -209,6 +217,8 @@ export interface RecipeScene {
   dish(b: Bench, at: Point): ScreenCommand[];
   /** The pose of the pet that takes a bite. */
   bite: 'bite' | 'munch';
+  /** Its hands lie on the dish, not behind it. */
+  grabs?: boolean;
   /** The recipe's own surprise, for the debug panel. */
   surprise: string;
 }

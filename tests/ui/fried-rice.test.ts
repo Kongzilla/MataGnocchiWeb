@@ -268,7 +268,7 @@ describe('the small knife', () => {
     const knife = (q: CookPlay, ms: number) => draw(q, ms).find(named('cooking.smallKnife'))!;
     const [x, y] = waiting(p, t);
     const over = kitchenHover(p, UP, [x, y], t);
-    expect(knife(over, t).x).toBe(x - KNIFE.edge);
+    expect(knife(over, t).x).toBe(x - KNIFE.size.small[0] / 2);
     const left = kitchenHover(over, UP, [x, 100], t);
     const [homeX, homeY] = KITCHEN_LAYOUT.upright.smallKnife;
     expect(knife(left, t + DRAG.slideBackMs)).toMatchObject({ x: homeX, y: homeY });

@@ -9,7 +9,7 @@ The art of milestone 12, from the drafts the user approved on 2026-12-26. It is 
 - Nothing on the stage uses the gnocchi body colors (`b s h B S H`), like the props and the scenery (tested).
 
 ## Where it lives
-- `sprites/cookingArt.ts`: the drawings, as rows and colors, one entry per thing with its states. They were made with a drawing script that isn't in the repository, like the rest of the art. States that share rows reuse them.
+- `sprites/cookingArt.ts`, and `burgerArt.ts` for the burger: the drawings, as rows and colors, one entry per thing with its states. They were made with a drawing script that isn't in the repository, like the rest of the art. States that share rows reuse them.
 - `sprites/cooking.ts`: their names, the shadows, the bar, the star, the words and the pet's poses. `boldLetters.ts`: the letters of the words and of Eat.
 - `kitchen.ts`: the room, the only art drawn by code, since its size follows the window. `kitchenRoom` gives the wall and the worktop as two sprites, so the pet stands between them, and keeps the last few sizes.
 - The sizes are `KITCHEN_SIZES` and `DISH_SIZES`, and the places `KITCHEN_LAYOUT` (`src/ui/constants.ts`): the art fills them, it never changes them (tested).
@@ -21,10 +21,23 @@ The art of milestone 12, from the drafts the user approved on 2026-12-26. It is 
 - **The shine** of the finished recipe (`shineOf`, `render/sprite.ts`) crosses the star alone, thin and slow, over its black outline too (the user's choice, over a wide one across the whole bar).
 - **The spoon** stands in the sauce, its end hidden under it.
 - **Pouring:** the jug and the can are tipped on the right of the pot or the pan, not over its middle, so their short stream (`stream`) falls in the middle and is seen. The can stands in the middle of the pan only until it is opened. The pot and the pan are turned upside down over the plate.
-- **The plate** is the approved draft at its full size: the nest of spaghetti is a mound that rises well above the plate's far edge (box 90×47). The pet that takes a bite stands behind it, a little hidden by the food, its hands too, and its face clear above it; only the strand it slurps is drawn over the food.
+- **The plate** is the approved draft at its full size: the nest of spaghetti is a mound that rises well above the plate's far edge (box 90×47). The pet that takes a bite stands behind it, a little hidden by the food, its hands too, and its face clear above it; only the strand it slurps is drawn over the food. Behind the burger it stands lower while the burger is not as tall (`petLower`), its mouth just above the bun and its hands on it, drawn over it (`grabs`).
 - **The oil** (`oil`, `oil.pour`) ends the recipe: held above the plate, on its right, so its thin stream shows. The dish shines from then on: `shine`, under the flakes (white highlights on the sauce and the strands, a short, thin trace against the pasta), and `shine.top`, on the leaves. Only a little (the user's wish): the sauce keeps its color.
 - **The grater** stands on the food, its base at the middle of the sauce. It hides part of the pet, like the can: the user doesn't mind (2026-12-26).
 - **The parmesan** is a wedge (the user's wish): a pale cut face, its rind on the right. The flakes cover the sauce up to its top. The leaves of basil are lighter than their plant, each turned its own way; on the plate they meet at the top of the sauce, one up and one to each side.
+
+## The burger
+- **The burger** is seen a little from above, at the plate's own angle (the user's pick among three sketches): a crust that rounds in at the plate, a rough steak a little wider than the bun, a square slice of cheese whose corners fold down over it, three overlapping slices of tomato, the lettuce, then the bun with its sesame.
+- **The lettuce** is three broad leaves with curly edges, each turned its own way, one behind and two in front, that fit together in one ruffled round (the user's wish, over one round leaf and over three narrow ones). The chopped lettuce on the board is the same three leaves.
+- **The open burger** (`burger.*`) has one picture per layer, 8 px taller than its place, for the leaves. The top bun is a thing of its own, with its shadow on what is under it.
+- **The steak** is raw on top until it is flipped: raw, on its edge in the air, cooked. In the hand and on the small bun it is smaller than on the plate, like the bun.
+- **A line of sauce** is drops along its points: all their dark edges first, then all their colors, so the line has one outline.
+- **The board** is pale maple with a groove, and its sides run to the same point as the planks (tested), so each orientation has its own. The food and the knife keep inside them.
+- **The knife** lies on the board as a chef's knife: its point away, its cutting edge on the left, its handle towards us. In the hand (`held`: it follows the pointer, chops, or slides back) it is seen from above, its edge down on the board (the user's wish): the back of the blade is a thin line, and the handle still points towards us. Its shadow stays where it will come down.
+- **The frying pan** is the burger's own, not the saucepan of the spaghetti (the user's wish): wide, shallow and dark, with a light rim and a long handle to the right, over the hob's edge. The steak lies whole inside its rim, with some of the pan showing all around (tested).
+- **The fat that spits** (`sizzle`) goes all around the steak in two halves: the far one (`back`) is drawn behind the steak, the near one (`front`) over its edge.
+- **The chops** open dark gaps in the tomato and the lettuce, until the last one leaves the slices and the leaves.
+- **The rolling tomato** really turns: 12 pictures a turn for each orientation (`tomato.rolling`), its star and its pale underside going round under a light that stays where it is. It makes as many turns as its size needs for the way it goes (`ROLL`), over the knife, and lies still where it stops.
 
 ## Blinking and holding
 - What waits for the player gets a yellow line around it (`haloOf`), drawn under it, so its picture never changes. For the pet that takes a bite, the lines of all its parts are drawn before the parts, so the line goes around the whole pet and its face stays clear.

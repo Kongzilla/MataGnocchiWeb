@@ -24,7 +24,7 @@ import {
   waiting,
 } from './kitchen';
 import type { At } from './kitchen';
-import { ORIENTATIONS, WIDEST_PET, layoutOf, named } from './stage';
+import { ORIENTATIONS, WIDEST_PET, layoutOf, named, painted } from './stage';
 
 // Cooking the burger (milestone 12): the flip, its chops and the knife, the tomato that rolls away, the lines of sauce,
 // and its picture.
@@ -61,6 +61,48 @@ it("is the design's: 19 gestures in 3 steps", () => {
 });
 
 describe('the flip', () => {
+  it.each(ORIENTATIONS)(
+    'the fat spits all around the steak: its far half behind it, its near half in front, %s',
+    (o) => {
+      const l = layoutOf(o);
+      const { p, t } = until('patty', 1, CALM, l);
+      const flipped = tap(p, waiting(p, t, l), t, l);
+      for (const [play, at] of [
+        [p, t],
+        [p, t + 500],
+        [flipped, t + 1000],
+        [flipped, t + 1500],
+      ] as const) {
+        const shown = draw(play, at, l);
+        const order = shown.filter(named('cooking.sizzle', 'cooking.patty')).map((c) => c.sprite.name);
+        expect(order).toEqual([
+          expect.stringContaining('sizzle.back'),
+          expect.stringContaining('patty'),
+          expect.stringContaining('sizzle.front'),
+        ]);
+        // Nothing of the far half of the steak is covered.
+        const [meat] = shown.filter(named('cooking.patty'));
+        const middle = meat!.y + meat!.sprite.height / 2;
+        const over = [...painted(shown.filter(named('cooking.sizzle.front')))].map((px) => Number(px.split(',')[1]));
+        expect(Math.min(...over)).toBeGreaterThan(middle);
+      }
+    },
+  );
+
+  it.each(ORIENTATIONS)('the stove goes off by itself once the steak is done, and stays off, %s', (o) => {
+    const l = layoutOf(o);
+    const burner = (p: CookPlay, t: number) => names(p, t, l).filter((n) => /burner|knob/.test(n));
+    const flip = until('patty', 1, CALM, l);
+    const flipped = tap(flip.p, waiting(flip.p, flip.t, l), flip.t, l);
+    const doneAt = flip.t + RECIPE.doneMs + RECIPE.cookMs;
+    expect(burner(flipped, doneAt - 50)).toEqual([expect.stringContaining('burner.on'), 'cooking.knob.on']);
+    expect(burner(flipped, doneAt + 50)).toEqual(['cooking.burner.off', 'cooking.knob']);
+    const { p, t } = until('ketchup', 1, CALM, l);
+    expect(burner(p, t)).toEqual(['cooking.burner.off', 'cooking.knob']);
+    const poured = gesture(p, t, l);
+    expect(burner(poured, ready(poured, t))).toEqual(['cooking.burner.off', 'cooking.knob']);
+  });
+
   it('the steak cooks 2 s on each side, and a tap between them turns it over', () => {
     const { p, t } = until('patty', 1);
     expect(cookView(p, t)).toMatchObject({ word: 'flip', clock: false });
@@ -90,8 +132,9 @@ describe('the knife', () => {
     const held = kitchenHover(p, UP, [50, 120], t);
     const [first, second] = [at(held, t), at(kitchenHover(held, UP, [60, 130], t), t)];
     expect([second.x - first.x, second.y - first.y]).toEqual([10, 10]);
-    // Its edge under the pointer, between its tip and its handle.
-    expect(first.x + KNIFE.edge).toBe(50);
+    // Seen from above, the back of its blade under the pointer, between its tip and its handle.
+    expect(first.sprite.name).toBe('cooking.knife.upright.held');
+    expect(first.x + KNIFE.size.upright[0] / 2).toBe(50);
     expect(first.y).toBeLessThan(120);
     expect(first.y + KNIFE.size.upright[1]).toBeGreaterThan(120);
     // A little beside the board still counts; further, it slides home.
@@ -100,7 +143,9 @@ describe('the knife', () => {
     for (const away of [[60, y + 100], null] as const) {
       const left = kitchenHover(held, UP, away, t);
       expect([at(left, t).x, at(left, t).y]).toEqual([first.x, first.y + KNIFE.upPx]);
-      expect([at(left, t + DRAG.slideBackMs).x, at(left, t + DRAG.slideBackMs).y]).toEqual(home);
+      expect(at(left, t).sprite.name).toBe('cooking.knife.upright.held');
+      const lies = at(left, t + DRAG.slideBackMs);
+      expect([lies.sprite.name, lies.x, lies.y]).toEqual(['cooking.knife.upright', ...home]);
       expect(kitchenHover(left, UP, away, t)).toBe(left);
     }
   });
@@ -208,6 +253,30 @@ describe('the tomato that rolls away', () => {
     // Where it was, there is nothing to press once it is gone.
     const start: At = [onBoard[0] + 4, onBoard[1] + 4];
     expect(kitchenHit(p, l, ...start, from + 60_000)).toBeNull();
+  });
+
+  it.each(ORIENTATIONS)('turns as it goes, a picture at a time, and lies still once it has stopped, %s', (o) => {
+    const l = layoutOf(o);
+    const { p } = until('tomato', 2, ROLLS, l);
+    const shows = (ms: number) => draw(p, p.since + ms, l).find(named('cooking.tomato'))!.sprite.name;
+    const seen = Array.from({ length: 251 }, (_, i) =>
+      Number(
+        shows(i * 10)
+          .split('.')
+          .at(-1),
+      ),
+    );
+    const steps = seen.slice(1).map((n, i) => (n - seen[i]! + ROLL.frames) % ROLL.frames);
+    expect(steps.every((n) => n === 0 || n === 1)).toBe(true);
+    // More than a whole turn on its way.
+    expect(steps.reduce((a, b) => a + b, 0)).toBe(Math.floor(ROLL.turns[o] * ROLL.frames));
+    expect(shows(60_000)).toBe(shows(ROLL.ms));
+    // It goes over the knife, not under it.
+    const names = draw(p, p.since + 1200, l).map((c) => c.sprite.name);
+    expect(names.findIndex((n) => n.startsWith('cooking.tomato'))).toBeGreaterThan(names.indexOf(`cooking.knife.${o}`));
+    // Caught, it is the tomato to chop again.
+    const caught = tap(p, waiting(p, p.since + 800, l), p.since + 800, l);
+    expect(draw(caught, p.since + 900, l).find(named('cooking.tomato'))!.sprite.name).toBe('cooking.tomato');
   });
 
   it('never leaves the board without the surprise', () => {
@@ -375,7 +444,7 @@ describe('its picture', () => {
 
   it('the pan holds the steak until it is on the bun, and only its last state', () => {
     const { p, t } = until('ketchup', 1);
-    expect(names(p, t).filter((n) => /patty|steak|pan/.test(n))).toEqual(['cooking.pan.empty', 'cooking.patty']);
+    expect(names(p, t).filter((n) => /patty|steak|pan/i.test(n))).toEqual(['cooking.fryingPan', 'cooking.patty']);
     const done = gesture(gesture(p, t), ready(gesture(p, t), t));
     const u = ready(gesture(p, t), t);
     const steak = draw(done, u + 100).filter(named('cooking.patty'));

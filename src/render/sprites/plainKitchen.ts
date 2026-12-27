@@ -3,7 +3,7 @@ import type { PaletteKey } from '../palette';
 import { defineSprite } from '../sprite';
 import type { Point, Sprite } from '../sprite';
 
-// The burger's and the fried rice's kitchens in plain shapes (milestone 12, part 2): a black outline and flat colors, at
+// The fried rice's kitchen and the recipe page in plain shapes (milestone 12, part 2): a black outline and flat colors, at
 // their final sizes. The drawings that replace them keep their names.
 
 /** An oval, `depth` tall below its top; or a box. */
@@ -42,64 +42,12 @@ function plain(name: string, [width, height]: Point, ...shapes: Shape[]): Sprite
   return defineSprite({ name: `cooking.${name}`, rows, origin: [0, 0] });
 }
 
-// ---------- the burger ----------
+// ---------- the fried rice ----------
 
-const PLATE: Shape = ['oval', 0, 17, 90, 31, 0, 'w'];
-const BUN: Shape = ['oval', 18, 24, 54, 14, 7, 'o'];
-const LAYERS: readonly (readonly [string, Shape])[] = [
-  ['patty', ['oval', 17, 19, 56, 14, 5, 'n']],
-  ['cheese', ['oval', 17, 14, 56, 14, 4, 'y']],
-  ['tomato', ['oval', 18, 9, 54, 14, 4, 'r']],
-  ['lettuce', ['oval', 14, 2, 26, 16, 3, 'l']],
-];
-/** Three chopped leaves side by side. */
-const LEAVES: readonly Shape[] = [
-  ['oval', 50, 2, 26, 16, 3, 'l'],
-  ['oval', 32, 1, 26, 18, 3, 'l'],
-];
-const knife = (o: string, height: number) =>
-  plain(`knife.${o}`, [18, height], ['box', 2, 0, 14, height - 20, 'g'], ['box', 6, height - 21, 8, 21, 'k']);
 const bottle = (name: string, color: PaletteKey) => [
   plain(name, [14, 38], ['box', 5, 0, 4, 9, 'w'], ['box', 0, 8, 14, 30, color]),
   plain(`${name}.pour`, [14, 38], ['box', 5, 29, 4, 9, 'w'], ['box', 0, 0, 14, 30, color]),
 ];
-const TOMATO: Shape = ['oval', 0, 0, 40, 32, 0, 'r'];
-const LETTUCE: Shape = ['oval', 0, 0, 40, 32, 0, 'l'];
-const cutAt = (x: number): Shape => ['flat', x, 1, 2, 30, 'k'];
-
-const BURGER: readonly Sprite[] = [
-  plain('steak', [34, 18], ['oval', 0, 0, 34, 14, 4, 'p']),
-  plain('patty.raw', [34, 18], ['oval', 0, 0, 34, 14, 4, 'p']),
-  plain('patty', [34, 18], ['oval', 0, 0, 34, 14, 4, 'n']),
-  plain('bun', [46, 22], ['oval', 0, 0, 46, 15, 7, 'o']),
-  plain('patty.side', [34, 18], ['oval', 1, 5, 32, 6, 2, 'p']),
-  ...bottle('ketchup', 'r'),
-  ...bottle('mustard', 'y'),
-  plain('ketchup.dot', [3, 3], ['flat', 0, 0, 3, 3, 'r']),
-  plain('mustard.dot', [3, 3], ['flat', 0, 0, 3, 3, 'y']),
-  plain('board.upright', [103, 74], ['box', 0, 0, 103, 74, 'e']),
-  plain('board.sideways', [103, 62], ['box', 0, 0, 103, 62, 'e']),
-  knife('upright', 62),
-  knife('sideways', 54),
-  plain('tomato', [40, 32], TOMATO, ['flat', 17, 3, 6, 4, 'L']),
-  plain('tomato.1', [40, 32], TOMATO, ['flat', 17, 3, 6, 4, 'L'], cutAt(12)),
-  plain('tomato.2', [40, 32], TOMATO, ['flat', 17, 3, 6, 4, 'L'], cutAt(12), cutAt(25)),
-  plain('slices', [42, 22], ['oval', 0, 0, 22, 20, 2, 'r'], ['oval', 10, 0, 22, 20, 2, 'r'], ['oval', 20, 0, 22, 20, 2, 'r']),
-  plain('cheese', [30, 20], ['box', 0, 0, 30, 20, 'y']),
-  plain('lettuce', [40, 32], LETTUCE),
-  plain('lettuce.1', [40, 32], LETTUCE, cutAt(12)),
-  plain('lettuce.2', [40, 32], LETTUCE, cutAt(12), cutAt(25)),
-  plain('cut', [44, 22], ['oval', 0, 2, 20, 18, 2, 'l'], ['oval', 12, 0, 20, 18, 2, 'l'], ['oval', 24, 2, 20, 18, 2, 'l']),
-  plain('topBun', [52, 30], ['oval', 0, 0, 52, 28, 2, 'o']),
-  ...LAYERS.map(([name], i) =>
-    plain(`burger.${name}`, [90, 48], PLATE, BUN, ...LAYERS.slice(0, i + 1).map(([, shape]) => shape), ...(name === 'lettuce' ? LEAVES : [])),
-  ),
-  ...[1, 2].map((n) =>
-    plain(`sizzle.${n}`, [38, 18], ...[0, 9, 18, 27, 34].map((x): Shape => ['flat', x, (x * 7 + n * 9) % 16, 2, 2, 'w'])),
-  ),
-];
-
-// ---------- the fried rice ----------
 
 const COOKER: Shape = ['oval', 0, 8, 60, 22, 25, 'w'];
 const inCooker = (color: PaletteKey): Shape => ['oval', 6, 11, 48, 15, 0, color];
@@ -173,6 +121,7 @@ const RICE: readonly Sprite[] = [
   plain('scallions.2', [54, 28], SMALL_BOARD, ['box', 8, 9, 13, 4, 'l'], ['box', 8, 14, 13, 4, 'l'], ...bits(12, [33, 12], [10, 6], [3, 2], 0, 'l')),
   plain('scallions.cut', [54, 28], SMALL_BOARD, ...bits(20, [26, 12], [15, 7], [3, 2], 0, 'l')),
   plain('smallKnife', [12, 40], ['box', 1, 0, 9, 27, 'g'], ['box', 3, 26, 6, 14, 'k']),
+  plain('smallKnife.held', [8, 40], ['box', 2, 0, 4, 27, 'g'], ['box', 1, 26, 6, 14, 'k']),
   plain('bowl.empty', [74, 56], BOWL, inBowl('g')),
   plain('bowl.1', [74, 56], BOWL, inBowl('w')),
   plain('bowl.2', [74, 56], BOWL, inBowl('w'), ...bowlBits(16, 0, 'y')),
@@ -231,4 +180,4 @@ const HEART = defineSprite({
   rows: ['.kk.kk.', 'krrkrrk', 'krrrrrk', 'krrrrrk', '.krrrk.', '..krk..', '...k...'],
 });
 
-export const PLAIN_KITCHEN: readonly Sprite[] = [...BURGER, ...RICE, ...SMALL, HEART];
+export const PLAIN_KITCHEN: readonly Sprite[] = [...RICE, ...SMALL, HEART];

@@ -7,10 +7,10 @@ import { HAIR_STYLES, PET_TYPES } from '../../src/sim';
 import type { CookedDish, Recipe } from '../../src/sim';
 import { DISH_SIZES, DRAG, KITCHEN_LAYOUT, KITCHEN_SIZES, STAGE_SIZE, STAR_SHINE } from '../../src/ui/constants';
 import type { Orientation } from '../../src/ui/constants';
-import { cookView, startCooking, tasksOf } from '../../src/ui/minigame/cooking';
+import { cookView, settle, startCooking, tasksOf } from '../../src/ui/minigame/cooking';
 import type { CookPlay } from '../../src/ui/minigame/cooking';
 import { stageGame } from '../../src/ui/minigame/game';
-import { kitchenHit } from '../../src/ui/minigame/kitchenHands';
+import { kitchenHit, petEatsAt } from '../../src/ui/minigame/kitchenHands';
 import { RECIPE_RULES } from '../../src/ui/minigame/kitchenScene';
 import type { ScreenCommand } from '../../src/ui/scene';
 import {
@@ -419,9 +419,19 @@ describe('the pet behind the worktop', () => {
           const index = (...of: string[]) => commands.findIndex(named(...of));
           const plate = commands.findIndex(isDish);
           expect(index('gnocchi.legs'), name).toBeGreaterThan(index('cooking.worktop'));
-          for (const part of ['gnocchi.legs', 'gnocchi.trunk', 'gnocchi.arms']) {
+          for (const part of ['gnocchi.legs', 'gnocchi.trunk']) {
             expect(plate, `${name} ${part}`).toBeGreaterThan(index(part));
           }
+          // Its hands are on the bun of the burger, behind the other dishes.
+          if (recipe === 'burger') {
+            expect(index('gnocchi.arms'), name).toBeGreaterThan(index('cooking.topBun'));
+            const bun = painted(commands.filter(named('cooking.topBun')));
+            const [middle] = petEatsAt(settle(p, at), o);
+            const touching = [...painted(commands.filter(named('gnocchi.arms')))].filter((px) => bun.has(px));
+            const xs = touching.map((px) => Number(`${px}`.split(',')[0]));
+            expect(xs.filter((x) => x < middle).length, name).toBeGreaterThan(5);
+            expect(xs.filter((x) => x > middle).length, name).toBeGreaterThan(5);
+          } else expect(plate, name).toBeGreaterThan(index('gnocchi.arms'));
           // It slurps the pasta: the strand, over the food, ends in it.
           const strand = [...painted(commands.filter(named('prop.cooking.strand')))];
           if (recipe === 'spaghetti') {

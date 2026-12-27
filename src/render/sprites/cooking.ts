@@ -4,6 +4,7 @@ import type { PaletteKey } from '../palette';
 import { defineSprite } from '../sprite';
 import type { Point, Sprite } from '../sprite';
 import { boldWord, eatButton } from './boldLetters';
+import * as BURGER from './burgerArt';
 import * as ART from './cookingArt';
 import type { Drawing } from './cookingArt';
 import { IDLE, LEGS, TRUNK } from './gnocchi';
@@ -41,6 +42,23 @@ const THINGS: readonly Sprite[] = [
   ...drawn('cooking.oil', ART.OIL),
   ...drawn('cooking.plate', ART.PLATE),
   ...drawn('cooking.shine', ART.SHINE),
+  ...drawn('cooking.burger', BURGER.BURGER),
+  ...drawn('cooking.topBun', BURGER.TOP_BUN),
+  ...drawn('cooking.bun', BURGER.BUN),
+  ...drawn('cooking.steak', BURGER.STEAK),
+  ...drawn('cooking.patty', BURGER.PATTY),
+  ...drawn('cooking.sizzle', BURGER.SIZZLE),
+  ...drawn('cooking.ketchup', BURGER.KETCHUP),
+  ...drawn('cooking.mustard', BURGER.MUSTARD),
+  ...drawn('cooking.board', BURGER.BOARD),
+  ...drawn('cooking.knife', BURGER.KNIFE),
+  ...drawn('cooking.fryingPan', BURGER.FRYING_PAN),
+  ...drawn('cooking.tomato', BURGER.TOMATO),
+  ...drawn('cooking.tomato.rolling', BURGER.ROLLING),
+  ...drawn('cooking.slices', BURGER.SLICES),
+  ...drawn('cooking.cheese', BURGER.CHEESE),
+  ...drawn('cooking.lettuce', BURGER.LETTUCE),
+  ...drawn('cooking.cut', BURGER.CUT),
 ];
 
 // ---------- the shadows ----------
@@ -82,10 +100,13 @@ const SHADOWS = [
   shadow('wide', [38, 12]),
   shadow('bowl', [66, 18]),
   flatShadow('small.board', [54, 28]),
-  flatShadow('board.upright', [103, 74]),
-  flatShadow('board.sideways', [103, 62]),
+  shadow('topBun', [50, 22]),
   ...Object.entries(ART.HOB.rows).map(([orientation, rows]) => silhouette(`hob.${orientation}`, rows)),
+  ...Object.entries(BURGER.BOARD.rows).map(([orientation, rows]) => silhouette(`board.${orientation}`, rows)),
   flatShadow('pasta', [12, 42]),
+  flatShadow('knife.upright', [8, 58]),
+  flatShadow('knife.sideways', [8, 50]),
+  flatShadow('smallKnife', [6, 37]),
 ];
 
 // ---------- the plate's bar ----------
